@@ -27,7 +27,8 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Conta:</strong> número de telemóvel (confirmado por SMS), nome e, se for vendedor,
-          o nome da loja.
+          o nome da loja. Se entrar com Google ou Facebook, o nome e o e-mail dessa conta; o número
+          só é pedido quando quiser vender.
         </li>
         <li>
           <strong>Anúncios:</strong> títulos, descrições, preços, fotografias, categoria e a
