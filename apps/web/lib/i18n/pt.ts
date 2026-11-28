@@ -983,8 +983,7 @@ const ptBase = {
     submit_signin: 'Entrar',
     submit_register: 'Criar conta',
     terms: 'Ao continuar, aceita os Termos e a Política de Privacidade.',
-    demo_note:
-      'Demonstração: o código é mostrado no ecrã em vez de ser enviado por SMS. O Google e o Facebook ainda não estão ligados.',
+    demo_note: 'Demonstração: o código é mostrado no ecrã em vez de ser enviado por SMS.',
     legal_before: 'Ao continuar, aceita os',
     legal_terms: 'Termos de uso',
     legal_and: 'e a',

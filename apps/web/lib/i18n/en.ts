@@ -954,8 +954,7 @@ const enBase: Dictionary = {
     submit_signin: 'Sign in',
     submit_register: 'Create account',
     terms: 'By continuing, you accept the Terms and Privacy Policy.',
-    demo_note:
-      'Demo: the code is shown on screen instead of being sent by SMS. Google and Facebook are not wired yet.',
+    demo_note: 'Demo: the code is shown on screen instead of being sent by SMS.',
     legal_before: 'By continuing, you accept the',
     legal_terms: 'Terms of use',
     legal_and: 'and the',
