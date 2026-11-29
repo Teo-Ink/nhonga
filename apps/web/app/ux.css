@@ -1663,3 +1663,39 @@ body:has(.onb) main.container {
     padding: 10px 0;
   }
 }
+
+/* ── ADS-01: billboard at the top of the home page ───────────────── */
+.homebillboard {
+  max-width: 970px;
+  margin: var(--space-3) auto var(--space-4);
+}
+.homebillboard .spotbox--leaderboard {
+  margin: 0;
+}
+/* 970 x 250 on desktop, the size large advertisers already produce. */
+.homebillboard .spotbox__media {
+  height: 250px;
+}
+.homebillboard .spotbox__promo {
+  min-height: 120px;
+}
+@media (max-width: 767px) {
+  .homebillboard {
+    margin: var(--space-2) 0;
+  }
+  /* 320 x 100 on phones: visible at once, and the first listing stays on the
+     first screen. */
+  .homebillboard .spotbox__media {
+    height: 100px;
+  }
+  .homebillboard .spotbox__promo {
+    min-height: 72px;
+    padding: var(--space-2) var(--space-3);
+  }
+  .homebillboard .spotbox__body {
+    display: none;
+  }
+  .homebillboard .spotbox__label {
+    margin-bottom: 2px;
+  }
+}

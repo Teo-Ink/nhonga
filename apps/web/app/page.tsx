@@ -88,6 +88,13 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* The premium advertising position (ADS-01): the first thing on the home
+          page, above the search, on every screen size. A booked campaign shows
+          here; when none is live it invites businesses to advertise. */}
+      <div className="homebillboard">
+        <AdSlot t={t} placement="leaderboard" />
+      </div>
+
       <HomeHeroSearch t={t} provinces={provinces} districts={districts} />
 
       {/* Everything under the hero is a stack of full-width "sheets" with
@@ -119,10 +126,10 @@ export default async function HomePage() {
                     <ProductCard key={p.id} p={p} t={t} />
                   ))}
                 </div>
-                {/* The home's one display-ad slot sits inside the feed, after
-                    the first eight cards, not above it. */}
+                {/* Second position, inside the feed after the first eight cards.
+                    A different placement, so one campaign is not shown twice. */}
                 <div className="homefeed__ad">
-                  <AdSlot t={t} placement="leaderboard" />
+                  <AdSlot t={t} placement="inline" />
                 </div>
                 {recent.length > FEED_FIRST ? (
                   <div className="grid grid--listings">
