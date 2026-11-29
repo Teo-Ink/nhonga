@@ -8,15 +8,18 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: brand.green,
         tabBarInactiveTintColor: brand.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        // Larger tab icons and labels (UX-13): 28 px icons, 13 px labels.
+        tabBarLabelStyle: { fontSize: 13, fontWeight: '700' },
+        tabBarIconStyle: { width: 32, height: 32 },
         tabBarStyle: {
           backgroundColor: brand.white,
           borderTopColor: brand.border,
-          paddingTop: 4,
+          paddingTop: 6,
+          minHeight: 68,
         },
+        headerTitleStyle: { fontWeight: '800', fontSize: 20 },
         headerStyle: { backgroundColor: brand.green },
         headerTintColor: '#ffffff',
-        headerTitleStyle: { fontWeight: '700' },
         headerShadowVisible: false,
       }}
     >
@@ -25,12 +28,8 @@ export default function TabsLayout() {
         options={{
           title: 'Nhonga',
           tabBarLabel: 'Início',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'home' : 'home-outline'}
-              size={size}
-              color={color as string}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={28} color={color as string} />
           ),
         }}
       />
@@ -38,10 +37,10 @@ export default function TabsLayout() {
         name="favoritos"
         options={{
           title: 'Favoritos',
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'heart' : 'heart-outline'}
-              size={size}
+              size={28}
               color={color as string}
             />
           ),
@@ -51,10 +50,10 @@ export default function TabsLayout() {
         name="assistente"
         options={{
           title: 'Assistente',
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline'}
-              size={size}
+              size={28}
               color={color as string}
             />
           ),
@@ -64,10 +63,10 @@ export default function TabsLayout() {
         name="conta"
         options={{
           title: 'Conta',
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'person' : 'person-outline'}
-              size={size}
+              size={28}
               color={color as string}
             />
           ),
