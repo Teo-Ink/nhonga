@@ -6,7 +6,7 @@ import {
   type WalletPackage,
   type WalletView,
 } from './wallet.service.js';
-import { WalletBoost, WalletPurchase, WalletTopup } from '@nhonga/shared';
+import { WalletBoost, WalletPro, WalletPurchase, WalletTopup } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { WalletOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
@@ -30,8 +30,13 @@ export class WalletController {
   @Returns(WalletOut)
   @Post('pro')
   @HttpCode(200)
-  subscribePro(@Headers('authorization') authz?: string): Promise<WalletView> {
-    return this.wallet.subscribePro(bearer(authz));
+  subscribePro(
+    @Body(new ZodBody(WalletPro)) body: { planCode?: unknown; months?: unknown },
+    @Headers('authorization') authz?: string,
+  ): Promise<WalletView> {
+    const planCode = typeof body?.planCode === 'string' ? body.planCode : 'pro_loja';
+    const months = typeof body?.months === 'number' ? body.months : 1;
+    return this.wallet.subscribePro(bearer(authz), planCode, months);
   }
 
   @Post('boost')

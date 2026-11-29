@@ -1,12 +1,15 @@
 import { IS_DEMO } from '../../../lib/demo';
 import { IconCheck, IconChevronLeft } from '../../../components/icons';
 import { getDictionary } from '../../../lib/i18n/index';
+import { getProPlans, type ProPlan } from '../../../lib/api';
+import { formatPrice } from '../../../lib/format';
+import { ProSubscribe } from '../../../components/vender/ProSubscribe';
 
 export const metadata = { title: 'Planos e destaques · Nhonga' };
 
-// Monetization page (Gumtree-style classifieds model): listing is free, and
-// sellers pay to *promote* a listing (per-ad boosts) or subscribe to a Pro shop.
-// All pricing here is a clearly-labelled demo — no payment is wired.
+// Monetization page (PRO-01): listing is free, and sellers pay to promote a
+// listing (per-ad highlights) or subscribe to a Nhonga Pro plan. Plans and
+// prices come from the API; a plan is paid from the wallet balance.
 export default async function PlansPage() {
   const { t } = await getDictionary();
   const p = t.plans;
@@ -44,28 +47,28 @@ export default async function PlansPage() {
     },
   ];
 
-  const pro = [
-    {
-      name: p.pro_basic_name,
-      price: p.pro_basic_price,
-      unit: p.per_month,
-      desc: p.pro_basic_desc,
-      benefits: [p.pro_basic_b1, p.pro_basic_b2, p.pro_basic_b3],
-      highlight: false,
-      cta: p.start_free,
-    },
-    {
-      name: p.pro_pro_name,
-      price: p.pro_pro_price,
-      unit: p.per_month,
-      desc: p.pro_pro_desc,
-      benefits: [p.pro_pro_b1, p.pro_pro_b2, p.pro_pro_b3, p.pro_pro_b4],
-      highlight: true,
-      cta: p.go_pro,
-      href: '/vender/verificar',
-    },
+  const plans: ProPlan[] = await getProPlans().catch(() => []);
+  const n = (text: string, value: number) => text.replace('{n}', String(value));
+  const benefits = (plan: {
+    listingLimit: number | null;
+    restrictedLimit: number | null;
+    monthlyBoosts: number;
+    photoLimit: number;
+  }) => [
+    plan.listingLimit === null ? p.b_listings_unlimited : n(p.b_listings, plan.listingLimit),
+    plan.restrictedLimit === null
+      ? p.b_restricted_unlimited
+      : n(p.b_restricted, plan.restrictedLimit),
+    ...(plan.monthlyBoosts > 0 ? [n(p.b_boosts, plan.monthlyBoosts)] : []),
+    n(p.b_photos, plan.photoLimit),
   ];
-
+  const desc: Record<string, string> = {
+    pro_basico: p.pro_basico_desc,
+    pro_loja: p.pro_loja_desc,
+    pro_stand: p.pro_stand_desc,
+  };
+  // What every seller gets without paying (mirrors FREE_LIMITS in the API).
+  const free = { listingLimit: 10, restrictedLimit: 2, monthlyBoosts: 0, photoLimit: 8 };
   const how = [p.how_1, p.how_2, p.how_3];
 
   return (
@@ -123,33 +126,69 @@ export default async function PlansPage() {
         <h2 className="card__title">{p.pro_title}</h2>
         <p className="account__muted">{p.pro_sub}</p>
       </div>
-      <div className="plans__grid plans__grid--two">
-        {pro.map((tier) => (
-          <article
-            key={tier.name}
-            className={`plancard ${tier.highlight ? 'plancard--featured' : ''}`}
-          >
-            <h3 className="plancard__name">{tier.name}</h3>
-            <p className="plancard__price">
-              <strong>{tier.price}</strong> <span>{tier.unit}</span>
-            </p>
-            <p className="plancard__desc">{tier.desc}</p>
-            <ul className="plancard__benefits">
-              {tier.benefits.map((b) => (
-                <li key={b}>
-                  <IconCheck width={16} height={16} aria-hidden /> {b}
-                </li>
-              ))}
-            </ul>
-            <a
-              className={`btn ${tier.highlight ? 'btn--cta' : 'btn--ghost'} plancard__cta`}
-              href={'href' in tier && tier.href ? tier.href : '/vender/novo'}
+      <div className="plans__grid plans__grid--four">
+        <article className="plancard">
+          <h3 className="plancard__name">{p.pro_free_name}</h3>
+          <p className="plancard__price">
+            <strong>{p.free_price}</strong> <span>{p.per_month}</span>
+          </p>
+          <p className="plancard__desc">{p.pro_free_desc}</p>
+          <ul className="plancard__benefits">
+            {benefits(free).map((b) => (
+              <li key={b}>
+                <IconCheck width={16} height={16} aria-hidden /> {b}
+              </li>
+            ))}
+          </ul>
+          <a className="btn btn--ghost plancard__cta" href="/vender/novo">
+            {p.start_free}
+          </a>
+        </article>
+        {plans.map((plan) => {
+          const featured = plan.code === 'pro_loja';
+          return (
+            <article
+              key={plan.code}
+              className={`plancard ${featured ? 'plancard--featured' : ''}`}
+              data-plan={plan.code}
             >
-              {tier.cta}
-            </a>
-          </article>
-        ))}
+              {featured ? <span className="plancard__ribbon">{p.popular}</span> : null}
+              <h3 className="plancard__name">{plan.name}</h3>
+              <p className="plancard__price">
+                <strong>{formatPrice(plan.priceCents)}</strong> <span>{p.per_month}</span>
+              </p>
+              <p className="plancard__desc">{desc[plan.code] ?? ''}</p>
+              <ul className="plancard__benefits">
+                {[...benefits(plan), p.b_badge].map((b) => (
+                  <li key={b}>
+                    <IconCheck width={16} height={16} aria-hidden /> {b}
+                  </li>
+                ))}
+              </ul>
+              <ProSubscribe
+                planCode={plan.code}
+                planName={plan.name}
+                prices={{ 1: plan.priceCents, 3: plan.price3Cents, 12: plan.price12Cents }}
+                featured={featured}
+                t={{
+                  subscribe: p.subscribe,
+                  subscribing: p.subscribing,
+                  period_label: p.period_label,
+                  period_1: p.period_1,
+                  period_3: p.period_3,
+                  period_12: p.period_12,
+                  sub_ok: p.sub_ok,
+                  sub_login: p.sub_login,
+                  sub_topup: p.sub_topup,
+                  sub_error: p.sub_error,
+                }}
+              />
+            </article>
+          );
+        })}
       </div>
+      <p className="account__muted plans__note">{p.vat_note}</p>
+      <p className="account__muted plans__note">{p.paid_from_balance}</p>
 
       {/* How it works */}
       <div className="plans__how">

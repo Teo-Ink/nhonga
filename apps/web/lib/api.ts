@@ -178,6 +178,23 @@ export async function getDistricts(): Promise<District[]> {
   return get<District[]>('/catalog/districts');
 }
 
+/** A Nhonga Pro plan as sold (PRO-01). Prices in cents of MT, VAT included. */
+export interface ProPlan {
+  code: string;
+  name: string;
+  priceCents: number;
+  durationDays: number;
+  listingLimit: number | null;
+  restrictedLimit: number | null;
+  monthlyBoosts: number;
+  photoLimit: number;
+  price3Cents: number;
+  price12Cents: number;
+}
+export async function getProPlans(): Promise<ProPlan[]> {
+  return get<ProPlan[]>('/subscriptions/plans');
+}
+
 export interface SearchResult {
   items: ProductListItem[];
   total: number;

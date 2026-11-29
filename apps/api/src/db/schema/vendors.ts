@@ -43,6 +43,11 @@ export const vendor = pgTable(
     /** Paid "Loja Pro" subscription: the shop carries the verified selo and Pro
      *  benefits while this is in the future. Set by the subscriptions module. */
     proUntil: timestamp('pro_until', { withTimezone: true }),
+    /** Which Nhonga Pro plan (pro_basico | pro_loja | pro_stand); null = none.
+     *  Limits come from modules/subscriptions/plans.ts. */
+    proPlan: text('pro_plan'),
+    /** 7-day highlights included in the plan and not yet used. */
+    boostCredits: integer('boost_credits').notNull().default(0),
 
     ratingAvg: numeric('rating_avg', { precision: 2, scale: 1 }),
     ratingCount: integer('rating_count').notNull().default(0),

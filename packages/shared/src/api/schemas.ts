@@ -55,7 +55,8 @@ export const ListingInput = z.object({
           .regex(/^(\/api\/media\/|https:\/\/)/),
       ),
     )
-    .max(8)
+    // The plan decides how many are accepted (8 free, up to 20 on Pro Stand).
+    .max(20)
     .optional(),
   shopName: text(80).optional(),
   /** Where the item is (a district id). Omitted = the seller's own district. */
@@ -157,6 +158,13 @@ export const CheckoutPackage = z.object({ packageId: id, method: paymentMethod }
 export const CheckoutMockDecide = z.object({ outcome: z.enum(['paid', 'failed']).optional() });
 export const CheckoutRefund = z.object({ reason: required(500) });
 export const WalletBoost = z.object({ productId: id, planCode: required(32) });
+/** Subscribe to a Nhonga Pro plan; an empty body means one month of Pro Loja. */
+export const WalletPro = z
+  .object({
+    planCode: z.enum(['pro_basico', 'pro_loja', 'pro_stand']).optional(),
+    months: z.union([z.literal(1), z.literal(3), z.literal(12)]).optional(),
+  })
+  .default({});
 export const WalletTopup = z.object({ amountCents: int.positive() });
 export const WalletPurchase = z.object({ packageId: id });
 export const PromotionPurchase = z.object({
@@ -249,6 +257,7 @@ export const API_BODIES = {
   CheckoutMockDecide,
   CheckoutRefund,
   WalletBoost,
+  WalletPro,
   WalletTopup,
   WalletPurchase,
   PromotionPurchase,
