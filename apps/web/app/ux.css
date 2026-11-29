@@ -1699,3 +1699,34 @@ body:has(.onb) main.container {
     margin-bottom: 2px;
   }
 }
+
+/* PRO-01: Nhonga Pro plans. Four levels side by side on wide screens. */
+@media (min-width: 720px) {
+  .plans__grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .plans__grid--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.plans__note {
+  margin-top: var(--space-3, 12px);
+}
+.prosub {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+.prosub .field__input {
+  width: 100%;
+  min-height: 44px;
+}
+.prosub__msg {
+  font-size: 0.875rem;
+  color: var(--danger-700, #b42318);
+}
+.prosub__msg--ok {
+  color: var(--brand);
+}

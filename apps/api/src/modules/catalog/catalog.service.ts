@@ -21,6 +21,7 @@ import {
   productVariant,
 } from '../../db/schema/catalog.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
+import { limitsFor, RESTRICTED_ROOT_SLUGS } from '../subscriptions/plans.js';
 import { district, province } from '../../db/schema/identity.js';
 import { MediaService } from '../media/media.service.js';
 import { AuthService, type AuthUser } from '../auth/auth.service.js';
@@ -98,6 +99,69 @@ export class CatalogService {
         ),
       );
     return rows[0]?.n ?? 0;
+  }
+
+  /**
+   * Nhonga Pro limits (PRO-01): how many active listings a shop may have, how
+   * many of them in Vehicles and Real estate, and photos per listing. Posting
+   * stays free; the limit only stops one seller flooding a category.
+   */
+  private async assertWithinPlan(
+    vendorId: string,
+    categoryId: string,
+    photoCount: number,
+  ): Promise<void> {
+    const shop = (
+      await this.db
+        .select({ proPlan: vendor.proPlan, proUntil: vendor.proUntil })
+        .from(vendor)
+        .where(eq(vendor.id, vendorId))
+        .limit(1)
+    )[0];
+    const limits = limitsFor(shop?.proPlan, shop?.proUntil);
+    const deny = (code: string, message: string): never => {
+      throw new HttpException({ code, message }, HttpStatus.FORBIDDEN);
+    };
+    if (photoCount > limits.photoLimit) {
+      deny('photo_limit', `O seu plano aceita até ${limits.photoLimit} fotografias por anúncio.`);
+    }
+    if (limits.listingLimit === null && limits.restrictedLimit === null) return;
+    const slugs = sql.join(
+      RESTRICTED_ROOT_SLUGS.map((x) => sql`${x}`),
+      sql`, `,
+    );
+    const rows = (await this.db.execute(sql`
+      with recursive tree as (
+        select id, slug as root_slug from category where parent_id is null
+        union all
+        select c.id, t.root_slug from category c join tree t on c.parent_id = t.id
+      )
+      select
+        (select count(*)::int from product p
+          where p.vendor_id = ${vendorId} and p.status = 'active') as total,
+        (select count(*)::int from product p join tree t on t.id = p.category_id
+          where p.vendor_id = ${vendorId} and p.status = 'active'
+            and t.root_slug in (${slugs})) as restricted,
+        exists (select 1 from tree t
+          where t.id = ${categoryId} and t.root_slug in (${slugs})) as is_restricted
+    `)) as unknown as Array<{ total: number; restricted: number; is_restricted: boolean }>;
+    const r = rows[0] ?? { total: 0, restricted: 0, is_restricted: false };
+    if (limits.listingLimit !== null && Number(r.total) >= limits.listingLimit) {
+      deny(
+        'listing_limit',
+        `Tem ${limits.listingLimit} anúncios activos, o limite do seu plano. Marque um como vendido ou veja os planos Nhonga Pro.`,
+      );
+    }
+    if (
+      r.is_restricted &&
+      limits.restrictedLimit !== null &&
+      Number(r.restricted) >= limits.restrictedLimit
+    ) {
+      deny(
+        'category_limit',
+        `O seu plano permite ${limits.restrictedLimit} anúncios activos em Viaturas e Imóveis. Veja os planos Nhonga Pro.`,
+      );
+    }
   }
 
   /** @internal use createListing(): it also refreshes the public lists. */
@@ -180,6 +244,7 @@ export class CatalogService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
+    await this.assertWithinPlan(vendorId, cat.id, input.photos?.length ?? 0);
     const slug = await this.uniqueSlug(title);
     const productId = randomUUID();
 
@@ -207,7 +272,7 @@ export class CatalogService {
       isActive: true,
     });
 
-    const photos = (input.photos ?? []).slice(0, 8);
+    const photos = (input.photos ?? []).slice(0, 20);
     let sort = 0;
     for (const dataUrl of photos) {
       try {

@@ -10,6 +10,7 @@ import type { AppConfig } from '../../config/config.schema.js';
 import { AuthService } from '../auth/auth.service.js';
 import { PromotionsService } from '../promotions/promotions.service.js';
 import { PACKAGES, packageById, type WalletPackage } from './packages.js';
+import { limitsFor, periodPriceCents, planByCode } from '../subscriptions/plans.js';
 
 export { packageById, type WalletPackage };
 
@@ -31,11 +32,19 @@ export interface WalletView {
   isPro: boolean;
   proUntil: string | null;
   transactions: WalletTx[];
+  /** Nhonga Pro plan code while the plan is active, else null. */
+  proPlan: string | null;
+  /** 7-day highlights included in the plan and still unused. */
+  boostCredits: number;
+  /** Active-listing limits that apply now; null = unlimited. */
+  listingLimit: number | null;
+  restrictedLimit: number | null;
 }
 
 /** Loja Pro subscription: monthly price and duration. */
-export const PRO_PRICE_CENTS = 75000; // 750 MT / month
 const PRO_DAYS = 30;
+/** The promotion plan a Nhonga Pro highlight credit pays for (7 days). */
+const CREDIT_PLAN_CODE = 'destaque';
 
 export interface BoostResult {
   wallet: WalletView;
@@ -151,11 +160,16 @@ export class WalletService {
     const w = (await this.db.select().from(wallet).where(eq(wallet.vendorId, vendorId)))[0];
     const v = (
       await this.db
-        .select({ proUntil: vendor.proUntil })
+        .select({
+          proUntil: vendor.proUntil,
+          proPlan: vendor.proPlan,
+          boostCredits: vendor.boostCredits,
+        })
         .from(vendor)
         .where(eq(vendor.id, vendorId))
     )[0];
     const proActive = v?.proUntil != null && v.proUntil.getTime() > Date.now();
+    const limits = limitsFor(v?.proPlan, v?.proUntil);
     const txs = await this.db
       .select()
       .from(walletTransaction)
@@ -169,6 +183,10 @@ export class WalletService {
       points: w?.points ?? 0,
       isPro: proActive,
       proUntil: proActive ? v!.proUntil!.toISOString() : null,
+      proPlan: proActive ? (planByCode(v!.proPlan ?? 'pro_loja')?.code ?? null) : null,
+      boostCredits: proActive ? (v!.boostCredits ?? 0) : 0,
+      listingLimit: limits.listingLimit,
+      restrictedLimit: limits.restrictedLimit,
       transactions: txs.map((t) => ({
         id: t.id,
         kind: t.kind,
@@ -190,6 +208,10 @@ export class WalletService {
         points: 0,
         isPro: false,
         proUntil: null,
+        proPlan: null,
+        boostCredits: 0,
+        listingLimit: limitsFor(null, null).listingLimit,
+        restrictedLimit: limitsFor(null, null).restrictedLimit,
         transactions: [],
       };
     }
@@ -271,6 +293,15 @@ export class WalletService {
         points: -pts,
         description: `Subir ao topo: ${plan.name}`,
       });
+    } else if (plan.code === CREDIT_PLAN_CODE && (await this.spendBoostCredit(v.id))) {
+      // A Nhonga Pro plan includes 7-day highlights: use one before balance.
+      await this.db.insert(walletTransaction).values({
+        vendorId: v.id,
+        kind: 'spend',
+        amountCents: 0,
+        points: 0,
+        description: `Destaque incluído no plano: ${plan.name}`,
+      });
     } else {
       // "Destaque"/"Turbo" are paid with balance.
       if (!(await this.debit(v.id, plan.priceCents, 0))) {
@@ -292,28 +323,74 @@ export class WalletService {
     };
   }
 
-  /** Subscribe / renew "Loja Pro" for 30 days, paid from wallet balance. */
-  async subscribePro(token: string | null): Promise<WalletView> {
+  /**
+   * Take one included highlight, only while the plan is active. One conditional
+   * UPDATE, so two requests can never spend the same credit.
+   */
+  private async spendBoostCredit(vendorId: string): Promise<boolean> {
+    const rows = await this.db
+      .update(vendor)
+      .set({ boostCredits: sql`${vendor.boostCredits} - 1` })
+      .where(
+        and(
+          eq(vendor.id, vendorId),
+          sql`${vendor.boostCredits} > 0`,
+          sql`${vendor.proUntil} > now()`,
+        ),
+      )
+      .returning({ id: vendor.id });
+    return rows.length > 0;
+  }
+
+  /**
+   * Subscribe to or renew a Nhonga Pro plan, paid from wallet balance (money
+   * enters the wallet through the hosted checkout). Renewing the same plan
+   * adds time to what is left; changing plan starts the new one now and keeps
+   * the unused highlights.
+   */
+  async subscribePro(
+    token: string | null,
+    planCode: string = 'pro_loja',
+    months: number = 1,
+  ): Promise<WalletView> {
     const v = await this.requireVendor(token);
+    const plan = planByCode(planCode);
+    if (!plan) throw new BadRequestException('Plano inválido.');
+    const price = periodPriceCents(plan, months);
+    if (price === undefined) throw new BadRequestException('Período inválido.');
     await this.ensureWallet(v.id);
     // Charge first (atomically); only then extend the subscription.
-    if (!(await this.debit(v.id, PRO_PRICE_CENTS, 0))) {
+    if (!(await this.debit(v.id, price, 0))) {
       throw new BadRequestException('Saldo insuficiente. Carregue a sua conta.');
     }
     const row = (
-      await this.db.select({ proUntil: vendor.proUntil }).from(vendor).where(eq(vendor.id, v.id))
+      await this.db
+        .select({ proUntil: vendor.proUntil, proPlan: vendor.proPlan })
+        .from(vendor)
+        .where(eq(vendor.id, v.id))
     )[0];
     const now = Date.now();
-    const base =
-      row?.proUntil != null && row.proUntil.getTime() > now ? row.proUntil.getTime() : now;
-    const newUntil = new Date(base + PRO_DAYS * 86_400_000);
-    await this.db.update(vendor).set({ proUntil: newUntil }).where(eq(vendor.id, v.id));
+    const active = row?.proUntil != null && row.proUntil.getTime() > now;
+    const samePlan = active && planByCode(row?.proPlan ?? 'pro_loja')?.code === plan.code;
+    const base = samePlan ? row!.proUntil!.getTime() : now;
+    const newUntil = new Date(base + months * PRO_DAYS * 86_400_000);
+    await this.db
+      .update(vendor)
+      .set({
+        proUntil: newUntil,
+        proPlan: plan.code,
+        // Highlights of a lapsed plan are gone; those of an active one carry over.
+        boostCredits: active
+          ? sql`${vendor.boostCredits} + ${plan.monthlyBoosts * months}`
+          : plan.monthlyBoosts * months,
+      })
+      .where(eq(vendor.id, v.id));
     await this.db.insert(walletTransaction).values({
       vendorId: v.id,
       kind: 'spend',
-      amountCents: -PRO_PRICE_CENTS,
+      amountCents: -price,
       points: 0,
-      description: 'Loja Pro (30 dias)',
+      description: `${plan.namePt} (${months * PRO_DAYS} dias)`,
     });
     return this.snapshot(v.id, v.name);
   }

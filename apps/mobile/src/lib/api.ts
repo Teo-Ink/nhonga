@@ -392,7 +392,8 @@ export function purchasePackage(packageId: string, key?: string): Promise<Wallet
   return post('/wallet/purchase', { packageId }, true, key);
 }
 export function subscribePro(key?: string): Promise<WalletView> {
-  return post('/wallet/pro', {}, true, key);
+  // The app sells Pro Loja for 30 days; the other plans are on the website.
+  return post('/wallet/pro', { planCode: 'pro_loja', months: 1 }, true, key);
 }
 export interface BoostPlan {
   code: string;

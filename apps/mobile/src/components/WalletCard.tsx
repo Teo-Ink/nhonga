@@ -105,9 +105,9 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
       const d = await subscribePro(payKeys.current.keyFor('pro'));
       payKeys.current.done();
       setW(d);
-      setMsg('Loja Pro ativada.');
+      setMsg('Pro Loja activado.');
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Não foi possível ativar a Loja Pro.');
+      setMsg(e instanceof Error ? e.message : 'Não foi possível activar o Pro Loja.');
     } finally {
       setBusy(false);
     }
@@ -153,7 +153,7 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
 
       <View style={styles.proRow}>
         <Text style={[styles.proLabel, w.isPro && styles.proLabelOn]}>
-          {w.isPro ? `★ Loja Pro ativa até ${proUntilLabel}` : 'Loja Pro · 750 MT/mês'}
+          {w.isPro ? `★ Nhonga Pro activo até ${proUntilLabel}` : 'Pro Loja · 1 500 MT por 30 dias'}
         </Text>
         <Pressable
           style={({ pressed }) => [styles.proBtn, pressed && styles.pressed]}

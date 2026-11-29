@@ -74,16 +74,23 @@ export default function TermsPage() {
 
       <h2>4. Serviços pagos e carteira</h2>
       <p>
-        Publicar anúncios é gratuito. São pagos os serviços opcionais: destaques, «Loja Pro»,
-        pacotes e publicidade. Os pagamentos são feitos por M-Pesa, e-Mola ou cartão Visa, através
-        de prestadores de pagamento autorizados (PawaPay e PaySuite). O Nhonga não vê nem guarda o
-        seu PIN.
+        Publicar anúncios é gratuito. São pagos os serviços opcionais: destaques, planos «Nhonga
+        Pro», pacotes e publicidade. Os pagamentos são feitos por M-Pesa, e-Mola ou cartão Visa,
+        através de prestadores de pagamento autorizados (PawaPay e PaySuite). O Nhonga não vê nem
+        guarda o seu PIN.
+      </p>
+      <p>
+        Os planos «Nhonga Pro» são pagos com o saldo da carteira, por períodos de 30 dias, 3 meses
+        ou 12 meses. Não se renovam sozinhos: cada renovação é feita por si. Quando um plano
+        termina, os seus anúncios mantêm-se publicados; passados 7 dias, os novos anúncios ficam
+        sujeitos aos limites do nível grátis. Os destaques incluídos num plano só podem ser usados
+        enquanto o plano estiver ativo.
       </p>
       <p>
         O saldo da carteira e os pontos só podem ser usados em serviços do Nhonga, não são
-        convertíveis em dinheiro e não rendem juros. Os preços são apresentados em meticais (MT)
-        <strong> [indicar se incluem IVA]</strong>. Um serviço já ativado não é reembolsável, salvo
-        se não tiver sido prestado por falha nossa ou nos casos previstos na lei.
+        convertíveis em dinheiro e não rendem juros. Os preços são apresentados em meticais (MT),
+        com IVA incluído. Um serviço já ativado não é reembolsável, salvo se não tiver sido prestado
+        por falha nossa ou nos casos previstos na lei.
       </p>
       <p>
         Se carregou a carteira e ainda não gastou esse saldo, pode pedir o reembolso para o mesmo

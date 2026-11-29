@@ -25,6 +25,7 @@ interface WalletView {
   points: number;
   isPro: boolean;
   proUntil: string | null;
+  boostCredits?: number;
   transactions: { id: string; kind: string; amountCents: number; points: number }[];
 }
 
@@ -158,27 +159,6 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
     }
   }
 
-  async function subscribePro() {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const res = await fetch('/api/wallet/pro', {
-        method: 'POST',
-        headers: payKey.headers('pro'),
-      });
-      const d = await res.json();
-      if (!res.ok) {
-        setMsg(d.detail ?? d.message ?? dash.pro_fail);
-        return;
-      }
-      payKey.done();
-      setW(d);
-      setMsg(dash.pro_activated);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const balance = w ? formatPrice(w.balanceCents) : '—';
   const points = w ? w.points : 0;
   const proUntilLabel = w?.proUntil
@@ -234,6 +214,9 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
             {w.isPro ? (
               <>
                 ★ <strong>{dash.pro_name}</strong> {dash.pro_active_until} {proUntilLabel}
+                {w.boostCredits
+                  ? ` · ${dash.pro_credits.replace('{n}', String(w.boostCredits))}`
+                  : ''}
               </>
             ) : (
               <>
@@ -241,14 +224,9 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
               </>
             )}
           </span>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            onClick={() => void subscribePro()}
-            disabled={busy}
-          >
+          <a className="btn btn--ghost btn--sm" href="/vender/planos">
             {w.isPro ? dash.renew : dash.activate}
-          </button>
+          </a>
         </div>
       ) : null}
 

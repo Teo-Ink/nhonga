@@ -8,6 +8,7 @@ import type { AppConfig } from '../../config/config.schema.js';
 import { vendor, vendorSubscription } from '../../db/schema/vendors.js';
 import { PaymentProvidersService } from '../payments/providers.service.js';
 import type { ProviderId } from '../payments/payment-provider.interface.js';
+import { FREE_LIMITS, PRO_PLANS, periodPriceCents, planByCode } from './plans.js';
 
 export class SubscriptionError extends Error {
   constructor(
@@ -24,6 +25,15 @@ export interface SubPlanDto {
   name: string;
   priceCents: number;
   durationDays: number;
+  /** Active listings allowed; null = unlimited. */
+  listingLimit: number | null;
+  /** Of which in Vehicles and Real estate; null = unlimited. */
+  restrictedLimit: number | null;
+  monthlyBoosts: number;
+  photoLimit: number;
+  /** Price in cents for 3 and 12 months. */
+  price3Cents: number;
+  price12Cents: number;
 }
 export interface SubscribeInput {
   vendorSlug: string;
@@ -46,9 +56,18 @@ export interface SubReceiptDto {
 
 // "Loja Pro" subscription plans. Kept in code (not a table) — a single monthly
 // tier that grants the verified selo + Pro benefits. Prices in cents of MT.
-const PLANS = [
-  { code: 'pro', namePt: 'Loja Pro', nameEn: 'Pro Shop', priceCents: 75000, durationDays: 30 },
-] as const;
+// One row per plan and paid period; `pro` is the name the single old plan had.
+const PLANS = PRO_PLANS.map((p) => ({
+  code: p.code as string,
+  namePt: p.namePt,
+  nameEn: p.nameEn,
+  priceCents: p.priceCents,
+  durationDays: 30,
+  listingLimit: p.listingLimit,
+  restrictedLimit: p.restrictedLimit,
+  monthlyBoosts: p.monthlyBoosts,
+  photoLimit: p.photoLimit,
+}));
 
 @Injectable()
 export class SubscriptionsService {
@@ -64,7 +83,18 @@ export class SubscriptionsService {
       name: lang === 'en' ? p.nameEn : p.namePt,
       priceCents: p.priceCents,
       durationDays: p.durationDays,
+      listingLimit: p.listingLimit,
+      restrictedLimit: p.restrictedLimit,
+      monthlyBoosts: p.monthlyBoosts,
+      photoLimit: p.photoLimit,
+      price3Cents: periodPriceCents(planByCode(p.code)!, 3)!,
+      price12Cents: periodPriceCents(planByCode(p.code)!, 12)!,
     }));
+  }
+
+  /** What a seller gets without paying. */
+  freeLimits(): typeof FREE_LIMITS {
+    return FREE_LIMITS;
   }
 
   /**
@@ -81,7 +111,7 @@ export class SubscriptionsService {
       throw new SubscriptionError('unknown payment method', 'invalid_input');
     }
 
-    const plan = PLANS.find((p) => p.code === input.planCode);
+    const plan = PLANS.find((p) => p.code === (planByCode(input.planCode)?.code ?? ''));
     if (!plan) throw new SubscriptionError('plan not found', 'not_found');
 
     const shop = (
@@ -119,7 +149,10 @@ export class SubscriptionsService {
       startsAt,
       endsAt,
     });
-    await this.db.update(vendor).set({ proUntil: endsAt }).where(eq(vendor.id, shop.id));
+    await this.db
+      .update(vendor)
+      .set({ proUntil: endsAt, proPlan: plan.code })
+      .where(eq(vendor.id, shop.id));
 
     return { id, status: 'active', receipt: await this.receipt(id) };
   }
@@ -145,7 +178,7 @@ export class SubscriptionsService {
         .limit(1)
     )[0];
     if (!row) throw new SubscriptionError('subscription not found', 'not_found');
-    const plan = PLANS.find((p) => p.code === row.planCode);
+    const plan = PLANS.find((p) => p.code === (planByCode(row.planCode)?.code ?? ''));
     return {
       id: row.id,
       vendorSlug: row.slug,
