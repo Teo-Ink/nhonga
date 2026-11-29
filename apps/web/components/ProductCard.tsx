@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { IconMapPin, IconEye } from './icons';
+import { IconMapPin } from './icons';
 import { FavoriteButton } from './FavoriteButton';
 import type { ProductListItem } from '../lib/api';
 import type { Dictionary } from '../lib/i18n/index';
@@ -17,12 +17,13 @@ export function postedLabel(iso: string | null, l: Dictionary['listing']): strin
 }
 
 // Clean classifieds listing card (Wallapop/OLX-structured, Nhonga's brand): a
-// favourite heart over the image, then title, price and a location + date row.
+// favourite heart over the image, then price, title, up to two key facts and a
+// place + age row (UX-15: price is what buyers scan for first).
 // The card is a positioned wrapper so the heart button is a sibling of the link
 // (never nested inside the anchor).
 export function ProductCard({ p, t }: { p: ProductListItem; t: Dictionary }) {
   const posted = postedLabel(p.postedAt, t.listing);
-  const facts = keyFacts(p.attributes, p.category?.slug, t.listing.locale, 3);
+  const facts = keyFacts(p.attributes, p.category?.slug, t.listing.locale, 2);
   return (
     <div className="lcard">
       <a className="lcard__link" href={`/produto/${p.slug}`}>
@@ -60,8 +61,6 @@ export function ProductCard({ p, t }: { p: ProductListItem; t: Dictionary }) {
           {!p.inStock ? <span className="lcard__soldout">{t.common.sold_out}</span> : null}
         </div>
         <div className="lcard__body">
-          <span className="lcard__title">{p.title}</span>
-          {facts.length > 0 ? <span className="lcard__facts">{facts.join(' · ')}</span> : null}
           <span className="lcard__pricerow">
             <span className="lcard__price">
               {formatListingPrice(p.priceCents, p.category?.slug, t.listing.locale)}
@@ -70,20 +69,14 @@ export function ProductCard({ p, t }: { p: ProductListItem; t: Dictionary }) {
               <span className="lcard__was">{formatPrice(p.compareAtCents)}</span>
             ) : null}
           </span>
+          <span className="lcard__title">{p.title}</span>
+          {facts.length > 0 ? <span className="lcard__facts">{facts.join(' · ')}</span> : null}
           <div className="lcard__meta">
             <span className="lcard__loc">
               <IconMapPin width={13} height={13} aria-hidden />
               {p.location ?? p.vendor.displayName}
             </span>
             {posted ? <span className="lcard__date">{posted}</span> : null}
-            {p.views > 0 ? (
-              <span
-                className="lcard__views"
-                title={t.listing.views.replace('{n}', String(p.views))}
-              >
-                <IconEye width={12} height={12} aria-hidden /> {p.views}
-              </span>
-            ) : null}
           </div>
         </div>
       </a>

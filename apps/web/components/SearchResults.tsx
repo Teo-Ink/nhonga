@@ -110,12 +110,21 @@ export function SearchResults({
               error: t.search.alert_error,
             }}
           />
-          <SearchControls t={t} />
+          <SearchControls
+            t={{ search: t.search }}
+            activeFilters={chips.filter((c) => !c.label.startsWith('“')).length}
+          />
         </div>
       </div>
 
       <div className="searchlayout">
-        <SearchFilters t={t} lockedCategory={lockedCategory} attributes={attributes} />
+        <SearchFilters
+          t={{ search: t.search, categories: t.categories }}
+          total={total}
+          clearHref={clearHref}
+          lockedCategory={lockedCategory}
+          attributes={attributes}
+        />
 
         <div className="searchlayout__main">
           {correctedQuery ? (

@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import localFont from 'next/font/local';
 import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
-import { PromoBar } from '../components/PromoBar';
+import { getProvinces, type Province } from '../lib/api';
 import { BottomNav } from '../components/BottomNav';
 import { SessionProvider } from '../components/auth/SessionProvider';
 import { DictProvider } from '../components/i18n/DictProvider';
@@ -89,6 +89,14 @@ const bootScript = `(function(){try{var d=document.documentElement;var t=localSt
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { locale, t } = await getDictionary();
+  // The header's location chip needs the province list on every page. Eleven
+  // short rows; if the API is down the chip is simply not shown.
+  let provinces: Province[] = [];
+  try {
+    provinces = await getProvinces();
+  } catch {
+    provinces = [];
+  }
   // Per-request CSP nonce from middleware.ts (SEC-10).
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
@@ -107,13 +115,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <DictProvider locale={locale}>
           <SessionProvider>
-            <PromoBar t={t} />
-            <Header t={t} locale={locale} />
+            <Header t={t} locale={locale} provinces={provinces} />
             <main id="main" className="container">
               {children}
             </main>
-            <Footer t={t} />
-            <BottomNav t={t} />
+            <Footer t={t} locale={locale} />
+            <BottomNav t={t.common} />
             <ChatWidget t={t.assistant} />
             <PwaProvider t={t.pwa} />
             <ErrorReporter />

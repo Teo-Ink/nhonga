@@ -20,12 +20,16 @@ export function LocationPicker({
   labels,
   initialProvince = '',
   initialDistrict = '',
+  remember = false,
 }: {
   provinces: Province[];
   districts: District[];
   labels: LocationLabels;
   initialProvince?: string;
   initialDistrict?: string;
+  /** Keep the choice in the `nh_loc` cookie so the home feed and the next
+      search start from it (UX-15). */
+  remember?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // null = top (regions). A province code = showing that province's districts.
@@ -33,6 +37,24 @@ export function LocationPicker({
   const [province, setProvince] = useState(initialProvince);
   const [district, setDistrict] = useState(initialDistrict);
   const boxRef = useRef<HTMLDivElement>(null);
+
+  // Remembered place: read once on mount (unless the page gave one), written
+  // on every change. On the home page the feed is for that place, so reload.
+  useEffect(() => {
+    if (!remember || initialProvince || initialDistrict) return;
+    const m = document.cookie.match(/(?:^|; )nh_loc=([^;]*)/);
+    const [prov = '', dist = ''] = decodeURIComponent(m?.[1] ?? '').split('|');
+    if (provinces.some((x) => x.code === prov)) {
+      setProvince(prov);
+      setDistrict(dist);
+    }
+  }, []);
+  function save(prov: string, dist: string) {
+    if (!remember) return;
+    const v = prov ? encodeURIComponent(`${prov}|${dist}`) : '';
+    document.cookie = `nh_loc=${v}; path=/; max-age=${prov ? 31536000 : 0}; samesite=lax`;
+    if (window.location.pathname === '/') window.location.reload();
+  }
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
@@ -60,17 +82,20 @@ export function LocationPicker({
     setProvince(code);
     setDistrict('');
     setOpen(false);
+    save(code, '');
   }
   function pickDistrict(code: string, id: string) {
     setProvince(code);
     setDistrict(id);
     setOpen(false);
+    save(code, id);
   }
   function clear(e: React.MouseEvent) {
     e.stopPropagation();
     setProvince('');
     setDistrict('');
     setView(null);
+    save('', '');
   }
 
   return (
@@ -83,6 +108,7 @@ export function LocationPicker({
         type="button"
         className={`locpick__trigger ${hasSelection ? 'is-selected' : ''}`}
         aria-haspopup="dialog"
+        aria-label={label}
         aria-expanded={open}
         onClick={() => {
           setOpen((v) => !v);
@@ -111,6 +137,7 @@ export function LocationPicker({
                     setProvince('');
                     setDistrict('');
                     setOpen(false);
+                    save('', '');
                   }}
                 >
                   {labels.all}
@@ -118,7 +145,13 @@ export function LocationPicker({
               </li>
               {provinces.map((p) => (
                 <li key={p.code} className="locpick__regionrow">
-                  <button type="button" className="locpick__row" onClick={() => setView(p.code)}>
+                  <button
+                    type="button"
+                    className="locpick__row"
+                    onClick={() =>
+                      inProvince(p.code).length > 0 ? setView(p.code) : pickWholeProvince(p.code)
+                    }
+                  >
                     {p.name}
                     <span className="locpick__chev" aria-hidden>
                       ›

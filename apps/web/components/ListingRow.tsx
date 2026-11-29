@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { IconMapPin, IconEye } from './icons';
+import { IconMapPin } from './icons';
 import { FavoriteButton } from './FavoriteButton';
 import { postedLabel } from './ProductCard';
 import type { ProductListItem } from '../lib/api';
@@ -46,6 +46,14 @@ export function ListingRow({ p, t }: { p: ProductListItem; t: Dictionary }) {
           )}
         </div>
         <div className="lrow__body">
+          <div className="lrow__aside">
+            <span className="lrow__price">
+              {formatListingPrice(p.priceCents, p.category?.slug, t.listing.locale)}
+            </span>
+            {p.compareAtCents ? (
+              <span className="lrow__was">{formatPrice(p.compareAtCents)}</span>
+            ) : null}
+          </div>
           {/* h2: results sit directly under the page's h1. With h3, phones
               (where the filter headings are hidden) jumped from h1 to h3. */}
           <h2 className="lrow__title">{p.title}</h2>
@@ -56,20 +64,7 @@ export function ListingRow({ p, t }: { p: ProductListItem; t: Dictionary }) {
               {p.location ?? p.vendor.displayName}
             </span>
             {posted ? <span className="lrow__date">{posted}</span> : null}
-            {p.views > 0 ? (
-              <span className="lrow__views">
-                <IconEye width={13} height={13} aria-hidden /> {p.views}
-              </span>
-            ) : null}
           </div>
-        </div>
-        <div className="lrow__aside">
-          <span className="lrow__price">
-            {formatListingPrice(p.priceCents, p.category?.slug, t.listing.locale)}
-          </span>
-          {p.compareAtCents ? (
-            <span className="lrow__was">{formatPrice(p.compareAtCents)}</span>
-          ) : null}
         </div>
       </a>
       <FavoriteButton id={p.id} label={t.listing.save} />

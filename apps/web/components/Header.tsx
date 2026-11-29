@@ -6,6 +6,7 @@ import { SellButton } from './auth/SellButton';
 import { NotificationBell } from './notifications/NotificationBell';
 import { MessagesLink } from './messaging/MessagesLink';
 import { HeaderSearch } from './search/HeaderSearch';
+import type { Province } from '../lib/api';
 import type { Dictionary, Locale } from '../lib/i18n/index';
 
 // Gumtree-style pillars: the verticals stand alone, everyday goods live under a
@@ -22,12 +23,22 @@ const PILLARS = [
 // a rounded pill search front and centre, compact action icons, a prominent
 // yellow "Vender" button, and a text category nav below. The mobile experience
 // is carried by the bottom tab bar, so this collapses gracefully on phones.
-export function Header({ t, locale }: { t: Dictionary; locale: Locale }) {
+export function Header({
+  t,
+  locale,
+  provinces = [],
+}: {
+  t: Dictionary;
+  locale: Locale;
+  provinces?: Province[];
+}) {
   return (
     <header className="wlhdr">
       <div className="wlhdr__bar">
-        <a href="/" className="wlhdr__brand">
+        <a href="/" className="wlhdr__brand" aria-label={t.common.brand}>
           <Logo variant="auto" label={t.common.brand} />
+          {/* Phones show the symbol only, so the search field gets the row. */}
+          <img className="wlhdr__mark" src="/brand/simbolo-cor.svg" alt="" aria-hidden="true" />
         </a>
 
         <HeaderSearch
@@ -41,6 +52,13 @@ export function Header({ t, locale }: { t: Dictionary; locale: Locale }) {
             unsupported: t.common.search_voice_unsupported,
             error: t.common.search_ai_error,
             unconfigured: t.common.search_ai_unconfigured,
+          }}
+          provinces={provinces}
+          location={{
+            all: t.search.all_country,
+            whole_region: t.search.whole_region,
+            choose_district: t.search.choose_district,
+            back: t.search.back,
           }}
         />
 
@@ -67,9 +85,6 @@ export function Header({ t, locale }: { t: Dictionary; locale: Locale }) {
             {t.categories[p.key]}
           </a>
         ))}
-        <a className="wlnav__link wlnav__link--accent" href="/pesquisa?sort=price_asc">
-          {t.common.nav_deals}
-        </a>
       </nav>
     </header>
   );

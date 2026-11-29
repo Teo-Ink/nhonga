@@ -2,12 +2,13 @@ import { IS_DEMO } from '../lib/demo';
 import { IconMapPin } from './icons';
 import { Logo } from './Logo';
 import { DataSaverToggle } from './pwa/DataSaverToggle';
+import { LocaleControls } from './LocaleControls';
 import type { Dictionary } from '../lib/i18n/index';
 
 // Site footer, Wallapop-structured in Nhonga's own green/black/yellow: a brand
 // block (wordmark + tagline + payment methods) beside the link columns, then a
 // slim legal bar with a back-to-top link. Server component, no client JS.
-export function Footer({ t }: { t: Dictionary }) {
+export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'en' }) {
   const f = t.footer;
   const columns = [
     {
@@ -90,6 +91,11 @@ export function Footer({ t }: { t: Dictionary }) {
           {IS_DEMO ? ` · ${f.demo_suffix}` : ''}
         </span>
         <DataSaverToggle label={t.pwa.save_data} />
+        {/* Language and theme live here on phones, where the header has room
+            only for search and place (UX-15). */}
+        <span className="wlftr__prefs">
+          <LocaleControls locale={locale} />
+        </span>
         <a className="wlftr__top" href="#top">
           {f.back_to_top} ↑
         </a>

@@ -18,8 +18,15 @@ export function SearchFilters({
   t,
   lockedCategory,
   attributes,
+  total,
+  clearHref,
 }: {
-  t: Dictionary;
+  /** Only the two namespaces this client component reads (keeps the whole
+      dictionary out of the page payload). */
+  t: Pick<Dictionary, 'search' | 'categories'>;
+  /** Result count, shown on the sheet's "see results" button on phones. */
+  total: number;
+  clearHref: string;
   lockedCategory?: string;
   /** Per-category filterable attributes (verticals). Rendered as extra groups. */
   attributes?: CategoryAttribute[];
@@ -28,6 +35,14 @@ export function SearchFilters({
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
+  // On phones the panel is a bottom sheet: lock the page behind it and close
+  // on Escape.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
 
   const activeCategory = params.get('category') ?? '';
   const activeProvince = params.get('province') ?? '';
@@ -112,7 +127,21 @@ export function SearchFilters({
         {t.search.filters_title}
       </button>
 
+      {open ? (
+        <button
+          type="button"
+          className="filters__backdrop"
+          aria-label={t.search.sheet_close}
+          onClick={() => setOpen(false)}
+        />
+      ) : null}
       <div className={`filters__body ${open ? 'is-open' : ''}`}>
+        <div className="filters__sheethead">
+          <strong>{t.search.filters}</strong>
+          <button type="button" className="filters__close" onClick={() => setOpen(false)}>
+            {t.search.sheet_close}
+          </button>
+        </div>
         {provinces.length > 0 ? (
           <div className="filtergroup">
             <h2 className="filtergroup__title">{t.search.location}</h2>
@@ -216,6 +245,17 @@ export function SearchFilters({
             {t.search.apply}
           </button>
         </form>
+        <div className="filters__sheetfoot">
+          <a className="btn btn--ghost" href={clearHref}>
+            {t.search.clear_all}
+          </a>
+          <button type="button" className="btn btn--primary" onClick={() => setOpen(false)}>
+            {(total === 1 ? t.search.sheet_see_one : t.search.sheet_see_many).replace(
+              '{n}',
+              String(total),
+            )}
+          </button>
+        </div>
       </div>
     </aside>
   );

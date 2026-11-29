@@ -1,14 +1,15 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { IconHome, IconSearch, IconPlus, IconChat, IconUser } from './icons';
+import { IconHome, IconHeart, IconPlus, IconChat, IconUser } from './icons';
 import { useSession } from './auth/SessionProvider';
 import type { Dictionary } from '../lib/i18n/index';
 
 // Mobile bottom tab bar (Wallapop-structured UX, Nhonga's brand): five tabs with
 // a raised central "Vender" action. Fixed to the viewport bottom on phones only;
 // the desktop header carries the same destinations.
-export function BottomNav({ t }: { t: Dictionary }) {
+export function BottomNav({ t: common }: { t: Dictionary['common'] }) {
+  const t = { common };
   const path = usePathname();
   const { user } = useSession();
   const [unread, setUnread] = useState(0);
@@ -52,7 +53,7 @@ export function BottomNav({ t }: { t: Dictionary }) {
       className={`btab ${active(href) ? 'is-active' : ''}`}
       aria-current={active(href) ? 'page' : undefined}
     >
-      <Icon width={22} height={22} />
+      <Icon width={24} height={24} />
       <span>{label}</span>
     </a>
   );
@@ -60,7 +61,7 @@ export function BottomNav({ t }: { t: Dictionary }) {
   return (
     <nav className="bottomnav" aria-label={t.common.menu}>
       {tab('/', t.common.tab_home, IconHome)}
-      {tab('/pesquisa', t.common.tab_search, IconSearch)}
+      {tab('/favoritos', t.common.favorites, IconHeart)}
       <a href={sellHref} className="btab btab--sell" aria-label={t.common.tab_sell}>
         <span className="btab__plus">
           <IconPlus width={24} height={24} />
@@ -73,7 +74,7 @@ export function BottomNav({ t }: { t: Dictionary }) {
         aria-current={active('/mensagens') ? 'page' : undefined}
       >
         <span className="btab__iconwrap">
-          <IconChat width={22} height={22} />
+          <IconChat width={24} height={24} />
           {msgUnread > 0 ? (
             <span className="btab__badge" aria-label={t.common.messages}>
               {msgUnread > 9 ? '9+' : msgUnread}
@@ -88,7 +89,7 @@ export function BottomNav({ t }: { t: Dictionary }) {
         aria-current={active('/conta') ? 'page' : undefined}
       >
         <span className="btab__iconwrap">
-          <IconUser width={22} height={22} />
+          <IconUser width={24} height={24} />
           {unread > 0 ? (
             <span className="btab__badge" aria-label={t.common.notifications}>
               {unread > 9 ? '9+' : unread}
