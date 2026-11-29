@@ -1,5 +1,6 @@
 import type { Dictionary } from '../../lib/i18n/index';
 import { IconSearch, IconChat, IconCheck } from '../icons';
+import { SectionHead } from './SectionHead';
 
 // "How it works" value section (Fiverr-structured value block, classifieds
 // substance): search → contact the seller → agree. Contact-first, no escrow.
@@ -11,11 +12,7 @@ export function HowItWorks({ t }: { t: Dictionary }) {
   ];
   return (
     <section className="section howworks" aria-labelledby="howworks-title">
-      <div className="section__head">
-        <h2 className="section__title" id="howworks-title">
-          {t.home.how_title}
-        </h2>
-      </div>
+      <SectionHead id="howworks-title" title={t.home.how_title} subtitle={t.home.how_sub} />
       <ol className="howworks__steps">
         {steps.map((s, i) => (
           <li className="howstep" key={i}>

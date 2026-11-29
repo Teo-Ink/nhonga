@@ -48,7 +48,7 @@ export function Header({ t, locale }: { t: Dictionary; locale: Locale }) {
           <LocaleControls locale={locale} />
           <span className="wlhdr__sep" aria-hidden="true" />
           <a className="wlact wlact--hide-sm" href="/favoritos" aria-label={t.common.favorites}>
-            <IconHeart width={22} height={22} />
+            <IconHeart width={26} height={26} />
           </a>
           <MessagesLink label={t.common.messages} />
           <NotificationBell label={t.common.notifications} />
@@ -59,7 +59,7 @@ export function Header({ t, locale }: { t: Dictionary; locale: Locale }) {
 
       <nav className="wlnav" aria-label={t.home.categories}>
         <a className="wlnav__all" href="/pesquisa">
-          <IconGrid width={16} height={16} aria-hidden />
+          <IconGrid width={20} height={20} aria-hidden />
           {t.common.nav_all}
         </a>
         {PILLARS.map((p) => (

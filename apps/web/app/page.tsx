@@ -8,6 +8,9 @@ import { HomeHeroSearch } from '../components/home/HomeHeroSearch';
 import { PopularCategories } from '../components/home/PopularCategories';
 import { RecentlyViewed } from '../components/RecentlyViewed';
 import { HowItWorks } from '../components/home/HowItWorks';
+import { BuySell } from '../components/home/BuySell';
+import { HomeFaq } from '../components/home/HomeFaq';
+import { SectionHead } from '../components/home/SectionHead';
 import { StatStrip } from '../components/home/StatStrip';
 import { EmptyState, TrustStrip } from '../components/ui';
 import { IconBox } from '../components/icons';
@@ -87,60 +90,67 @@ export default async function HomePage() {
     <>
       <HomeHeroSearch t={t} provinces={provinces} districts={districts} />
 
-      {stats ? <StatStrip stats={stats} t={t.home} /> : null}
+      {/* Everything under the hero is a stack of full-width "sheets" with
+          centred headings (UX-13). The header and the hero are unchanged. */}
+      <div className="homeflow">
+        {stats ? <StatStrip stats={stats} t={t.home} /> : null}
 
-      {/* Premium leaderboard: the first thing under the search, before the
+        {/* Premium leaderboard: the first thing under the search, before the
           categories — the home's main display-ad inventory. Serves the booked
           campaign; with none live it shows the "advertise here" promo. */}
-      <section className="section section--ad">
-        <AdSlot t={t} placement="leaderboard" />
-      </section>
-
-      <PopularCategories t={t} />
-
-      <RecentlyViewed title={t.home.recent_viewed} />
-
-      {failed ? (
-        <section className="section">
-          <EmptyState icon={<IconBox />}>{t.home.load_error}</EmptyState>
+        <section className="section section--ad">
+          <AdSlot t={t} placement="leaderboard" />
         </section>
-      ) : (
-        <>
-          <section className="section" aria-labelledby="recent">
-            <div className="section__head">
-              <h2 className="section__title" id="recent">
-                {t.home.recent_title}
-              </h2>
-              <a className="section__link" href="/pesquisa?sort=newest">
-                {t.common.see_all} →
-              </a>
-            </div>
-            <div className="grid grid--listings">
-              {recent.map((p) => (
-                <ProductCard key={p.id} p={p} t={t} />
-              ))}
-            </div>
+
+        <PopularCategories t={t} />
+
+        <RecentlyViewed title={t.home.recent_viewed} />
+
+        {failed ? (
+          <section className="section">
+            <EmptyState icon={<IconBox />}>{t.home.load_error}</EmptyState>
           </section>
+        ) : (
+          <>
+            <section className="section" aria-labelledby="recent">
+              <SectionHead
+                id="recent"
+                title={t.home.recent_title}
+                subtitle={t.home.recent_sub}
+                linkHref="/pesquisa?sort=newest"
+                linkLabel={t.common.see_all}
+              />
+              <div className="grid grid--listings">
+                {recent.map((p) => (
+                  <ProductCard key={p.id} p={p} t={t} />
+                ))}
+              </div>
+            </section>
 
-          {rows.map((row) => (
-            <ProductRail
-              key={row.slug}
-              t={t}
-              title={row.label}
-              items={row.items}
-              seeAllHref={`/categoria/${row.slug}`}
-            />
-          ))}
-        </>
-      )}
+            {rows.map((row) => (
+              <ProductRail
+                key={row.slug}
+                t={t}
+                title={row.label}
+                items={row.items}
+                seeAllHref={`/categoria/${row.slug}`}
+              />
+            ))}
+          </>
+        )}
 
-      <PostAdBanner t={t} />
+        <HowItWorks t={t} />
 
-      <HowItWorks t={t} />
+        <BuySell t={t} />
 
-      <AppPromo t={t} />
+        <PostAdBanner t={t} />
 
-      <TrustStrip t={t} />
+        <HomeFaq t={t} />
+
+        <AppPromo t={t} />
+
+        <TrustStrip t={t} />
+      </div>
 
       {IS_DEMO ? (
         <p className="notice" role="note">

@@ -446,46 +446,76 @@ export default function AccountScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Entrar ou criar conta</Text>
-      <Text style={styles.muted}>Usamos o seu telemóvel e um código para confirmar.</Text>
+    <ScrollView
+      style={{ backgroundColor: brand.bg }}
+      contentContainerStyle={styles.onb}
+      keyboardShouldPersistTaps="handled"
+    >
+      {/* Focused sign-in (UX-14, same as the site): brand band with the title
+          and the two steps, and the form on a card over its lower edge. */}
+      <View style={styles.onbBand}>
+        <Text style={styles.onbTitle} accessibilityRole="header">
+          Entrar ou criar conta
+        </Text>
+        <View style={styles.onbSteps}>
+          <View style={[styles.onbStep, step === 'phone' && styles.onbStepOn]}>
+            <Text style={[styles.onbStepText, step === 'phone' && styles.onbStepTextOn]}>
+              1. O seu número
+            </Text>
+          </View>
+          <View style={[styles.onbStep, step === 'code' && styles.onbStepOn]}>
+            <Text style={[styles.onbStepText, step === 'code' && styles.onbStepTextOn]}>
+              2. Código por SMS
+            </Text>
+          </View>
+        </View>
+      </View>
 
-      {step === 'phone' ? (
-        <>
-          <TextInput
-            style={styles.input}
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="84 123 4567"
-            placeholderTextColor={brand.muted}
-            keyboardType="phone-pad"
-          />
-          <Pressable style={styles.primary} onPress={onRequest} disabled={busy}>
-            <Text style={styles.primaryText}>{busy ? 'A enviar…' : 'Enviar código'}</Text>
-          </Pressable>
-        </>
-      ) : (
-        <>
-          {devCode ? <Text style={styles.dev}>Código de teste: {devCode}</Text> : null}
-          <TextInput
-            style={styles.input}
-            value={code}
-            onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
-            placeholder="000000"
-            placeholderTextColor={brand.muted}
-            keyboardType="number-pad"
-          />
-          <Pressable style={styles.primary} onPress={onVerify} disabled={busy}>
-            <Text style={styles.primaryText}>{busy ? 'A verificar…' : 'Confirmar'}</Text>
-          </Pressable>
-          <Pressable onPress={() => setStep('phone')}>
-            <Text style={styles.link}>Usar outro número</Text>
-          </Pressable>
-        </>
-      )}
+      <View style={styles.onbCard}>
+        {step === 'phone' ? (
+          <>
+            <Text style={styles.onbLead}>Introduza o seu número e enviamos um código por SMS.</Text>
+            <Text style={styles.onbLabel}>Telemóvel</Text>
+            <TextInput
+              style={styles.input}
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="84 123 4567"
+              placeholderTextColor={brand.muted}
+              keyboardType="phone-pad"
+              accessibilityLabel="Telemóvel"
+            />
+            <Text style={styles.onbHint}>9 dígitos, começa por 8</Text>
+            <Pressable style={styles.onbCta} onPress={onRequest} disabled={busy}>
+              <Text style={styles.onbCtaText}>{busy ? 'A enviar…' : 'Enviar código'}</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Text style={styles.onbLead}>Enviámos um código para {phone}.</Text>
+            {devCode ? <Text style={styles.dev}>Código de teste: {devCode}</Text> : null}
+            <Text style={styles.onbLabel}>Código</Text>
+            <TextInput
+              style={[styles.input, styles.onbCode]}
+              value={code}
+              onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+              placeholder="000000"
+              placeholderTextColor={brand.muted}
+              keyboardType="number-pad"
+              accessibilityLabel="Código"
+            />
+            <Pressable style={styles.onbCta} onPress={onVerify} disabled={busy}>
+              <Text style={styles.onbCtaText}>{busy ? 'A verificar…' : 'Confirmar'}</Text>
+            </Pressable>
+            <Pressable onPress={() => setStep('phone')}>
+              <Text style={styles.link}>Usar outro número</Text>
+            </Pressable>
+          </>
+        )}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -679,4 +709,49 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   error: { color: brand.danger },
+  onb: { flexGrow: 1, paddingBottom: space.xl },
+  onbBand: {
+    backgroundColor: brand.green,
+    paddingTop: space.xl,
+    paddingHorizontal: space.lg,
+    paddingBottom: 72,
+    alignItems: 'center',
+    gap: space.lg,
+  },
+  onbTitle: { color: '#fff', fontSize: 26, fontWeight: '800', textAlign: 'center' },
+  onbSteps: { flexDirection: 'row', gap: space.sm },
+  onbStep: {
+    paddingVertical: 6,
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.45)',
+  },
+  onbStepOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  onbStepText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  onbStepTextOn: { color: brand.greenDark },
+  onbCard: {
+    marginTop: -48,
+    marginHorizontal: space.lg,
+    padding: space.xl,
+    gap: space.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: brand.border,
+    backgroundColor: brand.white,
+    ...shadow.md,
+  },
+  onbLead: { color: brand.muted, fontSize: 15, textAlign: 'center', marginBottom: space.sm },
+  onbLabel: { color: brand.text, fontSize: 15, fontWeight: '600' },
+  onbHint: { color: brand.muted, fontSize: 13 },
+  onbCode: { fontSize: 22, letterSpacing: 6, textAlign: 'center' },
+  onbCta: {
+    marginTop: space.sm,
+    height: 52,
+    borderRadius: radius.md,
+    backgroundColor: brand.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  onbCtaText: { color: brand.ink, fontWeight: '800', fontSize: 16 },
 });

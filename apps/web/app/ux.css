@@ -734,3 +734,303 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ── UX-13: home layout and larger header navigation ──────────────
+   Under the hero the home page is a stack of sections with centred
+   headings and generous spacing. The header keeps its structure; its
+   icons and labels are larger. */
+.wlact {
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 48px;
+}
+.wlact__label {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+.wlsell {
+  min-height: 48px;
+  font-size: var(--text-base);
+}
+.wlnav {
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+}
+.wlnav__link {
+  font-size: var(--text-base);
+  padding: 10px var(--space-4);
+}
+@media (max-width: 767px) {
+  .wlnav__link {
+    font-size: 0.9375rem;
+    padding: 8px var(--space-3);
+  }
+}
+
+.homeflow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-bottom: var(--space-8);
+}
+.homeflow > .section {
+  padding: var(--space-6) 0;
+}
+.homeflow > .section + .section {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-10);
+}
+.homeflow > .section--ad {
+  padding: 0;
+}
+.homehead {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  margin-bottom: var(--space-6);
+}
+.homehead__title {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.homehead__sub {
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+  max-width: 46ch;
+}
+.homehead__link {
+  justify-self: end;
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  text-decoration: none;
+}
+.homehead__link:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+
+/* Category cards: tall photo with the name on a panel at the bottom. */
+.homeflow .popcard {
+  position: relative;
+  width: 232px;
+  height: 264px;
+  border: 0;
+  background: var(--brand-subtle-strong);
+}
+.homeflow .popcard__img {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+.homeflow .popcard__head {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--brand-solid);
+  color: var(--on-brand);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+@media (max-width: 480px) {
+  .homeflow .popcard {
+    width: 172px;
+    height: 208px;
+  }
+  .homeflow .popcard__head {
+    font-size: var(--text-base);
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+/* Buyers / sellers */
+.buysell {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.buysell__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.buysell__col--sell {
+  background: var(--brand-subtle);
+  border-color: var(--brand-subtle-strong);
+}
+.buysell__tag {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.buysell__title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+.buysell__list {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.buysell__list li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.buysell__list svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--brand);
+}
+.buysell__col .btn {
+  margin-top: auto;
+}
+@media (max-width: 720px) {
+  .buysell {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* FAQ */
+.homefaq {
+  max-width: 760px;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-2);
+}
+.homefaq__item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.homefaq__item summary {
+  cursor: pointer;
+  padding: var(--space-4);
+  font-weight: var(--weight-semibold);
+  min-height: 48px;
+}
+.homefaq__item[open] summary {
+  color: var(--brand);
+}
+.homefaq__item p {
+  padding: 0 var(--space-4) var(--space-4);
+  color: var(--text-muted);
+}
+.homeflow .section__head {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.homeflow .section__title {
+  font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.75rem);
+  text-align: center;
+}
+.homeflow .section__link {
+  align-self: flex-end;
+  color: var(--text);
+}
+
+/* ── UX-14: focused sign-in / sign-up page ────────────────────────
+   On /entrar the site header, footer, tab bar and assistant button are
+   hidden so that the page has one task. A brand band carries the logo,
+   the title and the two steps; the card sits over its lower edge. */
+body:has(.onb) .promobar,
+body:has(.onb) .wlhdr,
+body:has(.onb) .wlftr,
+body:has(.onb) .bottomnav,
+body:has(.onb) .chatfab {
+  display: none;
+}
+body:has(.onb) main.container {
+  max-width: none;
+  padding: 0;
+}
+.onb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 0 var(--space-4) var(--space-8);
+}
+.onb__band {
+  align-self: stretch;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-4) var(--space-4) 96px;
+  background: var(--brand-solid);
+  color: var(--on-brand);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+.onb__brand {
+  justify-self: start;
+  display: inline-flex;
+}
+.onb__brand .brandlogo__img {
+  height: 30px;
+}
+.onb__title {
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  max-width: 18ch;
+  margin-top: var(--space-4);
+}
+.onb__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.onb__steps li {
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.onb__steps li[aria-current='step'] {
+  background: #fff;
+  color: var(--green-700);
+  border-color: #fff;
+}
+.onb__card {
+  margin-top: -64px;
+  max-width: 440px;
+  padding: var(--space-6);
+  box-shadow: var(--shadow-md, 0 8px 24px rgba(0, 0, 0, 0.12));
+}
+.onb__card .social-btn {
+  min-height: 48px;
+  font-size: var(--text-base);
+}
+.onb__lead {
+  margin-top: 0;
+}
+.onb__help {
+  margin-top: var(--space-5);
+  font-size: var(--text-sm);
+}
+.onb__help a {
+  color: var(--brand);
+  font-weight: var(--weight-semibold);
+}

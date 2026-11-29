@@ -33,7 +33,7 @@ export function MessagesLink({ label }: { label: string }) {
   return (
     <a className="wlact wlact--hide-sm" href="/mensagens" aria-label={label} title={label}>
       <span className="notifbell-hdr__icon">
-        <IconChat width={22} height={22} />
+        <IconChat width={26} height={26} />
         {unread > 0 ? <span className="notifbell__badge">{unread > 9 ? '9+' : unread}</span> : null}
       </span>
     </a>

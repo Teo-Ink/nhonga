@@ -19,6 +19,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { aiSearch, listProducts, type ProductListItem, type SortKey } from '@/lib/api';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { ProductGridSkeleton } from '@/components/Skeleton';
+import { HomeIntro, HomeOutro } from '@/components/HomeSections';
 import { brand, radius, shadow, space } from '@/lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -168,6 +169,12 @@ export default function HomeScreen() {
     fetchList().finally(() => setRefreshing(false));
   }, [fetchList]);
 
+  // The landing sections show only on the plain home: no search text, no
+  // category and no filter. As soon as the person narrows down, it is a
+  // results list and nothing else.
+  const browsing = !query.trim() && !category && !filtersActive;
+  const listRef = useRef<FlatList<ProductListItem>>(null);
+
   let body: React.ReactNode;
   if (error) {
     body = (
@@ -187,6 +194,7 @@ export default function HomeScreen() {
   } else {
     body = (
       <FlatList
+        ref={listRef}
         key={`cols-${numColumns}`}
         data={items}
         keyExtractor={(p) => p.id}
@@ -203,6 +211,15 @@ export default function HomeScreen() {
             tintColor={brand.green}
             colors={[brand.green]}
           />
+        }
+        ListHeaderComponent={browsing ? <HomeIntro onCategory={setCategory} /> : undefined}
+        ListFooterComponent={
+          browsing ? (
+            <HomeOutro
+              onBrowse={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+              onSell={() => router.push('/conta')}
+            />
+          ) : undefined
         }
         ListEmptyComponent={
           <View style={styles.empty}>
@@ -295,7 +312,7 @@ export default function HomeScreen() {
                 onPress={() => setCategory(c.slug)}
                 style={[styles.chip, on && styles.chipOn]}
               >
-                <Ionicons name={c.icon} size={15} color={on ? '#fff' : brand.green} />
+                <Ionicons name={c.icon} size={20} color={on ? '#fff' : brand.green} />
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.label}</Text>
               </Pressable>
             );
@@ -460,8 +477,8 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    height: 34,
+    gap: 8,
+    height: 42,
     paddingHorizontal: space.md,
     borderRadius: radius.md,
     backgroundColor: brand.surface,
@@ -469,7 +486,7 @@ const styles = StyleSheet.create({
     borderColor: brand.border,
   },
   chipOn: { backgroundColor: brand.green, borderColor: brand.green },
-  chipText: { fontSize: 13, fontWeight: '600', color: brand.text },
+  chipText: { fontSize: 15, fontWeight: '600', color: brand.text },
   chipTextOn: { color: '#fff' },
   center: {
     flex: 1,
