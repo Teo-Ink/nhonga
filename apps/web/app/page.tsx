@@ -90,6 +90,14 @@ export default async function HomePage() {
     <>
       <HomeHeroSearch t={t} provinces={provinces} districts={districts} />
 
+      {/* The premium advertising position (ADS-01): right under the
+          hero and its search on desktop; on phones, where there is no hero, it is
+          the first thing under the header. A booked campaign shows
+          here; when none is live it invites businesses to advertise. */}
+      <div className="homebillboard">
+        <AdSlot t={t} placement="leaderboard" />
+      </div>
+
       {/* Everything under the hero is a stack of full-width "sheets" with
           centred headings (UX-13). The header and the hero are unchanged. */}
       <div className="homeflow">
@@ -119,10 +127,10 @@ export default async function HomePage() {
                     <ProductCard key={p.id} p={p} t={t} />
                   ))}
                 </div>
-                {/* The home's one display-ad slot sits inside the feed, after
-                    the first eight cards, not above it. */}
+                {/* Second position, inside the feed after the first eight cards.
+                    A different placement, so one campaign is not shown twice. */}
                 <div className="homefeed__ad">
-                  <AdSlot t={t} placement="leaderboard" />
+                  <AdSlot t={t} placement="inline" />
                 </div>
                 {recent.length > FEED_FIRST ? (
                   <div className="grid grid--listings">
