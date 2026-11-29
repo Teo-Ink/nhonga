@@ -67,3 +67,113 @@ describe('ExpoPushSender with no valid tokens', () => {
     expect(r).toEqual({ accepted: 0, channel: 'live' });
   });
 });
+
+// AUTH-12: sign-in codes by WhatsApp, and the BudgetSMS adapter.
+import { BudgetSmsSender, createSmsSender as makeSms } from './sms.sender.js';
+import {
+  WhatsAppOtpSender,
+  otpTemplatePayload,
+  whatsAppConfigFromEnv,
+  type WhatsAppConfig,
+} from './whatsapp.sender.js';
+
+const WA: WhatsAppConfig = {
+  phoneNumberId: '1234567890',
+  accessToken: 'test-token',
+  template: 'codigo_de_acesso',
+  language: 'pt_PT',
+  apiVersion: 'v21.0',
+};
+
+describe('WhatsApp sign-in code', () => {
+  it('is off until both the number id and the token are set', () => {
+    expect(whatsAppConfigFromEnv({})).toBeNull();
+    expect(
+      whatsAppConfigFromEnv({
+        WHATSAPP_PHONE_NUMBER_ID: '123456789',
+        WHATSAPP_ACCESS_TOKEN: 'definir-depois',
+      }),
+    ).toBeNull();
+    expect(
+      whatsAppConfigFromEnv({
+        WHATSAPP_PHONE_NUMBER_ID: '123456789',
+        WHATSAPP_ACCESS_TOKEN: 'EAAtoken',
+      }),
+    ).toMatchObject({ template: 'codigo_de_acesso', language: 'pt_PT' });
+  });
+
+  it('puts the code in the body and in the copy-code button', () => {
+    const p = otpTemplatePayload(WA, '+258841234567', '123456') as {
+      to: string;
+      template: { name: string; components: { type: string; parameters: { text: string }[] }[] };
+    };
+    expect(p.to).toBe('258841234567');
+    expect(p.template.name).toBe('codigo_de_acesso');
+    expect(p.template.components.map((c) => c.type)).toEqual(['body', 'button']);
+    expect(p.template.components.every((c) => c.parameters[0]!.text === '123456')).toBe(true);
+  });
+
+  it('reports sent only when Meta returns a message id', async () => {
+    const ok = (async () =>
+      new Response(JSON.stringify({ messages: [{ id: 'wamid.X' }] }), {
+        status: 200,
+      })) as typeof fetch;
+    const refused = (async () =>
+      new Response(JSON.stringify({ error: { code: 131026 } }), { status: 400 })) as typeof fetch;
+    const down = (async () => {
+      throw new Error('network');
+    }) as typeof fetch;
+    expect((await new WhatsAppOtpSender(WA, ok).sendCode('+258841234567', '123456')).sent).toBe(
+      true,
+    );
+    expect(
+      (await new WhatsAppOtpSender(WA, refused).sendCode('+258841234567', '123456')).sent,
+    ).toBe(false);
+    expect((await new WhatsAppOtpSender(WA, down).sendCode('+258841234567', '123456')).sent).toBe(
+      false,
+    );
+  });
+
+  it('sends the token as a bearer header to the number endpoint', async () => {
+    let seen: { url: string; auth: string | null } = { url: '', auth: null };
+    const spy = (async (url: string | URL | Request, init?: RequestInit) => {
+      seen = { url: String(url), auth: new Headers(init?.headers).get('authorization') };
+      return new Response(JSON.stringify({ messages: [{ id: 'wamid.X' }] }), { status: 200 });
+    }) as typeof fetch;
+    await new WhatsAppOtpSender(WA, spy).sendCode('+258841234567', '123456');
+    expect(seen.url).toBe('https://graph.facebook.com/v21.0/1234567890/messages');
+    expect(seen.auth).toBe('Bearer test-token');
+  });
+});
+
+describe('BudgetSMS adapter', () => {
+  it('is chosen by SMS_PROVIDER=budgetsms in live mode', () => {
+    const s = makeSms({
+      mode: 'live',
+      provider: 'budgetsms',
+      gatewayUrl: null,
+      gatewayToken: 'user:123:handle',
+      senderId: 'Nhonga',
+    });
+    expect(s).toBeInstanceOf(BudgetSmsSender);
+  });
+
+  it('sends digits only and reads the plain-text reply', async () => {
+    let url = '';
+    const ok = (async (u: string | URL | Request) => {
+      url = String(u);
+      return new Response('OK 123456789', { status: 200 });
+    }) as typeof fetch;
+    const err = (async () => new Response('ERR 1001', { status: 200 })) as typeof fetch;
+    const a = new BudgetSmsSender('user:123:handle', 'Nhonga', undefined, ok);
+    expect(await a.send('+258841234567', 'Olá')).toEqual({ sent: true, channel: 'live' });
+    const q = new URL(url).searchParams;
+    expect(q.get('to')).toBe('258841234567');
+    expect(q.get('username')).toBe('user');
+    expect(q.get('userid')).toBe('123');
+    expect(q.get('handle')).toBe('handle');
+    expect(q.get('from')).toBe('Nhonga');
+    const b = new BudgetSmsSender('user:123:handle', 'Nhonga', undefined, err);
+    expect(await b.send('+258841234567', 'Olá')).toEqual({ sent: false, channel: 'live' });
+  });
+});

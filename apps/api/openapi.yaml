@@ -360,6 +360,24 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /auth/otp/channels:
+    get:
+      tags:
+        - auth
+      operationId: Auth_channels
+      summary: GET /auth/otp/channels
+      security: []
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpChannelsOut"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /auth/otp/request:
     post:
       tags:
@@ -2829,6 +2847,11 @@ components:
           type: string
           minLength: 1
           maxLength: 32
+        channel:
+          type: string
+          enum:
+            - whatsapp
+            - sms
       required:
         - phone
     OtpVerify:
@@ -3772,12 +3795,32 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        channel:
+          type: string
+          enum:
+            - whatsapp
+            - sms
+          description: Por onde o código foi enviado
         devCode:
           description: Só em ambientes de teste com SMS simulado
           type: string
       required:
         - challengeId
         - expiresInSeconds
+        - channel
+      additionalProperties: false
+    OtpChannelsOut:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            type: string
+            enum:
+              - whatsapp
+              - sms
+      required:
+        - channels
       additionalProperties: false
     SessionOut:
       type: object

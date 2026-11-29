@@ -1,0 +1,98 @@
+# Código de acesso por WhatsApp e SMS (AUTH-12)
+
+Quem entra com o número de telemóvel recebe um código de 6 dígitos. O Nhonga
+envia-o **primeiro pelo WhatsApp** e, se a pessoa pedir ou o WhatsApp recusar,
+**por SMS**. Enquanto nada disto estiver configurado, o ambiente de testes
+mostra o código no ecrã e só aceita os números da equipa.
+
+| Canal    | Custo por código (aprox.)                        | O que é preciso                                   |
+| -------- | ------------------------------------------------ | ------------------------------------------------- |
+| WhatsApp | 0,004 USD (tabela da Meta, "Rest of Africa")     | Conta WhatsApp Business, número, modelo aprovado  |
+| SMS      | 0,04 a 0,25 USD, conforme fornecedor e operadora | Conta num agregador, remetente "Nhonga" registado |
+
+Os preços mudam; confirme na tabela da Meta e na do fornecedor antes de contar
+com eles.
+
+## 1. WhatsApp
+
+Feito por si, na Meta (o Claude não entra em contas por si):
+
+1. Em business.facebook.com, no portfólio usado para o login com Facebook,
+   crie uma **conta WhatsApp Business** e associe um **número de telefone que
+   não esteja em uso na app WhatsApp** (pode ser um número novo da empresa).
+2. No Gestor do WhatsApp, crie um **modelo** com:
+   - Categoria: **Autenticação**
+   - Nome: `codigo_de_acesso`
+   - Idioma: **Português (PT)** (`pt_PT`)
+   - Botão: **Copiar código**
+   - Opcional: aviso de segurança e validade de 10 minutos
+     Aguarde a aprovação (costuma ser rápida para modelos de autenticação).
+3. Crie um **utilizador de sistema** com acesso à conta WhatsApp e gere um
+   **token permanente** com as permissões `whatsapp_business_messaging` e
+   `whatsapp_business_management`.
+4. Copie o **ID do número de telefone** (não é o número; é um identificador
+   numérico mostrado na configuração da API).
+
+Depois, no seu terminal (cmd, aspas duplas), para o staging:
+
+```
+aws secretsmanager put-secret-value --region af-south-1 --secret-id "nhonga-staging/WHATSAPP_PHONE_NUMBER_ID" --secret-string "O_ID_DO_NUMERO"
+aws secretsmanager put-secret-value --region af-south-1 --secret-id "nhonga-staging/WHATSAPP_ACCESS_TOKEN" --secret-string "O_TOKEN"
+aws ecs update-service --region af-south-1 --cluster nhonga-staging --service api --force-new-deployment
+```
+
+Não cole o token no chat. Os dois segredos só existem depois do primeiro
+`terraform apply` que os cria (o merge deste trabalho faz isso).
+
+Se o modelo tiver outro nome ou idioma, defina as variáveis de ambiente
+`WHATSAPP_OTP_TEMPLATE` e `WHATSAPP_OTP_LANGUAGE` no serviço da API.
+
+### Como confirmar
+
+- `GET https://api-staging.nhonga.co.mz/v1/auth/otp/channels` devolve
+  `{"channels":["whatsapp","sms"]}`.
+- Em `/entrar` o botão passa a dizer "Receber código no WhatsApp".
+- Nos registos da API aparece `otp_sent channel=whatsapp`; uma recusa aparece
+  como `whatsapp_otp_failed status=… code=…` (o código é o da Meta).
+
+### Limites a conhecer
+
+- A Meta aceita a mensagem mesmo que o número não tenha WhatsApp; a falha chega
+  mais tarde. Por isso a página mostra sempre "Não chegou? Receber por SMS".
+- Uma conta nova começa com um limite diário de destinatários, que sobe com o
+  uso e com a verificação do negócio.
+
+## 2. SMS
+
+1. Abra conta num agregador com rotas para a Vodacom, a Movitel e a Tmcel.
+2. Peça o registo do remetente alfanumérico **Nhonga**. As operadoras pedem a
+   licença da empresa e demoram cerca de duas semanas.
+3. Guarde as credenciais no Secrets Manager e escolha o adaptador:
+
+| Fornecedor | `SMS_PROVIDER` | `SMS_GATEWAY_TOKEN`         | `SMS_GATEWAY_URL`          |
+| ---------- | -------------- | --------------------------- | -------------------------- |
+| BudgetSMS  | `budgetsms`    | `utilizador:userid:handle`  | não é preciso              |
+| Outro      | `generic`      | token (enviado como Bearer) | endereço que aceita o POST |
+
+O adaptador `generic` envia `POST` com `{ "to", "message", "from" }` em JSON. Se
+o fornecedor escolhido usar outro formato (por exemplo a eSMS Africa, cuja
+documentação da API não estava pública quando isto foi escrito), é preciso um
+adaptador próprio: peça-o com a documentação do fornecedor.
+
+Em produção o SMS tem de estar ligado (`SMS_MODE=live`); a API recusa arrancar
+sem o token. No staging o SMS continua simulado até se mudar `SMS_MODE`.
+
+## 3. Proteções que já existem
+
+- 60 segundos entre dois códigos para o mesmo número; 5 por janela de 10
+  minutos e 10 por dia por número; 500 por hora no total (alarme
+  `otp_global_limit_reached`).
+- 20 pedidos por IP em 10 minutos no site.
+- O código nunca é escrito nos registos, e o número aparece só pelos três
+  últimos dígitos.
+
+## 4. Privacidade
+
+Ao ligar o WhatsApp, a Meta passa a tratar o número de telemóvel de quem pede o
+código; ao ligar o SMS, o agregador também. Acrescente os dois à Política de
+Privacidade e ao dossier do INTIC antes de ligar em produção.

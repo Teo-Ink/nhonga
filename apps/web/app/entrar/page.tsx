@@ -14,6 +14,9 @@ import { Logo } from '../../components/Logo';
 // which sends the browser to the provider (AUTH-10).
 type Step = 'phone' | 'code';
 
+/** The API's minimum gap between two codes for one number. */
+const RESEND_SECONDS = 60;
+
 export default function AuthPage() {
   const t = pt.auth;
   const router = useRouter();
@@ -39,6 +42,16 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [providers, setProviders] = useState<string[]>([]);
+  // How the code can be sent here, and how the last one was sent (AUTH-12).
+  const [channels, setChannels] = useState<string[]>(['sms']);
+  const [sentBy, setSentBy] = useState<'whatsapp' | 'sms'>('sms');
+  // Seconds until another code may be asked for (the API enforces the same gap).
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = window.setTimeout(() => setWait((n) => n - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [wait]);
   const [next, setNext] = useState('/conta');
 
   useEffect(() => {
@@ -50,13 +63,18 @@ export default function AuthPage() {
       .then((r) => r.json())
       .then((d: { providers?: string[] }) => setProviders(d.providers ?? []))
       .catch(() => setProviders([]));
+    fetch('/api/auth/channels')
+      .then((r) => r.json())
+      .then((d: { channels?: string[] }) => setChannels(d.channels?.length ? d.channels : ['sms']))
+      .catch(() => setChannels(['sms']));
   }, []);
+  const hasWhatsApp = channels.includes('whatsapp');
   const socialHref = (provider: string) =>
     `/api/auth/social/${provider}/start?next=${encodeURIComponent(next)}`;
 
   const phoneValid = isValidMzMsisdn(phone);
 
-  async function requestCode(e: React.SyntheticEvent) {
+  async function requestCode(e: React.SyntheticEvent, channel?: 'whatsapp' | 'sms') {
     e.preventDefault();
     setError('');
     if (!phoneValid) {
@@ -68,10 +86,11 @@ export default function AuthPage() {
       const res = await fetch('/api/auth/request', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone, ...(channel ? { channel } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         challengeId?: string;
+        channel?: 'whatsapp' | 'sms';
         devCode?: string;
         message?: string;
         detail?: string;
@@ -82,6 +101,9 @@ export default function AuthPage() {
       }
       setChallengeId(data.challengeId);
       setDevCode(data.devCode ?? '');
+      setSentBy(data.channel ?? 'sms');
+      setCode('');
+      setWait(RESEND_SECONDS);
       setStep('code');
     } catch {
       setError(t.error_generic);
@@ -157,7 +179,9 @@ export default function AuthPage() {
                 </div>
               </>
             ) : null}
-            <p className="auth__subtitle onb__lead">{t.otp_subtitle}</p>
+            <p className="auth__subtitle onb__lead">
+              {hasWhatsApp ? t.otp_subtitle_wa : t.otp_subtitle}
+            </p>
             <form onSubmit={requestCode} noValidate>
               <label className="field">
                 <span className="field__label">{t.phone_label}</span>
@@ -179,8 +203,18 @@ export default function AuthPage() {
                 </p>
               ) : null}
               <button type="submit" className="btn btn--cta auth__submit" disabled={busy}>
-                {busy ? t.sending : t.send_code}
+                {busy ? t.sending : hasWhatsApp ? t.send_code_wa : t.send_code}
               </button>
+              {hasWhatsApp ? (
+                <button
+                  type="button"
+                  className="auth__method-toggle"
+                  onClick={(e) => requestCode(e, 'sms')}
+                  disabled={busy}
+                >
+                  {t.send_code_sms}
+                </button>
+              ) : null}
               {providers.length > 0 ? <p className="auth__legal">{t.social_note}</p> : null}
               <p className="auth__legal">
                 {t.legal_before} <a href="/termos">{t.legal_terms}</a> {t.legal_and}{' '}
@@ -205,7 +239,7 @@ export default function AuthPage() {
               {t.code_title}
             </h2>
             <p className="auth__subtitle" style={{ marginTop: 0 }}>
-              {t.code_sent_to.replace('{phone}', phone)}
+              {(sentBy === 'whatsapp' ? t.code_sent_wa : t.code_sent_to).replace('{phone}', phone)}
             </p>
             {devCode ? (
               <p className="auth__notice" role="status">
@@ -235,14 +269,26 @@ export default function AuthPage() {
                 {busy ? t.verifying : t.verify}
               </button>
             </form>
+            {/* Asking again is possible after a short wait, by the same channel
+                or, when the WhatsApp message did not arrive, by SMS. */}
             <button
               type="button"
               className="auth__method-toggle"
-              onClick={requestCode}
-              disabled={busy}
+              onClick={(e) => requestCode(e, sentBy)}
+              disabled={busy || wait > 0}
             >
-              {t.resend}
+              {wait > 0 ? t.resend_in.replace('{s}', String(wait)) : t.resend}
             </button>
+            {hasWhatsApp && sentBy === 'whatsapp' ? (
+              <button
+                type="button"
+                className="auth__method-toggle"
+                onClick={(e) => requestCode(e, 'sms')}
+                disabled={busy || wait > 0}
+              >
+                {t.resend_sms}
+              </button>
+            ) : null}
           </>
         )}
 

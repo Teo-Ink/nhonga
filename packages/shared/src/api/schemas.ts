@@ -24,7 +24,11 @@ const dataUrlImage = z
 const paymentMethod = required(32);
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
-export const OtpRequest = z.object({ phone: required(32) });
+export const OtpRequest = z.object({
+  phone: required(32),
+  /** How to receive the code; omitted = the environment's first choice. */
+  channel: z.enum(['whatsapp', 'sms']).optional(),
+});
 export const OtpVerify = z.object({
   challengeId: id,
   code: z

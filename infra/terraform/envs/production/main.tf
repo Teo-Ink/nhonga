@@ -50,6 +50,12 @@ variable "domain" {
   description = "Site domain; the API answers at api.<domain> (P0-08)."
 }
 
+variable "sms_provider" {
+  type        = string
+  default     = "generic"
+  description = "SMS adapter: generic (JSON POST to SMS_GATEWAY_URL) or budgetsms (AUTH-12)."
+}
+
 variable "web_image_tag" {
   type        = string
   default     = "latest"
@@ -137,6 +143,9 @@ module "secrets" {
     "GOOGLE_CLIENT_SECRET",
     "FACEBOOK_APP_ID",
     "FACEBOOK_APP_SECRET",
+    # Sign-in code by WhatsApp (AUTH-12); off until real values are put.
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "WHATSAPP_ACCESS_TOKEN",
   ]
   external = ["PAWAPAY_API_TOKEN", "SMS_GATEWAY_URL", "SMS_GATEWAY_TOKEN"]
 }
@@ -210,6 +219,7 @@ module "api" {
     CHECKOUT_MODE   = "live"
     CHECKOUT_BACKUP = "none" # PaySuite as backup once its contract exists
     SMS_MODE        = "live"
+    SMS_PROVIDER    = var.sms_provider
     SMS_SENDER_ID   = "Nhonga"
     PUBLIC_WEB_URL  = "https://${var.domain}"
     PUBLIC_API_URL  = "https://api.${var.domain}"
