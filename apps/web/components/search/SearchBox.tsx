@@ -316,10 +316,11 @@ export function SearchBox({
             labels={location}
             initialProvince={initialProvince ?? ''}
             initialDistrict={initialDistrict ?? ''}
+            remember={variant === 'header'}
           />
         ) : null}
         {variant === 'hero' && submitLabel ? (
-          <button type="submit" className="btn btn--cta herofind__btn">
+          <button type="submit" className="btn btn--primary herofind__btn">
             {submitLabel}
           </button>
         ) : null}

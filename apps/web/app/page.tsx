@@ -1,16 +1,17 @@
 import { IS_DEMO } from '../lib/demo';
 import { ProductCard } from '../components/ProductCard';
-import { ProductRail } from '../components/ProductRail';
 import { AdSlot } from '../components/AdSlot';
 import { PostAdBanner } from '../components/home/PostAdBanner';
 import { AppPromo } from '../components/home/AppPromo';
 import { HomeHeroSearch } from '../components/home/HomeHeroSearch';
+import { HomeCats } from '../components/home/HomeCats';
+import { ChangePlace } from '../components/home/ChangePlace';
+import { cookies } from 'next/headers';
 import { PopularCategories } from '../components/home/PopularCategories';
 import { RecentlyViewed } from '../components/RecentlyViewed';
 import { HowItWorks } from '../components/home/HowItWorks';
 import { BuySell } from '../components/home/BuySell';
 import { HomeFaq } from '../components/home/HomeFaq';
-import { SectionHead } from '../components/home/SectionHead';
 import { StatStrip } from '../components/home/StatStrip';
 import { EmptyState, TrustStrip } from '../components/ui';
 import { IconBox } from '../components/icons';
@@ -29,22 +30,32 @@ import { getDictionary } from '../lib/i18n/index';
 
 export const dynamic = 'force-dynamic';
 
-// Category rows on the home: the four verticals people come to a classifieds
-// site for. Every other category is one tap away in the slider and the nav —
-// eleven rows made the page ~7,400px tall on desktop.
-const CATEGORY_KEYS = ['viaturas', 'imoveis', 'telemoveis', 'empregos'] as const;
+// Feed-first home (UX-15 task 2): header search, a row of categories, then the
+// newest listings for the place chosen in the header. The hero (desktop only)
+// and the photo category cards (desktop only) are decoration around that.
+const FEED_FIRST = 8;
+const FEED_SIZE = 20;
 
-// OLX-structured home in Nhonga's brand: search first, categories, the newest
-// listings (freshness is what brings people back), a few category rows, then
-// "how it works" and the sell prompt. One leaderboard ad slot, above the
-// categories (the highest-visibility position on the page).
 export default async function HomePage() {
   const { t } = await getDictionary();
+
+  // The place remembered by the header's location chip ("province|district").
+  const [province = '', district = ''] = decodeURIComponent(
+    (await cookies()).get('nh_loc')?.value ?? '',
+  ).split('|');
 
   let products: ProductListItem[] = [];
   let failed = false;
   try {
-    products = await listProducts();
+    products = province
+      ? (
+          await searchProducts({
+            province,
+            ...(district ? { district } : {}),
+            sort: 'newest',
+          })
+        ).items
+      : await listProducts();
   } catch {
     failed = true;
   }
@@ -65,26 +76,15 @@ export default async function HomePage() {
     districts = [];
   }
 
-  const perCategory = await Promise.all(
-    CATEGORY_KEYS.map(async (slug) => {
-      try {
-        const r = await searchProducts({ category: slug, sort: 'newest' });
-        return { slug, label: t.categories[slug], items: r.items };
-      } catch {
-        return { slug, label: t.categories[slug], items: [] as ProductListItem[] };
-      }
-    }),
-  );
-  const rows = perCategory.filter((c) => c.items.length > 0);
-
   const recent = [...products]
     .sort((a, b) => {
       const ta = a.postedAt ? Date.parse(a.postedAt) : 0;
       const tb = b.postedAt ? Date.parse(b.postedAt) : 0;
       return tb - ta;
     })
-    // Keep the home light: show the 12 newest, with "ver todos" → /pesquisa.
-    .slice(0, 12);
+    .slice(0, FEED_SIZE);
+  const placeName = provinces.find((pr) => pr.code === province)?.name ?? t.home.feed_everywhere;
+  const moreHref = `/pesquisa?sort=newest${province ? `&province=${encodeURIComponent(province)}` : ''}`;
 
   return (
     <>
@@ -93,57 +93,61 @@ export default async function HomePage() {
       {/* Everything under the hero is a stack of full-width "sheets" with
           centred headings (UX-13). The header and the hero are unchanged. */}
       <div className="homeflow">
-        {stats ? <StatStrip stats={stats} t={t.home} /> : null}
-
-        {/* Premium leaderboard: the first thing under the search, before the
-          categories — the home's main display-ad inventory. Serves the booked
-          campaign; with none live it shows the "advertise here" promo. */}
-        <section className="section section--ad">
-          <AdSlot t={t} placement="leaderboard" />
-        </section>
+        <h1 className="homeh1">{t.home.search_title}</h1>
+        <HomeCats t={t} />
 
         <PopularCategories t={t} />
-
-        <RecentlyViewed title={t.home.recent_viewed} />
 
         {failed ? (
           <section className="section">
             <EmptyState icon={<IconBox />}>{t.home.load_error}</EmptyState>
           </section>
         ) : (
-          <>
-            <section className="section" aria-labelledby="recent">
-              <SectionHead
-                id="recent"
-                title={t.home.recent_title}
-                subtitle={t.home.recent_sub}
-                linkHref="/pesquisa?sort=newest"
-                linkLabel={t.common.see_all}
-              />
-              <div className="grid grid--listings">
-                {recent.map((p) => (
-                  <ProductCard key={p.id} p={p} t={t} />
-                ))}
-              </div>
-            </section>
-
-            {rows.map((row) => (
-              <ProductRail
-                key={row.slug}
-                t={t}
-                title={row.label}
-                items={row.items}
-                seeAllHref={`/categoria/${row.slug}`}
-              />
-            ))}
-          </>
+          <section className="section homefeed" aria-labelledby="recent">
+            <div className="homefeed__head">
+              <h2 className="homefeed__title" id="recent">
+                {t.home.feed_title.replace('{place}', placeName)}
+              </h2>
+              <ChangePlace label={t.home.feed_change} />
+            </div>
+            {recent.length === 0 ? (
+              <EmptyState icon={<IconBox />}>{t.home.feed_empty}</EmptyState>
+            ) : (
+              <>
+                <div className="grid grid--listings">
+                  {recent.slice(0, FEED_FIRST).map((p) => (
+                    <ProductCard key={p.id} p={p} t={t} />
+                  ))}
+                </div>
+                {/* The home's one display-ad slot sits inside the feed, after
+                    the first eight cards, not above it. */}
+                <div className="homefeed__ad">
+                  <AdSlot t={t} placement="leaderboard" />
+                </div>
+                {recent.length > FEED_FIRST ? (
+                  <div className="grid grid--listings">
+                    {recent.slice(FEED_FIRST).map((p) => (
+                      <ProductCard key={p.id} p={p} t={t} />
+                    ))}
+                  </div>
+                ) : null}
+                <a className="btn btn--ghost homefeed__more" href={moreHref}>
+                  {t.home.feed_more}
+                </a>
+              </>
+            )}
+          </section>
         )}
+
+        <PostAdBanner t={t} />
+
+        <RecentlyViewed title={t.home.recent_viewed} />
+
+        {stats ? <StatStrip stats={stats} t={t.home} /> : null}
 
         <HowItWorks t={t} />
 
         <BuySell t={t} />
-
-        <PostAdBanner t={t} />
 
         <HomeFaq t={t} />
 

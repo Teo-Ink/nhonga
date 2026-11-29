@@ -147,8 +147,8 @@ export function SaveSearch({
         aria-pressed={saved}
         onClick={toggle}
       >
-        <IconBell width={16} height={16} />
-        {saved ? savedLabel : saveLabel}
+        <IconBell width={18} height={18} />
+        <span className="savesearch__label">{saved ? savedLabel : saveLabel}</span>
       </button>
 
       {saved ? (

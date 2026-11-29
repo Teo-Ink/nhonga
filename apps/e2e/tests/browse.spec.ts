@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('search from the home page and open a listing', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  const box = page.getByRole('combobox', { name: /O que procura/ });
+  const box = page.getByRole('combobox', { name: /Pesquisar/ });
   await box.fill('toyota');
   await box.press('Enter');
   await page.waitForURL(/\/pesquisa/);

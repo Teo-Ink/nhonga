@@ -178,15 +178,16 @@ export function ContactSeller({
           pattern). Replaces the bottom tab bar on this page via CSS :has(). */}
       {hasContact || msgHref ? (
         <div className="stickycontact" role="region" aria-label={t.whatsapp}>
-          <span className="stickycontact__price">{priceLabel}</span>
+          {/* One contact control on phones (UX-15 task 5): WhatsApp takes half
+              the bar, then call, then the in-app message. */}
           <div className="stickycontact__btns">
-            {msgHref && !hasWa ? (
+            {waButton(t.whatsapp_short, 18)}
+            {phoneButton('btn contactbtn contactbtn--call', true)}
+            {msgHref ? (
               <a className="btn contactbtn contactbtn--msg" href={msgHref}>
-                <IconChat width={18} height={18} /> {t.send_message}
+                <IconChat width={18} height={18} /> {t.message_short}
               </a>
             ) : null}
-            {phoneButton('btn contactbtn contactbtn--call', true)}
-            {waButton(t.whatsapp_short, 18)}
           </div>
         </div>
       ) : null}

@@ -201,7 +201,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </span>
         </span>
         <span className="crumbs__item">
-          <a href={`/loja/${product.vendor.slug}`}>{product.vendor.displayName}</a>
+          {/* The path a buyer came down: the category, not the shop. */}
+          <a href={catSlug ? `/categoria/${catSlug}` : '/pesquisa'}>
+            {product.category?.name ?? t.home.categories}
+          </a>
           <span className="crumbs__sep" aria-hidden="true">
             /
           </span>
@@ -227,6 +230,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
         <aside className="pdpx__side">
           <OwnerControls productId={product.id} slug={slug} />
+          {/* Price, then title, then place and age (UX-15 task 5). */}
+          <div className="pdpx__price">
+            <span className="price__now price__now--lg">{priceText}</span>
+            {product.compareAtCents && product.compareAtCents > product.priceCents ? (
+              <span className="price__was">{formatPrice(product.compareAtCents)}</span>
+            ) : null}
+            {product.discountPercent ? (
+              <span className="badge badge--deal">-{product.discountPercent}%</span>
+            ) : null}
+          </div>
+          <h1 className="pdp__title">{product.title}</h1>
           <p className="pdpx__meta">
             {product.location ? (
               <span className="pdpx__loc">
@@ -237,17 +251,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <span>{fill(t.listing.published, { date: posted.toLowerCase() })}</span>
             ) : null}
           </p>
-          <h1 className="pdp__title">{product.title}</h1>
-
-          <div className="pdpx__price">
-            <span className="price__now price__now--lg">{priceText}</span>
-            {product.compareAtCents && product.compareAtCents > product.priceCents ? (
-              <span className="price__was">{formatPrice(product.compareAtCents)}</span>
-            ) : null}
-            {product.discountPercent ? (
-              <span className="badge badge--deal">-{product.discountPercent}%</span>
-            ) : null}
-          </div>
 
           {facts.length > 0 ? (
             <ul className="factchips" aria-label={t.pdp.specifications}>

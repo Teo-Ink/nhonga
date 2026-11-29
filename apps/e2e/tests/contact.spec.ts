@@ -7,10 +7,11 @@ test('the seller number is fetched only on "Ver número"', async ({ page, reques
   expect(html).not.toMatch(/2588[2-7]\d{7}/);
 
   await page.goto('/produto/capulana-tradicional');
-  const reveal = page.locator('.contactbox').getByRole('button', { name: /Ver número/ });
+  // On phones the sticky bar is the only contact control (UX-15).
+  const reveal = page.locator('.stickycontact').getByRole('button', { name: /Ligar/ });
   await expect(reveal).toBeVisible();
   await reveal.click();
-  await expect(page.locator('.contactbox a[href^="tel:+258"]')).toBeVisible();
+  await expect(page.locator('.stickycontact a[href^="tel:+258"]')).toBeVisible();
 });
 
 test('a write to the BFF from another site is refused', async ({ request }) => {
