@@ -23,6 +23,8 @@ export interface VendorSummaryDto {
   readonly phone: string | null;
   /** Channels offered, without digits (PRIV-01). Detail and shop only. */
   readonly contact?: { whatsapp: boolean; phone: boolean; hint: string | null };
+  /** When the seller joined (ISO). Listing detail only. */
+  readonly memberSince?: string;
 }
 
 export interface ListingStats {

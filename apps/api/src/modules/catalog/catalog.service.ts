@@ -110,6 +110,10 @@ export class CatalogService {
       stock?: number;
       photos?: string[];
       shopName?: string;
+      /** Where the item is; defaults to the seller's own district. */
+      districtId?: string;
+      /** Category fields plus "Estado" and "Negociável" (UX-16). */
+      attributes?: Record<string, string>;
     },
     sessionToken?: string | null,
   ): Promise<{ id: string; slug: string }> {
@@ -151,7 +155,21 @@ export class CatalogService {
         HttpStatus.FORBIDDEN,
       );
     }
-    const vendorId = await this.ensureUserVendor(user, input.shopName);
+    // The place must be a real district; an unknown id is a client bug, not a
+    // reason to publish the ad somewhere else.
+    let districtId: string | null = null;
+    if (input.districtId) {
+      const d = (
+        await this.db
+          .select({ id: district.id })
+          .from(district)
+          .where(eq(district.id, asUuidOrNil(input.districtId)))
+          .limit(1)
+      )[0];
+      if (!d) throw new BadRequestException({ message: 'unknown district' });
+      districtId = d.id;
+    }
+    const vendorId = await this.ensureUserVendor(user, input.shopName, districtId);
     const today = await this.listingsCreatedToday(vendorId);
     if (today >= listingsPerDay()) {
       throw new HttpException(
@@ -173,7 +191,8 @@ export class CatalogService {
       titlePt: title.slice(0, 140),
       titleEn: null,
       descriptionPt: (input.description ?? '').slice(0, 4000),
-      attributes: {},
+      attributes: cleanAttributes(input.attributes),
+      districtId,
       status: 'active',
       publishedAt: new Date(),
     });
@@ -188,7 +207,7 @@ export class CatalogService {
       isActive: true,
     });
 
-    const photos = (input.photos ?? []).slice(0, 6);
+    const photos = (input.photos ?? []).slice(0, 8);
     let sort = 0;
     for (const dataUrl of photos) {
       try {
@@ -650,7 +669,11 @@ export class CatalogService {
 
   /** The signed-in seller's own shop, created on their first listing. The
    *  chosen shop name is used only when the shop is first created. */
-  private async ensureUserVendor(user: AuthUser, shopName?: string): Promise<string> {
+  private async ensureUserVendor(
+    user: AuthUser,
+    shopName?: string,
+    districtId?: string | null,
+  ): Promise<string> {
     const link = (
       await this.db
         .select({ vendorId: vendorUser.vendorId })
@@ -660,7 +683,9 @@ export class CatalogService {
     )[0];
     if (link) return link.vendorId;
 
-    const dist = (await this.db.select({ id: district.id }).from(district).limit(1))[0];
+    // A new shop starts where its first ad is. Without a chosen place it has
+    // none, rather than an arbitrary district.
+    const dist = districtId ? { id: districtId } : undefined;
     const name =
       shopName?.trim().slice(0, 80) ||
       user.displayName.trim() ||
@@ -878,7 +903,10 @@ export class CatalogService {
     if (filters.categorySlug) conds.push(eq(category.slug, filters.categorySlug));
     if (filters.vendorSlug) conds.push(eq(vendor.slug, filters.vendorSlug));
     if (filters.province) conds.push(eq(district.provinceCode, filters.province));
-    if (filters.district) conds.push(eq(vendor.districtId, asUuidOrNil(filters.district)));
+    if (filters.district)
+      conds.push(
+        sql`coalesce(${product.districtId}, ${vendor.districtId}) = ${asUuidOrNil(filters.district)}`,
+      );
     if (filters.inStockOnly) conds.push(sql`${IN_STOCK}`);
     if (filters.minPriceCents !== undefined) {
       conds.push(sql`${HEAD_PRICE} >= ${filters.minPriceCents}`);
@@ -944,7 +972,10 @@ export class CatalogService {
       .from(product)
       .innerJoin(vendor, eq(product.vendorId, vendor.id))
       .innerJoin(category, eq(product.categoryId, category.id))
-      .leftJoin(district, eq(vendor.districtId, district.id))
+      .leftJoin(
+        district,
+        sql`${district.id} = coalesce(${product.districtId}, ${vendor.districtId})`,
+      )
       .where(and(...conds))
       .orderBy(...order)
       .limit(limit)
@@ -1012,7 +1043,10 @@ export class CatalogService {
     if (filters.categorySlug && !hasQuery) conds.push(eq(category.slug, filters.categorySlug));
     if (filters.vendorSlug) conds.push(eq(vendor.slug, filters.vendorSlug));
     if (filters.province) conds.push(eq(district.provinceCode, filters.province));
-    if (filters.district) conds.push(eq(vendor.districtId, asUuidOrNil(filters.district)));
+    if (filters.district)
+      conds.push(
+        sql`coalesce(${product.districtId}, ${vendor.districtId}) = ${asUuidOrNil(filters.district)}`,
+      );
     // Every token must match (AND); each token may match any field, in any
     // inflection or synonym (OR), at the start of a word, accent-insensitively.
     for (const token of tokens) {
@@ -1053,7 +1087,10 @@ export class CatalogService {
       .from(product)
       .innerJoin(vendor, eq(product.vendorId, vendor.id))
       .innerJoin(category, eq(product.categoryId, category.id))
-      .leftJoin(district, eq(vendor.districtId, district.id))
+      .leftJoin(
+        district,
+        sql`${district.id} = coalesce(${product.districtId}, ${vendor.districtId})`,
+      )
       .leftJoin(province, eq(district.provinceCode, province.code))
       .where(and(...conds))
       // Bounded: a text query is scored in memory, so it looks at the most
@@ -1288,6 +1325,7 @@ export class CatalogService {
         vLocation: district.name,
         vRatingAvg: vendor.ratingAvg,
         vRatingCount: vendor.ratingCount,
+        vCreatedAt: vendor.createdAt,
         vWhatsapp: vendor.whatsapp,
         vContactPhone: vendor.contactPhone,
         vShowWhatsapp: vendor.showWhatsapp,
@@ -1296,7 +1334,10 @@ export class CatalogService {
       .from(product)
       .innerJoin(category, eq(product.categoryId, category.id))
       .innerJoin(vendor, eq(product.vendorId, vendor.id))
-      .leftJoin(district, eq(vendor.districtId, district.id))
+      .leftJoin(
+        district,
+        sql`${district.id} = coalesce(${product.districtId}, ${vendor.districtId})`,
+      )
       .where(
         and(
           eq(product.status, 'active'),
@@ -1353,6 +1394,7 @@ export class CatalogService {
         ...base.vendor,
         whatsapp: null,
         phone: null,
+        memberSince: p.vCreatedAt.toISOString(),
         contact: contactAvailability({
           whatsapp: p.vWhatsapp,
           contactPhone: p.vContactPhone,
@@ -1582,4 +1624,18 @@ export function decodeCursor(cursor: string | undefined): number {
   if (!cursor?.startsWith('c1.')) return 0;
   const n = Number(Buffer.from(cursor.slice(3), 'base64url').toString());
   return Number.isInteger(n) && n >= 0 ? Math.min(n, MAX_OFFSET) : 0;
+}
+
+/** Listing attributes as sent by the posting form: short text only, a bounded
+ *  number of keys, nothing empty. Keys are labels shown to buyers. */
+export function cleanAttributes(input: Record<string, string> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(input ?? {})) {
+    if (Object.keys(out).length >= 24) break;
+    if (typeof k !== 'string' || typeof v !== 'string') continue;
+    const key = k.trim().slice(0, 40);
+    const val = v.trim().slice(0, 120);
+    if (key && val) out[key] = val;
+  }
+  return out;
 }

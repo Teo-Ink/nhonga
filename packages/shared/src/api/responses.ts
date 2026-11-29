@@ -32,6 +32,8 @@ export const VendorSummaryOut = z.object({
   contact: z
     .object({ whatsapp: z.boolean(), phone: z.boolean(), hint: z.string().nullable() })
     .optional(),
+  /** When the seller joined (ISO date). Listing detail only (UX-16). */
+  memberSince: z.string().optional(),
 });
 
 /** The seller's numbers, returned only when someone asks to contact (PRIV-01). */

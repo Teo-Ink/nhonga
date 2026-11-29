@@ -94,6 +94,10 @@ export const product = pgTable(
     descriptionEn: text('description_en'),
     /** Typed against categoryAttribute. GIN-indexed for filtering. */
     attributes: jsonb('attributes').$type<Record<string, string>>().notNull().default({}),
+    /** Where this listing is (UX-16). Null = the seller's own district, which
+     *  is what every listing used before sellers could choose a place per ad.
+     *  The FK is declared in the migration (schema import cycle with identity). */
+    districtId: uuid('district_id'),
     status: text('status').notNull().default('draft'),
     weightGrams: integer('weight_grams'),
     /** Denormalised from review, maintained by a worker. */

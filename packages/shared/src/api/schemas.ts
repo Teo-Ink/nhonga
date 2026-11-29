@@ -51,9 +51,13 @@ export const ListingInput = z.object({
           .regex(/^(\/api\/media\/|https:\/\/)/),
       ),
     )
-    .max(6)
+    .max(8)
     .optional(),
   shopName: text(80).optional(),
+  /** Where the item is (a district id). Omitted = the seller's own district. */
+  districtId: z.string().uuid().optional(),
+  /** Category fields plus "Estado" and "Negociável": label → short text. */
+  attributes: z.record(z.string().max(40), z.string().max(120)).optional(),
 });
 export const ListingStatus = z.object({ status: z.enum(['active', 'sold', 'archived']) });
 export const ListingEvent = z.object({ type: z.enum(['view', 'contact', 'share']) });

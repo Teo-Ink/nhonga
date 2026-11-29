@@ -24,7 +24,13 @@ import { ProductCard } from '../../../components/ProductCard';
 import { ContactSeller } from '../../../components/ContactSeller';
 import { ReportListing } from '../../../components/ReportListing';
 import { OwnerControls } from '../../../components/vender/OwnerControls';
-import { formatAttribute, formatListingPrice, formatPrice, keyFacts } from '../../../lib/format';
+import {
+  formatAttribute,
+  formatListingPrice,
+  priceLabel,
+  formatPrice,
+  keyFacts,
+} from '../../../lib/format';
 import { postedLabel } from '../../../components/ProductCard';
 import { fill } from '../../../lib/i18n/index';
 
@@ -125,7 +131,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const catSlug = product.category?.slug;
   const attrDefs = catSlug ? await getCategoryAttributes(catSlug) : [];
   const labelOf = new Map(attrDefs.map((a) => [a.key, a.label]));
-  const specs = Object.entries(product.attributes);
+  // "Preço" and "Negociável" are shown with the price, not as specifications.
+  const specs = Object.entries(product.attributes).filter(
+    ([k]) => k !== 'Preço' && k !== 'Negociável',
+  );
 
   // Other listings in the same category (classifieds "similar" rail).
   // Closest in price first, so a 750.000 MT car suggests other cars around that
@@ -143,7 +152,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const locale = t.listing.locale;
   const facts = keyFacts(product.attributes, catSlug, locale, 4);
   const posted = postedLabel(product.postedAt, t.listing);
-  const priceText = formatListingPrice(product.priceCents, catSlug, locale);
+  const priceText = priceLabel(
+    product.priceCents,
+    product.attributes,
+    formatListingPrice(product.priceCents, catSlug, locale),
+  );
+  const negotiable = product.attributes['Negociável'] === 'Sim';
 
   // Trust tips adapt to the listing's vertical (a job isn't "delivered"; a
   // property is visited; a service is agreed up front). Falls back to the
@@ -233,6 +247,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           {/* Price, then title, then place and age (UX-15 task 5). */}
           <div className="pdpx__price">
             <span className="price__now price__now--lg">{priceText}</span>
+            {negotiable ? <span className="pdpx__nego">{t.sell.f_negotiable_tag}</span> : null}
             {product.compareAtCents && product.compareAtCents > product.priceCents ? (
               <span className="price__was">{formatPrice(product.compareAtCents)}</span>
             ) : null}
@@ -284,6 +299,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 {product.vendor.displayName}
                 {product.vendor.isVerified ? <VerifiedBadge label={t.common.verified} /> : null}
                 {product.vendor.isPro ? <ProBadge label={t.common.pro} /> : null}
+                {/* Tenure is a trust signal buyers look for beside the contact
+                  button; a seller under a week old is labelled as new (UX-16). */}
+                {product.vendor.memberSince ? (
+                  <span className="vendorcard__since">
+                    {Date.now() - new Date(product.vendor.memberSince).getTime() < 7 * 864e5
+                      ? t.seller.new_here
+                      : `${t.seller.since} ${new Date(product.vendor.memberSince).getFullYear()}`}
+                  </span>
+                ) : null}
               </span>
               <span className="seller__meta">
                 <Rating value={product.ratingAvg} count={product.ratingCount} />

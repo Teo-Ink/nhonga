@@ -4,7 +4,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { postedLabel } from './ProductCard';
 import type { ProductListItem } from '../lib/api';
 import type { Dictionary } from '../lib/i18n/index';
-import { formatListingPrice, formatPrice, keyFacts } from '../lib/format';
+import { formatListingPrice, priceLabel, formatPrice, keyFacts } from '../lib/format';
 
 // Gumtree-style list-view row (classifieds): thumbnail on the left, then the
 // title, an attribute-summary line (the typed values joined), location and
@@ -48,7 +48,11 @@ export function ListingRow({ p, t }: { p: ProductListItem; t: Dictionary }) {
         <div className="lrow__body">
           <div className="lrow__aside">
             <span className="lrow__price">
-              {formatListingPrice(p.priceCents, p.category?.slug, t.listing.locale)}
+              {priceLabel(
+                p.priceCents,
+                p.attributes,
+                formatListingPrice(p.priceCents, p.category?.slug, t.listing.locale),
+              )}
             </span>
             {p.compareAtCents ? (
               <span className="lrow__was">{formatPrice(p.compareAtCents)}</span>
