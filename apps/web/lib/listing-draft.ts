@@ -14,6 +14,14 @@ export interface ListingDraft {
   plan: 'free' | 'destaque' | 'turbo';
   shopName: string;
   photos: string[];
+  /** Four-step form (UX-16). Optional so drafts saved before it still load. */
+  step?: number;
+  province?: string;
+  districtId?: string;
+  condition?: string;
+  negotiable?: boolean;
+  priceMode?: 'price' | 'agree' | 'free';
+  attrs?: Record<string, string>;
 }
 
 export const DRAFT_KEY = 'nhonga.listing-draft.v1';
@@ -75,6 +83,20 @@ export function loadDraft(s: Store | null = store()): ListingDraft | null {
       photos: Array.isArray(v.photos)
         ? v.photos.filter((p): p is string => typeof p === 'string' && p.startsWith('data:image/'))
         : [],
+      step: typeof v.step === 'number' && v.step >= 1 && v.step <= 4 ? Math.trunc(v.step) : 1,
+      province: str(v.province),
+      districtId: str(v.districtId),
+      condition: str(v.condition),
+      negotiable: v.negotiable === true,
+      priceMode: v.priceMode === 'agree' || v.priceMode === 'free' ? v.priceMode : 'price',
+      attrs:
+        v.attrs && typeof v.attrs === 'object'
+          ? Object.fromEntries(
+              Object.entries(v.attrs).filter(
+                (e): e is [string, string] => typeof e[1] === 'string',
+              ),
+            )
+          : {},
     };
   } catch {
     return null;

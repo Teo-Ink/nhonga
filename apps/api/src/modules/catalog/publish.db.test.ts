@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { appUser } from '../../db/schema/identity.js';
-import { category } from '../../db/schema/catalog.js';
+import { appUser, district, province } from '../../db/schema/identity.js';
+import { category, product } from '../../db/schema/catalog.js';
+import { eq } from 'drizzle-orm';
 import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
 import { signIn } from '../../test/session.js';
@@ -65,6 +66,36 @@ describe.skipIf(!hasTestDb)('CatalogService.createListing (Postgres)', () => {
     await expect(catalog.createListing(listing('Quarto'), sessionToken)).rejects.toMatchObject({
       status: 429,
     });
+  });
+
+  // UX-16: the ad carries the place its seller chose, and its attributes.
+  it('stores the chosen district and the cleaned attributes', async () => {
+    const { sessionToken } = await signIn(auth);
+    const code = `T${randomUUID().slice(0, 5)}`;
+    const d = { id: randomUUID(), name: `Distrito ${code}` };
+    await db.insert(province).values({ code, name: `Província ${code}` });
+    await db.insert(district).values({ id: d.id, provinceCode: code, name: d.name });
+    const made = await catalog.createListing(
+      {
+        ...listing('Sofá de três lugares'),
+        districtId: d.id,
+        attributes: { Estado: ' Usado ', Negociável: 'Sim', vazio: '   ' },
+      },
+      sessionToken,
+    );
+    const row = (await db.select().from(product).where(eq(product.id, made.id)))[0]!;
+    expect(row.districtId).toBe(d.id);
+    expect(row.attributes).toEqual({ Estado: 'Usado', Negociável: 'Sim' });
+    const found = await catalog.listProducts('pt', { district: d.id, categorySlug: slug });
+    expect(found.items.map((i) => i.id)).toContain(made.id);
+    expect(found.items.find((i) => i.id === made.id)?.location).toBe(d.name);
+  });
+
+  it('refuses a district that does not exist', async () => {
+    const { sessionToken } = await signIn(auth);
+    await expect(
+      catalog.createListing({ ...listing('Lugar errado'), districtId: randomUUID() }, sessionToken),
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   // AUTH-10: buyers reach sellers by phone, so an account opened with Google or

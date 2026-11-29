@@ -103,7 +103,12 @@ export function keyFacts(
   lang: 'pt' | 'en' = 'pt',
   max = 4,
 ): string[] {
-  const attrs = attributes ?? {};
+  // Posting-form extras that are not facts about the item itself.
+  const attrs = Object.fromEntries(
+    Object.entries(attributes ?? {}).filter(
+      ([k]) => !['negociável', 'preço', 'bairro'].includes(k.toLowerCase()),
+    ),
+  );
   const order = categorySlug ? KEY_ORDER[categorySlug] : undefined;
   const keys = order
     ? order.filter((k) => attrs[k] !== undefined && String(attrs[k]).trim() !== '')
@@ -115,4 +120,18 @@ export function keyFacts(
     .map((k) => formatAttribute(k, String(attrs[k]), lang))
     .filter((v) => v.trim() !== '' && v.length <= 28)
     .slice(0, order ? max : Math.min(max, 3));
+}
+
+/**
+ * The price as a buyer should read it (UX-16): a listing posted "A combinar"
+ * or "Grátis" has no amount, so it shows that word instead of "0 MT".
+ */
+export function priceLabel(
+  priceCents: number,
+  attributes: Record<string, string> | null | undefined,
+  formatted: string,
+): string {
+  if (priceCents > 0) return formatted;
+  const word = attributes?.['Preço'];
+  return word === 'Grátis' || word === 'A combinar' ? word : formatted;
 }

@@ -3,7 +3,7 @@ import { IconMapPin } from './icons';
 import { FavoriteButton } from './FavoriteButton';
 import type { ProductListItem } from '../lib/api';
 import type { Dictionary } from '../lib/i18n/index';
-import { formatListingPrice, formatPrice, keyFacts } from '../lib/format';
+import { formatListingPrice, priceLabel, formatPrice, keyFacts } from '../lib/format';
 
 // Relative "posted" label from an ISO date, using the dictionary's words.
 export function postedLabel(iso: string | null, l: Dictionary['listing']): string {
@@ -63,7 +63,11 @@ export function ProductCard({ p, t }: { p: ProductListItem; t: Dictionary }) {
         <div className="lcard__body">
           <span className="lcard__pricerow">
             <span className="lcard__price">
-              {formatListingPrice(p.priceCents, p.category?.slug, t.listing.locale)}
+              {priceLabel(
+                p.priceCents,
+                p.attributes,
+                formatListingPrice(p.priceCents, p.category?.slug, t.listing.locale),
+              )}
             </span>
             {p.compareAtCents ? (
               <span className="lcard__was">{formatPrice(p.compareAtCents)}</span>

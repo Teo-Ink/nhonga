@@ -29,7 +29,17 @@ describe('listing draft', () => {
   it('round-trips the form', () => {
     const s = memory();
     saveDraft(draft, s);
-    expect(loadDraft(s)).toEqual(draft);
+    // Fields added with the four-step form load with their defaults.
+    expect(loadDraft(s)).toEqual({
+      ...draft,
+      step: 1,
+      province: '',
+      districtId: '',
+      condition: '',
+      negotiable: false,
+      priceMode: 'price',
+      attrs: {},
+    });
   });
 
   it('keeps the text when the photos do not fit', () => {

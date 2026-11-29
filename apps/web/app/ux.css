@@ -1509,3 +1509,157 @@ body:has(.onb) main.container {
 .searchbox--header .locpick__label.is-placeholder {
   color: var(--text);
 }
+
+/* ── UX-16: four-step posting ────────────────────────────────────── */
+.newlisting__step {
+  color: var(--text-muted);
+  margin: var(--space-1) 0 var(--space-2);
+}
+.newlisting__bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+.newlisting__bar span {
+  display: block;
+  height: 100%;
+  background: var(--brand-solid);
+  transition: width 0.2s ease;
+}
+.newlisting__nav {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.newlisting__nav .btn {
+  flex: 1;
+  min-height: 48px;
+  justify-content: center;
+}
+.newlisting__pricemode {
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+.newlisting__pricemode legend {
+  margin-bottom: var(--space-2);
+}
+.newlisting__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-bottom: var(--space-3);
+}
+.newlisting__check input {
+  width: 20px;
+  height: 20px;
+}
+.newlisting__ai {
+  margin-top: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.newlisting__ai summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  font-weight: var(--weight-semibold);
+  color: var(--brand);
+  cursor: pointer;
+}
+.newlisting__ai .aihelper {
+  margin: 0;
+  border: 0;
+}
+.newlisting__summary {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  margin-bottom: var(--space-2);
+}
+.newlisting--done {
+  max-width: 480px;
+  margin: var(--space-8) auto;
+  display: grid;
+  gap: var(--space-3);
+  text-align: center;
+}
+.newlisting--done .btn {
+  min-height: 52px;
+  justify-content: center;
+}
+.newlisting__boost {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.pdpx__nego {
+  margin-left: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+@media (max-width: 767px) {
+  /* The posting flow is one task: no bottom bar under it. */
+  body:has(.newlisting) .bottomnav {
+    display: none;
+  }
+  .newlisting__preview {
+    display: none;
+  }
+}
+.vendorcard__since {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── UX-16: tap targets on phones ────────────────────────────────── */
+@media (max-width: 767px) {
+  /* The heart stays 34 px to look at, 44 px to hit. */
+  .wlhdr__brand {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .searchbox--header .locpick__trigger {
+    min-width: 40px;
+    justify-content: center;
+  }
+  .favbtn::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+  .wlftr a,
+  .wlftr button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  .filterchip,
+  .catchip {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .homehead__link,
+  .reportbox__toggle {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .crumbs a {
+    display: inline-block;
+    padding: 10px 0;
+  }
+}

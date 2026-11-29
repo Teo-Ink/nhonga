@@ -42,6 +42,8 @@ interface CreateListingBody {
   stock?: unknown;
   photos?: unknown;
   shopName?: unknown;
+  districtId?: unknown;
+  attributes?: unknown;
 }
 
 /** Public catalogue browse. No auth (security: [] in the contract). */
@@ -130,6 +132,12 @@ export class CatalogController {
         stock: num(body.stock),
         photos,
         ...(str(body.shopName) ? { shopName: str(body.shopName) } : {}),
+        ...(str(body.districtId) ? { districtId: str(body.districtId) } : {}),
+        ...(body.attributes &&
+        typeof body.attributes === 'object' &&
+        !Array.isArray(body.attributes)
+          ? { attributes: body.attributes as Record<string, string> }
+          : {}),
       },
       token,
     );

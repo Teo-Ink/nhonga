@@ -24,6 +24,8 @@ export interface VendorSummary {
   /** Channels the seller offers, without the digits (PRIV-01): the numbers
    *  come from /api/contact when the visitor asks. Detail and shop only. */
   contact?: { whatsapp: boolean; phone: boolean; hint: string | null };
+  /** When the seller joined (ISO). Listing detail only. */
+  memberSince?: string;
 }
 export interface ListingStats {
   views: number;
