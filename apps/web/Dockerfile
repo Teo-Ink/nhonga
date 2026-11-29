@@ -53,4 +53,9 @@ EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-CMD ["node", "apps/web/server.js"]
+# The standalone server listens on $HOSTNAME. On Fargate the runtime can set
+# HOSTNAME to the task's own name (ip-10-0-x-x…), and the server then listens
+# on that address only: the load balancer still reaches it, but the container
+# health check on 127.0.0.1 fails and ECS replaces the task every few minutes
+# (staging, 29 Nov 2026). Setting it on the command line cannot be overridden.
+CMD ["sh", "-c", "HOSTNAME=0.0.0.0 exec node apps/web/server.js"]
