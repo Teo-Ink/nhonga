@@ -96,7 +96,12 @@ export const SocialStartOut = z.object({
 export const OtpRequestOut = z.object({
   challengeId: z.string(),
   expiresInSeconds: z.number().int(),
+  channel: z.enum(['whatsapp', 'sms']).describe('Por onde o código foi enviado'),
   devCode: z.string().optional().describe('Só em ambientes de teste com SMS simulado'),
+});
+
+export const OtpChannelsOut = z.object({
+  channels: z.array(z.enum(['whatsapp', 'sms'])),
 });
 
 export const SocialSessionOut = z.object({
@@ -192,6 +197,7 @@ export const API_RESPONSES = {
   SocialStartOut,
   SocialSessionOut,
   OtpRequestOut,
+  OtpChannelsOut,
   SessionOut,
   WalletOut,
   CheckoutOut,

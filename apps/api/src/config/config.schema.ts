@@ -185,8 +185,13 @@ export function assertProductionSafe(
 ): void {
   const problems: string[] = [];
   if (config.smsMode !== 'live') problems.push('SMS_MODE must be "live"');
-  if (config.smsMode === 'live' && (!config.smsGatewayUrl || !config.smsGatewayToken)) {
-    problems.push('SMS_GATEWAY_URL and SMS_GATEWAY_TOKEN are required');
+  // BudgetSMS has a fixed endpoint; every other gateway needs its URL.
+  const budget = (raw['SMS_PROVIDER'] ?? '').toLowerCase() === 'budgetsms';
+  if (config.smsMode === 'live' && !config.smsGatewayToken) {
+    problems.push('SMS_GATEWAY_TOKEN is required');
+  }
+  if (config.smsMode === 'live' && !budget && !config.smsGatewayUrl) {
+    problems.push('SMS_GATEWAY_URL is required (or SMS_PROVIDER=budgetsms)');
   }
   if (config.paymentsMode !== 'live') problems.push('PAYMENTS_MODE must be "live"');
   if ((raw['CHECKOUT_MODE'] ?? 'live').toLowerCase() !== 'live') {

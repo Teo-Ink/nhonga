@@ -17,6 +17,7 @@ import {
 } from './auth-crypto.js';
 import { breachMessage, checkOtpLimits, otpLimitsFromEnv, type OtpLimits } from './otp-limits.js';
 import { createSmsSender, type SmsSender } from '../notifications/sms.sender.js';
+import { WhatsAppOtpSender, whatsAppConfigFromEnv } from '../notifications/whatsapp.sender.js';
 
 export class AuthError extends Error {
   constructor(
@@ -60,9 +61,13 @@ export interface AuthUser {
 
 export type OtpPurpose = 'login' | 'verify_phone';
 
+export type OtpChannel = 'whatsapp' | 'sms';
+
 export interface OtpRequestResult {
   readonly challengeId: string;
   readonly expiresInSeconds: number;
+  /** How the code was sent, so the page can say where to look for it. */
+  readonly channel: OtpChannel;
   /** Present only in mock SMS mode, so the flow is testable without a gateway. */
   readonly devCode?: string;
 }
@@ -113,17 +118,42 @@ export class AuthService {
     gatewayUrl: process.env['SMS_GATEWAY_URL'] ?? null,
     gatewayToken: process.env['SMS_GATEWAY_TOKEN'] ?? null,
     senderId: process.env['SMS_SENDER_ID'] ?? null,
+    provider: process.env['SMS_PROVIDER'] ?? null,
   });
+  /** WhatsApp is offered only when its credentials and template are set. */
+  private readonly whatsapp: WhatsAppOtpSender | null = (() => {
+    const cfg = whatsAppConfigFromEnv();
+    return cfg ? new WhatsAppOtpSender(cfg) : null;
+  })();
+
+  /** Channels a person can ask for, in the order the page should offer them. */
+  otpChannels(): OtpChannel[] {
+    return this.whatsapp ? ['whatsapp', 'sms'] : ['sms'];
+  }
 
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  async requestOtp(phone: string, purpose: OtpPurpose = 'login'): Promise<OtpRequestResult> {
+  async requestOtp(
+    phone: string,
+    purpose: OtpPurpose = 'login',
+    wanted?: OtpChannel,
+  ): Promise<OtpRequestResult> {
     const phoneE164 = normaliseMzMsisdn(phone);
     if (phoneE164 === null) {
       throw new AuthError('invalid_phone', 'O número deve ter 9 dígitos e começar por 8.');
     }
 
-    if (SMS_MOCK && this.devAllowlist.size > 0 && !this.devAllowlist.has(phoneE164)) {
+    // WhatsApp first when it is configured, unless the person asked for SMS.
+    let channel: OtpChannel = this.whatsapp && wanted !== 'sms' ? 'whatsapp' : 'sms';
+
+    // The allowlist guards the simulated SMS only: that is the path that hands
+    // the code back in the response. A real WhatsApp message goes to the phone.
+    if (
+      channel === 'sms' &&
+      SMS_MOCK &&
+      this.devAllowlist.size > 0 &&
+      !this.devAllowlist.has(phoneE164)
+    ) {
       throw new AuthError(
         'not_allowed',
         'Este ambiente de testes só aceita números autorizados pela equipa Nhonga.',
@@ -154,28 +184,52 @@ export class AuthService {
       expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000),
     });
 
-    if (SMS_MOCK) {
-      this.log.log(`[mock SMS] login code issued for …${phoneE164.slice(-3)}`);
-    } else {
-      const res = await this.sms.send(phoneE164, otpSmsText(code));
-      if (!res.sent || res.channel !== 'live') {
-        // Nothing reached the phone: burn the challenge so it cannot be guessed,
-        // and say so instead of leaving the user waiting for an SMS.
-        await this.db
-          .update(otpChallenge)
-          .set({ consumedAt: new Date() })
-          .where(eq(otpChallenge.id, challengeId));
-        throw new AuthError(
-          'sms_unavailable',
-          'Não foi possível enviar o SMS agora. Tente de novo dentro de alguns minutos.',
-        );
+    const burn = async (): Promise<void> => {
+      // Nothing reached the phone: burn the challenge so it cannot be guessed.
+      await this.db
+        .update(otpChallenge)
+        .set({ consumedAt: new Date() })
+        .where(eq(otpChallenge.id, challengeId));
+    };
+
+    if (channel === 'whatsapp' && this.whatsapp) {
+      const wa = await this.whatsapp.sendCode(phoneE164, code);
+      if (!wa.sent) {
+        // Meta refused it. With a real SMS gateway, send the same code by SMS;
+        // without one, say so instead of leaving the person waiting.
+        if (SMS_MOCK) {
+          await burn();
+          throw new AuthError(
+            'sms_unavailable',
+            'Não foi possível enviar o código por WhatsApp. Tente receber por SMS.',
+          );
+        }
+        this.log.log('otp_fallback from=whatsapp to=sms');
+        channel = 'sms';
       }
     }
+
+    if (channel === 'sms') {
+      if (SMS_MOCK) {
+        this.log.log(`[mock SMS] login code issued for …${phoneE164.slice(-3)}`);
+      } else {
+        const res = await this.sms.send(phoneE164, otpSmsText(code));
+        if (!res.sent || res.channel !== 'live') {
+          await burn();
+          throw new AuthError(
+            'sms_unavailable',
+            'Não foi possível enviar o SMS agora. Tente de novo dentro de alguns minutos.',
+          );
+        }
+      }
+    }
+    this.log.log(`otp_sent channel=${channel}`);
 
     return {
       challengeId,
       expiresInSeconds: OTP_TTL_SECONDS,
-      ...(SMS_MOCK ? { devCode: code } : {}),
+      channel,
+      ...(SMS_MOCK && channel === 'sms' ? { devCode: code } : {}),
     };
   }
 

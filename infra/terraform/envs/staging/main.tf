@@ -141,6 +141,9 @@ module "secrets" {
     "GOOGLE_CLIENT_SECRET",
     "FACEBOOK_APP_ID",
     "FACEBOOK_APP_SECRET",
+    # Sign-in code by WhatsApp (AUTH-12); off until real values are put.
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "WHATSAPP_ACCESS_TOKEN",
   ]
 }
 

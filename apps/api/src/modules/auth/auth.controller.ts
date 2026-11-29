@@ -15,11 +15,12 @@ import { AccountService } from './account.service.js';
 import { AuthError, AuthService, type AuthUser } from './auth.service.js';
 import { OtpRequest, OtpVerify } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
-import { AuthUserOut, OkOut, OtpRequestOut, SessionOut } from '@nhonga/shared';
+import { AuthUserOut, OkOut, OtpRequestOut, OtpChannelsOut, SessionOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
 
 interface RequestBody {
   phone?: unknown;
+  channel?: unknown;
 }
 interface VerifyBody {
   challengeId?: unknown;
@@ -38,17 +39,29 @@ export class AuthController {
   @Returns(OtpRequestOut)
   @Post('otp/request')
   @HttpCode(200)
-  async request(
-    @Body(new ZodBody(OtpRequest)) body: RequestBody,
-  ): Promise<{ challengeId: string; expiresInSeconds: number; devCode?: string }> {
+  async request(@Body(new ZodBody(OtpRequest)) body: RequestBody): Promise<{
+    challengeId: string;
+    expiresInSeconds: number;
+    channel: 'whatsapp' | 'sms';
+    devCode?: string;
+  }> {
     if (typeof body.phone !== 'string' || body.phone.trim() === '') {
       throw new BadRequestException({ message: 'phone is required' });
     }
     try {
-      return await this.auth.requestOtp(body.phone.trim());
+      const channel =
+        body.channel === 'sms' || body.channel === 'whatsapp' ? body.channel : undefined;
+      return await this.auth.requestOtp(body.phone.trim(), 'login', channel);
     } catch (e) {
       throw toHttp(e);
     }
+  }
+
+  /** Which ways of receiving the code this environment offers (AUTH-12). */
+  @Returns(OtpChannelsOut)
+  @Get('otp/channels')
+  channels(): { channels: ('whatsapp' | 'sms')[] } {
+    return { channels: this.auth.otpChannels() };
   }
 
   @Returns(SessionOut)
