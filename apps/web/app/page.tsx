@@ -88,14 +88,15 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* The premium advertising position (ADS-01): the first thing on the home
-          page, above the search, on every screen size. A booked campaign shows
+      <HomeHeroSearch t={t} provinces={provinces} districts={districts} />
+
+      {/* The premium advertising position (ADS-01): right under the
+          hero and its search on desktop; on phones, where there is no hero, it is
+          the first thing under the header. A booked campaign shows
           here; when none is live it invites businesses to advertise. */}
       <div className="homebillboard">
         <AdSlot t={t} placement="leaderboard" />
       </div>
-
-      <HomeHeroSearch t={t} provinces={provinces} districts={districts} />
 
       {/* Everything under the hero is a stack of full-width "sheets" with
           centred headings (UX-13). The header and the hero are unchanged. */}
