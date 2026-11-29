@@ -1,8 +1,9 @@
 import type { Dictionary } from '../../lib/i18n/index';
+import { SectionHead } from './SectionHead';
 import { Slider } from './Slider';
 
-// Fiverr-structured "popular categories" slider (Nhonga brand): a horizontal
-// scroll bar of cards, each a green title band + a real, related photo. Images
+// "Popular categories" slider: a horizontal row of tall cards, each a real,
+// related photo with the category name on a panel at the bottom (UX-13). Images
 // are CC-licensed (Openverse/Flickr), reflecting each category.
 const CATS: { slug: string; img: string }[] = [
   { slug: 'viaturas', img: 'https://live.staticflickr.com/5143/5683808753_0e49002a81_b.jpg' },
@@ -18,22 +19,24 @@ const CATS: { slug: string; img: string }[] = [
 export function PopularCategories({ t }: { t: Dictionary }) {
   return (
     <section className="section" aria-labelledby="popcats">
-      <div className="section__head">
-        <h2 className="section__title" id="popcats">
-          {t.home.popular_cats}
-        </h2>
-      </div>
+      <SectionHead
+        id="popcats"
+        title={t.home.popular_cats}
+        subtitle={t.home.popular_cats_sub}
+        linkHref="/pesquisa"
+        linkLabel={t.home.explore_all_cats}
+      />
       <Slider prevLabel={t.home.carousel_prev} nextLabel={t.home.carousel_next}>
         {CATS.map(({ slug, img }) => {
           const label = (t.categories as Record<string, string>)[slug] ?? slug;
           return (
             <a className="popcard" key={slug} href={`/categoria/${slug}`}>
-              <span className="popcard__head">{label}</span>
               <span
                 className="popcard__img"
                 aria-hidden="true"
                 style={{ backgroundImage: `url("${img}")` }}
               />
+              <span className="popcard__head">{label}</span>
             </a>
           );
         })}

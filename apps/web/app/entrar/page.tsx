@@ -6,6 +6,7 @@ import { isValidMzMsisdn } from '@nhonga/shared';
 import { pt } from '../../lib/i18n/pt';
 import { IconGoogle, IconFacebook, IconChevronLeft } from '../../components/icons';
 import { useSession } from '../../components/auth/SessionProvider';
+import { Logo } from '../../components/Logo';
 
 // Sign in / register with the phone number (SMS code), Google or Facebook.
 // The Google/Facebook buttons appear only for providers that are configured
@@ -118,13 +119,45 @@ export default function AuthPage() {
   }
 
   return (
-    <section className="auth">
-      <div className="auth__card">
-        <h1 className="auth__title">{t.otp_title}</h1>
-
+    <section className="auth onb">
+      {/* Focused sign-in page (UX-14): the site header and footer are hidden
+          here (see ux.css); a brand band carries the logo and the title, and
+          the card sits over its lower edge. */}
+      <div className="onb__band">
+        <a className="onb__brand" href="/">
+          <Logo variant="invertido" label={pt.common.brand} />
+        </a>
+        <h1 className="onb__title">{t.otp_title}</h1>
+        <ol className="onb__steps" aria-label={t.steps_label}>
+          <li aria-current={step === 'phone' ? 'step' : undefined}>{t.step_1}</li>
+          <li aria-current={step === 'code' ? 'step' : undefined}>{t.step_2}</li>
+        </ol>
+      </div>
+      <div className="auth__card onb__card">
         {step === 'phone' ? (
           <>
-            <p className="auth__subtitle">{t.otp_subtitle}</p>
+            {providers.length > 0 ? (
+              <>
+                <div className="auth__social">
+                  {providers.includes('google') ? (
+                    <a className="social-btn social-btn--google" href={socialHref('google')}>
+                      <IconGoogle />
+                      <span>{t.google}</span>
+                    </a>
+                  ) : null}
+                  {providers.includes('facebook') ? (
+                    <a className="social-btn social-btn--facebook" href={socialHref('facebook')}>
+                      <IconFacebook />
+                      <span>{t.facebook}</span>
+                    </a>
+                  ) : null}
+                </div>
+                <div className="auth__divider" role="separator">
+                  <span>{t.phone_or}</span>
+                </div>
+              </>
+            ) : null}
+            <p className="auth__subtitle onb__lead">{t.otp_subtitle}</p>
             <form onSubmit={requestCode} noValidate>
               <label className="field">
                 <span className="field__label">{t.phone_label}</span>
@@ -148,34 +181,12 @@ export default function AuthPage() {
               <button type="submit" className="btn btn--cta auth__submit" disabled={busy}>
                 {busy ? t.sending : t.send_code}
               </button>
+              {providers.length > 0 ? <p className="auth__legal">{t.social_note}</p> : null}
               <p className="auth__legal">
                 {t.legal_before} <a href="/termos">{t.legal_terms}</a> {t.legal_and}{' '}
                 <a href="/privacidade">{t.legal_privacy}</a>.
               </p>
             </form>
-
-            {providers.length > 0 ? (
-              <>
-                <div className="auth__divider" role="separator">
-                  <span>{t.social_or}</span>
-                </div>
-                <div className="auth__social">
-                  {providers.includes('google') ? (
-                    <a className="social-btn social-btn--google" href={socialHref('google')}>
-                      <IconGoogle />
-                      <span>{t.google}</span>
-                    </a>
-                  ) : null}
-                  {providers.includes('facebook') ? (
-                    <a className="social-btn social-btn--facebook" href={socialHref('facebook')}>
-                      <IconFacebook />
-                      <span>{t.facebook}</span>
-                    </a>
-                  ) : null}
-                </div>
-                <p className="auth__legal">{t.social_note}</p>
-              </>
-            ) : null}
           </>
         ) : (
           <>
@@ -241,6 +252,9 @@ export default function AuthPage() {
           </p>
         ) : null}
       </div>
+      <p className="onb__help">
+        <a href="/ajuda">{t.need_help}</a>
+      </p>
     </section>
   );
 }

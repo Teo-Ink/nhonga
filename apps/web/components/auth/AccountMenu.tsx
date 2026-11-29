@@ -67,10 +67,10 @@ export function AccountMenu({
         aria-label={t.account_label}
         onClick={() => setOpen((o) => !o)}
       >
-        <IconUser width={22} height={22} />
+        <IconUser width={26} height={26} />
         <span className="wlact__label acctmenu__name">{firstName || label}</span>
         <span className={`acctmenu__caret ${open ? 'is-open' : ''}`} aria-hidden="true">
-          <IconChevronLeft width={14} height={14} />
+          <IconChevronLeft width={16} height={16} />
         </span>
       </button>
 
