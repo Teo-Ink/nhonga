@@ -55,10 +55,30 @@ export interface ProductDetail extends ProductListItem {
   attributes: Record<string, string>;
   ratingAvg: number;
   ratingCount: number;
-  vendor: { displayName: string; slug: string; contact?: SellerChannels };
+  vendor: {
+    displayName: string;
+    slug: string;
+    contact?: SellerChannels;
+    isVerified?: boolean;
+    isPro?: boolean;
+    /** When the seller joined (ISO). */
+    memberSince?: string | null;
+  };
   variants: ProductVariant[];
   options: OptionGroup[];
   stats: { views: number; contacts: number; shares: number };
+}
+/**
+ * The price as a buyer should read it (UX-16): a listing posted "A combinar"
+ * or "Grátis" has no amount, so it shows that word instead of "0,00 MT".
+ */
+export function priceLabel(
+  priceCents: number,
+  attributes: Record<string, string> | null | undefined,
+): string {
+  if (priceCents > 0) return formatMZN(priceCents);
+  const word = attributes?.['Preço'];
+  return word === 'Grátis' || word === 'A combinar' ? word : formatMZN(priceCents);
 }
 export interface AuthUser {
   id: string;
