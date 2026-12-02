@@ -2,13 +2,17 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatMZN, type ProductListItem } from '@/lib/api';
 import { FavoriteButton } from './FavoriteButton';
+import { postedLabel } from '@/lib/posted';
 import { brand, radius, space, shadow } from '@/lib/theme';
 
 // A single listing card for the grids (home + favourites). Keeps `flex: 1` so it
 // fills its column, with a max width so a lone card on a wide screen stays tidy.
 export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPress: () => void }) {
+  const meta = [item.location, postedLabel(item.postedAt)].filter(Boolean).join(' · ');
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}, ${formatMZN(item.priceCents)}`}
       style={({ pressed }) => [
         styles.card,
         pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
@@ -32,17 +36,15 @@ export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPr
         ) : null}
         <FavoriteButton productId={item.id} />
       </View>
+      {/* Price first, like the website: it is what people compare. */}
+      <Text style={styles.price}>{formatMZN(item.priceCents)}</Text>
       <Text style={styles.title} numberOfLines={2}>
         {item.title}
       </Text>
-      <Text style={styles.price}>{formatMZN(item.priceCents)}</Text>
-      {item.location ? (
-        <View style={styles.locationRow}>
-          <Ionicons name="location-outline" size={12} color={brand.muted} />
-          <Text style={styles.location} numberOfLines={1}>
-            {item.location}
-          </Text>
-        </View>
+      {meta ? (
+        <Text style={styles.meta} numberOfLines={1}>
+          {meta}
+        </Text>
       ) : null}
     </Pressable>
   );
@@ -84,8 +86,13 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   featuredText: { color: '#fff', fontWeight: '800', fontSize: 10, letterSpacing: 0.2 },
-  title: { marginTop: space.sm, fontSize: 13, lineHeight: 17, color: brand.text },
-  price: { marginTop: 2, fontSize: 15, fontWeight: '800', color: brand.green, letterSpacing: -0.2 },
-  locationRow: { marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  location: { fontSize: 11, color: brand.muted, flexShrink: 1 },
+  price: {
+    marginTop: space.sm,
+    fontSize: 17,
+    fontWeight: '800',
+    color: brand.text,
+    letterSpacing: -0.2,
+  },
+  title: { marginTop: 2, fontSize: 14, lineHeight: 19, color: brand.text },
+  meta: { marginTop: 4, fontSize: 12, color: brand.muted },
 });

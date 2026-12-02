@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { FavoritesProvider } from '@/lib/favorites';
+import { PlaceProvider } from '@/lib/place';
 import { Platform } from 'react-native';
 import { sendCrashReport } from '@/lib/api';
 import { createCrashReporter, installCrashHandler } from '@/lib/crash-report';
@@ -23,18 +24,20 @@ if (!__DEV__) {
 export default function RootLayout() {
   return (
     <FavoritesProvider>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: brand.green },
-          headerTintColor: '#ffffff',
-          headerTitleStyle: { fontWeight: '700' },
-          contentStyle: { backgroundColor: brand.bg },
-        }}
-      >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="produto/[slug]" options={{ title: 'Produto' }} />
-      </Stack>
+      <PlaceProvider>
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: brand.green },
+            headerTintColor: '#ffffff',
+            headerTitleStyle: { fontWeight: '700' },
+            contentStyle: { backgroundColor: brand.bg },
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="produto/[slug]" options={{ title: 'Produto' }} />
+        </Stack>
+      </PlaceProvider>
     </FavoritesProvider>
   );
 }

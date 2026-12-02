@@ -32,6 +32,8 @@ export interface ProductListItem {
   views?: number;
   bannerUrl?: string | null;
   category?: { slug: string; name: string };
+  /** When the listing was published (ISO), for "há 2 dias". */
+  postedAt?: string | null;
 }
 export interface ProductVariant {
   id: string;
@@ -147,8 +149,12 @@ export interface ListOptions {
   sort?: SortKey;
   minPriceCents?: number;
   maxPriceCents?: number;
+  /** Province code (e.g. MPM), to show listings from one province only. */
+  province?: string;
 }
-export function listProducts(opts: ListOptions = {}): Promise<{ items: ProductListItem[] }> {
+export function listProducts(
+  opts: ListOptions = {},
+): Promise<{ items: ProductListItem[]; total?: number }> {
   const p = new URLSearchParams();
   p.set('limit', String(opts.limit ?? 48));
   if (opts.q && opts.q.trim()) p.set('q', opts.q.trim());
@@ -157,7 +163,17 @@ export function listProducts(opts: ListOptions = {}): Promise<{ items: ProductLi
   if (opts.sort && opts.sort !== 'relevance') p.set('sort', opts.sort);
   if (typeof opts.minPriceCents === 'number') p.set('minPrice', String(opts.minPriceCents));
   if (typeof opts.maxPriceCents === 'number') p.set('maxPrice', String(opts.maxPriceCents));
+  if (opts.province) p.set('province', opts.province);
   return get(`/catalog/products?${p.toString()}`);
+}
+
+export interface Province {
+  code: string;
+  name: string;
+}
+/** The provinces, by name, for the place picker. */
+export function listProvinces(): Promise<Province[]> {
+  return get('/catalog/provinces');
 }
 
 // Public seller storefront details (header, rating, counts, contact).
