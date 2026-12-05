@@ -115,14 +115,33 @@ Responde SÓ com JSON válido, sem texto à volta:
 
 // Turns a spoken phrase into a catalogue search. Keeps it to keywords (not a
 // sentence) and may pick a category from the known list.
-const SEARCH_TEXT_PROMPT = `O utilizador está a pesquisar no Nhonga (mercado de Moçambique) por voz. A partir do que disse, extrai a melhor CONSULTA de pesquisa.
+// Province codes the search understands (same as the province table).
+const PROVINCE_CODES = [
+  'MPM', // Maputo Cidade
+  'MPT', // Maputo Província (Matola, Boane, Marracuene…)
+  'GAZ',
+  'INH',
+  'SOF',
+  'MAN',
+  'TET',
+  'ZAM',
+  'NAM',
+  'NIA',
+  'CDL',
+] as const;
+const SEARCH_SORTS = ['price_asc', 'price_desc', 'newest'] as const;
+
+const SEARCH_TEXT_PROMPT = `O utilizador está a pesquisar no Nhonga (classificados de Moçambique), por voz ou a escrever uma frase. Transforma o pedido numa pesquisa com filtros.
 
 Regras:
-- "query": palavras-chave curtas (o artigo/serviço e detalhes úteis como marca, zona), NÃO uma frase. Remove "quero", "procuro", "mostra-me", etc.
-- "category": escolhe uma destas se encaixar, senão null: ${CATEGORY_SLUGS.join(', ')}.
-- Mantém o idioma do utilizador.
+- "query": só o artigo ou serviço e detalhes como marca e modelo, em palavras-chave curtas. NÃO incluas o local, o preço, nem palavras como "quero", "procuro", "barato", "até".
+- "category": uma destas se encaixar, senão null: ${CATEGORY_SLUGS.join(', ')}.
+- "province": o código da província se o pedido disser um local, senão null. Códigos: MPM (Maputo Cidade), MPT (Maputo Província: Matola, Boane, Marracuene…), GAZ (Gaza: Xai-Xai), INH (Inhambane: Maxixe, Vilankulo), SOF (Sofala: Beira), MAN (Manica: Chimoio), TET (Tete), ZAM (Zambézia: Quelimane), NAM (Nampula: Nacala), NIA (Niassa: Lichinga), CDL (Cabo Delgado: Pemba). "Maputo" sem mais é MPM.
+- "minPrice" e "maxPrice": números inteiros em meticais se o pedido disser um preço ("até 500 mil" → maxPrice 500000; "entre 10 e 20 mil" → 10000 e 20000), senão null.
+- "sort": "price_asc" se pedir barato ou o mais barato, "price_desc" se pedir o mais caro, "newest" se pedir recentes, senão null.
+- Mantém o idioma do utilizador na "query".
 
-Responde SÓ com JSON válido: {"query": "…", "category": "<slug ou null>"}`;
+Responde SÓ com JSON válido: {"query": "…", "category": "<slug ou null>", "province": "<código ou null>", "minPrice": <número ou null>, "maxPrice": <número ou null>, "sort": "<valor ou null>"}`;
 
 // Turns a photo into a catalogue search for similar listings.
 const SEARCH_IMAGE_PROMPT = `O utilizador quer encontrar anúncios SEMELHANTES a este, no Nhonga (mercado de Moçambique), a partir de uma foto.
@@ -324,7 +343,15 @@ export class AssistantService {
         parsed.category && (CATEGORY_SLUGS as readonly string[]).includes(parsed.category)
           ? parsed.category
           : undefined;
-      return { query: parsed.query, ...(category ? { category } : {}), configured: true };
+      return {
+        query: parsed.query,
+        ...(category ? { category } : {}),
+        ...(parsed.province ? { province: parsed.province } : {}),
+        ...(parsed.minPriceCents !== undefined ? { minPriceCents: parsed.minPriceCents } : {}),
+        ...(parsed.maxPriceCents !== undefined ? { maxPriceCents: parsed.maxPriceCents } : {}),
+        ...(parsed.sort ? { sort: parsed.sort } : {}),
+        configured: true,
+      };
     } catch (e) {
       // Degrade gracefully — the caller falls back to the raw text as the query.
       this.log.warn(`searchQuery upstream error: ${e instanceof Error ? e.message : e}`);
@@ -385,20 +412,57 @@ export class AssistantService {
   }
 }
 
-/** Parse the model's reply into {query, category}. JSON first, then fall back to
- *  treating the whole reply as the query. */
-function parseSearch(text: string): { query: string; category?: string } {
+export interface ParsedSearch {
+  query: string;
+  category?: string;
+  province?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+  sort?: string;
+}
+
+/** A price in meticais from the model, as cents; undefined unless it is a
+ *  sensible positive number. */
+function priceCents(v: unknown): number | undefined {
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
+  if (!Number.isFinite(n) || n <= 0 || n > 10_000_000_000) return undefined;
+  return Math.round(n) * 100;
+}
+
+/** Parse the model's reply into a query and filters. JSON first; anything that
+ *  is not on the known lists is dropped. Falls back to treating the whole reply
+ *  as the query. */
+export function parseSearch(text: string): ParsedSearch {
   const cleaned = text
     .trim()
     .replace(/^```(?:json)?/i, '')
     .replace(/```$/, '')
     .trim();
   try {
-    const obj = JSON.parse(cleaned) as { query?: unknown; category?: unknown };
-    const query = typeof obj.query === 'string' ? obj.query.trim().slice(0, 100) : '';
+    const obj = JSON.parse(cleaned) as Record<string, unknown>;
+    const query = typeof obj['query'] === 'string' ? obj['query'].trim().slice(0, 100) : '';
     const category =
-      typeof obj.category === 'string' && obj.category.trim() ? obj.category.trim() : undefined;
-    if (query) return { query, ...(category ? { category } : {}) };
+      typeof obj['category'] === 'string' && obj['category'].trim()
+        ? obj['category'].trim()
+        : undefined;
+    const prov = typeof obj['province'] === 'string' ? obj['province'].trim().toUpperCase() : '';
+    const province = (PROVINCE_CODES as readonly string[]).includes(prov) ? prov : undefined;
+    let min = priceCents(obj['minPrice']);
+    let max = priceCents(obj['maxPrice']);
+    if (min !== undefined && max !== undefined && min > max) [min, max] = [max, min];
+    const sortRaw = typeof obj['sort'] === 'string' ? obj['sort'].trim() : '';
+    const sort = (SEARCH_SORTS as readonly string[]).includes(sortRaw) ? sortRaw : undefined;
+    // A request can be filters only ("o mais barato em Tete"): keep it.
+    if (query || category || province || min !== undefined || max !== undefined) {
+      return {
+        query,
+        ...(category ? { category } : {}),
+        ...(province ? { province } : {}),
+        ...(min !== undefined ? { minPriceCents: min } : {}),
+        ...(max !== undefined ? { maxPriceCents: max } : {}),
+        ...(sort ? { sort } : {}),
+      };
+    }
   } catch {
     /* not JSON — use the raw text as the query */
   }

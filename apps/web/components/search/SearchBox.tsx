@@ -53,6 +53,14 @@ async function compress(file: File, maxDim = 1024, quality = 0.7): Promise<strin
   }
 }
 
+/** Filters the AI can read out of a sentence. */
+interface AiFilters {
+  province?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+  sort?: string;
+}
+
 // Search input with an autocomplete dropdown: matching categories (filtered
 // from the known list) + live listing-title suggestions from the API. Enter
 // with nothing highlighted runs a normal /pesquisa search; arrows + Enter pick a
@@ -62,6 +70,9 @@ export function SearchBox({
   categories,
   variant = 'header',
   toolLabels = false,
+  ai = false,
+  aiPlaceholder,
+  aiExamples,
   initialQuery = '',
   submitLabel,
   tools,
@@ -76,6 +87,11 @@ export function SearchBox({
   variant?: 'header' | 'hero';
   /** DESIGN-03: show the voice/photo tools with their words (two-row hero box). */
   toolLabels?: boolean;
+  /** AI mode: submitting sends the sentence to the AI instead of a keyword search. */
+  ai?: boolean;
+  aiPlaceholder?: string;
+  /** Example sentences shown as chips in AI mode; a click runs one. */
+  aiExamples?: { label: string; items: string[] };
   initialQuery?: string;
   submitLabel?: string;
   tools?: SearchTools;
@@ -99,10 +115,14 @@ export function SearchBox({
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Go to the results page for an AI-derived query (+ category).
-  function goSearch(query: string, category?: string) {
+  function goSearch(query: string, category?: string, filters: AiFilters = {}) {
     const p = new URLSearchParams();
     if (query) p.set('q', query);
     if (category) p.set('category', category);
+    if (filters.province) p.set('province', filters.province);
+    if (filters.minPriceCents) p.set('minPrice', String(filters.minPriceCents));
+    if (filters.maxPriceCents) p.set('maxPrice', String(filters.maxPriceCents));
+    if (filters.sort) p.set('sort', filters.sort);
     window.location.href = `/pesquisa?${p.toString()}`;
   }
 
@@ -119,7 +139,7 @@ export function SearchBox({
         query?: string;
         category?: string;
         configured?: boolean;
-      };
+      } & AiFilters;
       // Voice/text search always works: if the AI isn't connected or errors
       // (e.g. no credits), fall back to searching the raw transcript. Only image
       // search truly depends on the AI.
@@ -131,7 +151,12 @@ export function SearchBox({
         setAiState(data.configured === false ? 'unconfigured' : 'error');
         return;
       }
-      goSearch(data.query ?? payload.text ?? '', data.category);
+      goSearch(data.query ?? payload.text ?? '', data.category, {
+        ...(data.province ? { province: data.province } : {}),
+        ...(data.minPriceCents ? { minPriceCents: data.minPriceCents } : {}),
+        ...(data.maxPriceCents ? { maxPriceCents: data.maxPriceCents } : {}),
+        ...(data.sort ? { sort: data.sort } : {}),
+      });
     } catch {
       if (payload.text) {
         goSearch(payload.text);
@@ -243,7 +268,8 @@ export function SearchBox({
     }
   }
 
-  const showDrop = open && term.length >= 2 && items.length > 0;
+  // AI mode takes a sentence, so keyword suggestions would only get in the way.
+  const showDrop = !ai && open && term.length >= 2 && items.length > 0;
 
   return (
     <div className={`searchbox searchbox--${variant}`} ref={boxRef}>
@@ -253,6 +279,14 @@ export function SearchBox({
         action="/pesquisa"
         method="get"
         autoComplete="off"
+        onSubmit={(e) => {
+          // AI mode: the sentence goes to the AI, which turns it into a search
+          // with filters. An empty box searches as usual.
+          if (ai && q.trim()) {
+            e.preventDefault();
+            void runAiSearch({ text: q.trim() });
+          }
+        }}
       >
         <IconSearch
           width={variant === 'hero' ? 22 : 20}
@@ -265,7 +299,7 @@ export function SearchBox({
         <input
           id={`sb-${variant}`}
           name="q"
-          placeholder={placeholder}
+          placeholder={ai && aiPlaceholder ? aiPlaceholder : placeholder}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -331,6 +365,25 @@ export function SearchBox({
           </button>
         ) : null}
       </form>
+
+      {ai && aiExamples && aiState === 'idle' ? (
+        <p className="searchbox__examples">
+          <span className="searchbox__exampleslabel">{aiExamples.label}</span>
+          {aiExamples.items.map((x) => (
+            <button
+              type="button"
+              className="searchbox__example"
+              key={x}
+              onClick={() => {
+                setQ(x);
+                void runAiSearch({ text: x });
+              }}
+            >
+              {x}
+            </button>
+          ))}
+        </p>
+      ) : null}
 
       {tools && aiState !== 'idle' && !showDrop ? (
         <p

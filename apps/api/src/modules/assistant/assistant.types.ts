@@ -21,6 +21,13 @@ export interface ListingDraft {
   readonly description: string;
   /** Suggested category slug from the known list, when the model is confident. */
   readonly category?: string;
+  /** Province code (e.g. MPM) when the request named a place. */
+  readonly province?: string;
+  /** Price range in cents when the request named one. */
+  readonly minPriceCents?: number;
+  readonly maxPriceCents?: number;
+  /** price_asc | price_desc | newest, when the request asked for an order. */
+  readonly sort?: string;
   /** False when no ANTHROPIC_API_KEY is set. */
   readonly configured: boolean;
 }
@@ -37,6 +44,13 @@ export interface SearchQueryResult {
   readonly query: string;
   /** A suggested category slug from the known list, when confident. */
   readonly category?: string;
+  /** Province code (e.g. MPM) when the request named a place. */
+  readonly province?: string;
+  /** Price range in cents when the request named one. */
+  readonly minPriceCents?: number;
+  readonly maxPriceCents?: number;
+  /** price_asc | price_desc | newest, when the request asked for an order. */
+  readonly sort?: string;
   /** False when no ANTHROPIC_API_KEY is set. */
   readonly configured: boolean;
 }

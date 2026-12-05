@@ -25,13 +25,6 @@ export function ChatWidget({ t }: { t: Dictionary['assistant'] }) {
     }
   }, [open, messages, busy]);
 
-  // The home page's "Modo IA" tab asks for the panel with this event.
-  useEffect(() => {
-    const onOpen = () => setOpen(true);
-    window.addEventListener('nhonga:assistant-open', onOpen);
-    return () => window.removeEventListener('nhonga:assistant-open', onOpen);
-  }, []);
-
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const text = input.trim();

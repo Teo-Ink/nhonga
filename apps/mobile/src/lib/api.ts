@@ -243,6 +243,11 @@ export function getShop(slug: string): Promise<Shop | null> {
 export interface AiSearchResult {
   query: string;
   category?: string;
+  /** Filters read out of a sentence (AI mode). Prices in cents. */
+  province?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+  sort?: string;
   configured: boolean;
 }
 export function aiSearch(payload: { text?: string; image?: string }): Promise<AiSearchResult> {
