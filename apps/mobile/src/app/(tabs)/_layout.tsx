@@ -27,6 +27,8 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Nhonga',
+          // The home screen draws its own bar: symbol + search (UX-15).
+          headerShown: false,
           tabBarLabel: 'Início',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'home' : 'home-outline'} size={28} color={color as string} />

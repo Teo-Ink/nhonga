@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -16,11 +17,21 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { aiSearch, listProducts, type ProductListItem, type SortKey } from '@/lib/api';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  aiSearch,
+  listProducts,
+  listProvinces,
+  type ProductListItem,
+  type Province,
+  type SortKey,
+} from '@/lib/api';
+import { usePlace } from '@/lib/place';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { ProductGridSkeleton } from '@/components/Skeleton';
-import { HomeIntro, HomeOutro } from '@/components/HomeSections';
-import { brand, radius, shadow, space } from '@/lib/theme';
+import { HomeOutro } from '@/components/HomeSections';
+import { brand, radius, space } from '@/lib/theme';
+import symbol from '@/assets/images/simbolo-branco.png';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 const SORTS: { key: SortKey; label: string }[] = [
@@ -48,7 +59,14 @@ export default function HomeScreen() {
   // Responsive grid: 2 columns on a phone, more on tablets / wide (web) screens.
   const numColumns = width >= 1100 ? 5 : width >= 820 ? 4 : width >= 560 ? 3 : 2;
 
+  const insets = useSafeAreaInsets();
+  const { place, setPlace } = usePlace();
   const [items, setItems] = useState<ProductListItem[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+  // Place picker: the provinces are fetched the first time it opens.
+  const [placeOpen, setPlaceOpen] = useState(false);
+  const [provinces, setProvinces] = useState<Province[] | null>(null);
+  const [provincesError, setProvincesError] = useState(false);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -101,6 +119,21 @@ export default function HomeScreen() {
     setDMax('');
   }
 
+  const loadProvinces = useCallback(() => {
+    setProvincesError(false);
+    listProvinces()
+      .then(setProvinces)
+      .catch(() => setProvincesError(true));
+  }, []);
+  function openPlace() {
+    setPlaceOpen(true);
+    if (!provinces) loadProvinces();
+  }
+  function choosePlace(p: Province | null) {
+    setPlace(p);
+    setPlaceOpen(false);
+  }
+
   const searchByImage = useCallback(async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return;
@@ -142,10 +175,14 @@ export default function HomeScreen() {
       sort,
       minPriceCents: minCents,
       maxPriceCents: maxCents,
+      province: place?.code,
     })
-      .then((r) => setItems(r.items ?? []))
+      .then((r) => {
+        setItems(r.items ?? []);
+        setTotal(typeof r.total === 'number' ? r.total : null);
+      })
       .catch(() => setError(true));
-  }, [query, category, sort, minCents, maxCents]);
+  }, [query, category, sort, minCents, maxCents, place?.code]);
 
   // Re-fetch whenever a filter/query/category changes. Typed queries are
   // debounced; other changes (category, sort, price) apply right away.
@@ -169,10 +206,30 @@ export default function HomeScreen() {
     fetchList().finally(() => setRefreshing(false));
   }, [fetchList]);
 
-  // The landing sections show only on the plain home: no search text, no
-  // category and no filter. As soon as the person narrows down, it is a
-  // results list and nothing else.
+  // The plain home (no search text, category or filter) is a feed of the newest
+  // listings in the chosen place. As soon as the person narrows down, it is a
+  // results list with a count and the sort order.
   const browsing = !query.trim() && !category && !filtersActive;
+  const placeName = place?.name ?? 'Todo o país';
+  const sortLabel = SORTS.find((x) => x.key === sort)?.label ?? '';
+  const count = total ?? items?.length ?? 0;
+  const listHeader = browsing ? (
+    <View style={styles.feedHead}>
+      <Text style={styles.feedTitle} accessibilityRole="header">
+        {place ? `Novos em ${place.name}` : 'Novos anúncios'}
+      </Text>
+    </View>
+  ) : (
+    <View style={styles.feedHead}>
+      <Text style={styles.resultCount}>
+        {count === 1 ? '1 anúncio' : `${count.toLocaleString('pt-PT')} anúncios`}
+      </Text>
+      <Pressable onPress={openFilters} hitSlop={8} style={styles.sortBtn}>
+        <Ionicons name="swap-vertical" size={16} color={brand.green} />
+        <Text style={styles.sortBtnText}>{sortLabel}</Text>
+      </Pressable>
+    </View>
+  );
   const listRef = useRef<FlatList<ProductListItem>>(null);
 
   let body: React.ReactNode;
@@ -212,7 +269,7 @@ export default function HomeScreen() {
             colors={[brand.green]}
           />
         }
-        ListHeaderComponent={browsing ? <HomeIntro onCategory={setCategory} /> : undefined}
+        ListHeaderComponent={listHeader}
         ListFooterComponent={
           browsing ? (
             <HomeOutro
@@ -225,8 +282,17 @@ export default function HomeScreen() {
           <View style={styles.empty}>
             <Ionicons name="search-outline" size={32} color={brand.muted} />
             <Text style={styles.muted}>
-              {query.trim() ? `Sem resultados para “${query.trim()}”.` : 'Ainda não há anúncios.'}
+              {query.trim()
+                ? `Sem resultados para “${query.trim()}”${place ? ` em ${place.name}` : ''}.`
+                : place
+                  ? `Ainda não há anúncios em ${place.name}.`
+                  : 'Ainda não há anúncios.'}
             </Text>
+            {place ? (
+              <Pressable style={styles.retry} onPress={() => choosePlace(null)}>
+                <Text style={styles.retryText}>Ver todo o país</Text>
+              </Pressable>
+            ) : null}
           </View>
         }
         renderItem={({ item }) => (
@@ -243,56 +309,82 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.inner}>
-        {/* Sticky search bar — kept outside the list so typing never loses focus. */}
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={18} color={brand.muted} />
-          <TextInput
-            style={styles.searchInput}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Pesquisar no Nhonga…"
-            placeholderTextColor={brand.muted}
-            returnKeyType="search"
-            autoCorrect={false}
-            autoCapitalize="none"
-            clearButtonMode="never"
-          />
-          {searching ? (
-            <ActivityIndicator size="small" color={brand.muted} />
-          ) : query ? (
+      {/* One green bar with the symbol and the search field (UX-15): the
+          search is always one tap away and the feed starts right below. */}
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.topRow}>
+          <Image source={symbol} style={styles.logo} accessibilityLabel="Nhonga" />
+          <View style={styles.searchBar}>
+            <Ionicons name="search" size={18} color={brand.muted} />
+            <TextInput
+              style={styles.searchInput}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="O que procura?"
+              placeholderTextColor={brand.muted}
+              returnKeyType="search"
+              autoCorrect={false}
+              autoCapitalize="none"
+              clearButtonMode="never"
+              accessibilityLabel="Pesquisar no Nhonga"
+            />
+            {searching ? (
+              <ActivityIndicator size="small" color={brand.muted} />
+            ) : query ? (
+              <Pressable
+                onPress={() => setQuery('')}
+                hitSlop={8}
+                accessibilityLabel="Limpar pesquisa"
+              >
+                <Ionicons name="close-circle" size={18} color={brand.muted} />
+              </Pressable>
+            ) : null}
             <Pressable
-              onPress={() => setQuery('')}
+              onPress={() => void searchByImage()}
               hitSlop={8}
-              accessibilityLabel="Limpar pesquisa"
+              disabled={imgBusy}
+              accessibilityLabel="Pesquisar por imagem"
+              style={styles.camBtn}
             >
-              <Ionicons name="close-circle" size={18} color={brand.muted} />
+              {imgBusy ? (
+                <ActivityIndicator size="small" color={brand.green} />
+              ) : (
+                <Ionicons name="camera-outline" size={20} color={brand.green} />
+              )}
             </Pressable>
-          ) : null}
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.inner}>
+        {/* Where, and the filters */}
+        <View style={styles.toolRow}>
           <Pressable
-            onPress={() => void searchByImage()}
-            hitSlop={8}
-            disabled={imgBusy}
-            accessibilityLabel="Pesquisar por imagem"
-            style={styles.camBtn}
+            onPress={openPlace}
+            style={styles.placeBtn}
+            accessibilityRole="button"
+            accessibilityLabel={`Local: ${placeName}. Mudar`}
           >
-            {imgBusy ? (
-              <ActivityIndicator size="small" color={brand.green} />
-            ) : (
-              <Ionicons name="camera-outline" size={20} color={brand.green} />
-            )}
+            <Ionicons name="location" size={16} color={brand.green} />
+            <Text style={styles.placeText} numberOfLines={1}>
+              {placeName}
+            </Text>
+            <Ionicons name="chevron-down" size={14} color={brand.muted} />
           </Pressable>
           <Pressable
             onPress={openFilters}
-            hitSlop={8}
+            style={styles.filterBtn}
+            accessibilityRole="button"
             accessibilityLabel="Filtros"
-            style={styles.camBtn}
           >
             <Ionicons
               name="options-outline"
-              size={20}
-              color={filtersActive ? brand.green : brand.muted}
+              size={18}
+              color={filtersActive ? brand.green : brand.text}
             />
+            <Text style={[styles.filterText, filtersActive && { color: brand.green }]}>
+              Filtros
+            </Text>
             {filtersActive ? <View style={styles.filterDot} /> : null}
           </Pressable>
         </View>
@@ -312,7 +404,7 @@ export default function HomeScreen() {
                 onPress={() => setCategory(c.slug)}
                 style={[styles.chip, on && styles.chipOn]}
               >
-                <Ionicons name={c.icon} size={20} color={on ? '#fff' : brand.green} />
+                <Ionicons name={c.icon} size={16} color={on ? '#fff' : brand.green} />
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.label}</Text>
               </Pressable>
             );
@@ -321,6 +413,52 @@ export default function HomeScreen() {
 
         {body}
       </View>
+
+      <Modal
+        visible={placeOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPlaceOpen(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setPlaceOpen(false)}>
+          <Pressable style={[styles.sheet, styles.placeSheet]} onPress={() => {}}>
+            <View style={styles.handle} />
+            <Text style={styles.sheetTitle}>Onde procura?</Text>
+            <ScrollView>
+              {[null, ...(provinces ?? [])].map((p) => {
+                const on = (p?.code ?? '') === (place?.code ?? '');
+                return (
+                  <Pressable
+                    key={p?.code ?? 'all'}
+                    style={styles.sortRow}
+                    onPress={() => choosePlace(p)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                  >
+                    <Ionicons
+                      name={on ? 'radio-button-on' : 'radio-button-off'}
+                      size={20}
+                      color={on ? brand.green : brand.muted}
+                    />
+                    <Text style={styles.sortLabel}>{p?.name ?? 'Todo o país'}</Text>
+                  </Pressable>
+                );
+              })}
+              {provinces === null && !provincesError ? (
+                <ActivityIndicator style={{ marginVertical: space.md }} color={brand.green} />
+              ) : null}
+              {provincesError ? (
+                <Pressable style={styles.sortRow} onPress={loadProvinces}>
+                  <Ionicons name="refresh" size={20} color={brand.green} />
+                  <Text style={styles.sortLabel}>
+                    Não foi possível carregar as províncias. Tentar de novo
+                  </Text>
+                </Pressable>
+              ) : null}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={filterOpen}
@@ -385,32 +523,68 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: brand.bg },
   // Centre + cap the content so it doesn't stretch on tablet / web widths.
   inner: { flex: 1, width: '100%', maxWidth: 1100, alignSelf: 'center' },
-  searchBar: {
+  topBar: { backgroundColor: brand.green, paddingHorizontal: space.md, paddingBottom: 10 },
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    marginHorizontal: space.md,
-    marginTop: space.md,
-    marginBottom: space.sm,
+    width: '100%',
+    maxWidth: 1100,
+    alignSelf: 'center',
+  },
+  logo: { width: 32, height: 32 },
+  searchBar: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
     paddingHorizontal: space.md,
-    height: 50,
+    height: 44,
     borderRadius: radius.md,
-    backgroundColor: brand.surface,
-    borderWidth: 1,
-    borderColor: brand.border,
-    ...shadow.sm,
+    backgroundColor: brand.white,
   },
   searchInput: { flex: 1, color: brand.text, fontSize: 16, paddingVertical: 0 },
-  camBtn: { width: 24, alignItems: 'center', justifyContent: 'center' },
+  camBtn: { width: 28, height: 44, alignItems: 'center', justifyContent: 'center' },
+  toolRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingTop: 10,
+    paddingBottom: space.sm,
+  },
+  placeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, flexShrink: 1 },
+  placeText: { fontSize: 15, fontWeight: '700', color: brand.text, flexShrink: 1 },
+  filterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: brand.border,
+  },
+  filterText: { fontSize: 14, fontWeight: '600', color: brand.text },
   filterDot: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
     width: 7,
     height: 7,
     borderRadius: 4,
     backgroundColor: brand.green,
   },
+  feedHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    marginBottom: space.md,
+  },
+  feedTitle: { fontSize: 18, fontWeight: '800', color: brand.text, letterSpacing: -0.2 },
+  resultCount: { fontSize: 14, fontWeight: '600', color: brand.muted },
+  sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
+  sortBtnText: { fontSize: 14, fontWeight: '700', color: brand.green },
+  placeSheet: { maxHeight: '75%' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: brand.surface,
@@ -442,6 +616,9 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
   priceInput: {
     flex: 1,
+    // Without this a text field keeps its default width on the web and the
+    // second field is pushed off the sheet.
+    minWidth: 0,
     height: 46,
     paddingHorizontal: space.md,
     borderWidth: 1,
@@ -477,8 +654,8 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    height: 42,
+    gap: 6,
+    height: 36,
     paddingHorizontal: space.md,
     borderRadius: radius.md,
     backgroundColor: brand.surface,
@@ -486,7 +663,7 @@ const styles = StyleSheet.create({
     borderColor: brand.border,
   },
   chipOn: { backgroundColor: brand.green, borderColor: brand.green },
-  chipText: { fontSize: 15, fontWeight: '600', color: brand.text },
+  chipText: { fontSize: 14, fontWeight: '600', color: brand.text },
   chipTextOn: { color: '#fff' },
   center: {
     flex: 1,
@@ -510,6 +687,6 @@ const styles = StyleSheet.create({
   },
   retryText: { color: '#fff', fontWeight: '600' },
   listWrap: { flex: 1, width: '100%' },
-  list: { padding: space.md, backgroundColor: brand.bg, flexGrow: 1 },
+  list: { padding: space.md, paddingTop: space.sm, backgroundColor: brand.bg, flexGrow: 1 },
   row: { gap: space.md },
 });

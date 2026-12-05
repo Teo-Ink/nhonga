@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ExpoLinking from 'expo-linking';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   getProduct,
   listProducts,
@@ -21,6 +22,7 @@ import {
   reportListing,
   revealContact,
   formatMZN,
+  priceLabel,
   type ReportReason,
   type ProductDetail,
   type ProductListItem,
@@ -28,6 +30,7 @@ import {
 import { ImageGallery } from '@/components/ImageGallery';
 import { Skeleton } from '@/components/Skeleton';
 import { useFavorites } from '@/lib/favorites';
+import { postedLabel } from '@/lib/posted';
 import { brand, radius, space, shadow } from '@/lib/theme';
 
 // Shrinks a button slightly while pressed for tactile feedback.
@@ -53,6 +56,7 @@ function HeaderHeart({ productId }: { productId: string }) {
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [similar, setSimilar] = useState<ProductListItem[]>([]);
   const [error, setError] = useState(false);
@@ -102,8 +106,27 @@ export default function ProductScreen() {
       : product.image
         ? [product.image]
         : [];
-  const specs = Object.entries(product.attributes ?? {});
-  const price = formatMZN(product.priceCents);
+  // "Preço" and "Negociável" are shown with the price, not in the table.
+  const specs = Object.entries(product.attributes ?? {}).filter(
+    ([k]) => k !== 'Preço' && k !== 'Negociável',
+  );
+  const price = priceLabel(product.priceCents, product.attributes);
+  const negotiable = /^sim$/i.test(product.attributes?.['Negociável'] ?? '');
+  const views = product.stats?.views ?? 0;
+  const meta = [
+    product.location,
+    postedLabel(product.postedAt),
+    views > 0 ? `${views} ${views === 1 ? 'visualização' : 'visualizações'}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const since = product.vendor.memberSince
+    ? new Date(product.vendor.memberSince).getFullYear()
+    : null;
+  const sellerLine =
+    since && Number.isFinite(since) && since < new Date().getFullYear()
+      ? `No Nhonga desde ${since}`
+      : 'Novo no Nhonga';
   const channels = product.vendor.contact;
 
   // The number is not part of the listing data (PRIV-01): ask for it on tap.
@@ -120,7 +143,7 @@ export default function ProductScreen() {
   async function openWhatsApp() {
     const n = await numbers();
     if (!n?.whatsapp || !product) return;
-    const msg = `Olá! Tenho interesse no anúncio «${product.title}» (${price}) no Nhonga.`;
+    const msg = `Olá, vi o seu anúncio no Nhonga: ${product.title}, ${price}. Ainda está disponível?`;
     void Linking.openURL(`https://wa.me/${n.whatsapp}?text=${encodeURIComponent(msg)}`);
   }
   async function call() {
@@ -148,127 +171,200 @@ export default function ProductScreen() {
   const hasContact = Boolean(channels?.whatsapp || channels?.phone);
 
   return (
-    <ScrollView style={{ backgroundColor: brand.bg }} contentContainerStyle={styles.content}>
+    <View style={styles.screen}>
       <Stack.Screen
         options={{
-          title: product.title,
-          headerRight: () => <HeaderHeart productId={product.id} />,
+          title: 'Anúncio',
+          headerRight: () => (
+            <View style={styles.headerActions}>
+              <Pressable
+                onPress={() => void share()}
+                hitSlop={10}
+                accessibilityLabel="Partilhar anúncio"
+                style={(st) => [{ paddingHorizontal: space.sm }, pressed(st)]}
+              >
+                <Ionicons name="share-social-outline" size={22} color="#fff" />
+              </Pressable>
+              <HeaderHeart productId={product.id} />
+            </View>
+          ),
         }}
       />
-      <ImageGallery images={gallery} />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <ImageGallery images={gallery} />
 
-      <Text style={styles.title}>{product.title}</Text>
-      <View style={styles.priceRow}>
-        <Text style={styles.price}>{price}</Text>
-        {product.compareAtCents ? (
-          <Text style={styles.was}>{formatMZN(product.compareAtCents)}</Text>
-        ) : null}
-      </View>
-      <Pressable
-        style={(s) => [styles.sellerRow, pressed(s)]}
-        onPress={() =>
-          router.push({ pathname: '/loja/[slug]', params: { slug: product.vendor.slug } })
-        }
-        accessibilityRole="link"
-        accessibilityLabel={`Ver a loja de ${product.vendor.displayName}`}
-      >
-        <Ionicons name="storefront-outline" size={16} color={brand.green} />
-        <Text style={styles.seller} numberOfLines={1}>
-          {product.vendor.displayName}
-          {product.location ? ` · ${product.location}` : ''}
-        </Text>
-        <Ionicons name="chevron-forward" size={16} color={brand.muted} />
-      </Pressable>
-
-      {/* Contact block */}
-      {channels?.whatsapp ? (
         <Pressable
-          style={(s) => [styles.contactBtn, styles.wa, pressed(s)]}
-          onPress={() => void openWhatsApp()}
+          onPress={() =>
+            router.navigate({ pathname: '/', params: { category: product.category.slug } })
+          }
+          accessibilityRole="link"
+          accessibilityLabel={`Ver mais em ${product.category.name}`}
+          style={styles.crumb}
         >
-          <Ionicons name="logo-whatsapp" size={20} color="#fff" />
-          <Text style={styles.contactText}>Contactar pelo WhatsApp</Text>
+          <Text style={styles.crumbText}>{product.category.name}</Text>
+          <Ionicons name="chevron-forward" size={12} color={brand.muted} />
         </Pressable>
-      ) : null}
-      {channels?.phone ? (
-        <Pressable
-          style={(s) => [styles.contactBtn, styles.call, pressed(s)]}
-          onPress={() => void call()}
-        >
-          <Ionicons name="call" size={18} color="#fff" />
-          <Text style={styles.contactText}>Ligar</Text>
-        </Pressable>
-      ) : null}
-      <Pressable style={(s) => [styles.contactBtn, styles.shareBtn, pressed(s)]} onPress={share}>
-        <Ionicons name="share-social-outline" size={18} color={brand.text} />
-        <Text style={styles.shareText}>Partilhar</Text>
-      </Pressable>
-      {!hasContact ? <Text style={styles.muted}>Este vendedor não deixou contacto.</Text> : null}
-      <Pressable
-        style={(s) => [styles.reportBtn, pressed(s)]}
-        onPress={() => askReport(product.slug)}
-        accessibilityRole="button"
-        accessibilityLabel="Denunciar este anúncio"
-      >
-        <Ionicons name="flag-outline" size={16} color={brand.muted} />
-        <Text style={styles.muted}>Denunciar anúncio</Text>
-      </Pressable>
-      <View style={styles.safeBox}>
-        <Ionicons name="shield-checkmark-outline" size={18} color={brand.green} />
-        <Text style={styles.safe}>
-          Dica: encontre-se num local público e verifique o produto antes de pagar. Nunca envie
-          dinheiro adiantado nem partilhe códigos ou PIN.
-        </Text>
-      </View>
 
-      {product.description ? <Text style={styles.desc}>{product.description}</Text> : null}
-
-      {specs.length > 0 ? (
-        <View style={styles.specs}>
-          <Text style={styles.specsTitle}>Especificações</Text>
-          {specs.map(([k, v]) => (
-            <View style={styles.specRow} key={k}>
-              <Text style={styles.specKey}>{k}</Text>
-              <Text style={styles.specVal}>{v}</Text>
+        {/* Price first, then what it is, then where and when (UX-15). */}
+        <View style={styles.priceRow}>
+          <Text style={styles.price}>{price}</Text>
+          {product.compareAtCents ? (
+            <Text style={styles.was}>{formatMZN(product.compareAtCents)}</Text>
+          ) : null}
+          {negotiable ? (
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>Negociável</Text>
             </View>
-          ))}
+          ) : null}
         </View>
-      ) : null}
+        <Text style={styles.title} accessibilityRole="header">
+          {product.title}
+        </Text>
+        {meta ? <Text style={styles.meta}>{meta}</Text> : null}
 
-      {similar.length > 0 ? (
-        <View style={styles.similar}>
-          <View style={styles.similarHead}>
-            <Text style={styles.similarTitle}>Anúncios semelhantes</Text>
-            <Pressable
-              style={(s) => [styles.seeAll, pressed(s)]}
-              onPress={() =>
-                router.navigate({ pathname: '/', params: { category: product.category.slug } })
-              }
-              accessibilityRole="link"
-              accessibilityLabel={`Ver mais em ${product.category.name}`}
-            >
-              <Text style={styles.seeAllText}>Ver mais</Text>
-              <Ionicons name="chevron-forward" size={14} color={brand.green} />
-            </Pressable>
+        {product.description ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Descrição</Text>
+            <Text style={styles.desc}>{product.description}</Text>
           </View>
-          <FlatList
-            data={similar}
-            keyExtractor={(p) => p.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.similarRow}
-            renderItem={({ item }) => (
-              <SimilarCard
-                item={item}
-                onPress={() =>
-                  router.push({ pathname: '/produto/[slug]', params: { slug: item.slug } })
-                }
-              />
-            )}
-          />
+        ) : null}
+
+        {specs.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Detalhes</Text>
+            {specs.map(([k, v]) => (
+              <View style={styles.specRow} key={k}>
+                <Text style={styles.specKey}>{k}</Text>
+                <Text style={styles.specVal}>{v}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Vendedor</Text>
+          <Pressable
+            style={(st) => [styles.sellerCard, pressed(st)]}
+            onPress={() =>
+              router.push({ pathname: '/loja/[slug]', params: { slug: product.vendor.slug } })
+            }
+            accessibilityRole="link"
+            accessibilityLabel={`Ver a loja de ${product.vendor.displayName}`}
+          >
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>
+                {product.vendor.displayName.trim().charAt(0).toUpperCase() || 'N'}
+              </Text>
+            </View>
+            <View style={styles.sellerBody}>
+              <View style={styles.sellerNameRow}>
+                <Text style={styles.sellerName} numberOfLines={1}>
+                  {product.vendor.displayName}
+                </Text>
+                {product.vendor.isVerified ? (
+                  <Ionicons
+                    name="shield-checkmark"
+                    size={16}
+                    color={brand.green}
+                    accessibilityLabel="Vendedor verificado"
+                  />
+                ) : null}
+                {product.vendor.isPro ? (
+                  <View style={styles.proTag}>
+                    <Text style={styles.proTagText}>Pro</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={styles.sellerSub}>{sellerLine}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={brand.muted} />
+          </Pressable>
         </View>
-      ) : null}
-    </ScrollView>
+
+        <View style={styles.safeBox}>
+          <Ionicons name="shield-checkmark-outline" size={18} color={brand.green} />
+          <Text style={styles.safe}>
+            Encontre-se num local público e verifique o produto antes de pagar. Nunca envie dinheiro
+            adiantado nem partilhe códigos ou PIN.
+          </Text>
+        </View>
+        <Pressable
+          style={(st) => [styles.reportBtn, pressed(st)]}
+          onPress={() => askReport(product.slug)}
+          accessibilityRole="button"
+          accessibilityLabel="Denunciar este anúncio"
+        >
+          <Ionicons name="flag-outline" size={16} color={brand.muted} />
+          <Text style={styles.muted}>Denunciar anúncio</Text>
+        </Pressable>
+
+        {similar.length > 0 ? (
+          <View style={styles.similar}>
+            <View style={styles.similarHead}>
+              <Text style={styles.similarTitle}>Anúncios semelhantes</Text>
+              <Pressable
+                style={(s) => [styles.seeAll, pressed(s)]}
+                onPress={() =>
+                  router.navigate({ pathname: '/', params: { category: product.category.slug } })
+                }
+                accessibilityRole="link"
+                accessibilityLabel={`Ver mais em ${product.category.name}`}
+              >
+                <Text style={styles.seeAllText}>Ver mais</Text>
+                <Ionicons name="chevron-forward" size={14} color={brand.green} />
+              </Pressable>
+            </View>
+            <FlatList
+              data={similar}
+              keyExtractor={(p) => p.id}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.similarRow}
+              renderItem={({ item }) => (
+                <SimilarCard
+                  item={item}
+                  onPress={() =>
+                    router.push({ pathname: '/produto/[slug]', params: { slug: item.slug } })
+                  }
+                />
+              )}
+            />
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* Contact is always one tap away, whatever the scroll position. */}
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+        {hasContact ? (
+          <View style={styles.barBtns}>
+            {channels?.whatsapp ? (
+              <Pressable
+                style={(st) => [styles.barBtn, styles.wa, pressed(st)]}
+                onPress={() => void openWhatsApp()}
+                accessibilityRole="button"
+                accessibilityLabel="Contactar pelo WhatsApp"
+              >
+                <Ionicons name="logo-whatsapp" size={20} color="#fff" />
+                <Text style={styles.barBtnText}>WhatsApp</Text>
+              </Pressable>
+            ) : null}
+            {channels?.phone ? (
+              <Pressable
+                style={(st) => [styles.barBtn, styles.call, pressed(st)]}
+                onPress={() => void call()}
+                accessibilityRole="button"
+                accessibilityLabel="Ligar ao vendedor"
+              >
+                <Ionicons name="call" size={18} color="#fff" />
+                <Text style={styles.barBtnText}>Ligar</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : (
+          <Text style={styles.barNone}>Este vendedor não deixou contacto.</Text>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -281,10 +377,10 @@ function SimilarCard({ item, onPress }: { item: ProductListItem; onPress: () => 
           <Image source={{ uri: item.image.url }} style={styles.simImage} resizeMode="cover" />
         ) : null}
       </View>
+      <Text style={styles.simPrice}>{formatMZN(item.priceCents)}</Text>
       <Text style={styles.simTitle} numberOfLines={2}>
         {item.title}
       </Text>
-      <Text style={styles.simPrice}>{formatMZN(item.priceCents)}</Text>
     </Pressable>
   );
 }
@@ -297,39 +393,104 @@ const styles = StyleSheet.create({
   skelPrice: { marginTop: space.sm, height: 24, width: '40%', borderRadius: radius.sm },
   skelSeller: { marginTop: space.sm, height: 16, width: '55%', borderRadius: radius.sm },
   skelBtn: { marginTop: space.sm, height: 50, width: '100%', borderRadius: radius.md },
-  content: { padding: space.lg, gap: space.sm },
-  title: {
-    marginTop: space.md,
-    fontSize: 20,
-    fontWeight: '700',
-    color: brand.text,
-    letterSpacing: -0.3,
+  screen: { flex: 1, backgroundColor: brand.bg },
+  scroll: { flex: 1 },
+  content: {
+    padding: space.lg,
+    paddingBottom: space.xl,
+    gap: space.sm,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
   },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  price: { fontSize: 22, fontWeight: '800', color: brand.green, letterSpacing: -0.4 },
-  was: { fontSize: 15, color: brand.muted, textDecorationLine: 'line-through' },
-  sellerRow: {
+  headerActions: { flexDirection: 'row', alignItems: 'center' },
+  crumb: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs,
-    paddingVertical: space.xs,
-    marginBottom: space.xs,
+    gap: 2,
+    alignSelf: 'flex-start',
+    marginTop: space.sm,
+    minHeight: 32,
   },
-  seller: { flex: 1, color: brand.text, fontWeight: '600' },
-  contactBtn: {
+  crumbText: { fontSize: 13, color: brand.muted, fontWeight: '600' },
+  priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
+  price: { fontSize: 28, fontWeight: '800', color: brand.text, letterSpacing: -0.6 },
+  was: { fontSize: 15, color: brand.muted, textDecorationLine: 'line-through' },
+  tag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    backgroundColor: '#e8f5f0',
+  },
+  tagText: { fontSize: 12, fontWeight: '700', color: brand.greenDark },
+  title: { fontSize: 18, lineHeight: 24, fontWeight: '600', color: brand.text },
+  meta: { fontSize: 13, color: brand.muted },
+  section: {
+    marginTop: space.md,
+    paddingTop: space.md,
+    borderTopWidth: 1,
+    borderTopColor: brand.border,
+    gap: space.sm,
+  },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: brand.text },
+  sellerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: brand.border,
+    backgroundColor: brand.bg,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: brand.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  sellerBody: { flex: 1, gap: 2 },
+  sellerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sellerName: { fontSize: 15, fontWeight: '700', color: brand.text, flexShrink: 1 },
+  sellerSub: { fontSize: 13, color: brand.muted },
+  proTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: radius.sm,
+    backgroundColor: brand.yellow,
+  },
+  proTagText: { fontSize: 11, fontWeight: '800', color: brand.ink },
+  bar: {
+    paddingHorizontal: space.md,
+    paddingTop: space.sm,
+    backgroundColor: brand.bg,
+    borderTopWidth: 1,
+    borderTopColor: brand.border,
+    ...shadow.md,
+  },
+  barBtns: {
+    flexDirection: 'row',
+    gap: space.sm,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+  },
+  barBtn: {
+    flex: 1,
     flexDirection: 'row',
     gap: space.sm,
     height: 50,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: space.xs,
   },
-  wa: { backgroundColor: '#25D366', ...shadow.sm },
-  call: { backgroundColor: brand.green, ...shadow.sm },
-  contactText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  shareBtn: { backgroundColor: 'transparent', borderWidth: 1, borderColor: brand.border },
-  shareText: { color: brand.text, fontWeight: '600', fontSize: 15 },
+  barBtnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  barNone: { color: brand.muted, textAlign: 'center', paddingVertical: space.sm },
+  wa: { backgroundColor: '#25D366' },
+  call: { backgroundColor: brand.green },
   reportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -349,9 +510,7 @@ const styles = StyleSheet.create({
     borderColor: brand.border,
   },
   safe: { flex: 1, fontSize: 12, color: brand.muted, lineHeight: 18 },
-  desc: { marginTop: space.md, fontSize: 15, lineHeight: 22, color: brand.text },
-  specs: { marginTop: space.md, borderTopWidth: 1, borderTopColor: brand.border },
-  specsTitle: { marginTop: space.md, marginBottom: space.sm, fontWeight: '700', color: brand.text },
+  desc: { fontSize: 15, lineHeight: 22, color: brand.text },
   specRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -383,7 +542,7 @@ const styles = StyleSheet.create({
   },
   simImage: { width: '100%', height: '100%' },
   simTitle: { fontSize: 13, color: brand.text, lineHeight: 17 },
-  simPrice: { fontSize: 14, fontWeight: '800', color: brand.green, marginTop: 2 },
+  simPrice: { fontSize: 15, fontWeight: '800', color: brand.text },
 });
 
 /** Report flow (P0-18): pick a reason, send, thank. */

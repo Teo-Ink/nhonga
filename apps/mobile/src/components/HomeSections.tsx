@@ -1,13 +1,11 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { brand, radius, space } from '@/lib/theme';
 
-type IconName = keyof typeof Ionicons.glyphMap;
-
-// Home sections around the listings grid (UX-13, same layout as the site):
-// centred headings with one line of context, tall category cards with the name
-// on a panel, a buyers/sellers block and the frequent questions.
+// Home sections below the listings feed (UX-13/UX-15, same layout as the
+// site): centred headings with one line of context, a buyers/sellers block and
+// the frequent questions. The feed itself comes first, on the home screen.
 
 export function SectionHead({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
@@ -16,53 +14,6 @@ export function SectionHead({ title, subtitle }: { title: string; subtitle?: str
         {title}
       </Text>
       {subtitle ? <Text style={styles.headSub}>{subtitle}</Text> : null}
-    </View>
-  );
-}
-
-const POPULAR: { slug: string; label: string; icon: IconName }[] = [
-  { slug: 'viaturas', label: 'Viaturas', icon: 'car-sport-outline' },
-  { slug: 'imoveis', label: 'Imóveis', icon: 'home-outline' },
-  { slug: 'empregos', label: 'Empregos', icon: 'briefcase-outline' },
-  { slug: 'servicos', label: 'Serviços', icon: 'construct-outline' },
-  { slug: 'eventos', label: 'Eventos', icon: 'ticket-outline' },
-  { slug: 'telemoveis', label: 'Telemóveis', icon: 'phone-portrait-outline' },
-  { slug: 'moda', label: 'Moda', icon: 'shirt-outline' },
-];
-
-export function HomeIntro({ onCategory }: { onCategory: (slug: string) => void }) {
-  return (
-    <View style={styles.block}>
-      <SectionHead title="Categorias populares" subtitle="Veja onde há mais procura no Nhonga." />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.cats}
-      >
-        {POPULAR.map((c) => (
-          <Pressable
-            key={c.slug}
-            style={({ pressed }) => [styles.cat, pressed && { opacity: 0.85 }]}
-            onPress={() => onCategory(c.slug)}
-            accessibilityRole="button"
-            accessibilityLabel={c.label}
-          >
-            <View style={styles.catArt}>
-              <Ionicons name={c.icon} size={52} color={brand.green} />
-            </View>
-            <View style={styles.catPanel}>
-              <Text style={styles.catLabel} numberOfLines={1}>
-                {c.label}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
-      </ScrollView>
-      <View style={styles.rule} />
-      <SectionHead
-        title="Anúncios recentes"
-        subtitle="Os anúncios mais novos, de vendedores de todo o país."
-      />
     </View>
   );
 }

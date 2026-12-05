@@ -217,3 +217,17 @@ describe('best-effort calls', () => {
     assert.equal(calls[0]!.method, 'DELETE');
   });
 });
+
+describe('priceLabel', () => {
+  it('shows the amount when there is one', async () => {
+    const { priceLabel, formatMZN } = await import('./api.ts');
+    assert.equal(priceLabel(850_000, { Preço: 'A combinar' }), formatMZN(850_000));
+  });
+  it('shows "A combinar" or "Grátis" instead of zero', async () => {
+    const { priceLabel, formatMZN } = await import('./api.ts');
+    assert.equal(priceLabel(0, { Preço: 'A combinar' }), 'A combinar');
+    assert.equal(priceLabel(0, { Preço: 'Grátis' }), 'Grátis');
+    assert.equal(priceLabel(0, { Preço: 'outra coisa' }), formatMZN(0));
+    assert.equal(priceLabel(0, null), formatMZN(0));
+  });
+});

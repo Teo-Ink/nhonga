@@ -32,6 +32,8 @@ export interface ProductListItem {
   views?: number;
   bannerUrl?: string | null;
   category?: { slug: string; name: string };
+  /** When the listing was published (ISO), for "há 2 dias". */
+  postedAt?: string | null;
 }
 export interface ProductVariant {
   id: string;
@@ -53,10 +55,30 @@ export interface ProductDetail extends ProductListItem {
   attributes: Record<string, string>;
   ratingAvg: number;
   ratingCount: number;
-  vendor: { displayName: string; slug: string; contact?: SellerChannels };
+  vendor: {
+    displayName: string;
+    slug: string;
+    contact?: SellerChannels;
+    isVerified?: boolean;
+    isPro?: boolean;
+    /** When the seller joined (ISO). */
+    memberSince?: string | null;
+  };
   variants: ProductVariant[];
   options: OptionGroup[];
   stats: { views: number; contacts: number; shares: number };
+}
+/**
+ * The price as a buyer should read it (UX-16): a listing posted "A combinar"
+ * or "Grátis" has no amount, so it shows that word instead of "0,00 MT".
+ */
+export function priceLabel(
+  priceCents: number,
+  attributes: Record<string, string> | null | undefined,
+): string {
+  if (priceCents > 0) return formatMZN(priceCents);
+  const word = attributes?.['Preço'];
+  return word === 'Grátis' || word === 'A combinar' ? word : formatMZN(priceCents);
 }
 export interface AuthUser {
   id: string;
@@ -147,8 +169,12 @@ export interface ListOptions {
   sort?: SortKey;
   minPriceCents?: number;
   maxPriceCents?: number;
+  /** Province code (e.g. MPM), to show listings from one province only. */
+  province?: string;
 }
-export function listProducts(opts: ListOptions = {}): Promise<{ items: ProductListItem[] }> {
+export function listProducts(
+  opts: ListOptions = {},
+): Promise<{ items: ProductListItem[]; total?: number }> {
   const p = new URLSearchParams();
   p.set('limit', String(opts.limit ?? 48));
   if (opts.q && opts.q.trim()) p.set('q', opts.q.trim());
@@ -157,7 +183,17 @@ export function listProducts(opts: ListOptions = {}): Promise<{ items: ProductLi
   if (opts.sort && opts.sort !== 'relevance') p.set('sort', opts.sort);
   if (typeof opts.minPriceCents === 'number') p.set('minPrice', String(opts.minPriceCents));
   if (typeof opts.maxPriceCents === 'number') p.set('maxPrice', String(opts.maxPriceCents));
+  if (opts.province) p.set('province', opts.province);
   return get(`/catalog/products?${p.toString()}`);
+}
+
+export interface Province {
+  code: string;
+  name: string;
+}
+/** The provinces, by name, for the place picker. */
+export function listProvinces(): Promise<Province[]> {
+  return get('/catalog/provinces');
 }
 
 // Public seller storefront details (header, rating, counts, contact).
