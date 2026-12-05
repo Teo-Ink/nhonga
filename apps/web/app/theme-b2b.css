@@ -739,3 +739,24 @@ h2,
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* Hero search: the place picker sits on the right, beside the search button
+   (the tools stay on the left). Its menu opens from the right edge. */
+.srchero__box .locpick {
+  margin-left: auto;
+  border-left: 0;
+}
+.srchero__box .locpick__pop {
+  left: auto;
+  right: 0;
+}
+.srchero__box .herofind__btn {
+  margin-left: var(--space-2);
+}
+.srchero__box .searchbox__tool {
+  border-radius: var(--radius-pill);
+}
+.srchero__box .searchbox__tool + .searchbox__tool {
+  border-left: 0;
+  border-radius: var(--radius-pill);
+}
