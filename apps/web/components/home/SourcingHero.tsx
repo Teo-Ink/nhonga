@@ -1,8 +1,7 @@
 import type { Dictionary } from '../../lib/i18n/index';
 import type { District, Province } from '../../lib/api';
 import { TopStrip } from './TopStrip';
-import { AiModeTab } from './AiModeTab';
-import { SearchBox } from '../search/SearchBox';
+import { HeroSearch } from './HeroSearch';
 import { IconCheck, IconShield, IconWallet } from '../icons';
 
 // DESIGN-03 (marketplace-style landing, Nhonga's own brand and words): a
@@ -25,34 +24,32 @@ export function SourcingHero({
       <TopStrip t={t} />
       <section className="srchero" aria-label={t.home.search_title}>
         <h1 className="sr-only">{t.home.search_title}</h1>
-        <nav className="srchero__tabs" aria-label={t.home.categories}>
-          <AiModeTab label="Modo IA" />
-          <span className="srchero__sep" aria-hidden="true" />
-          <a className="srchero__tab" aria-current="page" href="/">
-            Anúncios
-          </a>
-          {TABS.map((slug) => (
-            <a className="srchero__tab" key={slug} href={`/categoria/${slug}`}>
-              {names[slug] ?? slug}
-            </a>
-          ))}
-        </nav>
-        <div className="srchero__box">
-          <SearchBox
-            placeholder={t.home.search_ph}
-            categories={Object.entries(t.categories).map(([slug, label]) => ({ slug, label }))}
-            variant="hero"
-            toolLabels
-            submitLabel={t.home.search_btn}
-            provinces={provinces}
-            districts={districts}
-            location={{
+        <HeroSearch
+          labels={{
+            tabs: t.home.categories,
+            ai: t.home.ai_mode,
+            all: t.home.ai_all,
+            ai_placeholder: t.home.ai_placeholder,
+            ai_hint: t.home.ai_hint,
+            ai_examples_label: t.home.ai_examples_label,
+            ai_examples: [t.home.ai_example_1, t.home.ai_example_2, t.home.ai_example_3],
+          }}
+          tabs={TABS.map((slug) => ({ href: `/categoria/${slug}`, label: names[slug] ?? slug }))}
+          box={{
+            placeholder: t.home.search_ph,
+            categories: Object.entries(t.categories).map(([slug, label]) => ({ slug, label })),
+            variant: 'hero',
+            toolLabels: true,
+            submitLabel: t.home.search_btn,
+            provinces,
+            districts,
+            location: {
               all: t.search.all_country,
               whole_region: t.search.whole_region,
               choose_district: t.search.choose_district,
               back: t.search.back,
-            }}
-            tools={{
+            },
+            tools: {
               voice: t.common.search_voice,
               image: t.common.search_image,
               listening: t.common.search_listening,
@@ -60,9 +57,9 @@ export function SourcingHero({
               unsupported: t.common.search_voice_unsupported,
               error: t.common.search_ai_error,
               unconfigured: t.common.search_ai_unconfigured,
-            }}
-          />
-        </div>
+            },
+          }}
+        />
         <ul className="srchero__trust">
           <li>
             <IconShield width={28} height={28} aria-hidden />

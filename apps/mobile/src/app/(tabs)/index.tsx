@@ -52,6 +52,12 @@ const CATEGORIES: { slug: string; label: string; icon: IconName }[] = [
   { slug: 'telemoveis', label: 'Telemóveis', icon: 'phone-portrait-outline' },
 ];
 
+const AI_EXAMPLES = [
+  'Toyota até 500 mil em Maputo',
+  'Casa T3 para arrendar na Matola',
+  'O telemóvel mais barato na Beira',
+];
+
 const TRUST: { title: string; icon: IconName }[] = [
   { title: 'Vendedores verificados', icon: 'shield-checkmark-outline' },
   { title: 'Veja antes de pagar', icon: 'eye-outline' },
@@ -77,6 +83,11 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [searching, setSearching] = useState(false);
   const [imgBusy, setImgBusy] = useState(false);
+  // Modo IA (AI-02): the box takes a whole sentence; on "search" the AI turns
+  // it into a query with category, place, price range and order.
+  const [aiMode, setAiMode] = useState(false);
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   // Applied filters (drive the fetch).
@@ -134,6 +145,37 @@ export default function HomeScreen() {
   function openPlace() {
     setPlaceOpen(true);
     if (!provinces) loadProvinces();
+  }
+  async function runAi(textArg?: string) {
+    const text = (textArg ?? aiText).trim();
+    if (!text || aiBusy) return;
+    setAiBusy(true);
+    try {
+      const r = await aiSearch({ text });
+      if (!r.configured) {
+        // No AI: search for the sentence as written.
+        setCategory('');
+        setQuery(text);
+      } else {
+        setQuery(r.query ?? '');
+        setCategory(r.category ?? '');
+        setSort(SORTS.some((x) => x.key === r.sort) ? (r.sort as SortKey) : 'relevance');
+        setMinPrice(r.minPriceCents ? String(Math.round(r.minPriceCents / 100)) : '');
+        setMaxPrice(r.maxPriceCents ? String(Math.round(r.maxPriceCents / 100)) : '');
+        if (r.province) {
+          const list = provinces ?? (await listProvinces().catch(() => null));
+          if (list && !provinces) setProvinces(list);
+          const found = list?.find((p) => p.code === r.province);
+          if (found) setPlace(found);
+        }
+      }
+      setAiMode(false);
+      setAiText('');
+    } catch {
+      Alert.alert('Modo IA', 'Não foi possível pesquisar agora. Tente novamente.');
+    } finally {
+      setAiBusy(false);
+    }
   }
   function choosePlace(p: Province | null) {
     setPlace(p);
@@ -352,17 +394,18 @@ export default function HomeScreen() {
             <Ionicons name="search" size={18} color={brand.muted} />
             <TextInput
               style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="O que procura?"
+              value={aiMode ? aiText : query}
+              onChangeText={aiMode ? setAiText : setQuery}
+              onSubmitEditing={aiMode ? () => void runAi() : undefined}
+              placeholder={aiMode ? 'Descreva o que procura…' : 'O que procura?'}
               placeholderTextColor={brand.muted}
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize="none"
               clearButtonMode="never"
-              accessibilityLabel="Pesquisar no Nhonga"
+              accessibilityLabel={aiMode ? 'Descreva o que procura' : 'Pesquisar no Nhonga'}
             />
-            {searching ? (
+            {searching || aiBusy ? (
               <ActivityIndicator size="small" color={brand.muted} />
             ) : query ? (
               <Pressable
@@ -399,23 +442,27 @@ export default function HomeScreen() {
           contentContainerStyle={styles.chips}
         >
           <Pressable
-            onPress={() => router.push('/assistente')}
-            style={styles.chip}
-            accessibilityRole="button"
-            accessibilityLabel="Modo IA: abrir o assistente"
+            onPress={() => setAiMode((v) => !v)}
+            style={[styles.chip, aiMode && styles.chipOn]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: aiMode }}
+            accessibilityLabel="Modo IA"
           >
             <View style={styles.aiTab}>
-              <Text style={styles.chipText}>Modo IA</Text>
+              <Text style={[styles.chipText, aiMode && styles.chipTextOn]}>Modo IA</Text>
               <Ionicons name="sparkles" size={14} color={brand.primaryBright} />
             </View>
           </Pressable>
           <View style={styles.tabSep} />
           {CATEGORIES.map((c) => {
-            const on = category === c.slug;
+            const on = !aiMode && category === c.slug;
             return (
               <Pressable
                 key={c.slug || 'all'}
-                onPress={() => setCategory(c.slug)}
+                onPress={() => {
+                  setAiMode(false);
+                  setCategory(c.slug);
+                }}
                 style={[styles.chip, on && styles.chipOn]}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
@@ -458,7 +505,31 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        {body}
+        {aiMode ? (
+          <View style={styles.aiPanel}>
+            <Text style={styles.aiHint}>
+              Escreva uma frase com o que procura, o local e o preço. A IA escolhe os filtros; pode
+              enganar-se, por isso confira-os nos resultados.
+            </Text>
+            {AI_EXAMPLES.map((x) => (
+              <Pressable
+                key={x}
+                style={styles.aiExample}
+                disabled={aiBusy}
+                onPress={() => {
+                  setAiText(x);
+                  void runAi(x);
+                }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="sparkles-outline" size={16} color={brand.primaryBright} />
+                <Text style={styles.aiExampleText}>{x}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          body
+        )}
       </View>
 
       <Modal
@@ -707,6 +778,18 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   chipOn: { borderBottomColor: brand.primaryBright },
+  aiPanel: { padding: space.md, gap: space.sm },
+  aiHint: { color: brand.muted, fontSize: 14, lineHeight: 20, marginBottom: space.xs },
+  aiExample: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 48,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    backgroundColor: brand.white,
+  },
+  aiExampleText: { color: brand.text, fontSize: 15, fontWeight: '600', flexShrink: 1 },
   aiTab: { flexDirection: 'row', alignItems: 'flex-start', gap: 2 },
   tabSep: { width: 1, height: 18, alignSelf: 'center', backgroundColor: brand.border },
   chipText: { fontSize: 16, fontWeight: '700', color: brand.text },
