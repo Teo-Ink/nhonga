@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     borderColor: brand.border,
     borderBottomLeftRadius: 4,
   },
-  user: { alignSelf: 'flex-end', backgroundColor: brand.green, borderBottomRightRadius: 4 },
+  user: { alignSelf: 'flex-end', backgroundColor: brand.primary, borderBottomRightRadius: 4 },
   assistantText: { color: brand.text, fontSize: 14, lineHeight: 20 },
   userText: { color: '#fff', fontSize: 14, lineHeight: 20 },
   inputBar: {
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space.lg,
     borderRadius: radius.md,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
   },
   sendDisabled: { opacity: 0.5 },
   sendText: { color: '#fff', fontWeight: '600' },

@@ -108,7 +108,7 @@ button {
   white-space: nowrap;
 }
 .hdr__brand b {
-  color: var(--yellow-300);
+  color: var(--accent-300);
 }
 .hdr__search {
   flex: 1;
@@ -392,13 +392,13 @@ button {
   color: var(--brand);
 }
 .badge--pro {
-  background: var(--yellow-50);
-  color: var(--yellow-800);
-  border: 1px solid var(--yellow-400);
+  background: var(--accent-50);
+  color: var(--accent-800);
+  border: 1px solid var(--accent-400);
 }
 :root[data-theme='dark'] .badge--pro {
   background: rgba(245, 197, 24, 0.16);
-  color: var(--yellow-400);
+  color: var(--accent-400);
   border-color: rgba(245, 197, 24, 0.5);
 }
 .badge--soldout {
@@ -705,7 +705,7 @@ button {
   margin: 0 calc(-1 * var(--space-4));
   display: flex;
   gap: var(--space-3);
-  box-shadow: 0 -2px 8px rgba(43, 38, 32, 0.06);
+  box-shadow: 0 -2px 8px rgba(17, 17, 17, 0.06);
 }
 
 /* ── Responsive ───────────────────────────────────────────────── */
@@ -2971,7 +2971,7 @@ a.seller:focus-visible {
   font-weight: var(--weight-bold);
 }
 .hdr__nav-link--accent {
-  color: var(--yellow-200);
+  color: var(--accent-200);
   font-weight: var(--weight-semibold);
 }
 
@@ -3184,7 +3184,7 @@ a.seller:focus-visible {
   font-weight: var(--weight-bold);
 }
 .ftr__brand b {
-  color: var(--yellow-300);
+  color: var(--accent-300);
 }
 .ftr__tagline {
   font-size: var(--text-xs);
@@ -3245,7 +3245,7 @@ a.seller:focus-visible {
 }
 .hcar__slide--1 {
   background: radial-gradient(120% 140% at 15% -10%, rgba(242, 183, 5, 0.22), transparent 55%),
-    linear-gradient(135deg, #141414 0%, var(--green-800) 100%);
+    linear-gradient(135deg, #141414 0%, var(--primary-800) 100%);
 }
 .hcar__slide--2 {
   background: radial-gradient(120% 140% at 85% 110%, rgba(255, 255, 255, 0.16), transparent 55%),
@@ -3431,7 +3431,7 @@ a.seller:focus-visible {
   flex-wrap: wrap;
 }
 .promobar__cta {
-  color: var(--yellow-200);
+  color: var(--accent-200);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
@@ -4715,7 +4715,7 @@ a.seller:focus-visible {
   margin-top: var(--space-8);
   /* Light theme: brand green. Dark theme: a dark green-black so the footer
      matches the dark UI (overrides below mirror the token light/dark strategy). */
-  background: linear-gradient(160deg, var(--green-700) 0%, var(--green-800) 100%);
+  background: linear-gradient(160deg, var(--primary-700) 0%, var(--primary-800) 100%);
   color: #e7e7e7;
 }
 @media (prefers-color-scheme: dark) {
@@ -4727,7 +4727,7 @@ a.seller:focus-visible {
   background: linear-gradient(160deg, #10231a 0%, #0a1712 100%);
 }
 :root[data-theme='light'] .wlftr {
-  background: linear-gradient(160deg, var(--green-700) 0%, var(--green-800) 100%);
+  background: linear-gradient(160deg, var(--primary-700) 0%, var(--primary-800) 100%);
 }
 .wlftr__inner {
   display: grid;
@@ -5262,7 +5262,7 @@ a.seller:focus-visible {
   padding: var(--space-6) var(--space-5);
   border-radius: var(--radius-lg);
   background: radial-gradient(120% 140% at 90% -10%, rgba(242, 183, 5, 0.18), transparent 55%),
-    linear-gradient(135deg, var(--green-700) 0%, var(--green-600) 100%);
+    linear-gradient(135deg, var(--primary-700) 0%, var(--primary-600) 100%);
   color: #ffffff;
   overflow: hidden;
 }
@@ -5389,7 +5389,12 @@ a.seller:focus-visible {
   justify-content: center;
   gap: 12px;
   padding: var(--space-4);
-  background: radial-gradient(120% 80% at 50% 0%, #12855c 0%, var(--green-700) 65%, #063826 100%);
+  background: radial-gradient(
+    120% 80% at 50% 0%,
+    var(--primary-500) 0%,
+    var(--primary-700) 65%,
+    var(--primary-900) 100%
+  );
 }
 .phone__logo {
   width: 120px;
@@ -5455,7 +5460,7 @@ a.seller:focus-visible {
   align-items: center;
   gap: 10px;
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(135deg, var(--green-700) 0%, var(--green-600) 100%);
+  background: linear-gradient(135deg, var(--primary-700) 0%, var(--primary-600) 100%);
   color: #ffffff;
 }
 .chatpanel__avatar {
@@ -6289,7 +6294,12 @@ a.seller:focus-visible {
   height: 96px;
   border-radius: var(--radius-lg);
   margin-bottom: -40px;
-  background: linear-gradient(120deg, var(--brand) 0%, var(--green-700) 60%, var(--green-800) 100%);
+  background: linear-gradient(
+    120deg,
+    var(--brand) 0%,
+    var(--primary-700) 60%,
+    var(--primary-800) 100%
+  );
 }
 .storestats {
   list-style: none;
@@ -6714,7 +6724,7 @@ a.seller:focus-visible {
   padding: 72px var(--space-4) 60px;
   /* Fallback shown before the video loads / if it fails, and on phones. */
   background: radial-gradient(120% 140% at 82% -10%, rgba(245, 197, 24, 0.16), transparent 55%),
-    linear-gradient(135deg, var(--brand-solid) 0%, var(--green-700) 60%, var(--green-800) 100%);
+    linear-gradient(135deg, var(--brand-solid) 0%, var(--primary-700) 60%, var(--primary-800) 100%);
   color: var(--on-brand);
   text-align: center;
 }
@@ -6925,7 +6935,7 @@ a.seller:focus-visible {
   padding: var(--space-3);
   font-weight: 700;
   color: var(--on-brand);
-  background: linear-gradient(135deg, var(--brand-solid) 0%, var(--green-700) 100%);
+  background: linear-gradient(135deg, var(--brand-solid) 0%, var(--primary-700) 100%);
 }
 .popcard__img {
   display: block;
@@ -7138,7 +7148,7 @@ a.seller:focus-visible {
   transition: transform 0.15s;
 }
 .datasaver[aria-checked='true'] .datasaver__track {
-  background: var(--yellow-400);
+  background: var(--accent-400);
 }
 .datasaver[aria-checked='true'] .datasaver__thumb {
   transform: translateX(16px);
@@ -7333,8 +7343,8 @@ a.seller:focus-visible {
   color: var(--brand);
 }
 .mstatus--sold {
-  background: var(--yellow-50);
-  color: var(--yellow-800);
+  background: var(--accent-50);
+  color: var(--accent-800);
 }
 .mstatus--archived {
   background: var(--surface-sunken);
@@ -7723,8 +7733,8 @@ a.seller:focus-visible {
   color: var(--brand);
 }
 .notif__icon--review {
-  color: var(--yellow-800);
-  background: var(--yellow-50);
+  color: var(--accent-800);
+  background: var(--accent-50);
 }
 .notif__text {
   display: flex;
@@ -7780,7 +7790,7 @@ a.seller:focus-visible {
   background: rgba(255, 255, 255, 0.22);
 }
 .notifprefs__row[aria-checked='true'] .datasaver__track {
-  background: var(--yellow-400);
+  background: var(--accent-400);
 }
 .notifprefs__row[aria-checked='true'] .datasaver__thumb {
   transform: translateX(16px);

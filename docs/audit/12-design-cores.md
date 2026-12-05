@@ -4,11 +4,16 @@
 
 ## Resumo
 
-A paleta é OKLCH, ancorada no verde do logótipo (#007A5E) e no amarelo
-(#F5C518), com tokens semânticos (`--brand` para texto, `--brand-solid` para
-fundos, `--on-brand`, `--danger*`, `--warning*`, `--info*`, `--success*`). É
-gerada por `apps/web/scripts/build-tokens.py` e verificada por
-`check-contrast.mjs`.
+Desde dezembro de 2026 (BRAND-02) a marca é laranja: `#FF4200` como cor pura,
+para símbolos, contornos e formas grandes; `#DB3900` atrás de texto branco e
+`#C23200` para texto laranja, porque a cor pura só dá 3,5:1 contra branco. O
+segundo laranja (`#FFA500`) fica para a acção principal e as superfícies são
+cinzentos neutros. O verde passou a significar apenas "sucesso". Os tokens
+continuam semânticos (`--brand` para texto, `--brand-solid` para fundos,
+`--on-brand`, `--danger*`, `--warning*`, `--info*`, `--success*`), gerados por
+`apps/web/scripts/build-tokens.py` e verificados por `check-contrast.mjs`.
+
+Até novembro de 2026 a paleta era verde (#007A5E) e amarela (#F5C518).
 
 ## Contraste WCAG 2.2 AA (calculado)
 

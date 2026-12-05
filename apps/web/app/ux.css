@@ -1010,7 +1010,7 @@ body:has(.onb) main.container {
 }
 .onb__steps li[aria-current='step'] {
   background: #fff;
-  color: var(--green-700);
+  color: var(--primary-700);
   border-color: #fff;
 }
 .onb__card {

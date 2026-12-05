@@ -78,7 +78,7 @@ export function HomeOutro({ onBrowse, onSell }: { onBrowse: () => void; onSell: 
           <Text style={styles.colTitle}>{c.title}</Text>
           {c.items.map((it) => (
             <View key={it} style={styles.colItem}>
-              <Ionicons name="checkmark" size={18} color={brand.green} />
+              <Ionicons name="checkmark" size={18} color={brand.primary} />
               <Text style={styles.colText}>{it}</Text>
             </View>
           ))}
@@ -104,7 +104,7 @@ export function HomeOutro({ onBrowse, onSell }: { onBrowse: () => void; onSell: 
               accessibilityRole="button"
               accessibilityState={{ expanded: on }}
             >
-              <Text style={[styles.faqQText, on && { color: brand.green }]}>{q}</Text>
+              <Text style={[styles.faqQText, on && { color: brand.primary }]}>{q}</Text>
               <Ionicons name={on ? 'chevron-up' : 'chevron-down'} size={20} color={brand.muted} />
             </Pressable>
             {on ? <Text style={styles.faqA}>{a}</Text> : null}
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     width: 150,
     height: 184,
     borderRadius: radius.md,
-    backgroundColor: '#d2f4e7',
+    backgroundColor: brand.primaryTintStrong,
     overflow: 'hidden',
   },
   catArt: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 44 },
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: space.md,
     borderRadius: radius.md,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
   },
   catLabel: { color: '#fff', fontSize: 16, fontWeight: '800' },
   col: {
@@ -155,13 +155,13 @@ const styles = StyleSheet.create({
     borderColor: brand.border,
     backgroundColor: brand.surface,
   },
-  colSell: { backgroundColor: '#e8fbf3', borderColor: '#d2f4e7' },
+  colSell: { backgroundColor: brand.primaryTint, borderColor: brand.primaryTintStrong },
   colTag: {
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: brand.green,
+    color: brand.primary,
   },
   colTitle: { fontSize: 19, fontWeight: '800', color: brand.text },
   colItem: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
@@ -171,12 +171,12 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: brand.green,
+    borderColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  colBtnSell: { backgroundColor: brand.yellow, borderColor: brand.yellow },
-  colBtnText: { color: brand.green, fontWeight: '800', fontSize: 15 },
+  colBtnSell: { backgroundColor: brand.accent, borderColor: brand.accent },
+  colBtnText: { color: brand.primary, fontWeight: '800', fontSize: 15 },
   colBtnTextSell: { color: brand.ink },
   faq: {
     borderWidth: 1,

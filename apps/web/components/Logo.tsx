@@ -4,7 +4,7 @@
 //
 // - variant "auto"      → colour logo on light theme, white logo on dark theme
 //   (the header sits on --surface, which flips with the theme).
-// - variant "invertido" → yellow+white lockup for always-dark surfaces (footer).
+// - variant "invertido" → white lockup with a light-orange dot for always-dark surfaces (footer).
 // - variant "white"     → all-white lockup (e.g. over a photo).
 //
 // Plain <img> is intentional: the SVGs are tiny and must not be routed through

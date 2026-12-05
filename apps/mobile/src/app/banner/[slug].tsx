@@ -114,7 +114,7 @@ export default function BannerScreen() {
       <Stack.Screen options={{ title: 'Banner com IA', headerBackTitle: 'Voltar' }} />
 
       {!loaded ? (
-        <ActivityIndicator color={brand.green} style={{ marginTop: space.xl }} />
+        <ActivityIndicator color={brand.primary} style={{ marginTop: space.xl }} />
       ) : !productId ? (
         <Text style={styles.muted}>Inicie sessão como vendedor para criar banners.</Text>
       ) : (
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: brand.surface,
   },
-  chipOn: { backgroundColor: brand.green, borderColor: brand.green },
+  chipOn: { backgroundColor: brand.primary, borderColor: brand.primary },
   chipText: { fontSize: 13, color: brand.text },
   chipTextOn: { color: '#fff', fontWeight: '600' },
   input: {
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   primary: {
     height: 48,
     borderRadius: radius.md,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: space.sm,
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: brand.surfaceSunken,
   },
-  cardOn: { borderColor: brand.green },
+  cardOn: { borderColor: brand.primary },
   preview: { width: '100%', aspectRatio: 1.2, backgroundColor: brand.surfaceSunken },
   muted: { color: brand.muted, fontSize: 12 },
 });

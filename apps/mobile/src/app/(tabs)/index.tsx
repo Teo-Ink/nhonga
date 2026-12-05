@@ -225,7 +225,7 @@ export default function HomeScreen() {
         {count === 1 ? '1 anúncio' : `${count.toLocaleString('pt-PT')} anúncios`}
       </Text>
       <Pressable onPress={openFilters} hitSlop={8} style={styles.sortBtn}>
-        <Ionicons name="swap-vertical" size={16} color={brand.green} />
+        <Ionicons name="swap-vertical" size={16} color={brand.primary} />
         <Text style={styles.sortBtnText}>{sortLabel}</Text>
       </Pressable>
     </View>
@@ -265,8 +265,8 @@ export default function HomeScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={brand.green}
-            colors={[brand.green]}
+            tintColor={brand.primary}
+            colors={[brand.primary]}
           />
         }
         ListHeaderComponent={listHeader}
@@ -309,7 +309,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* One green bar with the symbol and the search field (UX-15): the
+      {/* One brand-colour bar with the symbol and the search field (UX-15): the
           search is always one tap away and the feed starts right below. */}
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <View style={styles.topRow}>
@@ -347,9 +347,9 @@ export default function HomeScreen() {
               style={styles.camBtn}
             >
               {imgBusy ? (
-                <ActivityIndicator size="small" color={brand.green} />
+                <ActivityIndicator size="small" color={brand.primary} />
               ) : (
-                <Ionicons name="camera-outline" size={20} color={brand.green} />
+                <Ionicons name="camera-outline" size={20} color={brand.primary} />
               )}
             </Pressable>
           </View>
@@ -365,7 +365,7 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Local: ${placeName}. Mudar`}
           >
-            <Ionicons name="location" size={16} color={brand.green} />
+            <Ionicons name="location" size={16} color={brand.primary} />
             <Text style={styles.placeText} numberOfLines={1}>
               {placeName}
             </Text>
@@ -380,9 +380,9 @@ export default function HomeScreen() {
             <Ionicons
               name="options-outline"
               size={18}
-              color={filtersActive ? brand.green : brand.text}
+              color={filtersActive ? brand.primary : brand.text}
             />
-            <Text style={[styles.filterText, filtersActive && { color: brand.green }]}>
+            <Text style={[styles.filterText, filtersActive && { color: brand.primary }]}>
               Filtros
             </Text>
             {filtersActive ? <View style={styles.filterDot} /> : null}
@@ -404,7 +404,7 @@ export default function HomeScreen() {
                 onPress={() => setCategory(c.slug)}
                 style={[styles.chip, on && styles.chipOn]}
               >
-                <Ionicons name={c.icon} size={16} color={on ? '#fff' : brand.green} />
+                <Ionicons name={c.icon} size={16} color={on ? '#fff' : brand.primary} />
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.label}</Text>
               </Pressable>
             );
@@ -438,18 +438,18 @@ export default function HomeScreen() {
                     <Ionicons
                       name={on ? 'radio-button-on' : 'radio-button-off'}
                       size={20}
-                      color={on ? brand.green : brand.muted}
+                      color={on ? brand.primary : brand.muted}
                     />
                     <Text style={styles.sortLabel}>{p?.name ?? 'Todo o país'}</Text>
                   </Pressable>
                 );
               })}
               {provinces === null && !provincesError ? (
-                <ActivityIndicator style={{ marginVertical: space.md }} color={brand.green} />
+                <ActivityIndicator style={{ marginVertical: space.md }} color={brand.primary} />
               ) : null}
               {provincesError ? (
                 <Pressable style={styles.sortRow} onPress={loadProvinces}>
-                  <Ionicons name="refresh" size={20} color={brand.green} />
+                  <Ionicons name="refresh" size={20} color={brand.primary} />
                   <Text style={styles.sortLabel}>
                     Não foi possível carregar as províncias. Tentar de novo
                   </Text>
@@ -477,7 +477,7 @@ export default function HomeScreen() {
                 <Ionicons
                   name={dSort === s.key ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
-                  color={dSort === s.key ? brand.green : brand.muted}
+                  color={dSort === s.key ? brand.primary : brand.muted}
                 />
                 <Text style={styles.sortLabel}>{s.label}</Text>
               </Pressable>
@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: brand.bg },
   // Centre + cap the content so it doesn't stretch on tablet / web widths.
   inner: { flex: 1, width: '100%', maxWidth: 1100, alignSelf: 'center' },
-  topBar: { backgroundColor: brand.green, paddingHorizontal: space.md, paddingBottom: 10 },
+  topBar: { backgroundColor: brand.primary, paddingHorizontal: space.md, paddingBottom: 10 },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
   },
   feedHead: {
     flexDirection: 'row',
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
   feedTitle: { fontSize: 18, fontWeight: '800', color: brand.text, letterSpacing: -0.2 },
   resultCount: { fontSize: 14, fontWeight: '600', color: brand.muted },
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
-  sortBtnText: { fontSize: 14, fontWeight: '700', color: brand.green },
+  sortBtnText: { fontSize: 14, fontWeight: '700', color: brand.primary },
   placeSheet: { maxHeight: '75%' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: {
@@ -644,7 +644,7 @@ const styles = StyleSheet.create({
     flex: 2,
     height: 48,
     borderRadius: radius.md,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: brand.border,
   },
-  chipOn: { backgroundColor: brand.green, borderColor: brand.green },
+  chipOn: { backgroundColor: brand.primary, borderColor: brand.primary },
   chipText: { fontSize: 14, fontWeight: '600', color: brand.text },
   chipTextOn: { color: '#fff' },
   center: {
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
   },
   muted: { color: brand.muted, textAlign: 'center' },
   retry: {
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
     borderRadius: radius.md,

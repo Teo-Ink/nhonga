@@ -485,10 +485,10 @@ const enBase: Dictionary = {
     contrast_note:
       'Every text-on-background pairing meets WCAG 2.1 AA (≥ 4.5:1, or ≥ 3:1 for large text).',
     colors: 'Colours',
-    primary: 'Primary green',
-    accent: 'Terracotta — action',
+    primary: 'Primary orange',
+    accent: 'Light orange — action',
     amber: 'Amber — ratings',
-    neutral: 'Warm neutrals',
+    neutral: 'Neutrals',
     semantic: 'Semantic roles',
     typography: 'Typography',
     buttons: 'Buttons',

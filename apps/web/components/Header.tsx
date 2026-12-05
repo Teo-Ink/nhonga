@@ -21,7 +21,7 @@ const PILLARS = [
 
 // Clean, modern marketplace header (Wallapop-structured UX, Nhonga's own brand):
 // a rounded pill search front and centre, compact action icons, a prominent
-// yellow "Vender" button, and a text category nav below. The mobile experience
+// accent-colour "Vender" button, and a text category nav below. The mobile experience
 // is carried by the bottom tab bar, so this collapses gracefully on phones.
 export function Header({
   t,

@@ -47,7 +47,7 @@ export default function FavoritesScreen() {
   if (all === null) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={brand.green} />
+        <ActivityIndicator color={brand.primary} />
       </View>
     );
   }
@@ -75,8 +75,8 @@ export default function FavoritesScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={brand.green}
-          colors={[brand.green]}
+          tintColor={brand.primary}
+          colors={[brand.primary]}
         />
       }
       ListHeaderComponent={<Text style={styles.header}>Os meus favoritos ({items.length})</Text>}
