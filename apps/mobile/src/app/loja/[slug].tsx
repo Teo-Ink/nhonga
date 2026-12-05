@@ -47,7 +47,7 @@ export default function ShopScreen() {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ title: 'Loja' }} />
-        <ActivityIndicator color={brand.green} />
+        <ActivityIndicator color={brand.primary} />
       </View>
     );
   }
@@ -91,7 +91,7 @@ export default function ShopScreen() {
               {name}
             </Text>
             {shop?.isVerified ? (
-              <Ionicons name="checkmark-circle" size={18} color={brand.green} />
+              <Ionicons name="checkmark-circle" size={18} color={brand.primary} />
             ) : null}
             {shop?.isPro ? (
               <View style={styles.proBadge}>
@@ -102,7 +102,7 @@ export default function ShopScreen() {
           <View style={styles.statsRow}>
             {shop && shop.ratingAvg !== null ? (
               <View style={styles.rating}>
-                <Ionicons name="star" size={13} color={brand.yellow} />
+                <Ionicons name="star" size={13} color={brand.accent} />
                 <Text style={styles.ratingText}>
                   {shop.ratingAvg.toFixed(1)}
                   {shop.ratingCount > 0 ? ` (${shop.ratingCount})` : ''}
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.pill,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow.sm,
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   name: { fontSize: 19, fontWeight: '800', color: brand.text, letterSpacing: -0.3 },
   proBadge: {
-    backgroundColor: brand.yellow,
+    backgroundColor: brand.accent,
     borderRadius: radius.sm,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   wa: { backgroundColor: '#25D366' },
-  call: { backgroundColor: brand.green },
+  call: { backgroundColor: brand.primary },
   ctaText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.92 },
   statCards: { flexDirection: 'row', gap: space.sm },

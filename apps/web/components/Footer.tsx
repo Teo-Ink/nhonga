@@ -5,7 +5,7 @@ import { DataSaverToggle } from './pwa/DataSaverToggle';
 import { LocaleControls } from './LocaleControls';
 import type { Dictionary } from '../lib/i18n/index';
 
-// Site footer, Wallapop-structured in Nhonga's own green/black/yellow: a brand
+// Site footer, Wallapop-structured in Nhonga's own orange and black: a brand
 // block (wordmark + tagline + payment methods) beside the link columns, then a
 // slim legal bar with a back-to-top link. Server component, no client JS.
 export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'en' }) {

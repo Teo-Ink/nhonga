@@ -506,10 +506,10 @@ const ptBase = {
     contrast_note:
       'Todas as combinações de texto sobre fundo cumprem WCAG 2.1 AA (≥ 4.5:1, ou ≥ 3:1 para texto grande).',
     colors: 'Cores',
-    primary: 'Verde primário',
-    accent: 'Terracota — ação',
+    primary: 'Laranja primário',
+    accent: 'Laranja claro — ação',
     amber: 'Âmbar — avaliações',
-    neutral: 'Neutros quentes',
+    neutral: 'Neutros',
     semantic: 'Papéis semânticos',
     typography: 'Tipografia',
     buttons: 'Botões',

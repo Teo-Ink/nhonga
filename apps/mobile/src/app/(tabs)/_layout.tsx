@@ -6,7 +6,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: brand.green,
+        tabBarActiveTintColor: brand.primary,
         tabBarInactiveTintColor: brand.muted,
         // Larger tab icons and labels (UX-13): 28 px icons, 13 px labels.
         tabBarLabelStyle: { fontSize: 13, fontWeight: '700' },
@@ -18,7 +18,7 @@ export default function TabsLayout() {
           minHeight: 68,
         },
         headerTitleStyle: { fontWeight: '800', fontSize: 20 },
-        headerStyle: { backgroundColor: brand.green },
+        headerStyle: { backgroundColor: brand.primary },
         headerTintColor: '#ffffff',
         headerShadowVisible: false,
       }}

@@ -249,7 +249,7 @@ export default function AccountScreen() {
           <Ionicons
             name={push === 'on' ? 'notifications' : 'notifications-outline'}
             size={20}
-            color={push === 'on' ? brand.green : brand.muted}
+            color={push === 'on' ? brand.primary : brand.muted}
           />
           <View style={{ flex: 1 }}>
             <Text style={styles.notifyTitle}>
@@ -336,16 +336,16 @@ export default function AccountScreen() {
                               router.push({ pathname: '/banner/[slug]', params: { slug: it.slug } })
                             }
                           >
-                            <Ionicons name="sparkles-outline" size={16} color={brand.green} />
-                            <Text style={[styles.actText, { color: brand.green }]}>Banner</Text>
+                            <Ionicons name="sparkles-outline" size={16} color={brand.primary} />
+                            <Text style={[styles.actText, { color: brand.primary }]}>Banner</Text>
                           </Pressable>
                           <Pressable
                             style={styles.act}
                             disabled={boostBusy === it.id}
                             onPress={() => openBoost(it.id)}
                           >
-                            <Ionicons name="star-outline" size={16} color={brand.green} />
-                            <Text style={[styles.actText, { color: brand.green }]}>
+                            <Ionicons name="star-outline" size={16} color={brand.primary} />
+                            <Text style={[styles.actText, { color: brand.primary }]}>
                               {it.featured ? 'Renovar' : 'Destacar'}
                             </Text>
                           </Pressable>
@@ -419,7 +419,7 @@ export default function AccountScreen() {
               <Stat n={favCount} label="Favoritos" />
             </View>
             <View style={styles.sellBox}>
-              <Ionicons name="storefront-outline" size={22} color={brand.green} />
+              <Ionicons name="storefront-outline" size={22} color={brand.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.sellTitle}>Vender no Nhonga</Text>
                 <Text style={styles.notifyHint}>
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
   },
   badgeSeller: { backgroundColor: '#e8f2ec' },
   badgeText: { fontSize: 11, fontWeight: '800', color: brand.muted },
-  badgeTextSeller: { color: brand.greenDark },
+  badgeTextSeller: { color: brand.primaryDark },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: brand.text, marginTop: space.sm },
   statsRow: { flexDirection: 'row', gap: space.sm },
   stat: {
@@ -614,7 +614,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: radius.md,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
   },
   featText: { fontSize: 10, fontWeight: '800', color: '#fff' },
   boostPanel: {
@@ -630,14 +630,14 @@ const styles = StyleSheet.create({
   boostLabel: { fontSize: 12, fontWeight: '600', color: brand.muted, width: '100%' },
   boostPlan: {
     borderWidth: 1,
-    borderColor: brand.green,
+    borderColor: brand.primary,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: 6,
     alignItems: 'center',
   },
   boostPlanName: { fontSize: 13, fontWeight: '700', color: brand.text },
-  boostPlanPrice: { fontSize: 11, color: brand.green, fontWeight: '600' },
+  boostPlanPrice: { fontSize: 11, color: brand.primary, fontWeight: '600' },
   listingThumb: {
     width: 52,
     height: 52,
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
   },
   listingImg: { width: '100%', height: '100%' },
   listingTitle: { fontSize: 14, fontWeight: '600', color: brand.text },
-  listingPrice: { fontSize: 14, fontWeight: '800', color: brand.green, marginTop: 1 },
+  listingPrice: { fontSize: 14, fontWeight: '800', color: brand.primary, marginTop: 1 },
   listingMeta: { fontSize: 11, color: brand.muted, marginTop: 1 },
   sellBox: {
     flexDirection: 'row',
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
   primary: {
     height: 48,
     borderRadius: radius.md,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -700,10 +700,10 @@ const styles = StyleSheet.create({
   },
   notifyTitle: { color: brand.text, fontWeight: '600', fontSize: 14 },
   notifyHint: { color: brand.muted, fontSize: 12, lineHeight: 17, marginTop: 2 },
-  notifyAction: { color: brand.green, fontWeight: '700' },
-  link: { color: brand.green, textAlign: 'center', marginTop: space.sm },
+  notifyAction: { color: brand.primary, fontWeight: '700' },
+  link: { color: brand.primary, textAlign: 'center', marginTop: space.sm },
   dev: {
-    color: brand.green,
+    color: brand.primary,
     backgroundColor: brand.surfaceSunken,
     padding: space.sm,
     borderRadius: radius.sm,
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
   error: { color: brand.danger },
   onb: { flexGrow: 1, paddingBottom: space.xl },
   onbBand: {
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
     paddingTop: space.xl,
     paddingHorizontal: space.lg,
     paddingBottom: 72,
@@ -729,7 +729,7 @@ const styles = StyleSheet.create({
   },
   onbStepOn: { backgroundColor: '#fff', borderColor: '#fff' },
   onbStepText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  onbStepTextOn: { color: brand.greenDark },
+  onbStepTextOn: { color: brand.primaryDark },
   onbCard: {
     marginTop: -48,
     marginHorizontal: space.lg,
@@ -749,7 +749,7 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
     height: 52,
     borderRadius: radius.md,
-    backgroundColor: brand.yellow,
+    backgroundColor: brand.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },

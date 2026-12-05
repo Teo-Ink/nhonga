@@ -120,7 +120,7 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
   if (!w) {
     return (
       <View style={[styles.card, styles.center]}>
-        <ActivityIndicator color={brand.green} />
+        <ActivityIndicator color={brand.primary} />
       </View>
     );
   }
@@ -133,7 +133,7 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
           <Text style={styles.balance}>{formatMZN(w.balanceCents)}</Text>
           <Text style={styles.points}>{w.points} pontos</Text>
         </View>
-        <Ionicons name="wallet-outline" size={26} color={brand.green} />
+        <Ionicons name="wallet-outline" size={26} color={brand.primary} />
       </View>
 
       <View style={styles.actions}>
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   figures: { gap: 2 },
   label: { fontSize: 12, color: brand.muted },
   balance: { fontSize: 24, fontWeight: '800', color: brand.text, letterSpacing: -0.4 },
-  points: { fontSize: 13, color: brand.green, fontWeight: '600' },
+  points: { fontSize: 13, color: brand.primary, fontWeight: '600' },
   actions: { flexDirection: 'row', gap: space.sm },
   btn: {
     flex: 1,
@@ -258,11 +258,11 @@ const styles = StyleSheet.create({
   },
   btnGhost: { borderWidth: 1, borderColor: brand.border, backgroundColor: brand.bg },
   btnGhostText: { color: brand.text, fontWeight: '700' },
-  btnCta: { backgroundColor: brand.green },
+  btnCta: { backgroundColor: brand.primary },
   btnCompact: { flex: 0, paddingHorizontal: space.lg, minWidth: 96 },
   btnCtaText: { color: '#fff', fontWeight: '700' },
   pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
-  msg: { fontSize: 13, color: brand.green },
+  msg: { fontSize: 13, color: brand.primary },
   proRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -273,15 +273,15 @@ const styles = StyleSheet.create({
     borderTopColor: brand.border,
   },
   proLabel: { flex: 1, fontSize: 12, color: brand.muted },
-  proLabelOn: { color: brand.green, fontWeight: '700' },
+  proLabelOn: { color: brand.primary, fontWeight: '700' },
   proBtn: {
     paddingHorizontal: space.md,
     paddingVertical: 6,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: brand.green,
+    borderColor: brand.primary,
   },
-  proBtnText: { color: brand.green, fontWeight: '700', fontSize: 13 },
+  proBtnText: { color: brand.primary, fontWeight: '700', fontSize: 13 },
   panel: { gap: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: brand.border },
   panelLabel: { fontSize: 13, color: brand.muted },
   input: {

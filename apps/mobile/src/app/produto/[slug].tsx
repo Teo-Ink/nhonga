@@ -37,7 +37,7 @@ import { brand, radius, space, shadow } from '@/lib/theme';
 const pressed = ({ pressed: p }: { pressed: boolean }) =>
   p ? { transform: [{ scale: 0.98 }], opacity: 0.92 } : null;
 
-// Favourite toggle for the green header bar (white heart, red when saved).
+// Favourite toggle for the header bar (white heart, red when saved).
 function HeaderHeart({ productId }: { productId: string }) {
   const { isFavorite, toggle } = useFavorites();
   const on = isFavorite(productId);
@@ -265,7 +265,7 @@ export default function ProductScreen() {
                   <Ionicons
                     name="shield-checkmark"
                     size={16}
-                    color={brand.green}
+                    color={brand.primary}
                     accessibilityLabel="Vendedor verificado"
                   />
                 ) : null}
@@ -282,7 +282,7 @@ export default function ProductScreen() {
         </View>
 
         <View style={styles.safeBox}>
-          <Ionicons name="shield-checkmark-outline" size={18} color={brand.green} />
+          <Ionicons name="shield-checkmark-outline" size={18} color={brand.primary} />
           <Text style={styles.safe}>
             Encontre-se num local público e verifique o produto antes de pagar. Nunca envie dinheiro
             adiantado nem partilhe códigos ou PIN.
@@ -311,7 +311,7 @@ export default function ProductScreen() {
                 accessibilityLabel={`Ver mais em ${product.category.name}`}
               >
                 <Text style={styles.seeAllText}>Ver mais</Text>
-                <Ionicons name="chevron-forward" size={14} color={brand.green} />
+                <Ionicons name="chevron-forward" size={14} color={brand.primary} />
               </Pressable>
             </View>
             <FlatList
@@ -420,9 +420,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radius.sm,
-    backgroundColor: '#e8f5f0',
+    backgroundColor: brand.primaryTint,
   },
-  tagText: { fontSize: 12, fontWeight: '700', color: brand.greenDark },
+  tagText: { fontSize: 12, fontWeight: '700', color: brand.primaryDark },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '600', color: brand.text },
   meta: { fontSize: 13, color: brand.muted },
   section: {
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.pill,
-    backgroundColor: brand.green,
+    backgroundColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: radius.sm,
-    backgroundColor: brand.yellow,
+    backgroundColor: brand.accent,
   },
   proTagText: { fontSize: 11, fontWeight: '800', color: brand.ink },
   bar: {
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   barBtnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
   barNone: { color: brand.muted, textAlign: 'center', paddingVertical: space.sm },
   wa: { backgroundColor: '#25D366' },
-  call: { backgroundColor: brand.green },
+  call: { backgroundColor: brand.primary },
   reportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -529,7 +529,7 @@ const styles = StyleSheet.create({
   },
   similarTitle: { fontSize: 16, fontWeight: '700', color: brand.text },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: space.xs },
-  seeAllText: { color: brand.green, fontWeight: '700', fontSize: 14 },
+  seeAllText: { color: brand.primary, fontWeight: '700', fontSize: 14 },
   similarRow: { gap: space.md, paddingRight: space.md },
   simCard: { width: 150 },
   simMedia: {

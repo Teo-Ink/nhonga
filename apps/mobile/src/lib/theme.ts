@@ -1,17 +1,24 @@
 // Nhonga brand palette (matches the web design tokens).
+// Colours (BRAND-02, same roles as the website's tokens). `primary` gives
+// 4.5:1 with white, so it serves both as a fill behind white text and as
+// orange text on white. `primaryBright` (#FF4200) is the pure brand colour:
+// only for marks and large shapes, never behind small text.
 export const brand = {
-  green: '#007A5E',
-  greenDark: '#0b5138',
-  greenDeep: '#083b28',
-  yellow: '#F2B705',
-  ink: '#171717',
+  primary: '#DB3900',
+  primaryDark: '#C23200',
+  primaryDeep: '#992800',
+  primaryBright: '#FF4200',
+  primaryTint: '#FFF1EB',
+  primaryTintStrong: '#FFE0D4',
+  accent: '#FFA500',
+  ink: '#1F1F1F',
   white: '#ffffff',
   bg: '#ffffff',
-  surface: '#f6f6f5',
-  surfaceSunken: '#efefee',
-  border: '#e4e4e3',
-  text: '#1a1a1a',
-  muted: '#6b7280',
+  surface: '#f7f7f7',
+  surfaceSunken: '#eeeeee',
+  border: '#dddddd',
+  text: '#1f1f1f',
+  muted: '#666666',
   danger: '#c0362c',
 } as const;
 
@@ -25,8 +32,8 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
 // `boxShadow` style (RN 0.76+ New Architecture) — the legacy shadow*/elevation
 // props are deprecated. Mirrors the web's warm-tinted shadow tokens.
 export const shadow = {
-  sm: { boxShadow: '0px 1px 3px rgba(43, 38, 32, 0.08)' },
-  md: { boxShadow: '0px 2px 4px rgba(43, 38, 32, 0.06), 0px 10px 20px rgba(43, 38, 32, 0.12)' },
+  sm: { boxShadow: '0px 1px 3px rgba(17, 17, 17, 0.08)' },
+  md: { boxShadow: '0px 2px 4px rgba(17, 17, 17, 0.06), 0px 10px 20px rgba(17, 17, 17, 0.12)' },
 } as const;
 
 // Shared type ramp so screens stay consistent.

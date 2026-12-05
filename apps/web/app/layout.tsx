@@ -78,8 +78,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport = {
   // Browser/status bar = the header colour (tokens.css --header-bg).
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#015e48' },
-    { media: '(prefers-color-scheme: dark)', color: '#042e22' },
+    { media: '(prefers-color-scheme: light)', color: '#db3900' },
+    { media: '(prefers-color-scheme: dark)', color: '#661b00' },
   ],
 };
 

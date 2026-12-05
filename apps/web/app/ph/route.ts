@@ -2,16 +2,16 @@
 // with a monogram — consistent and on-brand, and honestly a placeholder (no
 // misleading stock photo). Used by the demo catalogue via /ph?c=<category>&t=<title>.
 //
-// Per-category palettes in the brand's green / black / yellow scheme. Third
-// value is the monogram colour (dark on yellow, light on green/black).
+// Per-category palettes in the brand's orange / black scheme (BRAND-02). Third
+// value is the monogram colour (dark on light orange, light on orange/black).
 const PALETTES: Record<string, [string, string, string]> = {
-  moda: ['#f2b705', '#c99700', '#171717'],
-  electronica: ['#12855c', '#0b5138', '#ffffff'],
-  telemoveis: ['#2a2a2a', '#0d0d0d', '#f2b705'],
-  casa: ['#2f9a68', '#12855c', '#ffffff'],
-  alimentacao: ['#f5c518', '#d9a300', '#171717'],
-  beleza: ['#1f1f1f', '#0b5138', '#ffffff'],
-  default: ['#12855c', '#0b5138', '#ffffff'],
+  moda: ['#ffa500', '#c77c00', '#171717'],
+  electronica: ['#ff4200', '#992800', '#ffffff'],
+  telemoveis: ['#2a2a2a', '#0d0d0d', '#ffa500'],
+  casa: ['#ff6d3d', '#db3900', '#ffffff'],
+  alimentacao: ['#ffc04d', '#f09600', '#171717'],
+  beleza: ['#1f1f1f', '#992800', '#ffffff'],
+  default: ['#ff4200', '#992800', '#ffffff'],
 };
 
 function monogram(title: string): string {
