@@ -65,6 +65,31 @@ variable "certificate_arn" {
   description = "ACM certificate for <domain> and *.<domain> (OPS-07). Empty: no HTTPS, the ALB serves HTTP on 80 and the api on 8080."
 }
 
+# Real payments and real SMS on staging (OPS-13). Both start off: staging keeps
+# the simulated flows until the owner has put the tokens in Secrets Manager
+# (docs/runbooks/pagamentos-sms-reais.md). Turning one on with a placeholder
+# token leaves the API running, but every payment or SMS fails.
+variable "payments_live" {
+  type        = bool
+  default     = false
+  description = "true: money enters through PawaPay (PAWAPAY_API_TOKEN must be set). false: the on-site simulator."
+}
+variable "pawapay_base_url" {
+  type        = string
+  default     = "https://api.sandbox.pawapay.io"
+  description = "PawaPay API: the sandbox (no real money) or https://api.pawapay.io (real money, low-value tests only)."
+}
+variable "sms_live" {
+  type        = bool
+  default     = false
+  description = "true: sign-in codes go out by real SMS (SMS_GATEWAY_TOKEN must be set). false: the code is shown on screen."
+}
+variable "sms_provider" {
+  type        = string
+  default     = "generic"
+  description = "SMS adapter: generic (JSON POST to SMS_GATEWAY_URL) or budgetsms (AUTH-12)."
+}
+
 data "aws_caller_identity" "current" {}
 
 locals {
@@ -144,6 +169,10 @@ module "secrets" {
     # Sign-in code by WhatsApp (AUTH-12); off until real values are put.
     "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_ACCESS_TOKEN",
+    # Real payments and SMS (OPS-13); used only when payments_live / sms_live.
+    "PAWAPAY_API_TOKEN",
+    "SMS_GATEWAY_URL",
+    "SMS_GATEWAY_TOKEN",
   ]
 }
 
@@ -237,14 +266,15 @@ module "api" {
   service_discovery              = true
   service_discovery_namespace_id = aws_service_discovery_private_dns_namespace.internal.id
 
-  # Staging tests the whole flow with simulated SMS and payments: the login
-  # code is shown on screen and payments go through /pagamento/simulador. No
-  # real money moves. NODE_ENV=staging (from the module) keeps the production
-  # safety check off for exactly this reason.
+  # By default staging tests the whole flow with simulated SMS and payments:
+  # the login code is shown on screen and payments go through
+  # /pagamento/simulador, so no real money moves. NODE_ENV=staging (from the
+  # module) keeps the production safety check off for exactly this reason.
+  # payments_live and sms_live switch each one to the real provider (OPS-13).
   environment_vars = {
-    PAYMENTS_MODE  = "mock"
-    CHECKOUT_MODE  = "mock"
-    SMS_MODE       = "mock"
+    PAYMENTS_MODE  = var.payments_live ? "live" : "mock"
+    CHECKOUT_MODE  = var.payments_live ? "live" : "mock"
+    SMS_MODE       = var.sms_live ? "live" : "mock"
     LOG_LEVEL      = "debug"
     APP_VERSION    = var.image_tag
     MEDIA_BUCKET   = module.media.bucket
@@ -255,6 +285,14 @@ module "api" {
 
     # The demo uses the real assistant: cap the monthly spend (AI-01).
     ASSISTANT_MONTHLY_TOKEN_CAP = "500000"
+
+    # Read only in live mode. PawaPay alone (no PaySuite contract yet), signed
+    # callbacks only (PAY-07).
+    CHECKOUT_BACKUP                  = "none"
+    PAWAPAY_BASE_URL                 = var.pawapay_base_url
+    PAWAPAY_REQUIRE_SIGNED_CALLBACKS = "true"
+    SMS_PROVIDER                     = var.sms_provider
+    SMS_SENDER_ID                    = "Nhonga"
   }
   secret_arns = merge(
     {
@@ -297,8 +335,9 @@ module "web" {
     # Canonical address for links and metadata. Staging is never indexed.
     SITE_URL = local.web_url
 
-    # The stand-in payment page for CHECKOUT_MODE=mock on the api.
-    CHECKOUT_SIMULATOR = "1"
+    # The stand-in payment page for CHECKOUT_MODE=mock on the api; gone when
+    # payments are real.
+    CHECKOUT_SIMULATOR = var.payments_live ? "0" : "1"
 
     # Photos come from the media CDN (P1-03); the CSP must allow it.
     IMAGE_HOSTS = module.media.cdn_domain
