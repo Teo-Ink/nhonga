@@ -50,4 +50,5 @@ passam** (`evidencias/config-diversa.txt`). Exemplos do tema escuro:
 - Tokens semânticos com separação texto/fundo (corrigiu o branco sobre verde
   claro no tema escuro).
 - Tipografia: Inter em tudo, títulos incluídos (DESIGN-04; antes os títulos usavam Ubuntu), self-hosted.
+- Logótipo (BRAND-03, 06/12/2026): o nome passa a ser composto em Inter extra-negro, convertido em contornos; o símbolo e as cores não mudam.
 - Ícones de app 180/192/512 e manifest.
