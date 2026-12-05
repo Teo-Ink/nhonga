@@ -11,12 +11,14 @@ import type { Dictionary, Locale } from '../lib/i18n/index';
 
 // Gumtree-style pillars: the verticals stand alone, everyday goods live under a
 // single "Compra e Vendas" (For Sale) section at /compra-e-vendas.
-const PILLARS = [
-  { href: '/categoria/viaturas', key: 'viaturas' as const },
-  { href: '/compra-e-vendas', key: 'compra_vendas' as const },
-  { href: '/categoria/servicos', key: 'servicos' as const },
-  { href: '/categoria/empregos', key: 'empregos' as const },
-  { href: '/categoria/eventos', key: 'eventos' as const },
+// The row under the search (DESIGN-04): the category menu on the left and the
+// pages about Nhonga itself on the right. The category shortcuts that used to
+// be here repeated the tabs and the category list of the home page.
+const ABOUT = [
+  { href: '/vender/planos', key: 'nav_pro' as const },
+  { href: '/anunciar', key: 'nav_ads' as const },
+  { href: '/seguranca', key: 'nav_safety' as const },
+  { href: '/ajuda', key: 'nav_help' as const },
 ];
 
 // Clean, modern marketplace header (Wallapop-structured UX, Nhonga's own brand):
@@ -80,9 +82,10 @@ export function Header({
           <IconGrid width={20} height={20} aria-hidden />
           {t.common.nav_all}
         </a>
-        {PILLARS.map((p) => (
+        <span className="wlnav__spacer" aria-hidden="true" />
+        {ABOUT.map((p) => (
           <a className="wlnav__link" key={p.key} href={p.href}>
-            {t.categories[p.key]}
+            {t.common[p.key]}
           </a>
         ))}
       </nav>

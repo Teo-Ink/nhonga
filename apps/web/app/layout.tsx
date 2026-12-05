@@ -17,10 +17,9 @@ import './globals.css';
 import './ux.css';
 import './theme-b2b.css';
 
-// Type system: Inter for body/UI (legibility for prices, forms, dense lists)
-// and Ubuntu for headings/display (warmth + local character). next/font
-// self-hosts both (no runtime request to Google) and exposes them via CSS
-// variables that tokens.css maps to --font-sans / --font-display.
+// Type system (DESIGN-04): Inter for everything, headings included. next/font
+// self-hosts it (no runtime request to Google) and exposes it as a CSS
+// variable that tokens.css maps to --font-sans / --font-display.
 // Self-hosted from app/fonts (Fontsource, latin subset, which covers
 // Portuguese), so builds need no network access to Google Fonts (WEB-03).
 // Licences: app/fonts/LICENSE-*.txt.
@@ -29,15 +28,6 @@ const inter = localFont({
   weight: '100 900',
   display: 'swap',
   variable: '--font-inter',
-});
-const ubuntu = localFont({
-  src: [
-    { path: './fonts/ubuntu-latin-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './fonts/ubuntu-latin-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: './fonts/ubuntu-latin-700-normal.woff2', weight: '700', style: 'normal' },
-  ],
-  display: 'swap',
-  variable: '--font-ubuntu',
 });
 
 const SITE_TITLE = 'Nhonga — Compre e venda em Moçambique';
@@ -78,15 +68,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport = {
   // Browser/status bar = the header colour (tokens.css --header-bg).
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#db3900' },
-    { media: '(prefers-color-scheme: dark)', color: '#661b00' },
-  ],
+  // The site opens in the light theme whatever the device setting (UX-16), so
+  // there is one colour here.
+  themeColor: '#db3900',
 };
 
 // Before first paint, restore the theme and the "poupar dados" preference so
 // there is no flash of the wrong theme or of the hero video on data-saver.
-const bootScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('theme');if(t){d.setAttribute('data-theme',t);}if(localStorage.getItem('nhonga:save-data')==='1'){d.setAttribute('data-save-data','on');}}catch(e){}})();`;
+const bootScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('theme');d.setAttribute('data-theme',t==='dark'?'dark':'light');if(localStorage.getItem('nhonga:save-data')==='1'){d.setAttribute('data-save-data','on');}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { locale, t } = await getDictionary();
@@ -101,9 +90,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Per-request CSP nonce from middleware.ts (SEC-10).
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
-    // The no-flash script sets data-theme on <html> before hydration, so the
-    // server markup intentionally differs from the client here.
-    <html lang={locale} className={`${inter.variable} ${ubuntu.variable}`} suppressHydrationWarning>
+    // Light is the default theme (UX-16): dark is used only when the person
+    // chose it with the header switch. The no-flash script applies that stored
+    // choice before hydration, so the server markup can differ from the client.
+    <html lang={locale} data-theme="light" className={inter.variable} suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>

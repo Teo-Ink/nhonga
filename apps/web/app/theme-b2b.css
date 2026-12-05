@@ -705,3 +705,37 @@ select.field__input {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* ── DESIGN-04 ─────────────────────────────────────────────────────
+   Prices in the text colour, heavy, as on large marketplaces: the orange is
+   kept for actions. */
+.price__now,
+.lcard__price,
+.lrow__price,
+.plancard__price strong {
+  color: var(--text);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+/* Headings were drawn for a wider face; Inter needs a little more weight and
+   tighter spacing to carry them. */
+h1,
+h2,
+.section__title,
+.srchero__tab,
+.deck__kicker,
+.deck__promotitle {
+  letter-spacing: -0.015em;
+}
+/* Row under the search: the category menu on the left, pages about Nhonga
+   on the right. */
+.wlnav {
+  justify-content: flex-start;
+}
+.wlnav__spacer {
+  flex: 1;
+}
+.wlnav__link {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

@@ -10,9 +10,7 @@ export function LocaleControls({ locale }: { locale: 'pt' | 'en' }) {
   }
   function toggleTheme() {
     const root = document.documentElement;
-    const current =
-      root.getAttribute('data-theme') ??
-      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const current = root.getAttribute('data-theme') ?? 'light';
     const next = current === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     try {

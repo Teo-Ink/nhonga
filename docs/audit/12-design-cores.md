@@ -49,5 +49,5 @@ passam** (`evidencias/config-diversa.txt`). Exemplos do tema escuro:
 
 - Tokens semânticos com separação texto/fundo (corrigiu o branco sobre verde
   claro no tema escuro).
-- Tipografia Inter (UI) e Ubuntu (títulos), agora self-hosted.
+- Tipografia: Inter em tudo, títulos incluídos (DESIGN-04; antes os títulos usavam Ubuntu), self-hosted.
 - Ícones de app 180/192/512 e manifest.
