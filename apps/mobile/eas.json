@@ -28,6 +28,16 @@
         "EXPO_PUBLIC_API_URL": "https://api-staging.nhonga.co.mz"
       }
     },
+    "play-staging": {
+      "channel": "preview",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-staging.nhonga.co.mz"
+      }
+    },
     "production": {
       "channel": "production",
       "autoIncrement": true,
@@ -40,6 +50,12 @@
     }
   },
   "submit": {
+    "play-staging": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    },
     "production": {
       "android": {
         "track": "internal",
