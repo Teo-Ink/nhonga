@@ -17,10 +17,9 @@ import './globals.css';
 import './ux.css';
 import './theme-b2b.css';
 
-// Type system: Inter for body/UI (legibility for prices, forms, dense lists)
-// and Ubuntu for headings/display (warmth + local character). next/font
-// self-hosts both (no runtime request to Google) and exposes them via CSS
-// variables that tokens.css maps to --font-sans / --font-display.
+// Type system (DESIGN-04): Inter for everything, headings included. next/font
+// self-hosts it (no runtime request to Google) and exposes it as a CSS
+// variable that tokens.css maps to --font-sans / --font-display.
 // Self-hosted from app/fonts (Fontsource, latin subset, which covers
 // Portuguese), so builds need no network access to Google Fonts (WEB-03).
 // Licences: app/fonts/LICENSE-*.txt.
@@ -29,15 +28,6 @@ const inter = localFont({
   weight: '100 900',
   display: 'swap',
   variable: '--font-inter',
-});
-const ubuntu = localFont({
-  src: [
-    { path: './fonts/ubuntu-latin-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './fonts/ubuntu-latin-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: './fonts/ubuntu-latin-700-normal.woff2', weight: '700', style: 'normal' },
-  ],
-  display: 'swap',
-  variable: '--font-ubuntu',
 });
 
 const SITE_TITLE = 'Nhonga — Compre e venda em Moçambique';
@@ -103,12 +93,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // Light is the default theme (UX-16): dark is used only when the person
     // chose it with the header switch. The no-flash script applies that stored
     // choice before hydration, so the server markup can differ from the client.
-    <html
-      lang={locale}
-      data-theme="light"
-      className={`${inter.variable} ${ubuntu.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang={locale} data-theme="light" className={inter.variable} suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>

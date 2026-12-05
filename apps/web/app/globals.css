@@ -24,7 +24,7 @@ body {
      creating a scroll container — so it does not break the sticky header. */
   overflow-x: clip;
 }
-/* Headings use the display face (Ubuntu); body, prices and product names stay
+/* Headings use the display face (now Inter, like the body); body, prices and product names stay
    on the sans face (Inter). */
 h1,
 h2,
