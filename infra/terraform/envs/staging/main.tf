@@ -71,7 +71,7 @@ variable "certificate_arn" {
 # token leaves the API running, but every payment or SMS fails.
 variable "payments_live" {
   type        = bool
-  default     = false
+  default     = true # PawaPay sandbox since 05/12/2026 (OPS-14); false returns to the simulator
   description = "true: money enters through PawaPay (PAWAPAY_API_TOKEN must be set). false: the on-site simulator."
 }
 variable "pawapay_base_url" {
