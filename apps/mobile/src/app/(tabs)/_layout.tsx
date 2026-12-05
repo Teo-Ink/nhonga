@@ -18,8 +18,8 @@ export default function TabsLayout() {
           minHeight: 68,
         },
         headerTitleStyle: { fontWeight: '800', fontSize: 20 },
-        headerStyle: { backgroundColor: brand.primary },
-        headerTintColor: '#ffffff',
+        headerStyle: { backgroundColor: brand.soft },
+        headerTintColor: brand.text,
         headerShadowVisible: false,
       }}
     >

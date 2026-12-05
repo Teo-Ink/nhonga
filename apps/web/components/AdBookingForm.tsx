@@ -7,7 +7,7 @@ import { useState } from 'react';
 import type { Dictionary } from '../lib/i18n/index';
 import { formatPrice } from '../lib/format';
 
-type Placement = 'leaderboard' | 'mpu' | 'inline';
+type Placement = 'leaderboard' | 'mpu' | 'inline' | 'topstrip' | 'homecard';
 const METHODS = [
   { value: 'mpesa', label: 'M-Pesa' },
   { value: 'emola', label: 'e-Mola' },
@@ -38,6 +38,8 @@ export function AdBookingForm({
   const [requested, setRequested] = useState(false);
 
   const placements: { value: Placement; label: string }[] = [
+    { value: 'topstrip', label: t.fmt_topstrip },
+    { value: 'homecard', label: t.fmt_homecard },
     { value: 'leaderboard', label: t.fmt_leaderboard },
     { value: 'mpu', label: t.fmt_mpu },
     { value: 'inline', label: t.fmt_inline },

@@ -33,6 +33,8 @@ export default async function AdvertisePage() {
   ];
   // Example daily rates from the live rate card (demo pricing).
   const formats = [
+    { key: 'topstrip', title: a.fmt_topstrip, desc: a.fmt_topstrip_desc },
+    { key: 'homecard', title: a.fmt_homecard, desc: a.fmt_homecard_desc },
     { key: 'leaderboard', title: a.fmt_leaderboard, desc: a.fmt_leaderboard_desc },
     { key: 'inline', title: a.fmt_inline, desc: a.fmt_inline_desc },
     { key: 'mpu', title: a.fmt_mpu, desc: a.fmt_mpu_desc },

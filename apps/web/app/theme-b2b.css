@@ -1,0 +1,707 @@
+/* DESIGN-03: the visual language of large marketplace landing pages (reference: alibaba.com)
+   page on Nhonga's own brand: soft warm band, large bordered search, rounded
+   white cards on a grey page, pill buttons. Loaded last, so it wins. */
+:root {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --bg: #f4f4f4;
+  --b2b-grad: linear-gradient(90deg, #ff6a00 0%, #ff4200 100%);
+  --b2b-soft: linear-gradient(180deg, #fff1eb 0%, #fff8f4 55%, #f4f4f4 100%);
+}
+:root[data-theme='dark'] {
+  --bg: #141414;
+  --b2b-soft: linear-gradient(180deg, #2a140b 0%, #1b1512 55%, #141414 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #141414;
+    --b2b-soft: linear-gradient(180deg, #2a140b 0%, #1b1512 55%, #141414 100%);
+  }
+}
+
+/* Buttons: pills; the main ones carry the brand gradient. */
+.btn {
+  border-radius: var(--radius-pill);
+}
+.btn--primary,
+.btn--cta {
+  background: var(--brand-solid);
+  background-image: linear-gradient(90deg, #e04a00 0%, #c23200 100%);
+  color: #fff;
+}
+.btn--cta:hover,
+.btn--primary:hover {
+  background-image: linear-gradient(90deg, #c94200 0%, #a82c00 100%);
+}
+
+/* Strip above the hero: the 'topstrip' ad slot. Deep colour on the left with
+   the line of text, a lighter slanted end with the button. */
+.promostrip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  width: 100vw;
+  min-height: 40px;
+  margin-left: calc(50% - 50vw);
+  padding: 6px clamp(120px, 30vw, 420px) 6px var(--space-4);
+  background: #992800;
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  overflow: hidden;
+}
+.promostrip__text strong {
+  color: #ffc04d;
+}
+.promostrip__label {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: var(--weight-medium, 500);
+  letter-spacing: 0.02em;
+}
+.promostrip__end {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: clamp(110px, 28vw, 400px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: #1f1f1f;
+  background: linear-gradient(90deg, #ffc04d 0%, #ffa500 100%);
+  clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%);
+}
+.promostrip__cta {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.promostrip:hover .promostrip__end {
+  background: linear-gradient(90deg, #ffd27a 0%, #ffb52e 100%);
+}
+
+/* Search band. */
+.srchero {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding: var(--space-6) var(--space-4) var(--space-6);
+  background: var(--b2b-soft);
+}
+.srchero__tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0 auto var(--space-4);
+}
+.srchero__tab {
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 0.9rem + 0.8vw, 1.5rem);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  text-decoration: none;
+  padding-bottom: 6px;
+  border-bottom: 3px solid transparent;
+}
+.srchero__tab[aria-current='page'] {
+  color: var(--brand);
+  border-bottom-color: var(--primary-500);
+}
+.srchero__tab:hover {
+  color: var(--brand);
+}
+.srchero__box {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.srchero__box .herofind__search {
+  margin-top: 0;
+  max-width: none;
+  padding: 10px 10px 10px var(--space-5);
+  border: 2px solid var(--primary-500);
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(255, 66, 0, 0.12);
+  background: var(--surface);
+}
+.srchero__box .herofind__search input {
+  font-size: var(--text-lg);
+  padding: 14px 0;
+}
+.srchero__box .herofind__btn {
+  border-radius: var(--radius-pill);
+  padding: 12px var(--space-6);
+}
+.srchero__trust {
+  list-style: none;
+  margin: var(--space-6) auto 0;
+  padding: 0;
+  max-width: 1040px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.srchero__trust li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.srchero__trust svg {
+  flex: 0 0 auto;
+  color: var(--primary-500);
+}
+.srchero__trust strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+/* Three cards under the search. */
+.deck {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+}
+.deck__card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  height: 340px;
+  overflow: hidden;
+}
+.deck__cats {
+  padding: var(--space-2) 0;
+  overflow-y: auto;
+}
+.deck__catshead {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-weight: var(--weight-bold);
+}
+.deck__cats ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.deck__cats a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: var(--weight-medium, 500);
+}
+.deck__cats a:hover {
+  background: var(--brand-subtle);
+  color: var(--brand);
+}
+.deck__cats a span {
+  flex: 1;
+}
+.deck__chev {
+  transform: rotate(-90deg);
+  color: var(--text-muted);
+}
+.deck__pick {
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  text-decoration: none;
+}
+.deck__kicker {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+.deck__picktitle {
+  font-weight: var(--weight-medium, 500);
+  color: var(--text-muted);
+  margin-bottom: var(--space-3);
+}
+.deck__pickimg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.deck__pick:hover .deck__kicker {
+  color: var(--brand);
+}
+.deck__promo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+  color: #fff;
+  background: radial-gradient(120% 100% at 80% 0%, #ff6a00 0%, #db3900 55%, #992800 100%);
+}
+.deck__promotitle {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl, 1.6rem);
+  line-height: 1.15;
+}
+.deck__promotext {
+  margin: 0;
+  max-width: 26ch;
+}
+.deck__promobtn {
+  width: auto;
+  background: #fff;
+  color: var(--primary-700);
+  padding: 0 var(--space-6);
+}
+.deck__promolink {
+  color: #fff;
+  font-size: var(--text-sm);
+}
+
+/* Cards everywhere: white on the grey page, no hard border. */
+.card,
+.plancard,
+.auth__card {
+  border-radius: var(--radius-lg);
+}
+.homeflow .card {
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.05);
+}
+.homebillboard {
+  margin-top: 0;
+}
+
+/* Sign-in: a soft page, what the account is for on the left, the form in a
+   rounded card on the right. */
+.onb {
+  background: var(--b2b-soft);
+}
+.onb__band {
+  background: transparent;
+  color: var(--text);
+  padding-bottom: var(--space-4);
+}
+.onb__title {
+  font-family: var(--font-display);
+}
+.onb__steps li {
+  border-color: var(--border-strong);
+  border-radius: var(--radius-pill);
+}
+.onb__steps li[aria-current='step'] {
+  background: var(--brand-solid);
+  color: #fff;
+  border-color: var(--brand-solid);
+}
+.onb__perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: none;
+  gap: var(--space-3);
+  text-align: left;
+  font-size: var(--text-lg);
+}
+.onb__perks li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.onb__perks li::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary-500);
+}
+.onb__card {
+  margin-top: 0;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 12px 40px rgba(17, 17, 17, 0.1);
+}
+.onb__card .field__input,
+.onb__card input {
+  border-radius: var(--radius-md);
+}
+@media (min-width: 960px) {
+  .onb {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-8);
+    padding-top: var(--space-8);
+  }
+  .onb__band {
+    align-self: center;
+    margin: 0;
+    max-width: 420px;
+    justify-items: start;
+    text-align: left;
+  }
+  .onb__perks {
+    display: grid;
+  }
+  .onb__help {
+    position: absolute;
+    bottom: var(--space-5);
+  }
+}
+
+/* Phones: the header already has the search, so the band keeps only the
+   tabs; the deck shows the two picks and the selling prompt. */
+@media (max-width: 719px) {
+  .srchero {
+    padding: var(--space-3) var(--space-4) var(--space-2);
+  }
+  .srchero__box,
+  .srchero__trust,
+  .deck__cats {
+    display: none;
+  }
+  .srchero__tabs {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: var(--space-5);
+    margin-bottom: 0;
+  }
+  .deck {
+    grid-template-columns: 1fr 1fr;
+  }
+  .deck__card {
+    height: 200px;
+  }
+  .deck__promo {
+    grid-column: 1 / -1;
+    height: auto;
+    padding: var(--space-5);
+  }
+}
+@media (min-width: 720px) and (max-width: 1099px) {
+  .deck {
+    grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .deck__promo {
+    grid-column: 1 / -1;
+    height: auto;
+    padding: var(--space-5);
+  }
+}
+
+/* ── The rest of the site in the same language ───────────────────── */
+
+/* Header: pill search and pill selling button on every page. */
+.wlhdr__search .wlsearch,
+.wlsearch {
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+.wlsell {
+  border-radius: var(--radius-pill);
+  background-image: linear-gradient(90deg, #e04a00 0%, #c23200 100%);
+}
+
+/* Footer: quiet and dark, so the orange stays for actions. */
+.wlftr,
+:root[data-theme='light'] .wlftr,
+:root[data-theme='dark'] .wlftr {
+  background: #1c1c1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .wlftr {
+    background: #0e0e0e;
+  }
+}
+
+/* Fields sit on white cards now, so they are white with a soft edge. */
+.field__input,
+.filterloc {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+}
+select.field__input {
+  border-radius: var(--radius-pill);
+}
+
+/* Small things that are meant to be round. */
+.chip,
+.filterchip,
+.factchip,
+.badge,
+.msgquick__chip {
+  border-radius: var(--radius-pill);
+}
+
+/* Lists of listings: white cards without a hard edge. */
+.lrow,
+.lcard {
+  border-color: transparent;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.05);
+}
+.lrow:hover,
+.lcard:hover {
+  border-color: transparent;
+  box-shadow: 0 8px 24px rgba(17, 17, 17, 0.1);
+}
+.filters,
+.faq,
+.notice,
+.seller,
+.contactbox {
+  border-color: transparent;
+  border-radius: var(--radius-lg);
+}
+
+/* Listing page: three white cards (photos, summary, details) on the grey page. */
+.pdpx__gallery,
+.pdpx__side,
+.pdpx__details {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+.pdpx__side .contactbox,
+.pdpx__side .seller {
+  border: 0;
+  padding-inline: 0;
+  background: transparent;
+}
+.pdpx__side .seller {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding-top: var(--space-4);
+}
+.pdpx__gallery img,
+.pdpx__gallery .ph-bg {
+  border-radius: var(--radius-md);
+}
+@media (min-width: 900px) {
+  .pdpx__gallery,
+  .pdpx__side,
+  .pdpx__details {
+    padding: var(--space-5);
+  }
+}
+
+/* Page titles in the display face, like the home page. */
+.section__title,
+.pdpx__h2 {
+  font-family: var(--font-display);
+}
+
+/* Phone bottom bar and the fixed contact bar: lifted, rounded top. */
+.bottomnav,
+.stickycontact {
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: 0 -4px 16px rgba(17, 17, 17, 0.08);
+}
+
+/* ── Hero search in two rows: the field on top; tools, place and the search
+   button underneath. The edge runs from the brand colour to the accent. */
+.srchero__tab {
+  position: relative;
+  border-bottom: 0;
+  padding-bottom: 10px;
+}
+.srchero__tab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--primary-500);
+}
+.srchero__box .herofind__search {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(90deg, #ff4200 0%, #ffa500 100%) border-box;
+}
+.srchero__box .herofind__search > svg {
+  display: none;
+}
+.srchero__box .herofind__search > input[name='q'] {
+  flex: 1 0 100%;
+  padding: 8px 0 14px;
+}
+.srchero__box .searchbox__tool {
+  width: auto;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.srchero__box .searchbox__tool svg {
+  color: var(--primary-500);
+}
+.srchero__box .searchbox__tool + .searchbox__tool {
+  border-left: 1px solid var(--border-strong);
+  border-radius: 0;
+  padding-left: var(--space-3);
+}
+.srchero__box .herofind__btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 46px;
+  padding: 0 var(--space-6);
+  /* Dark text: white on this gradient would not reach 4.5:1. */
+  color: #1f1f1f;
+  background: #ffa500;
+  background-image: linear-gradient(90deg, #ffa500 0%, #ff5a1f 100%);
+}
+.srchero__box .herofind__btn:hover {
+  background-image: linear-gradient(90deg, #ff9500 0%, #ff4200 100%);
+}
+
+/* "Modo IA" tab and the labelled tools on one line. */
+.srchero__tab--ai {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.srchero__tab--ai svg {
+  color: var(--primary-500);
+}
+.srchero__sep {
+  align-self: center;
+  width: 1px;
+  height: 22px;
+  margin-bottom: 10px;
+  background: var(--border-strong);
+}
+.srchero__box .searchbox__tool {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+}
+@media (max-width: 719px) {
+  .srchero__sep {
+    flex: 0 0 auto;
+  }
+  .srchero__tab {
+    flex: 0 0 auto;
+  }
+}
+
+/* The 'homecard' ad slot: picture card with a soft top band for the words. */
+.deck__ad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 var(--space-5);
+  color: #1f1f1f;
+  text-align: center;
+  text-decoration: none;
+  background-color: var(--surface-sunken);
+  background-size: cover;
+  background-position: center;
+}
+.deck__adtext {
+  align-self: stretch;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  background: linear-gradient(180deg, #fff1eb 0%, #fff1eb 70%, rgba(255, 241, 235, 0) 100%);
+}
+.deck__adname {
+  font-weight: var(--weight-semibold);
+  color: var(--primary-800);
+}
+.deck__adhead {
+  font-family: var(--font-display);
+  font-size: var(--text-xl, 1.35rem);
+  line-height: 1.15;
+  color: var(--primary-800);
+}
+.deck__adlabel {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 1;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.85);
+  color: #444;
+  font-size: 11px;
+}
+.deck__ad .deck__promobtn {
+  min-width: 60%;
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.18);
+}
+@media (max-width: 1099px) {
+  .deck__ad {
+    grid-column: 1 / -1;
+    height: 220px;
+  }
+}
+
+/* Phones: the strip keeps its line on the left; the end shrinks to the arrow. */
+@media (max-width: 719px) {
+  .promostrip {
+    justify-content: flex-start;
+    padding-right: 72px;
+  }
+  .promostrip__end {
+    width: 64px;
+  }
+  .promostrip__cta {
+    display: none;
+  }
+}
+
+/* The deck appears once per screen size: under the search on wide screens,
+   after the first listings on phones (the feed must start on the first screen). */
+.deck--feed {
+  display: none;
+}
+@media (max-width: 719px) {
+  .deck--top {
+    display: none;
+  }
+  .deck--feed {
+    display: grid;
+    margin: 0;
+  }
+}
+
+/* Language switch on the dark footer: full-strength text, the active one
+   underlined instead of dimming the other. */
+.wlftr .langsel__opt {
+  color: #e7e7e7;
+  opacity: 1;
+}
+.wlftr .langsel__opt.is-on {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -892,6 +892,13 @@ const ptBase = {
     formats_title: 'Espaços disponíveis',
     fmt_leaderboard: 'Banner de topo',
     fmt_leaderboard_desc: 'Faixa grande no topo dos resultados e da página inicial.',
+    fmt_topstrip: 'Faixa de topo',
+    fmt_topstrip_desc: 'Uma linha com a sua mensagem e um botão, acima de tudo na página inicial.',
+    strip_cta: 'Ver',
+    fmt_homecard: 'Cartão da página inicial',
+    fmt_homecard_desc:
+      'Um cartão grande com a sua imagem, ao lado das categorias na página inicial.',
+    card_cta: 'Ver mais',
     fmt_inline: 'Destaque na lista',
     fmt_inline_desc: 'Um cartão em destaque no meio dos resultados.',
     fmt_mpu: 'Espaço lateral',

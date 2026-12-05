@@ -865,6 +865,13 @@ const enBase: Dictionary = {
     formats_title: 'Available spaces',
     fmt_leaderboard: 'Top banner',
     fmt_leaderboard_desc: 'A large strip at the top of results and the home page.',
+    fmt_topstrip: 'Top strip',
+    fmt_topstrip_desc:
+      'One line with your message and a button, above everything on the home page.',
+    strip_cta: 'View',
+    fmt_homecard: 'Home page card',
+    fmt_homecard_desc: 'A large card with your picture, beside the categories on the home page.',
+    card_cta: 'View more',
     fmt_inline: 'In-list feature',
     fmt_inline_desc: 'A featured card in the middle of the results.',
     fmt_mpu: 'Side space',

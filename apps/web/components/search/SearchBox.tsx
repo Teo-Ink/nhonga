@@ -61,6 +61,7 @@ export function SearchBox({
   placeholder,
   categories,
   variant = 'header',
+  toolLabels = false,
   initialQuery = '',
   submitLabel,
   tools,
@@ -73,6 +74,8 @@ export function SearchBox({
   placeholder: string;
   categories: Cat[];
   variant?: 'header' | 'hero';
+  /** DESIGN-03: show the voice/photo tools with their words (two-row hero box). */
+  toolLabels?: boolean;
   initialQuery?: string;
   submitLabel?: string;
   tools?: SearchTools;
@@ -286,6 +289,7 @@ export function SearchBox({
               title={tools.voice}
             >
               <IconMic width={18} height={18} />
+              {toolLabels ? <span className="searchbox__toollabel">{tools.voice}</span> : null}
             </button>
             <button
               type="button"
@@ -296,6 +300,7 @@ export function SearchBox({
               title={tools.image}
             >
               <IconCamera width={18} height={18} />
+              {toolLabels ? <span className="searchbox__toollabel">{tools.image}</span> : null}
             </button>
             <input
               ref={fileRef}
@@ -321,6 +326,7 @@ export function SearchBox({
         ) : null}
         {variant === 'hero' && submitLabel ? (
           <button type="submit" className="btn btn--primary herofind__btn">
+            {toolLabels ? <IconSearch width={18} height={18} aria-hidden /> : null}
             {submitLabel}
           </button>
         ) : null}
