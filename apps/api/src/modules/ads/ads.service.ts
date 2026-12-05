@@ -19,8 +19,11 @@ export class AdError extends Error {
   }
 }
 
-export type Placement = 'leaderboard' | 'mpu' | 'inline';
-const PLACEMENTS: readonly Placement[] = ['leaderboard', 'mpu', 'inline'];
+// 'topstrip' is the thin strip above the home page (one line of text and a
+// link); 'homecard' is the large picture card beside the home categories.
+// Both are sold like the other slots.
+export type Placement = 'leaderboard' | 'mpu' | 'inline' | 'topstrip' | 'homecard';
+const PLACEMENTS: readonly Placement[] = ['leaderboard', 'mpu', 'inline', 'topstrip', 'homecard'];
 
 export interface ServedAd {
   id: string;
@@ -57,6 +60,8 @@ const RATE_PER_DAY: Record<Placement, number> = {
   leaderboard: 50000, // 500 MT/day
   mpu: 30000, // 300 MT/day
   inline: 40000, // 400 MT/day
+  topstrip: 80000, // 800 MT/day
+  homecard: 100000, // 1 000 MT/day
 };
 
 @Injectable()

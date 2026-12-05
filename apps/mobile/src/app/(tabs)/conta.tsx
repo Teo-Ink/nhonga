@@ -447,7 +447,7 @@ export default function AccountScreen() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: brand.bg }}
+      style={{ backgroundColor: brand.soft }}
       contentContainerStyle={styles.onb}
       keyboardShouldPersistTaps="handled"
     >
@@ -514,6 +514,18 @@ export default function AccountScreen() {
         )}
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View>
+      <View style={styles.onbPerks}>
+        {[
+          'Publique anúncios grátis, em minutos',
+          'Guarde favoritos e pesquisas',
+          'Fale com vendedores por mensagem',
+        ].map((x) => (
+          <View key={x} style={styles.onbPerk}>
+            <Ionicons name="checkmark-circle" size={20} color={brand.primaryBright} />
+            <Text style={styles.onbPerkText}>{x}</Text>
+          </View>
+        ))}
       </View>
     </ScrollView>
   );
@@ -711,36 +723,36 @@ const styles = StyleSheet.create({
   error: { color: brand.danger },
   onb: { flexGrow: 1, paddingBottom: space.xl },
   onbBand: {
-    backgroundColor: brand.primary,
-    paddingTop: space.xl,
+    paddingTop: space.xl * 2,
     paddingHorizontal: space.lg,
-    paddingBottom: 72,
+    paddingBottom: space.lg,
     alignItems: 'center',
     gap: space.lg,
   },
-  onbTitle: { color: '#fff', fontSize: 26, fontWeight: '800', textAlign: 'center' },
+  onbTitle: { color: brand.text, fontSize: 26, fontWeight: '800', textAlign: 'center' },
   onbSteps: { flexDirection: 'row', gap: space.sm },
   onbStep: {
     paddingVertical: 6,
     paddingHorizontal: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.45)',
-  },
-  onbStepOn: { backgroundColor: '#fff', borderColor: '#fff' },
-  onbStepText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  onbStepTextOn: { color: brand.primaryDark },
-  onbCard: {
-    marginTop: -48,
-    marginHorizontal: space.lg,
-    padding: space.xl,
-    gap: space.sm,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: brand.border,
     backgroundColor: brand.white,
+  },
+  onbStepOn: { backgroundColor: brand.primary, borderColor: brand.primary },
+  onbStepText: { color: brand.text, fontWeight: '700', fontSize: 14 },
+  onbStepTextOn: { color: '#fff' },
+  onbCard: {
+    marginHorizontal: space.lg,
+    padding: space.xl,
+    gap: space.sm,
+    borderRadius: 20,
+    backgroundColor: brand.white,
     ...shadow.md,
   },
+  onbPerks: { marginTop: space.xl, marginHorizontal: space.xl, gap: space.md },
+  onbPerk: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  onbPerkText: { color: brand.text, fontSize: 15 },
   onbLead: { color: brand.muted, fontSize: 15, textAlign: 'center', marginBottom: space.sm },
   onbLabel: { color: brand.text, fontSize: 15, fontWeight: '600' },
   onbHint: { color: brand.muted, fontSize: 13 },
@@ -748,10 +760,10 @@ const styles = StyleSheet.create({
   onbCta: {
     marginTop: space.sm,
     height: 52,
-    borderRadius: radius.md,
-    backgroundColor: brand.accent,
+    borderRadius: radius.pill,
+    backgroundColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  onbCtaText: { color: brand.ink, fontWeight: '800', fontSize: 16 },
+  onbCtaText: { color: '#fff', fontWeight: '800', fontSize: 16 },
 });

@@ -18,7 +18,15 @@ export default async function CampaignsPanel() {
   const campaigns = await getAdCampaigns();
 
   const placementLabel = (p: string): string =>
-    p === 'leaderboard' ? a.fmt_leaderboard : p === 'mpu' ? a.fmt_mpu : a.fmt_inline;
+    p === 'topstrip'
+      ? a.fmt_topstrip
+      : p === 'homecard'
+        ? a.fmt_homecard
+        : p === 'leaderboard'
+          ? a.fmt_leaderboard
+          : p === 'mpu'
+            ? a.fmt_mpu
+            : a.fmt_inline;
   const statusLabel = (s: string): string =>
     s === 'active'
       ? a.st_active

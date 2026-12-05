@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     height: 44,
     justifyContent: 'center',
     paddingHorizontal: space.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: brand.primary,
   },
   sendDisabled: { opacity: 0.5 },

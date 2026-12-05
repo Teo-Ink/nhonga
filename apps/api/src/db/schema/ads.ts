@@ -1,7 +1,7 @@
 /**
  * Display-ad campaigns (house-ads monetisation).
  *
- * A campaign books one of the on-site ad slots (leaderboard / mpu / inline),
+ * A campaign books one of the on-site ad slots (leaderboard / mpu / inline / topstrip / homecard),
  * optionally targeted to a category, for a date window. The creative is an image
  * URL (no file upload yet) plus a click-through URL. Impressions and clicks are
  * counted for reporting. Real billing rides the existing payments module.
@@ -38,7 +38,10 @@ export const adCampaign = pgTable(
   },
   (table) => [
     index('ad_campaign_serve_idx').on(table.status, table.placement, table.categorySlug),
-    check('ad_campaign_placement_check', sql`${table.placement} in ('leaderboard','mpu','inline')`),
+    check(
+      'ad_campaign_placement_check',
+      sql`${table.placement} in ('leaderboard','mpu','inline','topstrip','homecard')`,
+    ),
     check(
       'ad_campaign_status_check',
       sql`${table.status} in ('pending','active','paused','ended')`,

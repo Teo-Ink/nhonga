@@ -52,6 +52,12 @@ const CATEGORIES: { slug: string; label: string; icon: IconName }[] = [
   { slug: 'telemoveis', label: 'Telemóveis', icon: 'phone-portrait-outline' },
 ];
 
+const TRUST: { title: string; icon: IconName }[] = [
+  { title: 'Vendedores verificados', icon: 'shield-checkmark-outline' },
+  { title: 'Veja antes de pagar', icon: 'eye-outline' },
+  { title: 'Publicar é grátis', icon: 'pricetag-outline' },
+];
+
 export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ category?: string }>();
@@ -214,10 +220,33 @@ export default function HomeScreen() {
   const sortLabel = SORTS.find((x) => x.key === sort)?.label ?? '';
   const count = total ?? items?.length ?? 0;
   const listHeader = browsing ? (
-    <View style={styles.feedHead}>
-      <Text style={styles.feedTitle} accessibilityRole="header">
-        {place ? `Novos em ${place.name}` : 'Novos anúncios'}
-      </Text>
+    <View>
+      <View style={styles.promo}>
+        <Text style={styles.promoTitle}>Tem algo para vender?</Text>
+        <Text style={styles.promoText}>
+          Publique grátis e chegue a compradores na sua província.
+        </Text>
+        <Pressable
+          style={styles.promoBtn}
+          onPress={() => router.push('/conta')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.promoBtnText}>Anunciar grátis</Text>
+        </Pressable>
+      </View>
+      <View style={styles.trust}>
+        {TRUST.map((x) => (
+          <View key={x.title} style={styles.trustItem}>
+            <Ionicons name={x.icon} size={22} color={brand.primaryBright} />
+            <Text style={styles.trustTitle}>{x.title}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={styles.feedHead}>
+        <Text style={styles.feedTitle} accessibilityRole="header">
+          {place ? `Novos em ${place.name}` : 'Novos anúncios'}
+        </Text>
+      </View>
     </View>
   ) : (
     <View style={styles.feedHead}>
@@ -313,7 +342,12 @@ export default function HomeScreen() {
           search is always one tap away and the feed starts right below. */}
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <View style={styles.topRow}>
-          <Image source={symbol} style={styles.logo} accessibilityLabel="Nhonga" />
+          <Image
+            source={symbol}
+            style={styles.logo}
+            tintColor={brand.primaryBright}
+            accessibilityLabel="Nhonga"
+          />
           <View style={styles.searchBar}>
             <Ionicons name="search" size={18} color={brand.muted} />
             <TextInput
@@ -357,6 +391,41 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.inner}>
+        {/* Category chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipsBar}
+          contentContainerStyle={styles.chips}
+        >
+          <Pressable
+            onPress={() => router.push('/assistente')}
+            style={styles.chip}
+            accessibilityRole="button"
+            accessibilityLabel="Modo IA: abrir o assistente"
+          >
+            <View style={styles.aiTab}>
+              <Text style={styles.chipText}>Modo IA</Text>
+              <Ionicons name="sparkles" size={14} color={brand.primaryBright} />
+            </View>
+          </Pressable>
+          <View style={styles.tabSep} />
+          {CATEGORIES.map((c) => {
+            const on = category === c.slug;
+            return (
+              <Pressable
+                key={c.slug || 'all'}
+                onPress={() => setCategory(c.slug)}
+                style={[styles.chip, on && styles.chipOn]}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+              >
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         {/* Where, and the filters */}
         <View style={styles.toolRow}>
           <Pressable
@@ -388,28 +457,6 @@ export default function HomeScreen() {
             {filtersActive ? <View style={styles.filterDot} /> : null}
           </Pressable>
         </View>
-
-        {/* Category chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipsBar}
-          contentContainerStyle={styles.chips}
-        >
-          {CATEGORIES.map((c) => {
-            const on = category === c.slug;
-            return (
-              <Pressable
-                key={c.slug || 'all'}
-                onPress={() => setCategory(c.slug)}
-                style={[styles.chip, on && styles.chipOn]}
-              >
-                <Ionicons name={c.icon} size={16} color={on ? '#fff' : brand.primary} />
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
 
         {body}
       </View>
@@ -520,10 +567,10 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: brand.bg },
+  screen: { flex: 1, backgroundColor: brand.page },
   // Centre + cap the content so it doesn't stretch on tablet / web widths.
   inner: { flex: 1, width: '100%', maxWidth: 1100, alignSelf: 'center' },
-  topBar: { backgroundColor: brand.primary, paddingHorizontal: space.md, paddingBottom: 10 },
+  topBar: { backgroundColor: brand.soft, paddingHorizontal: space.md, paddingBottom: 10 },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -539,8 +586,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
     paddingHorizontal: space.md,
-    height: 44,
-    borderRadius: radius.md,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: brand.primaryBright,
     backgroundColor: brand.white,
   },
   searchInput: { flex: 1, color: brand.text, fontSize: 16, paddingVertical: 0 },
@@ -649,22 +698,47 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sheetApplyText: { color: '#fff', fontWeight: '800', fontSize: 15 },
-  chipsBar: { flexGrow: 0, flexShrink: 0 },
-  chips: { paddingHorizontal: space.md, gap: space.sm, paddingBottom: space.sm },
+  chipsBar: { flexGrow: 0, flexShrink: 0, backgroundColor: brand.soft },
+  chips: { paddingHorizontal: space.md, gap: space.lg, alignItems: 'center' },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 36,
-    paddingHorizontal: space.md,
-    borderRadius: radius.md,
-    backgroundColor: brand.surface,
-    borderWidth: 1,
-    borderColor: brand.border,
+    height: 40,
+    justifyContent: 'center',
+    borderBottomWidth: 3,
+    borderBottomColor: 'transparent',
   },
-  chipOn: { backgroundColor: brand.primary, borderColor: brand.primary },
-  chipText: { fontSize: 14, fontWeight: '600', color: brand.text },
-  chipTextOn: { color: '#fff' },
+  chipOn: { borderBottomColor: brand.primaryBright },
+  aiTab: { flexDirection: 'row', alignItems: 'flex-start', gap: 2 },
+  tabSep: { width: 1, height: 18, alignSelf: 'center', backgroundColor: brand.border },
+  chipText: { fontSize: 16, fontWeight: '700', color: brand.text },
+  chipTextOn: { color: brand.primaryDark },
+  promo: {
+    marginBottom: space.md,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    backgroundColor: brand.primary,
+    gap: space.sm,
+    alignItems: 'flex-start',
+  },
+  promoTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  promoText: { color: '#fff', fontSize: 14 },
+  promoBtn: {
+    marginTop: space.xs,
+    height: 44,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.pill,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+  },
+  promoBtnText: { color: brand.primaryDark, fontWeight: '800', fontSize: 15 },
+  trust: { flexDirection: 'row', gap: space.sm, marginBottom: space.md },
+  trustItem: {
+    flex: 1,
+    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: brand.white,
+    gap: 4,
+  },
+  trustTitle: { fontSize: 13, fontWeight: '700', color: brand.text },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -687,6 +761,6 @@ const styles = StyleSheet.create({
   },
   retryText: { color: '#fff', fontWeight: '600' },
   listWrap: { flex: 1, width: '100%' },
-  list: { padding: space.md, paddingTop: space.sm, backgroundColor: brand.bg, flexGrow: 1 },
+  list: { padding: space.md, paddingTop: space.sm, backgroundColor: brand.page, flexGrow: 1 },
   row: { gap: space.md },
 });

@@ -15,6 +15,7 @@ import { getDictionary } from '../lib/i18n/index';
 import { isIndexable, siteOrigin } from '../lib/site';
 import './globals.css';
 import './ux.css';
+import './theme-b2b.css';
 
 // Type system: Inter for body/UI (legibility for prices, forms, dense lists)
 // and Ubuntu for headings/display (warmth + local character). next/font

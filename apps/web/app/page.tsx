@@ -3,11 +3,11 @@ import { ProductCard } from '../components/ProductCard';
 import { AdSlot } from '../components/AdSlot';
 import { PostAdBanner } from '../components/home/PostAdBanner';
 import { AppPromo } from '../components/home/AppPromo';
-import { HomeHeroSearch } from '../components/home/HomeHeroSearch';
+import { SourcingHero } from '../components/home/SourcingHero';
+import { HomeDeck, type DeckPick } from '../components/home/HomeDeck';
 import { HomeCats } from '../components/home/HomeCats';
 import { ChangePlace } from '../components/home/ChangePlace';
 import { cookies } from 'next/headers';
-import { PopularCategories } from '../components/home/PopularCategories';
 import { RecentlyViewed } from '../components/RecentlyViewed';
 import { HowItWorks } from '../components/home/HowItWorks';
 import { BuySell } from '../components/home/BuySell';
@@ -20,6 +20,7 @@ import {
   getHomeStats,
   getProvinces,
   listProducts,
+  getAd,
   searchProducts,
   type District,
   type HomeStats,
@@ -76,6 +77,25 @@ export default async function HomePage() {
     districts = [];
   }
 
+  // DESIGN-03: two "most searched" picks, each with the newest photo of its
+  // category (a generated placeholder when the category has none yet).
+  const picks: DeckPick[] = await Promise.all(
+    (['viaturas', 'telemoveis'] as const).map(async (slug) => {
+      let image = `/ph?c=${slug}&t=${encodeURIComponent(t.categories[slug])}`;
+      try {
+        const found = (await searchProducts({ category: slug, sort: 'newest' })).items.find(
+          (p) => p.image?.url,
+        );
+        if (found?.image?.url) image = found.image.url;
+      } catch {
+        /* keep the placeholder */
+      }
+      return { slug, image };
+    }),
+  );
+
+  const homeAd = await getAd('homecard');
+
   const recent = [...products]
     .sort((a, b) => {
       const ta = a.postedAt ? Date.parse(a.postedAt) : 0;
@@ -88,7 +108,8 @@ export default async function HomePage() {
 
   return (
     <>
-      <HomeHeroSearch t={t} provinces={provinces} districts={districts} />
+      <SourcingHero t={t} provinces={provinces} districts={districts} />
+      <HomeDeck t={t} picks={picks} ad={homeAd} where="top" />
 
       {/* The premium advertising position (ADS-01): right under the
           hero and its search on desktop; on phones, where there is no hero, it is
@@ -101,10 +122,7 @@ export default async function HomePage() {
       {/* Everything under the hero is a stack of full-width "sheets" with
           centred headings (UX-13). The header and the hero are unchanged. */}
       <div className="homeflow">
-        <h1 className="homeh1">{t.home.search_title}</h1>
         <HomeCats t={t} />
-
-        <PopularCategories t={t} />
 
         {failed ? (
           <section className="section">
@@ -146,6 +164,8 @@ export default async function HomePage() {
             )}
           </section>
         )}
+
+        <HomeDeck t={t} picks={picks} ad={homeAd} where="feed" />
 
         <PostAdBanner t={t} />
 

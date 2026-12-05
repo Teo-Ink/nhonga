@@ -147,13 +147,19 @@ export default function AuthPage() {
           the card sits over its lower edge. */}
       <div className="onb__band">
         <a className="onb__brand" href="/">
-          <Logo variant="invertido" label={pt.common.brand} />
+          <Logo variant="auto" label={pt.common.brand} />
         </a>
         <h1 className="onb__title">{t.otp_title}</h1>
         <ol className="onb__steps" aria-label={t.steps_label}>
           <li aria-current={step === 'phone' ? 'step' : undefined}>{t.step_1}</li>
           <li aria-current={step === 'code' ? 'step' : undefined}>{t.step_2}</li>
         </ol>
+        {/* DESIGN-03: what an account is for, beside the form. */}
+        <ul className="onb__perks">
+          <li>Publique anúncios grátis, em minutos</li>
+          <li>Guarde favoritos e pesquisas</li>
+          <li>Fale com vendedores por mensagem</li>
+        </ul>
       </div>
       <div className="auth__card onb__card">
         {step === 'phone' ? (

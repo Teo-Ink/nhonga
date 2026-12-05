@@ -25,11 +25,11 @@ export default function RootLayout() {
   return (
     <FavoritesProvider>
       <PlaceProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <Stack
           screenOptions={{
-            headerStyle: { backgroundColor: brand.primary },
-            headerTintColor: '#ffffff',
+            headerStyle: { backgroundColor: brand.soft },
+            headerTintColor: brand.text,
             headerTitleStyle: { fontWeight: '700' },
             contentStyle: { backgroundColor: brand.bg },
           }}

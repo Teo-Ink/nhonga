@@ -13,8 +13,10 @@ export const brand = {
   accent: '#FFA500',
   ink: '#1F1F1F',
   white: '#ffffff',
-  bg: '#ffffff',
-  surface: '#f7f7f7',
+  bg: '#f4f4f4',
+  page: '#f4f4f4',
+  soft: '#fff1eb',
+  surface: '#ffffff',
   surfaceSunken: '#eeeeee',
   border: '#dddddd',
   text: '#1f1f1f',
@@ -25,7 +27,8 @@ export const brand = {
 // Corners (UX-12): one small radius for buttons, fields, cards and tags, like
 // the classifieds sites people already know. `pill` is only for things that
 // are meant to be round: avatars and dots.
-export const radius = { sm: 4, md: 4, lg: 4, pill: 999 };
+// DESIGN-03: rounder corners everywhere.
+export const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
 
 // Soft, layered elevation that reads as real depth. Uses the modern cross-platform

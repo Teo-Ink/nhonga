@@ -305,7 +305,7 @@ export async function getAdPlans(): Promise<Record<string, number>> {
   try {
     return await get<Record<string, number>>('/ads/plans');
   } catch {
-    return { leaderboard: 50000, mpu: 30000, inline: 40000 };
+    return { leaderboard: 50000, mpu: 30000, inline: 40000, topstrip: 80000, homecard: 100000 };
   }
 }
 

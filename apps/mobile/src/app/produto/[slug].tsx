@@ -48,7 +48,11 @@ function HeaderHeart({ productId }: { productId: string }) {
       accessibilityLabel={on ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
       style={(s) => [{ paddingHorizontal: space.sm }, pressed(s)]}
     >
-      <Ionicons name={on ? 'heart' : 'heart-outline'} size={24} color={on ? '#ff6b8a' : '#fff'} />
+      <Ionicons
+        name={on ? 'heart' : 'heart-outline'}
+        size={24}
+        color={on ? brand.primaryBright : brand.text}
+      />
     </Pressable>
   );
 }
@@ -183,7 +187,7 @@ export default function ProductScreen() {
                 accessibilityLabel="Partilhar anúncio"
                 style={(st) => [{ paddingHorizontal: space.sm }, pressed(st)]}
               >
-                <Ionicons name="share-social-outline" size={22} color="#fff" />
+                <Ionicons name="share-social-outline" size={22} color={brand.text} />
               </Pressable>
               <HeaderHeart productId={product.id} />
             </View>
@@ -426,10 +430,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, lineHeight: 24, fontWeight: '600', color: brand.text },
   meta: { fontSize: 13, color: brand.muted },
   section: {
-    marginTop: space.md,
-    paddingTop: space.md,
-    borderTopWidth: 1,
-    borderTopColor: brand.border,
+    marginTop: space.sm,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    backgroundColor: brand.white,
     gap: space.sm,
   },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: brand.text },
@@ -441,7 +445,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: brand.border,
-    backgroundColor: brand.bg,
+    backgroundColor: brand.white,
   },
   avatar: {
     width: 44,
@@ -466,9 +470,9 @@ const styles = StyleSheet.create({
   bar: {
     paddingHorizontal: space.md,
     paddingTop: space.sm,
-    backgroundColor: brand.bg,
-    borderTopWidth: 1,
-    borderTopColor: brand.border,
+    backgroundColor: brand.white,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
     ...shadow.md,
   },
   barBtns: {
@@ -483,7 +487,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: space.sm,
     height: 50,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
