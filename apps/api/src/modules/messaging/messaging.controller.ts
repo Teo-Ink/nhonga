@@ -22,6 +22,7 @@ import { ConversationStart, MessageSend } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { ConversationListOut, IdOut, OkOut, ThreadOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   return authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
@@ -44,6 +45,7 @@ export class MessagingController {
   constructor(private readonly messaging: MessagingService) {}
 
   @Returns(ConversationListOut)
+  @RequireSession()
   @Get()
   list(
     @Headers('authorization') authz?: string,
@@ -54,6 +56,7 @@ export class MessagingController {
   }
 
   @Returns(IdOut)
+  @RequireSession()
   @Post()
   @HttpCode(201)
   async start(
@@ -80,6 +83,7 @@ export class MessagingController {
   }
 
   @Returns(ThreadOut)
+  @RequireSession()
   @Get(':id')
   async thread(
     @Param('id') id: string,
@@ -94,6 +98,7 @@ export class MessagingController {
 
   /** Block the other side of this conversation (P0-18). */
   @Returns(OkOut)
+  @RequireSession()
   @Post(':id/block')
   @HttpCode(200)
   async block(
@@ -108,6 +113,7 @@ export class MessagingController {
   }
 
   @Returns(OkOut)
+  @RequireSession()
   @Delete(':id/block')
   @HttpCode(200)
   async unblock(
@@ -122,6 +128,7 @@ export class MessagingController {
   }
 
   @Returns(OkOut)
+  @RequireSession()
   @Post(':id/messages')
   @HttpCode(201)
   async send(

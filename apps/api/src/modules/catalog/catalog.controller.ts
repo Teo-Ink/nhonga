@@ -31,6 +31,7 @@ import {
 import { ZodBody } from '../../common/zod-body.js';
 import { ContactOut, ListingCreatedOut, ProductListOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 const SORTS: readonly SortKey[] = ['relevance', 'price_asc', 'price_desc', 'rating', 'newest'];
 
@@ -110,6 +111,7 @@ export class CatalogController {
 
   /** Create a listing ("Publicar"). Needs a session; 10 per shop per day. */
   @Returns(ListingCreatedOut)
+  @RequireSession()
   @Post('products')
   @HttpCode(201)
   create(
@@ -145,6 +147,7 @@ export class CatalogController {
 
   /** The signed-in seller's shop (name + slug), or null — drives first-time
    *  seller onboarding on the new-listing form. */
+  @RequireSession()
   @Get('mine/shop')
   myShop(
     @Headers('authorization') authz?: string,
@@ -153,6 +156,7 @@ export class CatalogController {
   }
 
   /** The signed-in seller's own listings, for the "A minha loja" panel. */
+  @RequireSession()
   @Get('mine/products')
   mineProducts(
     @Headers('accept-language') acceptLanguage?: string,
@@ -162,6 +166,7 @@ export class CatalogController {
   }
 
   /** Edit one of the seller's own listings. */
+  @RequireSession()
   @Patch('products/:id')
   update(
     @Param('id') id: string,
@@ -195,12 +200,14 @@ export class CatalogController {
   }
 
   /** Remove (archive) one of the seller's own listings. */
+  @RequireSession()
   @Delete('products/:id')
   remove(@Param('id') id: string, @Headers('authorization') authz?: string): Promise<{ ok: true }> {
     return this.catalog.archiveListing(id, bearer(authz));
   }
 
   /** Change a listing's status: active / sold / archived (seller only). */
+  @RequireSession()
   @Patch('products/:id/status')
   setStatus(
     @Param('id') id: string,

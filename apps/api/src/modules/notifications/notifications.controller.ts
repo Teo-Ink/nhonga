@@ -4,6 +4,7 @@ import { DeliveryService } from './delivery.service.js';
 import { NotificationsService, type NotificationDto } from './notifications.service.js';
 import { NotificationPrefs, PushTokenAdd, PushTokenRemove } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   return authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
@@ -19,6 +20,7 @@ export class NotificationsController {
   ) {}
 
   /** Register this device's Expo push token for the signed-in user. */
+  @RequireSession()
   @Post('push-token')
   @HttpCode(200)
   async registerPush(
@@ -49,6 +51,7 @@ export class NotificationsController {
     return { ok: true };
   }
 
+  @RequireSession()
   @Get()
   list(
     @Headers('authorization') authz?: string,
@@ -56,12 +59,14 @@ export class NotificationsController {
     return this.notifications.list(bearer(authz));
   }
 
+  @RequireSession()
   @Post('read')
   @HttpCode(200)
   markRead(@Headers('authorization') authz?: string): Promise<{ ok: true }> {
     return this.notifications.markAllRead(bearer(authz));
   }
 
+  @RequireSession()
   @Get('prefs')
   getPrefs(
     @Headers('authorization') authz?: string,
@@ -69,6 +74,7 @@ export class NotificationsController {
     return this.notifications.getPrefs(bearer(authz));
   }
 
+  @RequireSession()
   @Put('prefs')
   setPrefs(
     @Body(new ZodBody(NotificationPrefs)) body: { contact?: unknown; review?: unknown },

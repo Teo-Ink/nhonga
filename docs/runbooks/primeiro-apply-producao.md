@@ -12,7 +12,7 @@ Tudo isto tem de estar verdadeiro. Se alguma linha falhar, pare aí.
 
 | Condição                                                     | Como confirmar                                                  |
 | ------------------------------------------------------------ | --------------------------------------------------------------- |
-| Staging aplicado e saudável                                  | `https://api-staging.nhonga.co.mz/v1/health` devolve 200        |
+| Staging aplicado e saudável                                  | `https://api-staging.nhonga.co.mz/v1/health/ready` devolve 200  |
 | Pagamento real testado em staging (sandbox e um valor baixo) | `docs/runbooks/pagamentos-sms-reais.md`, secções 1.2 e 1.3      |
 | SMS real testado em staging                                  | o mesmo runbook, secção 2                                       |
 | Ensaio de restauro da base de dados feito                    | `docs/runbooks/backups-restauro.md`                             |
@@ -70,7 +70,7 @@ actualiza os dois serviços. As migrações correm no arranque da API
 ## 5. Confirmar
 
 ```bash
-curl -s https://api.nhonga.co.mz/v1/health
+curl -s https://api.nhonga.co.mz/v1/health/ready
 curl -s https://api.nhonga.co.mz/v1/checkout/methods     # "mode":"live"
 curl -sI https://nhonga.co.mz | head -1                    # 200
 curl -sI http://nhonga.co.mz | head -1                     # 301 para https

@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ADMIN_HEADER, assertAdmin } from '../common/admin.js';
 import { SQL, type Sql } from '../db/database.module.js';
+import { AdminOnly } from '../common/access.guard.js';
 
 /**
  * Two distinct probes, because ECS and the load balancer ask two different
@@ -46,6 +47,7 @@ export class HealthController {
    * reference, which the logger forwards to Sentry. Admin token only (404
    * otherwise). The answer says where to look, never whether tracking is on.
    */
+  @AdminOnly()
   @Post('admin/error-test')
   @HttpCode(202)
   errorTest(@Headers(ADMIN_HEADER) adminToken?: string): { reference: string } {

@@ -25,6 +25,7 @@ import { ADMIN_HEADER, assertAdmin } from '../../common/admin.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AdBooking } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
+import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
 interface BookBody {
   advertiserName?: unknown;
@@ -64,6 +65,7 @@ export class AdsController {
   }
 
   /** Ops/admin-lite: all campaigns with impressions/clicks. */
+  @AdminOnly()
   @Get('admin')
   admin(@Headers(ADMIN_HEADER) adminToken?: string): Promise<CampaignAdmin[]> {
     assertAdmin(adminToken);
@@ -71,6 +73,7 @@ export class AdsController {
   }
 
   /** Book a campaign and pay (mock) — it goes live immediately. */
+  @RequireSession()
   @Post()
   @HttpCode(201)
   async book(

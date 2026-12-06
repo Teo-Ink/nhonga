@@ -30,6 +30,7 @@ import {
 } from './auth.service.js';
 import { SocialAuthService, isSocialProvider, type SocialStart } from './social.service.js';
 import type { SocialProvider } from './social-providers.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 function providerParam(raw: string): SocialProvider {
   if (!isSocialProvider(raw)) throw new NotFoundException();
@@ -83,6 +84,7 @@ export class SocialAuthController {
 
   /** Attach a provider to the signed-in account. */
   @Returns(AuthUserOut)
+  @RequireSession()
   @Post('social/:provider/link')
   @HttpCode(200)
   async link(
@@ -98,6 +100,7 @@ export class SocialAuthController {
   }
 
   @Returns(AuthUserOut)
+  @RequireSession()
   @Delete('social/:provider')
   @HttpCode(200)
   async unlink(
@@ -113,6 +116,7 @@ export class SocialAuthController {
 
   /** Send a code to a number the signed-in user wants on their account. */
   @Returns(OtpRequestOut)
+  @RequireSession()
   @Post('phone/request')
   @HttpCode(200)
   async phoneRequest(
@@ -127,6 +131,7 @@ export class SocialAuthController {
   }
 
   @Returns(AuthUserOut)
+  @RequireSession()
   @Post('phone/verify')
   @HttpCode(200)
   async phoneVerify(

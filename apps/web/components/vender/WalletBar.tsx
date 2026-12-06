@@ -43,6 +43,8 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
   const [pkgs, setPkgs] = useState<Pkg[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // A payment that could not start gets a way forward, not only an error (UX-04).
+  const [payFailed, setPayFailed] = useState(false);
   const [method, setMethod] = useState<PayMethod>('mpesa');
   const [methods, setMethods] = useState<PayMethod[]>(['mpesa', 'emola']);
 
@@ -109,6 +111,7 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
     }
     setBusy(true);
     setMsg(null);
+    setPayFailed(false);
     try {
       const res = await fetch('/api/checkout/topup', {
         method: 'POST',
@@ -121,6 +124,7 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
       const d = (await res.json()) as { checkoutUrl?: string; detail?: string; message?: string };
       if (!res.ok || !d.checkoutUrl) {
         setMsg(d.detail ?? d.message ?? dash.topup_fail);
+        setPayFailed(res.status >= 500);
         setBusy(false);
         return;
       }
@@ -129,6 +133,7 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
       window.location.assign(d.checkoutUrl);
     } catch {
       setMsg(dash.topup_fail);
+      setPayFailed(true);
       setBusy(false);
     }
   }
@@ -231,7 +236,17 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
       ) : null}
 
       {w && !w.hasShop ? <p className="wallet__hint">{dash.wallet_hint}</p> : null}
-      {msg ? <p className="wallet__msg">{msg}</p> : null}
+      {msg ? (
+        <p className="wallet__msg" role="alert">
+          {msg}
+          {payFailed ? (
+            <>
+              {' '}
+              {dash.pay_help} <a href="/ajuda">{dash.pay_help_link}</a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       {panel === 'topup' ? (
         <div className="wallet__panel">

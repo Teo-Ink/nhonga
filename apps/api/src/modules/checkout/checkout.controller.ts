@@ -7,6 +7,7 @@ import { ZodBody } from '../../common/zod-body.js';
 import { ADMIN_HEADER, assertAdmin } from '../../common/admin.js';
 import { CheckoutOut, RefundOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
+import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   return authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
@@ -24,6 +25,7 @@ export class CheckoutController {
 
   /** Start a wallet top-up; the client then redirects to `checkoutUrl`. */
   @Returns(CheckoutOut)
+  @RequireSession()
   @Post('topup')
   @HttpCode(201)
   topup(
@@ -38,6 +40,7 @@ export class CheckoutController {
 
   /** Buy a wallet package; the client then redirects to `checkoutUrl`. */
   @Returns(CheckoutOut)
+  @RequireSession()
   @Post('package')
   @HttpCode(201)
   buyPackage(
@@ -68,6 +71,7 @@ export class CheckoutController {
 
   /** Ops: refund a paid top-up or package (P2-02). */
   @Returns(RefundOut)
+  @AdminOnly()
   @Post('admin/:id/refund')
   @HttpCode(200)
   refund(
@@ -81,6 +85,7 @@ export class CheckoutController {
 
   /** Ops: payment and refund state, refreshed from the gateway. */
   @Returns(RefundOut)
+  @AdminOnly()
   @Get('admin/:id')
   adminView(
     @Param('id') id: string,
@@ -91,6 +96,7 @@ export class CheckoutController {
   }
 
   /** Dev simulator only (CHECKOUT_MODE=mock). */
+  @RequireSession()
   @Post('mock/:id')
   @HttpCode(200)
   mock(
@@ -106,6 +112,7 @@ export class CheckoutController {
   }
 
   @Returns(CheckoutOut)
+  @RequireSession()
   @Get(':id')
   get(@Param('id') id: string, @Headers('authorization') authz?: string): Promise<CheckoutView> {
     return this.checkout.get(bearer(authz), id);

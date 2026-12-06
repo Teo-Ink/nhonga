@@ -15,6 +15,7 @@ import {
   type ShopProfile,
   type UserPatch,
 } from './profile.service.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz?: string): string | null {
   const m = /^Bearer\s+(.+)$/i.exec(authz ?? '');
@@ -27,6 +28,7 @@ export class ProfileController {
   constructor(private readonly profile: ProfileService) {}
 
   @Returns(ProfileOut)
+  @RequireSession()
   @Get()
   get(
     @Headers('authorization') authz?: string,
@@ -35,6 +37,7 @@ export class ProfileController {
   }
 
   @Returns(AuthUserOut)
+  @RequireSession()
   @Patch('me')
   updateMe(
     @Body(new ZodBody(ProfileUpdate)) body: UserPatch,
@@ -44,6 +47,7 @@ export class ProfileController {
   }
 
   @Returns(ShopProfileOut)
+  @RequireSession()
   @Patch('shop')
   updateShop(
     @Body(new ZodBody(ShopProfileUpdate)) body: ShopPatch,

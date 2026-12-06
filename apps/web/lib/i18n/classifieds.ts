@@ -28,7 +28,7 @@ export function withListingCopy<T extends object>(base: T, overrides: Overrides)
 
 export const CLASSIFIEDS_PT: Overrides = {
   footer: {
-    payments: 'Pagamentos: M-Pesa · e-Mola · Transferência bancária · Visa',
+    payments: 'Pagamentos ao Nhonga: M-Pesa',
   },
   trust: {
     buyer_protection: 'Vendedores verificados',
@@ -58,7 +58,7 @@ export const CLASSIFIEDS_PT: Overrides = {
 
 export const CLASSIFIEDS_EN: Overrides = {
   footer: {
-    payments: 'Payments: M-Pesa · e-Mola · Bank transfer · Visa',
+    payments: 'Payments to Nhonga: M-Pesa',
   },
   trust: {
     buyer_protection: 'Verified sellers',

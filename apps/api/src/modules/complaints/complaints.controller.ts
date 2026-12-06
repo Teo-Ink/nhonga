@@ -7,6 +7,7 @@ import {
   type ComplaintInput,
   type ComplaintView,
 } from './complaints.service.js';
+import { AdminOnly } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   return authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
@@ -28,6 +29,7 @@ export class ComplaintsController {
   }
 
   /** Ops: complaints, newest first. */
+  @AdminOnly()
   @Get('admin')
   list(
     @Query('status') status?: string,
@@ -38,6 +40,7 @@ export class ComplaintsController {
   }
 
   /** Ops: record the answer given to a complaint. */
+  @AdminOnly()
   @Post('admin/:reference/resolve')
   @HttpCode(200)
   resolve(

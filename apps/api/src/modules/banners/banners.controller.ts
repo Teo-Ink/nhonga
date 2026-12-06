@@ -22,6 +22,7 @@ import {
 import { PRESETS } from './banner-render.js';
 import { BannerApply, BannerEdit, BannerGenerate, BannerUnapply } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   return authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
@@ -40,6 +41,7 @@ export class BannersController {
     return { presets: PRESETS };
   }
 
+  @RequireSession()
   @Get('quota')
   async quota(@Headers('authorization') authz?: string): Promise<QuotaView> {
     try {
@@ -49,6 +51,7 @@ export class BannersController {
     }
   }
 
+  @RequireSession()
   @Post('generate')
   @HttpCode(200)
   async generate(
@@ -90,6 +93,7 @@ export class BannersController {
     }
   }
 
+  @RequireSession()
   @Post('edit')
   @HttpCode(200)
   async edit(
@@ -118,6 +122,7 @@ export class BannersController {
     }
   }
 
+  @RequireSession()
   @Post('apply')
   @HttpCode(200)
   async apply(
@@ -132,6 +137,7 @@ export class BannersController {
     }
   }
 
+  @RequireSession()
   @Post('unapply')
   @HttpCode(200)
   async unapply(

@@ -17,6 +17,7 @@ import { OtpRequest, OtpVerify } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { AuthUserOut, OkOut, OtpRequestOut, OtpChannelsOut, SessionOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 interface RequestBody {
   phone?: unknown;
@@ -82,6 +83,7 @@ export class AuthController {
   }
 
   @Returns(AuthUserOut)
+  @RequireSession()
   @Get('me')
   async me(@Headers('authorization') authz?: string): Promise<AuthUser> {
     try {
@@ -93,6 +95,7 @@ export class AuthController {
 
   /** Delete my account (P0-06): immediate, every session ends. */
   @Returns(OkOut)
+  @RequireSession()
   @Delete('me')
   @HttpCode(200)
   async deleteMe(@Headers('authorization') authz?: string): Promise<{ ok: true }> {
@@ -104,6 +107,7 @@ export class AuthController {
   }
 
   /** Download my data as JSON (P0-06). */
+  @RequireSession()
   @Get('me/export')
   async exportMe(@Headers('authorization') authz?: string): Promise<Record<string, unknown>> {
     try {

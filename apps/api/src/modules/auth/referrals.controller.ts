@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthError, AuthService } from './auth.service.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   if (!authz) return null;
@@ -19,6 +20,7 @@ function bearer(authz: string | undefined): string | null {
 export class ReferralsController {
   constructor(private readonly auth: AuthService) {}
 
+  @RequireSession()
   @Get('summary')
   async summary(@Headers('authorization') authz?: string): Promise<{
     code: string;
