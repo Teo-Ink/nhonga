@@ -53,6 +53,7 @@ export function accountGroups(t: Dictionary['account'], isSeller: boolean): Acco
     {
       title: t.menu_more,
       items: [
+        { href: '/conta/perfil', label: t.m_profile, icon: <IconUser {...sz} /> },
         { href: '/convidar', label: t.link_invite, icon: <IconGift {...sz} /> },
         { href: '/ajuda', label: t.link_help, icon: <IconShield {...sz} /> },
       ],

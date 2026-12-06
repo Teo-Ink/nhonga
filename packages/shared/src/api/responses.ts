@@ -189,6 +189,20 @@ export const ThreadOut = z.object({
   ),
 });
 
+/** The seller's shop details, as the owner edits them (ACC-01). */
+export const ShopProfileOut = z.object({
+  slug: z.string(),
+  displayName: z.string(),
+  districtId: z.string().nullable(),
+  districtName: z.string().nullable(),
+  /** Digits with country code (2588…), or null. */
+  whatsapp: z.string().nullable(),
+  contactPhone: z.string().nullable(),
+  showWhatsapp: z.boolean(),
+  showPhone: z.boolean(),
+});
+export const ProfileOut = z.object({ user: AuthUserOut, shop: ShopProfileOut.nullable() });
+
 export const IdOut = z.object({ id: z.string() });
 export const ListingCreatedOut = z.object({ id: z.string(), slug: z.string() });
 export const OkOut = z.object({ ok: z.literal(true) });
@@ -209,6 +223,8 @@ export const API_RESPONSES = {
   RefundOut,
   ConversationListOut,
   ThreadOut,
+  ShopProfileOut,
+  ProfileOut,
   IdOut,
   ListingCreatedOut,
   OkOut,

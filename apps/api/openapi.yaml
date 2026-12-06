@@ -2225,6 +2225,88 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /profile:
+    get:
+      tags:
+        - profile
+      operationId: Profile_get
+      summary: GET /profile
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileOut"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /profile/me:
+    patch:
+      tags:
+        - profile
+      operationId: Profile_updateMe
+      summary: PATCH /profile/me
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /profile/shop:
+    patch:
+      tags:
+        - profile
+      operationId: Profile_updateShop
+      summary: PATCH /profile/shop
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopProfileUpdate"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopProfileOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /promotions:
     post:
       tags:
@@ -2944,6 +3026,37 @@ components:
           type: string
           minLength: 1
           maxLength: 160
+    ProfileUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        email:
+          type: string
+          maxLength: 120
+    ShopProfileUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        districtId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        whatsapp:
+          type: string
+          maxLength: 24
+        contactPhone:
+          type: string
+          maxLength: 24
+        showWhatsapp:
+          type: boolean
+        showPhone:
+          type: boolean
     ClientErrorReport:
       type: object
       properties:
@@ -4091,6 +4204,118 @@ components:
         - counterpart
         - productTitle
         - messages
+      additionalProperties: false
+    ShopProfileOut:
+      type: object
+      properties:
+        slug:
+          type: string
+        displayName:
+          type: string
+        districtId:
+          type:
+            - string
+            - "null"
+        districtName:
+          type:
+            - string
+            - "null"
+        whatsapp:
+          type:
+            - string
+            - "null"
+        contactPhone:
+          type:
+            - string
+            - "null"
+        showWhatsapp:
+          type: boolean
+        showPhone:
+          type: boolean
+      required:
+        - slug
+        - displayName
+        - districtId
+        - districtName
+        - whatsapp
+        - contactPhone
+        - showWhatsapp
+        - showPhone
+      additionalProperties: false
+    ProfileOut:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+            phoneE164:
+              type:
+                - string
+                - "null"
+            displayName:
+              type: string
+            email:
+              type:
+                - string
+                - "null"
+            phoneVerified:
+              type: boolean
+            providers:
+              type: array
+              items:
+                type: string
+          required:
+            - id
+            - phoneE164
+            - displayName
+            - email
+            - phoneVerified
+            - providers
+          additionalProperties: false
+        shop:
+          anyOf:
+            - type: object
+              properties:
+                slug:
+                  type: string
+                displayName:
+                  type: string
+                districtId:
+                  type:
+                    - string
+                    - "null"
+                districtName:
+                  type:
+                    - string
+                    - "null"
+                whatsapp:
+                  type:
+                    - string
+                    - "null"
+                contactPhone:
+                  type:
+                    - string
+                    - "null"
+                showWhatsapp:
+                  type: boolean
+                showPhone:
+                  type: boolean
+              required:
+                - slug
+                - displayName
+                - districtId
+                - districtName
+                - whatsapp
+                - contactPhone
+                - showWhatsapp
+                - showPhone
+              additionalProperties: false
+            - type: "null"
+      required:
+        - user
+        - shop
       additionalProperties: false
     IdOut:
       type: object
