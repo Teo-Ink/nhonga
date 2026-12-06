@@ -157,13 +157,14 @@ Twenty-eight components for v1. Each will ship with all states, both themes, and
 ### Component specs worth fixing now
 
 **`Button`**
-| Variant | Fill | Text | Use |
-|---|---|---|---|
-| `primary` | `action-primary` | white | Confirm, submit, continue |
-| `buy` | `action-buy` | white | Buy now, pay — money moves |
-| `secondary` | transparent, `border-strong` | `text-primary` | Add to cart, cancel |
-| `ghost` | transparent | `text-link` | Tertiary |
-| `destructive` | `action-destructive` | white | Delete, cancel order |
+
+| Variant       | Fill                         | Text           | Use                        |
+| ------------- | ---------------------------- | -------------- | -------------------------- |
+| `primary`     | `action-primary`             | white          | Confirm, submit, continue  |
+| `buy`         | `action-buy`                 | white          | Buy now, pay — money moves |
+| `secondary`   | transparent, `border-strong` | `text-primary` | Add to cart, cancel        |
+| `ghost`       | transparent                  | `text-link`    | Tertiary                   |
+| `destructive` | `action-destructive`         | white          | Delete, cancel order       |
 
 Heights: `sm` 36 / `md` 48 / `lg` 56. **`md` is the default** — 48px is the touch minimum, so the
 comfortable default is also the accessible one. Radius `md`. Full-width on mobile for primary

@@ -13,8 +13,7 @@ interface Sug {
   title: string;
 }
 type Item =
-  | { kind: 'cat'; slug: string; label: string }
-  | { kind: 'prod'; slug: string; title: string };
+  { kind: 'cat'; slug: string; label: string } | { kind: 'prod'; slug: string; title: string };
 
 /** Labels for the AI voice + image search tools. When omitted, they're hidden. */
 export interface SearchTools {

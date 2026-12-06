@@ -370,12 +370,7 @@ export async function deleteAccount(): Promise<void> {
 }
 
 export type ReportReason =
-  | 'fraud'
-  | 'prohibited'
-  | 'spam'
-  | 'wrong_category'
-  | 'offensive'
-  | 'other';
+  'fraud' | 'prohibited' | 'spam' | 'wrong_category' | 'offensive' | 'other';
 
 /** Report a listing to the Nhonga team (P0-18). Works without an account. */
 export function reportListing(slug: string, reason: ReportReason): Promise<{ ok: true }> {
