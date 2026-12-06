@@ -129,6 +129,7 @@ export const WalletOut = z.object({
   boostCredits: z.number().int(),
   listingLimit: z.number().int().nullable(),
   restrictedLimit: z.number().int().nullable(),
+  photoLimit: z.number().int(),
   transactions: z.array(
     z.object({
       id: z.string(),

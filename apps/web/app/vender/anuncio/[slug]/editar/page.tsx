@@ -3,6 +3,7 @@ import { use, useEffect, useState } from 'react';
 import { pt } from '../../../../../lib/i18n/pt';
 import { IconChevronLeft } from '../../../../../components/icons';
 import { PhotoUpload } from '../../../../../components/PhotoUpload';
+import { usePhotoLimit } from '../../../../../lib/use-photo-limit';
 
 const CATEGORY_KEYS = [
   'viaturas',
@@ -42,6 +43,7 @@ export default function EditListingPage({ params }: { params: Promise<{ slug: st
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
+  const photoLimit = usePhotoLimit(true);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
@@ -164,7 +166,7 @@ export default function EditListingPage({ params }: { params: Promise<{ slug: st
           <PhotoUpload
             photos={photos}
             onChange={setPhotos}
-            max={6}
+            max={photoLimit}
             labels={{
               add: t.f_photos_add,
               hint: t.f_photos_hint,

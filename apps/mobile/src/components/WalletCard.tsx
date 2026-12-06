@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import {
   formatMZN,
   getWallet,
   getWalletPackages,
   purchasePackage,
-  subscribePro,
   topupWallet,
   type WalletPackage,
   type WalletView,
@@ -98,21 +98,6 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
     }
   }
 
-  async function doPro() {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const d = await subscribePro(payKeys.current.keyFor('pro'));
-      payKeys.current.done();
-      setW(d);
-      setMsg('Pro Loja activado.');
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Não foi possível activar o Pro Loja.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const proUntilLabel = w?.proUntil
     ? new Date(w.proUntil).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })
     : null;
@@ -153,14 +138,16 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
 
       <View style={styles.proRow}>
         <Text style={[styles.proLabel, w.isPro && styles.proLabelOn]}>
-          {w.isPro ? `★ Nhonga Pro activo até ${proUntilLabel}` : 'Pro Loja · 1 500 MT por 30 dias'}
+          {w.isPro
+            ? `★ Nhonga Pro activo até ${proUntilLabel}`
+            : 'Nhonga Pro: mais anúncios e fotos'}
         </Text>
         <Pressable
           style={({ pressed }) => [styles.proBtn, pressed && styles.pressed]}
-          onPress={() => void doPro()}
-          disabled={busy}
+          onPress={() => router.push('/planos')}
+          accessibilityRole="button"
         >
-          <Text style={styles.proBtnText}>{w.isPro ? 'Renovar' : 'Ativar'}</Text>
+          <Text style={styles.proBtnText}>{w.isPro ? 'Renovar' : 'Ver planos'}</Text>
         </Pressable>
       </View>
 
