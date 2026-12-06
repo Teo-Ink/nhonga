@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Post } from '@
 import { FavoritesService, type FavoriteDto } from './favorites.service.js';
 import { FavoriteAdd } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   return authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
@@ -12,11 +13,13 @@ function bearer(authz: string | undefined): string | null {
 export class FavoritesController {
   constructor(private readonly favorites: FavoritesService) {}
 
+  @RequireSession()
   @Get()
   list(@Headers('authorization') authz?: string): Promise<FavoriteDto[]> {
     return this.favorites.list(bearer(authz));
   }
 
+  @RequireSession()
   @Post()
   @HttpCode(200)
   add(
@@ -28,6 +31,7 @@ export class FavoritesController {
     return this.favorites.add(id, bearer(authz));
   }
 
+  @RequireSession()
   @Delete(':productId')
   @HttpCode(200)
   remove(

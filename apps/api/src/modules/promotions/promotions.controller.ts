@@ -21,6 +21,7 @@ import {
 import { ADMIN_HEADER, assertAdmin } from '../../common/admin.js';
 import { PromotionPurchase } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
+import { AdminOnly } from '../../common/access.guard.js';
 
 interface PurchaseBody {
   productSlug?: unknown;
@@ -40,6 +41,7 @@ export class PromotionsController {
   }
 
   /** Ops/admin-lite: active promotions (E4). */
+  @AdminOnly()
   @Get('admin/active')
   active(@Headers(ADMIN_HEADER) adminToken?: string): Promise<ReceiptDto[]> {
     assertAdmin(adminToken);

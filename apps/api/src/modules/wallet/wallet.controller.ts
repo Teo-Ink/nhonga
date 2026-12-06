@@ -10,6 +10,7 @@ import { WalletBoost, WalletPro, WalletPurchase, WalletTopup } from '@nhonga/sha
 import { ZodBody } from '../../common/zod-body.js';
 import { WalletOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   return authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
@@ -28,6 +29,7 @@ export class WalletController {
   }
 
   @Returns(WalletOut)
+  @RequireSession()
   @Post('pro')
   @HttpCode(200)
   subscribePro(
@@ -39,6 +41,7 @@ export class WalletController {
     return this.wallet.subscribePro(bearer(authz), planCode, months);
   }
 
+  @RequireSession()
   @Post('boost')
   @HttpCode(200)
   boost(
@@ -51,6 +54,7 @@ export class WalletController {
   }
 
   @Returns(WalletOut)
+  @RequireSession()
   @Get()
   get(@Headers('authorization') authz?: string): Promise<WalletView> {
     return this.wallet.get(bearer(authz));
@@ -62,6 +66,7 @@ export class WalletController {
   }
 
   @Returns(WalletOut)
+  @RequireSession()
   @Post('topup')
   @HttpCode(200)
   topup(
@@ -74,6 +79,7 @@ export class WalletController {
   }
 
   @Returns(WalletOut)
+  @RequireSession()
   @Post('purchase')
   @HttpCode(200)
   purchase(

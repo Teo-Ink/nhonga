@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { AccessGuard } from './common/access.guard.js';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/config.schema.js';
 import { DatabaseModule } from './db/database.module.js';
@@ -50,5 +52,7 @@ import { ClientErrorsController } from './modules/client-errors/client-errors.co
     ComplaintsModule,
   ],
   controllers: [HealthController, ClientErrorsController],
+  // Session and admin access are settled before any body is validated (API-01, API-02).
+  providers: [{ provide: APP_GUARD, useClass: AccessGuard }],
 })
 export class AppModule {}

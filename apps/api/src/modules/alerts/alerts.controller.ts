@@ -27,6 +27,7 @@ import { SavedSearchCreate } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { IdOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
+import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
 interface CreateBody {
   phone?: unknown;
@@ -50,6 +51,7 @@ export class AlertsController {
     private readonly auth: AuthService,
   ) {}
 
+  @RequireSession()
   @Get()
   async list(@Headers('authorization') authz?: string): Promise<SavedSearchDto[]> {
     const user = await this.user(authz);
@@ -57,6 +59,7 @@ export class AlertsController {
   }
 
   @Returns(IdOut)
+  @RequireSession()
   @Post()
   @HttpCode(201)
   async create(
@@ -81,6 +84,7 @@ export class AlertsController {
 
   /** Check alerts. With ?id= the owner checks one of their own; without it,
    *  every alert is checked, which is the scheduled ops job (admin token). */
+  @AdminOnly()
   @Post('run')
   @HttpCode(200)
   async run(
@@ -98,6 +102,7 @@ export class AlertsController {
     }
   }
 
+  @RequireSession()
   @Delete(':id')
   @HttpCode(204)
   async remove(@Param('id') id: string, @Headers('authorization') authz?: string): Promise<void> {

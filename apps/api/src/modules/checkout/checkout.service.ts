@@ -215,7 +215,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
       .where(eq(checkoutIntent.id, id));
     this.log.error(`intent ${id}: could not start payment: ${errText(lastError)}`);
     throw new ServiceUnavailableException(
-      'Não foi possível iniciar o pagamento agora. Tenta de novo dentro de instantes.',
+      'Não foi possível iniciar o pagamento agora. Não foi cobrado nada. Tente de novo dentro de alguns minutos.',
     );
   }
 

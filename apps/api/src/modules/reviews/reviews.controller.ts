@@ -22,6 +22,7 @@ import {
 } from './reviews.service.js';
 import { ReviewCreate } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
+import { RequireSession } from '../../common/access.guard.js';
 
 interface CreateBody {
   rating?: unknown;
@@ -42,6 +43,7 @@ export class ReviewsController {
     return this.reviews.list(vendorId);
   }
 
+  @RequireSession()
   @Post(':vendorId/reviews')
   @HttpCode(201)
   async create(

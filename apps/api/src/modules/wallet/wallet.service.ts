@@ -89,7 +89,9 @@ export class WalletService {
    */
   private assertMockPayments(): void {
     if (this.config.get('paymentsMode', { infer: true }) !== 'mock') {
-      throw new ForbiddenException('Paga com M-Pesa, e-Mola ou cartão Visa.');
+      throw new ForbiddenException(
+        'Carregue a carteira pelo pagamento seguro, em Vender → Carteira.',
+      );
     }
   }
 

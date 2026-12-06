@@ -37,13 +37,14 @@ async function bootstrap(): Promise<void> {
   // /v1/… is the canonical address; the prefix is stripped before routing.
   app.use(apiVersionMiddleware());
   app.use(requestContextMiddleware());
+  // Before the body parser, so a malformed body is still answered with the
+  // security headers and without X-Powered-By (BE-01).
+  app.use(helmet());
   app.use(jsonBodyLimits());
   const log = new Logger('Bootstrap');
   const config = app.get(ConfigService<AppConfig, true>);
   const nodeEnv = config.get('nodeEnv', { infer: true });
   const corsOrigins = config.get('corsOrigins', { infer: true });
-
-  app.use(helmet());
 
   // Behind the ALB, req.ip must be the client (from X-Forwarded-For), not the
   // load balancer; one trusted hop.
