@@ -64,6 +64,24 @@ export const ListingInput = z.object({
   /** Category fields plus "Estado" and "Negociável": label → short text. */
   attributes: z.record(z.string().max(40), z.string().max(120)).optional(),
 });
+// ── Profile (ACC-01) ─────────────────────────────────────────────────────────
+/** A person's own details. A field left out is left as it is. */
+export const ProfileUpdate = z.object({
+  displayName: required(60).optional(),
+  /** Empty removes the address. */
+  email: text(120).optional(),
+});
+/** The seller's shop as buyers see it. A field left out is left as it is. */
+export const ShopProfileUpdate = z.object({
+  displayName: required(80).optional(),
+  districtId: id.optional(),
+  /** Empty removes the number. Any common way of writing a Mozambican number. */
+  whatsapp: text(24).optional(),
+  contactPhone: text(24).optional(),
+  showWhatsapp: z.boolean().optional(),
+  showPhone: z.boolean().optional(),
+});
+
 export const ListingStatus = z.object({ status: z.enum(['active', 'sold', 'archived']) });
 export const ListingEvent = z.object({ type: z.enum(['view', 'contact', 'share']) });
 export const ListingReport = z.object({
@@ -236,6 +254,8 @@ export const API_BODIES = {
   ListingEvent,
   ListingReport,
   ContactReveal,
+  ProfileUpdate,
+  ShopProfileUpdate,
   ClientErrorReport,
   ComplaintCreate,
   ComplaintResolve,
