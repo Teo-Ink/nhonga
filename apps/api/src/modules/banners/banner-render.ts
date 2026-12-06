@@ -79,7 +79,6 @@ export function renderBanner(input: RenderInput): string {
   const text = hex(input.spec.text, pal.text);
   const onAccent = readableOn(accent);
 
-  const headline = clamp(input.spec.headline || '', ratio === 'landscape' ? 30 : 26);
   const sub = clamp(input.spec.subheadline || '', 52);
   const cta = clamp(input.spec.cta || 'Contacta já', 22);
   const price = clamp(input.priceLabel, 18);
@@ -93,6 +92,14 @@ export function renderBanner(input: RenderInput): string {
   const subSize = Math.round(38 * unit);
   const priceSize = Math.round(54 * unit);
   const chipSize = Math.round(30 * unit);
+
+  // The headline takes up to two lines. Arial bold averages 0.58 em per
+  // character, so this is how many fit between the side margins; a title that
+  // still does not fit ends in an ellipsis instead of running off the art.
+  const perLine = Math.max(8, Math.floor((w - 2 * pad) / (headSize * 0.58)));
+  const headLines = wrapLines(input.spec.headline || '', perLine, 2);
+  const headline = headLines.join(' ');
+  const lineGap = Math.round(headSize * 1.08);
 
   // Photo fills the frame; a scrim keeps text legible over any photo. With no
   // photo we lean on a brand gradient instead.
@@ -146,7 +153,12 @@ export function renderBanner(input: RenderInput): string {
 
   <!-- headline block, bottom -->
   <g transform="translate(${pad},${bandTop})">
-    <text x="0" y="0" font-family="Arial, Helvetica, sans-serif" font-size="${headSize}" font-weight="800" fill="${text}">${esc(headline)}</text>
+    ${headLines
+      .map(
+        (line, i) =>
+          `<text x="0" y="${(i - (headLines.length - 1)) * lineGap}" font-family="Arial, Helvetica, sans-serif" font-size="${headSize}" font-weight="800" fill="${text}">${esc(line)}</text>`,
+      )
+      .join('\n    ')}
     ${sub ? `<text x="0" y="${Math.round(headSize * 0.9)}" font-family="Arial, Helvetica, sans-serif" font-size="${subSize}" fill="${text}" fill-opacity="0.92">${esc(sub)}</text>` : ''}
 
     <!-- price pill + CTA -->
@@ -167,6 +179,36 @@ export function renderBanner(input: RenderInput): string {
   }
   ${watermark}
 </svg>`;
+}
+
+/**
+ * Breaks text into at most `maxLines` lines of about `perLine` characters, on
+ * word boundaries. What is left over is cut with an ellipsis.
+ */
+export function wrapLines(textIn: string, perLine: number, maxLines: number): string[] {
+  const words = (textIn ?? '').trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  let i = 0;
+  for (; i < words.length; i++) {
+    const word = words[i]!;
+    const next = cur ? `${cur} ${word}` : word;
+    if (next.length <= perLine) {
+      cur = next;
+      continue;
+    }
+    if (lines.length === maxLines - 1) break;
+    if (cur) lines.push(cur);
+    cur = word;
+  }
+  if (i < words.length) {
+    // Out of lines with words left: close the last line with an ellipsis.
+    const rest = cur ? `${cur} ${words[i]!}` : words[i]!;
+    cur = `${rest.slice(0, perLine - 1).trimEnd()}…`;
+  }
+  if (cur) lines.push(cur);
+  // A single word longer than a line is cut too.
+  return lines.map((l) => (l.length > perLine ? `${l.slice(0, perLine - 1).trimEnd()}…` : l));
 }
 
 /** Pick black or white text for a solid accent, by luminance. */

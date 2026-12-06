@@ -6,6 +6,7 @@ import {
   renderBanner,
   type RenderInput,
 } from './banner-render.js';
+import { wrapLines } from './banner-render.js';
 
 const base: RenderInput = {
   spec: {
@@ -117,6 +118,20 @@ describe('renderBanner', () => {
     for (const p of PRESETS) {
       expect(PRESET_PALETTE[p].bg).toMatch(/^#[0-9a-f]{6}$/i);
       expect(PRESET_PALETTE[p].accent).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+});
+
+describe('wrapLines (BAN-02)', () => {
+  it('puts a long title on two lines instead of running off the art', () => {
+    expect(wrapLines('Toyota Runx prateado em bom estado', 17, 2)).toEqual([
+      'Toyota Runx',
+      'prateado em bom…',
+    ]);
+    expect(wrapLines('Toyota Runx', 17, 2)).toEqual(['Toyota Runx']);
+    expect(wrapLines('', 17, 2)).toEqual([]);
+    for (const l of wrapLines('Supercalifragilisticexpialidocious casa', 10, 2)) {
+      expect(l.length).toBeLessThanOrEqual(10);
     }
   });
 });
