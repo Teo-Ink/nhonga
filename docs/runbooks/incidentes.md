@@ -33,9 +33,18 @@ quando houver mais de uma pessoa, um canal de chat ou SMS.
 
 ## Acções comuns
 
-- **Deploy mau**: o circuit breaker faz rollback sozinho. Se não fizer,
-  disparar "Deploy API" com o SHA anterior, ou
-  `aws ecs update-service --task-definition <revisão anterior>`.
+- **Deploy mau**: o circuit breaker faz rollback sozinho em cerca de 8
+  minutos (ensaiado, ver `registo-ensaios.md`). Se não fizer, ou se a imagem
+  arranca mas está errada, voltar à anterior à mão (cerca de 4 minutos):
+  ```
+  aws ecs describe-services --cluster nhonga-<amb> --services api \
+    --query "services[0].taskDefinition"            # revisão actual, N
+  aws ecs update-service --cluster nhonga-<amb> --service api \
+    --task-definition nhonga-<amb>-api:<N-1>
+  aws ecs wait services-stable --cluster nhonga-<amb> --services api
+  ```
+  Depois, corrigir no `main` (revert do commit) para o próximo deploy não
+  repor a imagem má. O rollback não desfaz migrações (`migracoes.md`).
 - **BD sobrecarregada**: ver o alarme `rds-connections` e `rds-cpu`. Reduzir o
   `max_count` da API ou o `DB_POOL_MAX`. Procurar consultas lentas no
   Performance Insights.

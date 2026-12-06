@@ -36,3 +36,47 @@ Por corrigir:
 - O `aws rds wait` desiste aos 30 minutos; o script repete a espera.
 - Ensaiar também a troca do `DATABASE_URL` para a instância restaurada (o
   passo 4 do restauro em produção) num próximo ensaio.
+
+## 2026-12-06 — Rollback no staging (OPS-02)
+
+Feito com `aws ecs` a partir do posto de trabalho do responsável. O serviço
+`api` do staging corre uma tarefa.
+
+**1. Imagem que não arranca.** Registou-se uma revisão da task definition
+cujo contentor sai logo com erro e fez-se deploy dela.
+
+| Momento                                        | Hora (local) |
+| ---------------------------------------------- | ------------ |
+| Deploy da revisão má (45)                      | 23:11:05     |
+| Terceira tarefa falhada; o ECS inicia rollback | 23:17:22     |
+| Serviço estável de novo na revisão 44          | 23:18:42     |
+
+- **Rollback automático em 7 min 37 s**, sem intervenção.
+- `/v1/health/ready` respondeu 200 em todas as 11 verificações (uma a cada
+  ~40 s): a tarefa antiga continuou a servir enquanto a nova falhava.
+- A revisão má foi desregistada logo após o deploy, para o pipeline não a
+  usar como base do deploy seguinte.
+
+**2. Voltar à imagem anterior à mão.**
+`aws ecs update-service --task-definition nhonga-staging-api:43`.
+
+| Momento                         | Hora (local) |
+| ------------------------------- | ------------ |
+| Pedido                          | 23:19:07     |
+| Revisão 43 a servir, health 200 | 23:22:32     |
+| Regresso à revisão 44 pedido    | 23:22:35     |
+
+- **Redeploy manual da imagem anterior em 3 min 25 s.**
+
+Conclusões:
+
+- O circuit breaker funciona como configurado (3 tarefas falhadas com uma
+  tarefa desejada). Um deploy mau não derruba o serviço.
+- O rollback só repõe o **código**. Se o deploy mau tiver corrido uma
+  migração, o esquema fica como a migração o deixou: é por isso que as
+  migrações seguem a regra expandir → contrair (`migracoes.md`).
+
+Por corrigir:
+
+- O ensaio usou uma imagem que falha ao arrancar. Falta ensaiar uma imagem
+  que arranca mas responde mal (o health check do ALB é que a trava).
