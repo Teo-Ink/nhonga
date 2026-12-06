@@ -176,7 +176,10 @@ export class AssistantService {
 
   async chat(messages: readonly ChatMessage[], clientId = 'anon'): Promise<ChatReply> {
     if (!this.limiter.allow(clientId)) {
-      throw new AssistantError('Too many requests — try again shortly', 'rate_limited');
+      throw new AssistantError(
+        'Demasiados pedidos. Aguarde um pouco e tente de novo.',
+        'rate_limited',
+      );
     }
     this.validate(messages);
 
@@ -222,7 +225,10 @@ export class AssistantService {
     clientId = 'anon',
   ): Promise<ListingDraft> {
     if (!this.limiter.allow(clientId)) {
-      throw new AssistantError('Too many requests — try again shortly', 'rate_limited');
+      throw new AssistantError(
+        'Demasiados pedidos. Aguarde um pouco e tente de novo.',
+        'rate_limited',
+      );
     }
     const details = (input.details ?? '').trim();
     if (details.length < 3) {
@@ -260,7 +266,10 @@ export class AssistantService {
     clientId = 'anon',
   ): Promise<ListingDraft> {
     if (!this.limiter.allow(clientId)) {
-      throw new AssistantError('Too many requests — try again shortly', 'rate_limited');
+      throw new AssistantError(
+        'Demasiados pedidos. Aguarde um pouco e tente de novo.',
+        'rate_limited',
+      );
     }
     const { mediaType, dataBase64 } = input.image;
     if (!/^image\/(jpeg|png|webp|gif)$/.test(mediaType) || !dataBase64) {
@@ -309,7 +318,10 @@ export class AssistantService {
     clientId = 'anon',
   ): Promise<SearchQueryResult> {
     if (!this.limiter.allow(clientId)) {
-      throw new AssistantError('Too many requests — try again shortly', 'rate_limited');
+      throw new AssistantError(
+        'Demasiados pedidos. Aguarde um pouco e tente de novo.',
+        'rate_limited',
+      );
     }
     const text = (input.text ?? '').trim().slice(0, MAX_CONTENT);
     const image = input.image;
@@ -390,24 +402,24 @@ export class AssistantService {
 
   private validate(messages: readonly ChatMessage[]): void {
     if (!Array.isArray(messages) || messages.length === 0) {
-      throw new AssistantError('messages must be a non-empty array', 'invalid_input');
+      throw new AssistantError('O pedido ao assistente não é válido.', 'invalid_input');
     }
     if (messages.length > MAX_MESSAGES) {
       throw new AssistantError(`too many messages (max ${MAX_MESSAGES})`, 'invalid_input');
     }
     for (const m of messages) {
       if (m.role !== 'user' && m.role !== 'assistant') {
-        throw new AssistantError('invalid message role', 'invalid_input');
+        throw new AssistantError('O pedido ao assistente não é válido.', 'invalid_input');
       }
       if (typeof m.content !== 'string' || m.content.trim() === '') {
-        throw new AssistantError('message content must be a non-empty string', 'invalid_input');
+        throw new AssistantError('Escreva a mensagem antes de enviar.', 'invalid_input');
       }
       if (m.content.length > MAX_CONTENT) {
         throw new AssistantError(`message too long (max ${MAX_CONTENT} chars)`, 'invalid_input');
       }
     }
     if (messages[messages.length - 1]!.role !== 'user') {
-      throw new AssistantError('the last message must be from the user', 'invalid_input');
+      throw new AssistantError('O pedido ao assistente não é válido.', 'invalid_input');
     }
   }
 }

@@ -87,7 +87,8 @@ export class PromotionsService {
     const plan = (
       await this.db.select().from(promotionPlan).where(eq(promotionPlan.code, planCode)).limit(1)
     )[0];
-    if (!plan || !plan.isActive) throw new PromotionError('plan not found', 'not_found');
+    if (!plan || !plan.isActive)
+      throw new PromotionError('Plano de destaque não encontrado.', 'not_found');
     const id = randomUUID();
     const startsAt = new Date();
     const endsAt =
@@ -137,7 +138,7 @@ export class PromotionsService {
         .where(eq(productPromotion.id, id))
         .limit(1)
     )[0];
-    if (!row) throw new PromotionError('promotion not found', 'not_found');
+    if (!row) throw new PromotionError('Destaque não encontrado.', 'not_found');
     return {
       id: row.id,
       productSlug: row.slug,

@@ -216,7 +216,7 @@ export class CatalogController {
   ): Promise<{ ok: true; status: string }> {
     const status = body.status;
     if (status !== 'active' && status !== 'sold' && status !== 'archived') {
-      throw new BadRequestException({ message: 'status must be active, sold or archived' });
+      throw new BadRequestException({ message: 'O estado tem de ser active, sold ou archived.' });
     }
     return this.catalog.setListingStatus(id, status, bearer(authz));
   }
@@ -262,7 +262,7 @@ export class CatalogController {
   ): Promise<void> {
     const type = body.type;
     if (type !== 'contact' && type !== 'share' && type !== 'view') {
-      throw new BadRequestException({ message: 'type must be contact, share or view' });
+      throw new BadRequestException({ message: 'O tipo tem de ser contact, share ou view.' });
     }
     await this.catalog.recordEvent(idOrSlug, type);
   }

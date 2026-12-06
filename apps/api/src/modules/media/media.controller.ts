@@ -20,7 +20,7 @@ export class MediaController {
       return;
     }
     const asset = await this.media.get(id);
-    if (!asset) throw new NotFoundException({ message: 'No such media' });
+    if (!asset) throw new NotFoundException({ message: 'Imagem não encontrada.' });
     res.setHeader('Content-Type', asset.contentType);
     res.setHeader('Content-Disposition', 'inline');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');

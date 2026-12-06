@@ -36,7 +36,10 @@ export class ReferralsController {
       }
       throw e instanceof HttpException
         ? e
-        : new HttpException({ message: 'Referral error' }, HttpStatus.INTERNAL_SERVER_ERROR);
+        : new HttpException(
+            { message: 'Não foi possível tratar o convite. Tente de novo.' },
+            HttpStatus.INTERNAL_SERVER_ERROR,
+          );
     }
   }
 }

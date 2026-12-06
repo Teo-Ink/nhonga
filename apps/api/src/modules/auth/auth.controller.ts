@@ -47,7 +47,7 @@ export class AuthController {
     devCode?: string;
   }> {
     if (typeof body.phone !== 'string' || body.phone.trim() === '') {
-      throw new BadRequestException({ message: 'phone is required' });
+      throw new BadRequestException({ message: 'Indique o número de telemóvel.' });
     }
     try {
       const channel =
@@ -72,7 +72,7 @@ export class AuthController {
     @Body(new ZodBody(OtpVerify)) body: VerifyBody,
   ): Promise<{ sessionToken: string; expiresAt: string; user: AuthUser }> {
     if (typeof body.challengeId !== 'string' || typeof body.code !== 'string') {
-      throw new BadRequestException({ message: 'challengeId and code are required' });
+      throw new BadRequestException({ message: 'Indique o código que recebeu.' });
     }
     const referralCode = typeof body.referralCode === 'string' ? body.referralCode : undefined;
     try {
@@ -155,5 +155,8 @@ export function toHttp(e: unknown): HttpException {
   }
   return e instanceof HttpException
     ? e
-    : new HttpException({ message: 'Auth error' }, HttpStatus.INTERNAL_SERVER_ERROR);
+    : new HttpException(
+        { message: 'Não foi possível concluir o início de sessão. Tente de novo.' },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
 }

@@ -57,10 +57,10 @@ export class AlertsService {
   }): Promise<{ id: string }> {
     const phone = input.phone.replace(/[^\d+]/g, '');
     if (phone.replace(/\D/g, '').length < 9) {
-      throw new AlertError('invalid phone', 'invalid_input');
+      throw new AlertError('O número de telemóvel não é válido.', 'invalid_input');
     }
     if (!input.label.trim() || !input.href.trim()) {
-      throw new AlertError('label and href required', 'invalid_input');
+      throw new AlertError('Falta o nome ou o endereço da pesquisa.', 'invalid_input');
     }
     const id = randomUUID();
     await this.db.insert(savedSearch).values({
@@ -110,7 +110,8 @@ export class AlertsService {
               : eq(savedSearch.id, asUuid(id)),
           )
       : await this.db.select().from(savedSearch);
-    if (id && rows.length === 0) throw new AlertError('saved search not found', 'not_found');
+    if (id && rows.length === 0)
+      throw new AlertError('Pesquisa guardada não encontrada.', 'not_found');
 
     const out: AlertRunResult[] = [];
     for (const r of rows) {

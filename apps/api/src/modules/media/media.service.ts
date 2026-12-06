@@ -53,7 +53,8 @@ export function sniffImageType(b: Buffer): 'image/jpeg' | 'image/png' | 'image/w
 export async function sanitiseImage(
   bytes: Buffer,
 ): Promise<{ contentType: string; bytes: Buffer }> {
-  if (sniffImageType(bytes) === null) throw new MediaError('not an image', 'invalid_input');
+  if (sniffImageType(bytes) === null)
+    throw new MediaError('O ficheiro não é uma imagem.', 'invalid_input');
   try {
     const out = await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' })
       .rotate()
@@ -62,7 +63,7 @@ export async function sanitiseImage(
       .toBuffer();
     return { contentType: 'image/webp', bytes: out };
   } catch {
-    throw new MediaError('unreadable image', 'invalid_input');
+    throw new MediaError('Não foi possível ler a imagem.', 'invalid_input');
   }
 }
 
@@ -87,9 +88,14 @@ export class MediaService {
     const m = /^data:([^;,]+);base64,(.+)$/.exec(dataUrl);
     const contentType = m?.[1]?.toLowerCase();
     const payload = m?.[2];
-    if (!contentType || !payload) throw new MediaError('not a base64 data URL', 'invalid_input');
-    if (!ALLOWED.has(contentType)) throw new MediaError('unsupported image type', 'invalid_input');
-    if (payload.length > MAX_B64) throw new MediaError('image too large', 'too_large');
+    if (!contentType || !payload)
+      throw new MediaError('A imagem não está num formato aceite.', 'invalid_input');
+    if (!ALLOWED.has(contentType))
+      throw new MediaError(
+        'Este tipo de imagem não é aceite. Use JPEG, PNG ou WebP.',
+        'invalid_input',
+      );
+    if (payload.length > MAX_B64) throw new MediaError('A imagem é demasiado grande.', 'too_large');
     const clean = await sanitiseImage(Buffer.from(payload, 'base64'));
     const id = randomUUID();
     if (this.store) {
