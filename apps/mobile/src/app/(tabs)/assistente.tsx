@@ -38,7 +38,7 @@ export default function AssistantScreen() {
     } catch {
       setMessages((m) => [
         ...m,
-        { role: 'assistant', content: 'Ocorreu um erro. Tenta novamente.' },
+        { role: 'assistant', content: 'Ocorreu um erro. Tente novamente.' },
       ]);
     } finally {
       setBusy(false);

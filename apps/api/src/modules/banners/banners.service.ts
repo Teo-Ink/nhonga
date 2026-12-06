@@ -68,7 +68,7 @@ const SYSTEM = `És diretor de arte do Nhonga, o mercado de classificados de Mo�
 Regras:
 - Português de Moçambique, tom claro e apelativo, sem exageros ("o melhor do mundo", "100% garantido") nem promessas que não constam do anúncio.
 - NÃO inventes marca, modelo, estado, medidas, garantias nem preços. O preço é fixo e é inserido pela plataforma — não o escrevas no texto.
-- headline: gancho curto (máx. 28 caracteres). subheadline: apoio (máx. 48). cta: chamada curta (máx. 18, ex.: "Contacta já", "Vê mais").
+- headline: gancho curto (máx. 28 caracteres). subheadline: apoio (máx. 48). cta: chamada curta (máx. 18, ex.: "Contacte já", "Ver mais").
 - Dá ${VARIANTS_PER_REQUEST} variantes DISTINTAS entre si (ângulos diferentes).
 - Cores em hex #rrggbb adequadas ao estilo pedido e com bom contraste (text legível sobre a foto/escurecido).
 
@@ -377,7 +377,7 @@ export class BannersService {
     return [
       { ...base, headline: title },
       { ...base, headline: 'À venda agora', subheadline: title.slice(0, 48) },
-      { ...base, headline: p.categoryName, subheadline: title.slice(0, 48), cta: 'Vê mais' },
+      { ...base, headline: p.categoryName, subheadline: title.slice(0, 48), cta: 'Ver mais' },
     ];
   }
 
@@ -474,7 +474,7 @@ export class BannersService {
     const w = (await this.db.select().from(wallet).where(eq(wallet.vendorId, vendorId)))[0];
     if ((w?.points ?? 0) < this.pointCost) {
       throw new BannerError(
-        `Sem pontos suficientes. Cada banner extra custa ${this.pointCost} pontos este mês. Faz Loja Pro para gerar sem limites.`,
+        `Sem pontos suficientes. Cada banner extra custa ${this.pointCost} pontos este mês. Adira à Loja Pro para gerar sem limites.`,
         'quota',
       );
     }

@@ -195,7 +195,7 @@ export class AssistantService {
       this.log.warn(`Monthly token cap (${this.monthlyTokenCap}) reached; serving capacity notice`);
       return {
         reply:
-          'O assistente está muito ocupado neste momento. Tenta mais tarde ou consulta a página de Ajuda (/ajuda).',
+          'O assistente está muito ocupado neste momento. Tente mais tarde ou consulte a página de Ajuda (/ajuda).',
         configured: true,
       };
     }
@@ -204,7 +204,7 @@ export class AssistantService {
       const { text, usage } = await this.provider.complete(SYSTEM_PROMPT, messages);
       this.record(usage.inputTokens, usage.outputTokens);
       return {
-        reply: text || 'Desculpa, não consegui responder agora. Tenta reformular a pergunta.',
+        reply: text || 'Desculpe, não consegui responder agora. Tente reformular a pergunta.',
         configured: true,
       };
     } catch (e) {
@@ -213,7 +213,7 @@ export class AssistantService {
       this.log.warn(`chat upstream error: ${e instanceof Error ? e.message : e}`);
       return {
         reply:
-          'O assistente está indisponível neste momento. Tenta mais tarde ou consulta a página de Ajuda (/ajuda) ou contacta o vendedor.',
+          'O assistente está indisponível neste momento. Tente mais tarde, consulte a página de Ajuda (/ajuda) ou contacte o vendedor.',
         configured: true,
       };
     }
@@ -239,7 +239,7 @@ export class AssistantService {
     }
     if (!this.provider) return { title: '', description: '', configured: false };
     if (this.overMonthlyCap()) {
-      throw new AssistantError('O assistente está muito ocupado. Tenta mais tarde.', 'upstream');
+      throw new AssistantError('O assistente está muito ocupado. Tente mais tarde.', 'upstream');
     }
 
     const category = (input.category ?? '').trim() || 'geral';
@@ -282,7 +282,7 @@ export class AssistantService {
     const notes = (input.notes ?? '').trim().slice(0, MAX_CONTENT);
     if (!this.provider) return { title: '', description: '', configured: false };
     if (this.overMonthlyCap()) {
-      throw new AssistantError('O assistente está muito ocupado. Tenta mais tarde.', 'upstream');
+      throw new AssistantError('O assistente está muito ocupado. Tente mais tarde.', 'upstream');
     }
 
     const text = notes
@@ -338,7 +338,7 @@ export class AssistantService {
     }
     if (!this.provider) return { query: '', configured: false };
     if (this.overMonthlyCap()) {
-      throw new AssistantError('O assistente está muito ocupado. Tenta mais tarde.', 'upstream');
+      throw new AssistantError('O assistente está muito ocupado. Tente mais tarde.', 'upstream');
     }
 
     try {
