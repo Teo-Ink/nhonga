@@ -185,6 +185,12 @@ export function limitScale(raw = process.env['SHARED_LIMIT_SCALE']): number {
   return Number.isFinite(n) && n >= 1 ? n : 1;
 }
 
+/** Seconds until the current clock-aligned window ends (at least 1). */
+export function secondsLeftInWindow(windowSeconds: number, nowMs = Date.now()): number {
+  const elapsed = Math.floor(nowMs / 1000) % windowSeconds;
+  return Math.max(1, windowSeconds - elapsed);
+}
+
 export function sharedLimitMiddleware(count: HitCounter, rules = SHARED_RULES) {
   const log = new Logger('SharedLimit');
   const scale = limitScale();
@@ -196,7 +202,13 @@ export function sharedLimitMiddleware(count: HitCounter, rules = SHARED_RULES) {
       .then((hits) => {
         if (hits <= rule.limit * scale) return next();
         log.warn(`shared_limit rule=${rule.name}`);
-        res.setHeader('Retry-After', String(rule.windowSeconds));
+        // Windows are aligned to the clock, so the wait is what is left of
+        // this one, not a whole window (API-03).
+        const retry = secondsLeftInWindow(rule.windowSeconds);
+        res.setHeader('Retry-After', String(retry));
+        res.setHeader('RateLimit-Limit', String(rule.limit * scale));
+        res.setHeader('RateLimit-Remaining', '0');
+        res.setHeader('RateLimit-Reset', String(retry));
         res.status(429).type('application/problem+json').json({
           type: 'about:blank',
           title: 'Too Many Requests',

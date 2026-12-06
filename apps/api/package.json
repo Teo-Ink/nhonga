@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "lint": "eslint src",
     "db:generate": "tsc -p tsconfig.json && drizzle-kit generate",
@@ -36,6 +37,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "20.16.11",
+    "@vitest/coverage-v8": "4.1.12",
     "drizzle-kit": "0.31.10",
     "typescript": "5.6.3",
     "vitest": "4.1.12",

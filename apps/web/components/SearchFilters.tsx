@@ -147,6 +147,7 @@ export function SearchFilters({
             <h2 className="filtergroup__title">{t.search.location}</h2>
             <select
               className="field__input filterloc"
+              aria-label={t.search.location}
               value={activeProvince}
               onChange={(e) => setProvince(e.target.value || null)}
             >
@@ -160,6 +161,7 @@ export function SearchFilters({
             {activeProvince && districts.some((d) => d.province === activeProvince) ? (
               <select
                 className="field__input filterloc"
+                aria-label={t.search.choose_district}
                 value={activeDistrict}
                 onChange={(e) => setParam('district', e.target.value || null)}
               >

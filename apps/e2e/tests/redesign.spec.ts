@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { contactControls, isPhone } from './helpers';
 
-// UX-15: the things the redesign promises on a 360 px phone.
+// UX-15: the things the redesign promises on a 360 px phone, and what must
+// still hold at desktop width (QA-02).
 
 for (const path of ['/', '/pesquisa?q=toyota', '/produto/nissan-almera-2013', '/termos']) {
   test(`search field in the header on ${path}`, async ({ page }) => {
@@ -8,7 +10,8 @@ for (const path of ['/', '/pesquisa?q=toyota', '/produto/nissan-almera-2013', '/
     const box = page.locator('.wlhdr').getByRole('combobox');
     await expect(box).toBeVisible();
     const header = await page.locator('.wlhdr').boundingBox();
-    expect(header!.height).toBeLessThanOrEqual(60);
+    // One row on phones; wider screens add the category row under it.
+    expect(header!.height).toBeLessThanOrEqual(isPhone(page) ? 60 : 130);
   });
 }
 
@@ -30,7 +33,9 @@ test('price is the first line of a card', async ({ page }) => {
 test('results start near the top and filters open as a sheet', async ({ page }) => {
   await page.goto('/pesquisa?q=toyota');
   const first = await page.locator('.lrow').first().boundingBox();
-  expect(first!.y).toBeLessThan(260);
+  expect(first!.y).toBeLessThan(isPhone(page) ? 260 : 420);
+  // The sheet is the phone pattern; wider screens show the filters in a column.
+  test.skip(!isPhone(page), 'filters are a side column at this width');
   await page.getByRole('button', { name: /^Filtros/ }).click();
   const see = page.getByRole('button', { name: /Ver \d+ anúncios?/ });
   await expect(see).toBeVisible();
@@ -44,7 +49,7 @@ test('WhatsApp opens with the listing title and price', async ({ page }) => {
   await page.goto('/produto/nissan-almera-2013');
   const [popup] = await Promise.all([
     page.waitForEvent('popup'),
-    page.locator('.stickycontact').getByRole('button', { name: 'WhatsApp' }).click(),
+    contactControls(page).whatsapp.click(),
   ]);
   await popup.waitForURL(/wa\.me/);
   const url = decodeURIComponent(popup.url());

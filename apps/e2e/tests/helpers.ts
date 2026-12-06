@@ -1,4 +1,30 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/** Below 768 px the site uses the phone layout (sticky contact bar, filter sheet). */
+export function isPhone(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 0) < 768;
+}
+
+/**
+ * The seller contact controls of a listing: the sticky bar on phones, the
+ * contact box beside the listing on wider screens (QA-02). The labels are
+ * shorter on the bar.
+ */
+export function contactControls(page: Page): {
+  whatsapp: Locator;
+  reveal: Locator;
+  message: Locator;
+  tel: Locator;
+} {
+  const phone = isPhone(page);
+  const box = page.locator(phone ? '.stickycontact' : '.contactbox');
+  return {
+    whatsapp: box.getByRole('button', { name: phone ? 'WhatsApp' : /WhatsApp/ }),
+    reveal: box.getByRole('button', { name: phone ? /Ligar/ : /Ver número/ }),
+    message: box.getByRole('link', { name: phone ? 'Mensagem' : 'Enviar mensagem' }),
+    tel: box.locator('a[href^="tel:+258"]'),
+  };
+}
 
 /** A fresh Mozambican number per call (the API limits codes per number). */
 export function freshPhone(): string {

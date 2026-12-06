@@ -1,21 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end tests of the web site (P1-05), on a 360 px phone viewport — the
- * screen most Mozambican visitors use — against the real API and a Postgres
- * database loaded with the demo catalogue.
+ * End-to-end tests of the web site (P1-05) against the real API and a Postgres
+ * database loaded with the demo catalogue. Three projects: a 360 px phone
+ * viewport (the screen most Mozambican visitors use), desktop Chromium and
+ * desktop Firefox. `--project=mobile-360` runs only the first.
  *
  * Needs, before `pnpm --filter @nhonga/e2e e2e`:
  *   - the api and web builds (`pnpm build`);
  *   - E2E_DATABASE_URL: an empty, disposable database. The API's migrate script
  *     loads the demo catalogue into it (SEED_DEMO=1).
  * Playwright starts both servers itself. In CI, `npx playwright install
- * chromium`; locally, PLAYWRIGHT_CHROME_PATH can point at an installed Chrome.
+ * chromium firefox`; locally, PLAYWRIGHT_CHROME_PATH can point at an installed Chrome.
  */
 const API_PORT = 3100;
 const WEB_PORT = 3101;
 const db = process.env['E2E_DATABASE_URL'] ?? 'postgres://postgres:pg@localhost/nh_e2e';
 const chrome = process.env['PLAYWRIGHT_CHROME_PATH'];
+const chromium = chrome ? { launchOptions: { executablePath: chrome } } : {};
 
 export default defineConfig({
   testDir: './tests',
@@ -27,13 +29,31 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
-    ...devices['Pixel 5'],
-    viewport: { width: 360, height: 780 },
     locale: 'pt-MZ',
     trace: 'retain-on-failure',
-    ...(chrome ? { launchOptions: { executablePath: chrome } } : {}),
   },
-  projects: [{ name: 'mobile-360', use: { browserName: 'chromium' } }],
+  // QA-02: the phone layout stays the main target; the same tests also run at
+  // desktop width and in a second engine, because the header, the menus and
+  // the forms are laid out differently there.
+  projects: [
+    {
+      name: 'mobile-360',
+      use: {
+        ...devices['Pixel 5'],
+        viewport: { width: 360, height: 780 },
+        browserName: 'chromium',
+        ...chromium,
+      },
+    },
+    {
+      name: 'desktop-1280',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, ...chromium },
+    },
+    {
+      name: 'firefox-1280',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+  ],
   webServer: [
     {
       command: 'node ../api/scripts/migrate.mjs && node ../api/dist/main.js',

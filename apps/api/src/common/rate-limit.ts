@@ -43,15 +43,26 @@ export class FixedWindowLimiter {
 
   /** Records a hit; returns how long to wait (ms) when over the limit, else 0. */
   hit(key: string, rule: RateLimitRule): number {
+    return this.check(key, rule).waitMs;
+  }
+
+  /** Records a hit and reports where the client stands in its window. */
+  check(key: string, rule: RateLimitRule): { waitMs: number; remaining: number; resetMs: number } {
     const t = this.now();
     this.sweep(t);
-    const entry = this.hits.get(key);
+    let entry = this.hits.get(key);
     if (!entry || entry.resetAt <= t) {
-      this.hits.set(key, { count: 1, resetAt: t + rule.windowMs });
-      return 0;
+      entry = { count: 1, resetAt: t + rule.windowMs };
+      this.hits.set(key, entry);
+    } else {
+      entry.count += 1;
     }
-    entry.count += 1;
-    return entry.count > rule.limit ? entry.resetAt - t : 0;
+    const resetMs = entry.resetAt - t;
+    return {
+      waitMs: entry.count > rule.limit ? resetMs : 0,
+      remaining: Math.max(0, rule.limit - entry.count),
+      resetMs,
+    };
   }
 
   /** Drop expired windows now and then so memory stays bounded. */
@@ -81,7 +92,12 @@ export function rateLimitMiddleware(opts: RateLimitOptions = DEFAULT_RATE_LIMITS
         ]
       : [`i:${req.ip ?? 'unknown'}`, opts.perIp];
 
-    const waitMs = limiter.hit(key, rule);
+    // API-03: every answer says how much budget is left, so a client can slow
+    // down before it is refused (IETF draft "RateLimit header fields").
+    const { waitMs, remaining, resetMs } = limiter.check(key, rule);
+    res.setHeader('RateLimit-Limit', String(rule.limit));
+    res.setHeader('RateLimit-Remaining', String(remaining));
+    res.setHeader('RateLimit-Reset', String(Math.ceil(resetMs / 1000)));
     if (waitMs > 0) {
       const retry = Math.ceil(waitMs / 1000);
       res.setHeader('Retry-After', String(retry));

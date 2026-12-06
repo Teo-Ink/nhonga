@@ -14,6 +14,12 @@ RTO 4 h**.
 
 ## Ensaio trimestral (no staging)
 
+O ensaio está automatizado em `infra/scripts/restore-drill.sh staging`
+(DR-01): restaura o último instante disponível para uma instância temporária,
+mede o tempo, lê os dados de dentro da VPC com uma tarefa da API e apaga a
+instância. Os resultados ficam em `registo-ensaios.md`. Os passos manuais
+abaixo são o mesmo procedimento, para quando o script não puder correr.
+
 1. Escolher um instante T (por exemplo, há 1 hora).
 2. RDS → `nhonga-staging` → Actions → **Restore to point in time** → T. Nome:
    `nhonga-staging-restore-AAAAMMDD`, mesma subnet group e security group,

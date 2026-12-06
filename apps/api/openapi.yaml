@@ -2307,64 +2307,6 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
-  /promotions:
-    post:
-      tags:
-        - promotions
-      operationId: Promotions_buy
-      summary: POST /promotions
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PromotionPurchase"
-      responses:
-        "201":
-          description: Sucesso
-          content:
-            application/json:
-              schema: {}
-        "400":
-          $ref: "#/components/responses/Problem"
-        "409":
-          $ref: "#/components/responses/Problem"
-        "422":
-          $ref: "#/components/responses/Problem"
-        "429":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-  /promotions/{id}:
-    get:
-      tags:
-        - promotions
-      operationId: Promotions_receipt
-      summary: GET /promotions/{id}
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      security: []
-      responses:
-        "200":
-          description: Sucesso
-          content:
-            application/json:
-              schema: {}
-        "400":
-          $ref: "#/components/responses/Problem"
-        "404":
-          $ref: "#/components/responses/Problem"
-        "429":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
   /promotions/admin/active:
     get:
       tags:
@@ -3329,28 +3271,6 @@ components:
           maxLength: 64
       required:
         - packageId
-    PromotionPurchase:
-      type: object
-      properties:
-        productSlug:
-          type: string
-          minLength: 1
-          maxLength: 160
-        planCode:
-          type: string
-          minLength: 1
-          maxLength: 32
-        paymentMethod:
-          type: string
-          minLength: 1
-          maxLength: 32
-        payPhone:
-          type: string
-          maxLength: 32
-      required:
-        - productSlug
-        - planCode
-        - paymentMethod
     AdBooking:
       type: object
       properties:

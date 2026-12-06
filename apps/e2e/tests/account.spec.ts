@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { freshPhone, signIn } from './helpers';
+import { contactControls, freshPhone, signIn } from './helpers';
 
 // Flow 4 — sign in with a phone number and a code.
 test('sign in with a phone number and see the account', async ({ page }) => {
@@ -57,7 +57,7 @@ test('publish a listing: sign in at the end, the draft survives', async ({ page 
 test('message a seller from a listing', async ({ page }) => {
   await signIn(page);
   await page.goto('/produto/nissan-almera-2013');
-  await page.locator('.stickycontact').getByRole('link', { name: 'Mensagem' }).click();
+  await contactControls(page).message.click();
   // Type only once React has taken over the form, or the text is reset.
   await page.waitForLoadState('networkidle');
   const box = page.getByPlaceholder(/Escreva a sua pergunta/);

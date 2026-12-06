@@ -78,8 +78,19 @@ describe('rateLimitMiddleware', () => {
     expect(third.passed).toBe(false);
     expect(third.res.statusCode).toBe(429);
     expect(third.res.headers['Retry-After']).toBe('60');
+    expect(third.res.headers['RateLimit-Remaining']).toBe('0');
     // Another session behind the same IP is unaffected.
     expect(run(mw, b).passed).toBe(true);
+  });
+
+  it('tells every client how much of its budget is left (API-03)', () => {
+    const mw = rateLimitMiddleware(opts);
+    const first = run(mw, { path: '/catalog/products' });
+    expect(first.res.headers['RateLimit-Limit']).toBe('3');
+    expect(first.res.headers['RateLimit-Remaining']).toBe('2');
+    expect(first.res.headers['RateLimit-Reset']).toBe('60');
+    expect(first.res.headers['Retry-After']).toBeUndefined();
+    expect(run(mw, { path: '/catalog/products' }).res.headers['RateLimit-Remaining']).toBe('1');
   });
 
   it('limits anonymous traffic by IP', () => {
