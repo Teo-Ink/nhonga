@@ -73,7 +73,7 @@ export class AlertsController {
     const query =
       body.query && typeof body.query === 'object' ? (body.query as Record<string, unknown>) : {};
     if (!label || !href) {
-      throw new BadRequestException({ message: 'label and href required' });
+      throw new BadRequestException({ message: 'Falta o nome ou o endereço da pesquisa.' });
     }
     try {
       return await this.alerts.create({ phone: user.phoneE164, label, href, query });
@@ -94,7 +94,7 @@ export class AlertsController {
   ): Promise<AlertRunResult[]> {
     try {
       if (isAdminToken(adminToken)) return await this.alerts.run(id);
-      if (!id) throw new NotFoundException({ message: 'Not found' });
+      if (!id) throw new NotFoundException({ message: 'Não encontrado.' });
       const user = await this.user(authz);
       return await this.alerts.run(id, user.phoneE164);
     } catch (e) {
@@ -140,6 +140,9 @@ function toHttp(e: unknown): HttpException {
     if (e.code === 'not_found') return new NotFoundException({ message: e.message });
     return new BadRequestException({ message: e.message });
   }
-  if (isMalformedId(e)) return new NotFoundException({ message: 'Not found' });
-  return new HttpException({ message: 'internal error' }, HttpStatus.INTERNAL_SERVER_ERROR);
+  if (isMalformedId(e)) return new NotFoundException({ message: 'Não encontrado.' });
+  return new HttpException(
+    { message: 'Ocorreu um erro. Tente de novo.' },
+    HttpStatus.INTERNAL_SERVER_ERROR,
+  );
 }

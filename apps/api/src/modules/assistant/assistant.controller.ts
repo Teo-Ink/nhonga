@@ -37,22 +37,22 @@ interface ListingPhotoBody {
 /** Split a data URL into its media type + base64, or use the provided mediaType. */
 function parseImage(image: unknown, mediaType: unknown): { mediaType: string; dataBase64: string } {
   if (typeof image !== 'string' || !image) {
-    throw new BadRequestException({ message: 'image is required' });
+    throw new BadRequestException({ message: 'Falta a imagem.' });
   }
   const m = /^data:([^;]+);base64,(.+)$/s.exec(image);
   if (m) return { mediaType: m[1]!, dataBase64: m[2]! };
   if (typeof mediaType === 'string' && mediaType) return { mediaType, dataBase64: image };
-  throw new BadRequestException({ message: 'image must be a data URL or include mediaType' });
+  throw new BadRequestException({ message: 'A imagem não está num formato aceite.' });
 }
 
 function parseMessages(input: unknown): ChatMessage[] {
   if (!Array.isArray(input)) {
-    throw new BadRequestException({ message: 'messages must be an array' });
+    throw new BadRequestException({ message: 'O pedido ao assistente não é válido.' });
   }
   return input.map((m): ChatMessage => {
     const obj = m as { role?: unknown; content?: unknown };
     if ((obj.role !== 'user' && obj.role !== 'assistant') || typeof obj.content !== 'string') {
-      throw new BadRequestException({ message: 'each message needs role and string content' });
+      throw new BadRequestException({ message: 'O pedido ao assistente não é válido.' });
     }
     return { role: obj.role, content: obj.content };
   });
@@ -150,5 +150,8 @@ function toHttp(e: unknown): HttpException {
   }
   return e instanceof HttpException
     ? e
-    : new HttpException({ message: 'Assistant error' }, HttpStatus.INTERNAL_SERVER_ERROR);
+    : new HttpException(
+        { message: 'O assistente não está disponível agora. Tente de novo.' },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
 }

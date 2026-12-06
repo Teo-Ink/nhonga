@@ -194,9 +194,9 @@ export class CatalogService {
       });
     }
     const title = input.title.trim();
-    if (title.length < 3) throw new BadRequestException({ message: 'title too short' });
+    if (title.length < 3) throw new BadRequestException({ message: 'O título é demasiado curto.' });
     if (!Number.isFinite(input.priceCents) || input.priceCents < 0) {
-      throw new BadRequestException({ message: 'invalid price' });
+      throw new BadRequestException({ message: 'O preço não é válido.' });
     }
 
     const cat = (
@@ -206,7 +206,7 @@ export class CatalogService {
         .where(eq(category.slug, input.categorySlug))
         .limit(1)
     )[0];
-    if (!cat) throw new BadRequestException({ message: 'unknown category' });
+    if (!cat) throw new BadRequestException({ message: 'Escolha uma categoria da lista.' });
 
     // Buyers reach a seller by phone or WhatsApp, so selling needs a confirmed
     // number. An account opened with Google/Facebook confirms one here (AUTH-10).
@@ -230,7 +230,7 @@ export class CatalogService {
           .where(eq(district.id, asUuidOrNil(input.districtId)))
           .limit(1)
       )[0];
-      if (!d) throw new BadRequestException({ message: 'unknown district' });
+      if (!d) throw new BadRequestException({ message: 'Escolha um distrito da lista.' });
       districtId = d.id;
     }
     const vendorId = await this.ensureUserVendor(user, input.shopName, districtId);
@@ -553,9 +553,9 @@ export class CatalogService {
         .where(eq(product.id, id))
         .limit(1)
     )[0];
-    if (!prod) throw new NotFoundException({ message: 'No such listing' });
+    if (!prod) throw new NotFoundException({ message: 'Anúncio não encontrado.' });
     if (!vendorIds.includes(prod.vendorId)) {
-      throw new ForbiddenException({ message: 'Not your listing' });
+      throw new ForbiddenException({ message: 'Este anúncio não é seu.' });
     }
     await this.db.update(product).set({ status, updatedAt: new Date() }).where(eq(product.id, id));
     return { ok: true, status };
@@ -583,9 +583,9 @@ export class CatalogService {
         .where(eq(product.id, id))
         .limit(1)
     )[0];
-    if (!prod) throw new NotFoundException({ message: 'No such listing' });
+    if (!prod) throw new NotFoundException({ message: 'Anúncio não encontrado.' });
     if (!vendorIds.includes(prod.vendorId)) {
-      throw new ForbiddenException({ message: 'Not your listing' });
+      throw new ForbiddenException({ message: 'Este anúncio não é seu.' });
     }
 
     const set: Record<string, unknown> = { updatedAt: new Date() };
@@ -692,9 +692,9 @@ export class CatalogService {
         .where(eq(product.id, id))
         .limit(1)
     )[0];
-    if (!prod) throw new NotFoundException({ message: 'No such listing' });
+    if (!prod) throw new NotFoundException({ message: 'Anúncio não encontrado.' });
     if (!vendorIds.includes(prod.vendorId)) {
-      throw new ForbiddenException({ message: 'Not your listing' });
+      throw new ForbiddenException({ message: 'Este anúncio não é seu.' });
     }
     await this.db
       .update(product)
@@ -1413,7 +1413,7 @@ export class CatalogService {
 
     const p = rows[0];
     if (p === undefined)
-      throw new NotFoundException({ error: 'Not Found', message: 'No such product' });
+      throw new NotFoundException({ error: 'Not Found', message: 'Anúncio não encontrado.' });
 
     const variants = (await this.variantsFor([p.id])).get(p.id) ?? [];
     const images = await this.allImagesFor(p.id);

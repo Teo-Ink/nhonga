@@ -26,5 +26,5 @@ export function isAdminToken(
 }
 
 export function assertAdmin(presented: string | undefined): void {
-  if (!isAdminToken(presented)) throw new NotFoundException({ message: 'Not found' });
+  if (!isAdminToken(presented)) throw new NotFoundException({ message: 'Não encontrado.' });
 }

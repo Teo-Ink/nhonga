@@ -66,7 +66,7 @@ export class MessagingController {
   ): Promise<{ id: string }> {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     if (!str(body.vendorSlug) || !str(body.body)) {
-      throw new BadRequestException({ message: 'vendorSlug and body required' });
+      throw new BadRequestException({ message: 'Indique o vendedor e escreva a mensagem.' });
     }
     try {
       return await this.messaging.start(

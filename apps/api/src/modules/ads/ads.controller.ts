@@ -114,7 +114,8 @@ export class AdsController {
   @HttpCode(200)
   async click(@Param('id') id: string): Promise<{ clickUrl: string }> {
     const url = await this.ads.recordClick(id);
-    if (url === null) throw new NotFoundException({ message: 'No such ad' });
+    if (url === null)
+      throw new NotFoundException({ message: 'Anúncio publicitário não encontrado.' });
     return { clickUrl: url };
   }
 }
@@ -127,6 +128,9 @@ function toHttp(e: unknown): HttpException {
     return new BadRequestException(payload);
   }
   if (e instanceof HttpException) return e;
-  if (isMalformedId(e)) return new NotFoundException({ message: 'Not found' });
-  return new HttpException({ message: 'Ad error' }, HttpStatus.INTERNAL_SERVER_ERROR);
+  if (isMalformedId(e)) return new NotFoundException({ message: 'Não encontrado.' });
+  return new HttpException(
+    { message: 'Não foi possível tratar o anúncio publicitário. Tente de novo.' },
+    HttpStatus.INTERNAL_SERVER_ERROR,
+  );
 }

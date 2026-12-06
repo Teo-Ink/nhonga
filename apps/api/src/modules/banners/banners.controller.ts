@@ -72,7 +72,7 @@ export class BannersController {
   }> {
     const productId = typeof body.productId === 'string' ? body.productId : '';
     if (!productId)
-      throw new HttpException({ message: 'productId is required' }, HttpStatus.BAD_REQUEST);
+      throw new HttpException({ message: 'Falta o anúncio (productId).' }, HttpStatus.BAD_REQUEST);
     const arg: {
       productId: string;
       ratio?: string;
@@ -109,7 +109,7 @@ export class BannersController {
   ): Promise<BannerVariant> {
     const bannerId = typeof body.bannerId === 'string' ? body.bannerId : '';
     if (!bannerId)
-      throw new HttpException({ message: 'bannerId is required' }, HttpStatus.BAD_REQUEST);
+      throw new HttpException({ message: 'Falta o banner (bannerId).' }, HttpStatus.BAD_REQUEST);
     const patch: { headline?: string; subheadline?: string; cta?: string; preset?: string } = {};
     if (typeof body.headline === 'string') patch.headline = body.headline;
     if (typeof body.subheadline === 'string') patch.subheadline = body.subheadline;
@@ -160,7 +160,7 @@ export class BannersController {
   @Header('access-control-allow-origin', '*')
   async svg(@Param('id') id: string): Promise<StreamableFile> {
     const svg = await this.banners.svg(id.replace(/\.svg$/i, ''));
-    if (!svg) throw new NotFoundException({ message: 'No such banner' });
+    if (!svg) throw new NotFoundException({ message: 'Banner não encontrado.' });
     return new StreamableFile(Buffer.from(svg, 'utf-8'), {
       type: 'image/svg+xml; charset=utf-8',
       disposition: 'inline',
@@ -174,7 +174,7 @@ export class BannersController {
   @Header('access-control-allow-origin', '*')
   async png(@Param('id') id: string): Promise<StreamableFile> {
     const png = await this.banners.png(id.replace(/\.png$/i, ''));
-    if (!png) throw new NotFoundException({ message: 'No such banner' });
+    if (!png) throw new NotFoundException({ message: 'Banner não encontrado.' });
     return new StreamableFile(png, { type: 'image/png', disposition: 'inline' });
   }
 }
@@ -197,6 +197,6 @@ function toHttp(e: unknown): HttpException {
   }
   if (e instanceof HttpException) return e;
   if (e instanceof HttpException) return e;
-  if (isMalformedId(e)) return new NotFoundException({ message: 'Not found' });
+  if (isMalformedId(e)) return new NotFoundException({ message: 'Não encontrado.' });
   return new HttpException({ message: 'Erro ao gerar banner.' }, HttpStatus.INTERNAL_SERVER_ERROR);
 }

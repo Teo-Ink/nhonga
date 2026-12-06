@@ -82,5 +82,8 @@ function toHttp(e: unknown): HttpException {
   }
   return e instanceof HttpException
     ? e
-    : new HttpException({ message: 'Review error' }, HttpStatus.INTERNAL_SERVER_ERROR);
+    : new HttpException(
+        { message: 'Não foi possível tratar a avaliação. Tente de novo.' },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
 }

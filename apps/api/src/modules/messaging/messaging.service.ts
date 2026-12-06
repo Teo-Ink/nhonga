@@ -46,11 +46,11 @@ export class MessagingService {
   ) {}
 
   private async me(token: string | null): Promise<AuthUser> {
-    if (!token) throw new MessagingError('sign in required', 'forbidden');
+    if (!token) throw new MessagingError('Inicie sessão para continuar.', 'forbidden');
     try {
       return await this.auth.me(token);
     } catch {
-      throw new MessagingError('sign in required', 'forbidden');
+      throw new MessagingError('Inicie sessão para continuar.', 'forbidden');
     }
   }
 
@@ -69,7 +69,8 @@ export class MessagingService {
   ): Promise<{ id: string }> {
     const user = await this.me(token);
     const body = input.body.trim();
-    if (body.length === 0) throw new MessagingError('empty message', 'invalid_input');
+    if (body.length === 0)
+      throw new MessagingError('Escreva a mensagem antes de enviar.', 'invalid_input');
 
     const shop = (
       await this.db
@@ -78,7 +79,7 @@ export class MessagingService {
         .where(eq(vendor.slug, input.vendorSlug))
         .limit(1)
     )[0];
-    if (!shop) throw new MessagingError('shop not found', 'not_found');
+    if (!shop) throw new MessagingError('Loja não encontrada.', 'not_found');
     await this.assertNotBlocked(user.id, shop.id);
 
     let productId: string | null = null;
@@ -132,7 +133,8 @@ export class MessagingService {
   async send(id: string, bodyRaw: string, token: string | null): Promise<{ ok: true }> {
     const user = await this.me(token);
     const body = bodyRaw.trim();
-    if (body.length === 0) throw new MessagingError('empty message', 'invalid_input');
+    if (body.length === 0)
+      throw new MessagingError('Escreva a mensagem antes de enviar.', 'invalid_input');
     const { conv, role } = await this.participant(id, user);
     await this.assertNotBlocked(conv.buyerUserId, conv.vendorId);
     await this.post(id, user.id, body, { isBuyer: role === 'buyer', vendorId: conv.vendorId });
@@ -252,11 +254,11 @@ export class MessagingService {
     const conv = (
       await this.db.select().from(conversation).where(eq(conversation.id, id)).limit(1)
     )[0];
-    if (!conv) throw new MessagingError('conversation not found', 'not_found');
+    if (!conv) throw new MessagingError('Conversa não encontrada.', 'not_found');
     if (conv.buyerUserId === user.id) return { conv, role: 'buyer' };
     const vids = await this.vendorIdsOf(user.id);
     if (vids.includes(conv.vendorId)) return { conv, role: 'seller' };
-    throw new MessagingError('not your conversation', 'forbidden');
+    throw new MessagingError('Esta conversa não é sua.', 'forbidden');
   }
 
   async list(token: string | null): Promise<{ items: ConversationDto[]; unread: number }> {
