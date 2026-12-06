@@ -955,3 +955,23 @@ button.srchero__tab {
     width: 100%;
   }
 }
+.profile__phone {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.profile__phone .field__input {
+  flex: 1;
+  min-width: 0;
+}
+.profile__phone .btn {
+  flex: none;
+  white-space: nowrap;
+}
+.profile__phonecard {
+  margin-top: var(--space-4);
+}
+.profile__phonecard .phoneconfirm {
+  padding: var(--space-5);
+  border: 2px solid var(--brand-solid);
+}

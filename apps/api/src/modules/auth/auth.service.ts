@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import { normaliseMzMsisdn } from '@nhonga/shared';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
@@ -379,7 +379,8 @@ export class AuthService {
     return this.userIdForToken(rawToken);
   }
 
-  /** Step 1 of adding a number to an account that has none (AUTH-10). */
+  /** Step 1 of adding a number to an account, or changing the one it has
+   *  (AUTH-10, ACC-02). */
   async requestPhoneLink(rawToken: string | null, phone: string): Promise<OtpRequestResult> {
     await this.userIdForToken(rawToken);
     return this.requestOtp(phone, 'verify_phone');
@@ -408,6 +409,13 @@ export class AuthService {
       .where(eq(appUser.phoneE164, phoneE164))
       .limit(1);
     if (owner[0] && owner[0].id !== userId) throw inUse();
+    const before = (
+      await this.db
+        .select({ phoneE164: appUser.phoneE164 })
+        .from(appUser)
+        .where(eq(appUser.id, userId))
+        .limit(1)
+    )[0];
     try {
       await this.db
         .update(appUser)
@@ -417,6 +425,22 @@ export class AuthService {
       // Two accounts confirming the same number at once: the unique index decides.
       if ((e as { code?: string }).code === '23505') throw inUse();
       throw e;
+    }
+    // The sign-in number changed (ACC-02): every other session ends, so a
+    // phone or browser still signed in under the old number is signed out.
+    // This session stays, since it is the one that just proved the new number.
+    if (before?.phoneE164 && before.phoneE164 !== phoneE164 && rawToken) {
+      await this.db
+        .update(refreshToken)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            eq(refreshToken.userId, userId),
+            isNull(refreshToken.revokedAt),
+            ne(refreshToken.tokenHash, hashSessionToken(rawToken)),
+          ),
+        );
+      this.log.log(`phone_changed user=${userId}`);
     }
     return this.me(rawToken);
   }

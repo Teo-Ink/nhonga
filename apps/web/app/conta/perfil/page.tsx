@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { IconChevronLeft } from '../../../components/icons';
 import { useSession } from '../../../components/auth/SessionProvider';
 import { useDict } from '../../../components/i18n/DictProvider';
+import { PhoneConfirm } from '../../../components/auth/PhoneConfirm';
 
 interface Me {
   displayName: string;
@@ -74,6 +75,8 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState<'me' | 'shop' | null>(null);
   const [meNote, setMeNote] = useState<Note>(null);
   const [shopNote, setShopNote] = useState<Note>(null);
+  const [changingPhone, setChangingPhone] = useState(false);
+  const [phoneNote, setPhoneNote] = useState(false);
 
   const load = useCallback(async () => {
     setState('loading');
@@ -216,16 +219,37 @@ export default function ProfilePage() {
               />
               <span className="field__hint">{t.email_hint}</span>
             </label>
-            <label className="field">
-              <span className="field__label">{t.phone}</span>
-              <input
-                className="field__input"
-                value={me.phoneE164 ?? t.phone_none}
-                readOnly
-                aria-readonly="true"
-              />
+            <div className="field">
+              <label className="field__label" htmlFor="perfil-telefone">
+                {t.phone}
+              </label>
+              <div className="profile__phone">
+                <input
+                  id="perfil-telefone"
+                  className="field__input"
+                  value={me.phoneE164 ?? t.phone_none}
+                  readOnly
+                  aria-readonly="true"
+                />
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => {
+                    setPhoneNote(false);
+                    setChangingPhone((v) => !v);
+                  }}
+                  aria-expanded={changingPhone}
+                >
+                  {changingPhone ? t.phone_cancel : me.phoneE164 ? t.phone_change : t.phone_add}
+                </button>
+              </div>
               <span className="field__hint">{t.phone_hint}</span>
-            </label>
+              {phoneNote ? (
+                <span className="profile__ok" role="status">
+                  {t.phone_changed}
+                </span>
+              ) : null}
+            </div>
             <div className="profile__actions">
               <button type="submit" className="btn btn--cta" disabled={busy !== null}>
                 {busy === 'me' ? t.saving : t.save}
@@ -240,6 +264,21 @@ export default function ProfilePage() {
               ) : null}
             </div>
           </form>
+
+          {changingPhone ? (
+            <div className="profile__phonecard">
+              <PhoneConfirm
+                {...(me.phoneE164
+                  ? { title: t.phone_change_title, body: t.phone_change_body }
+                  : {})}
+                onDone={() => {
+                  setChangingPhone(false);
+                  setPhoneNote(true);
+                  void load();
+                }}
+              />
+            </div>
+          ) : null}
 
           {shop ? (
             <form className="card profile__card" onSubmit={(e) => void saveShop(e)}>
