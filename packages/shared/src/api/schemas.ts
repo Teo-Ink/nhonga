@@ -173,11 +173,6 @@ export const PromotionPurchase = z.object({
   paymentMethod,
   payPhone: text(32).optional(),
 });
-export const SubscriptionCreate = z.object({
-  vendorSlug: slug,
-  planCode: required(32),
-  paymentMethod,
-});
 export const AdBooking = z.object({
   advertiserName: required(80),
   advertiserContact: text(120).optional(),
@@ -261,7 +256,6 @@ export const API_BODIES = {
   WalletTopup,
   WalletPurchase,
   PromotionPurchase,
-  SubscriptionCreate,
   AdBooking,
   BannerGenerate,
   BannerEdit,

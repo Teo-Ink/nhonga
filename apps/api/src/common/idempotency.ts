@@ -21,7 +21,6 @@ export const IDEMPOTENT_ROUTES: readonly RegExp[] = [
   /^\/(v1\/)?checkout\/(topup|package)\/?$/,
   /^\/(v1\/)?wallet\/(topup|purchase|boost|pro)\/?$/,
   /^\/(v1\/)?promotions\/?$/,
-  /^\/(v1\/)?subscriptions\/?$/,
   /^\/(v1\/)?ads\/?$/,
 ];
 

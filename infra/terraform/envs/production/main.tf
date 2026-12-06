@@ -69,7 +69,7 @@ variable "alarm_email" {
 }
 variable "certificate_arn" {
   type        = string
-  default     = ""
+  default     = "arn:aws:acm:af-south-1:526156223765:certificate/007dd4e3-478c-4c99-b527-fdb81bfbe76b"
   description = "ACM cert for HTTPS on the registered domain (OQ-1). Required: production never serves HTTP only."
 
   # A check block only warns and lets apply go ahead; validation stops plan and
@@ -168,14 +168,30 @@ module "alb" {
   access_log_retention_days = 1825
 }
 
-# Container registry for the api image (shared across environments; created here
-# so staging is self-contained on first apply).
-resource "aws_ecr_repository" "api" {
-  name                 = "${local.project}-api"
-  image_tag_mutability = "IMMUTABLE"
-  image_scanning_configuration {
-    scan_on_push = true
+# Public names. The hosted zone is created once by hand
+# (docs/runbooks/https.md); the records are managed here, as in staging.
+data "aws_route53_zone" "public" {
+  name = var.domain
+}
+
+resource "aws_route53_record" "public" {
+  for_each = toset([var.domain, "www.${var.domain}", "api.${var.domain}"])
+  zone_id  = data.aws_route53_zone.public.zone_id
+  name     = each.value
+  type     = "A"
+
+  alias {
+    name                   = module.alb.dns_name
+    zone_id                = module.alb.zone_id
+    evaluate_target_health = true
   }
+}
+
+# The image registries are shared by both environments and belong to the
+# staging layer, which was applied first. Declaring them again here would fail
+# the first production apply with RepositoryAlreadyExistsException.
+data "aws_ecr_repository" "api" {
+  name = "${local.project}-api"
 }
 
 resource "aws_service_discovery_private_dns_namespace" "internal" {
@@ -295,7 +311,7 @@ module "alarms" {
 }
 
 output "alb_dns_name" { value = module.alb.dns_name }
-output "ecr_repository_url" { value = aws_ecr_repository.api.repository_url }
+output "ecr_repository_url" { value = data.aws_ecr_repository.api.repository_url }
 output "cluster_name" { value = aws_ecs_cluster.this.name }
 
 # Listing photos in S3 behind CloudFront (P1-03, P1-04).

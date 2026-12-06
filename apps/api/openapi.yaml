@@ -2456,64 +2456,6 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
-  /subscriptions:
-    post:
-      tags:
-        - subscriptions
-      operationId: Subscriptions_subscribe
-      summary: POST /subscriptions
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SubscriptionCreate"
-      responses:
-        "201":
-          description: Sucesso
-          content:
-            application/json:
-              schema: {}
-        "400":
-          $ref: "#/components/responses/Problem"
-        "409":
-          $ref: "#/components/responses/Problem"
-        "422":
-          $ref: "#/components/responses/Problem"
-        "429":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
-  /subscriptions/{id}:
-    get:
-      tags:
-        - subscriptions
-      operationId: Subscriptions_receipt
-      summary: GET /subscriptions/{id}
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      security: []
-      responses:
-        "200":
-          description: Sucesso
-          content:
-            application/json:
-              schema: {}
-        "400":
-          $ref: "#/components/responses/Problem"
-        "404":
-          $ref: "#/components/responses/Problem"
-        "429":
-          $ref: "#/components/responses/Problem"
-        default:
-          $ref: "#/components/responses/Problem"
   /subscriptions/plans:
     get:
       tags:
@@ -3294,25 +3236,6 @@ components:
           maxLength: 32
       required:
         - productSlug
-        - planCode
-        - paymentMethod
-    SubscriptionCreate:
-      type: object
-      properties:
-        vendorSlug:
-          type: string
-          minLength: 1
-          maxLength: 160
-        planCode:
-          type: string
-          minLength: 1
-          maxLength: 32
-        paymentMethod:
-          type: string
-          minLength: 1
-          maxLength: 32
-      required:
-        - vendorSlug
         - planCode
         - paymentMethod
     AdBooking:
