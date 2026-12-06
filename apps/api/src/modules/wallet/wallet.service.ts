@@ -39,6 +39,8 @@ export interface WalletView {
   /** Active-listing limits that apply now; null = unlimited. */
   listingLimit: number | null;
   restrictedLimit: number | null;
+  /** Photos allowed on one listing under the current plan. */
+  photoLimit: number;
 }
 
 /** Loja Pro subscription: monthly price and duration. */
@@ -187,6 +189,7 @@ export class WalletService {
       boostCredits: proActive ? (v!.boostCredits ?? 0) : 0,
       listingLimit: limits.listingLimit,
       restrictedLimit: limits.restrictedLimit,
+      photoLimit: limits.photoLimit,
       transactions: txs.map((t) => ({
         id: t.id,
         kind: t.kind,
@@ -212,6 +215,7 @@ export class WalletService {
         boostCredits: 0,
         listingLimit: limitsFor(null, null).listingLimit,
         restrictedLimit: limitsFor(null, null).restrictedLimit,
+        photoLimit: limitsFor(null, null).photoLimit,
         transactions: [],
       };
     }

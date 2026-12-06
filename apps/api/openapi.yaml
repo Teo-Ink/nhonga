@@ -3858,6 +3858,10 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
+        photoLimit:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
         transactions:
           type: array
           items:
@@ -3900,6 +3904,7 @@ components:
         - boostCredits
         - listingLimit
         - restrictedLimit
+        - photoLimit
         - transactions
       additionalProperties: false
     CheckoutOut:

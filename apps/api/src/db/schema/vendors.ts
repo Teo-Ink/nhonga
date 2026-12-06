@@ -48,6 +48,10 @@ export const vendor = pgTable(
     proPlan: text('pro_plan'),
     /** 7-day highlights included in the plan and not yet used. */
     boostCredits: integer('boost_credits').notNull().default(0),
+    /** The pro_until value the "ends in 3 days" notice was sent for (PRO-04). */
+    proRemindedFor: timestamp('pro_reminded_for', { withTimezone: true }),
+    /** The pro_until value the "plan ended" notice was sent for. */
+    proEndedNotifiedFor: timestamp('pro_ended_notified_for', { withTimezone: true }),
 
     ratingAvg: numeric('rating_avg', { precision: 2, scale: 1 }),
     ratingCount: integer('rating_count').notNull().default(0),

@@ -418,6 +418,8 @@ export interface WalletView {
   points: number;
   isPro: boolean;
   proUntil: string | null;
+  /** pro_basico | pro_loja | pro_stand while a plan is active. */
+  proPlan?: string | null;
   transactions: WalletTx[];
 }
 export function getWallet(): Promise<WalletView> {
@@ -432,9 +434,31 @@ export function topupWallet(amountCents: number, key?: string): Promise<WalletVi
 export function purchasePackage(packageId: string, key?: string): Promise<WalletView> {
   return post('/wallet/purchase', { packageId }, true, key);
 }
-export function subscribePro(key?: string): Promise<WalletView> {
-  // The app sells Pro Loja for 30 days; the other plans are on the website.
-  return post('/wallet/pro', { planCode: 'pro_loja', months: 1 }, true, key);
+export type ProMonths = 1 | 3 | 12;
+/** Pays a Nhonga Pro plan from the wallet balance. */
+export function subscribePro(
+  key?: string,
+  planCode: string = 'pro_loja',
+  months: ProMonths = 1,
+): Promise<WalletView> {
+  return post('/wallet/pro', { planCode, months }, true, key);
+}
+export interface ProPlan {
+  code: string;
+  name: string;
+  priceCents: number;
+  durationDays: number;
+  /** Active listings allowed; null = no limit. */
+  listingLimit: number | null;
+  /** Of which in Vehicles and Real estate; null = no limit. */
+  restrictedLimit: number | null;
+  monthlyBoosts: number;
+  photoLimit: number;
+  price3Cents: number;
+  price12Cents: number;
+}
+export function getProPlans(): Promise<ProPlan[]> {
+  return get('/subscriptions/plans');
 }
 export interface BoostPlan {
   code: string;

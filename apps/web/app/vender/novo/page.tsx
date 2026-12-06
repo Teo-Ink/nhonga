@@ -14,6 +14,7 @@ import { useSession } from '../../../components/auth/SessionProvider';
 import { PhoneConfirm } from '../../../components/auth/PhoneConfirm';
 import { formatPrice } from '../../../lib/format';
 import { clearDraft, loadDraft, saveDraft } from '../../../lib/listing-draft';
+import { usePhotoLimit } from '../../../lib/use-photo-limit';
 
 // Create listing in four short steps (UX-16): photos, what it is, price and
 // place, then contact and publish. One group of questions per screen, the
@@ -69,6 +70,7 @@ export default function NewListingPage() {
   const [published, setPublished] = useState<{ slug: string } | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const { user, loading: sessionLoading } = useSession();
+  const photoLimit = usePhotoLimit(!!user);
   const [needsPhone, setNeedsPhone] = useState(false);
   const [shop, setShop] = useState<{ slug: string; displayName: string } | null>(null);
   const [shopChecked, setShopChecked] = useState(false);
@@ -474,7 +476,7 @@ export default function NewListingPage() {
                 <PhotoUpload
                   photos={photos}
                   onChange={setPhotos}
-                  max={8}
+                  max={photoLimit}
                   labels={{
                     add: t.f_photos_add,
                     hint: t.f_photos_hint,
