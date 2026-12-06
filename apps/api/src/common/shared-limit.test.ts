@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { NextFunction, Request, Response } from 'express';
-import { clientKey, matchRule, sharedLimitMiddleware, type HitCounter } from './shared-limit.js';
+import {
+  clientKey,
+  matchRule,
+  secondsLeftInWindow,
+  sharedLimitMiddleware,
+  type HitCounter,
+} from './shared-limit.js';
 
 function req(method: string, path: string, token?: string, ip = '1.2.3.4'): Request {
   return {
@@ -91,5 +97,32 @@ describe('limitScale', () => {
     expect(limitScale(undefined)).toBe(1);
     expect(limitScale('0.1')).toBe(1);
     expect(limitScale('100')).toBe(100);
+  });
+
+  it('asks the client to wait only for what is left of the window (API-03)', async () => {
+    // 10 minutes into an hour window: 50 minutes left.
+    expect(secondsLeftInWindow(3600, 600_000)).toBe(3000);
+    expect(secondsLeftInWindow(3600, 3_599_999)).toBe(1);
+    expect(secondsLeftInWindow(3600, 0)).toBe(3600);
+
+    const rules = [
+      {
+        name: 't',
+        method: 'POST',
+        pattern: /^\/t$/,
+        limit: 1,
+        windowSeconds: 3600,
+        by: 'ip' as const,
+      },
+    ];
+    const mw = sharedLimitMiddleware(sharedCounter(), rules);
+    expect((await run(mw, req('POST', '/t'))).passed).toBe(true);
+    const refused = await run(mw, req('POST', '/t'));
+    expect(refused.out.statusCode).toBe(429);
+    const wait = Number(refused.out.headers['Retry-After']);
+    expect(wait).toBeGreaterThanOrEqual(1);
+    expect(wait).toBeLessThanOrEqual(3600);
+    expect(refused.out.headers['RateLimit-Remaining']).toBe('0');
+    expect(refused.out.headers['RateLimit-Reset']).toBe(String(wait));
   });
 });

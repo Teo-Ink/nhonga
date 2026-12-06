@@ -185,12 +185,6 @@ export const WalletPro = z
   .default({});
 export const WalletTopup = z.object({ amountCents: int.positive() });
 export const WalletPurchase = z.object({ packageId: id });
-export const PromotionPurchase = z.object({
-  productSlug: slug,
-  planCode: required(32),
-  paymentMethod,
-  payPhone: text(32).optional(),
-});
 export const AdBooking = z.object({
   advertiserName: required(80),
   advertiserContact: text(120).optional(),
@@ -275,7 +269,6 @@ export const API_BODIES = {
   WalletPro,
   WalletTopup,
   WalletPurchase,
-  PromotionPurchase,
   AdBooking,
   BannerGenerate,
   BannerEdit,
