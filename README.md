@@ -17,10 +17,10 @@ mobile-money-first, and engineered for 3G connectivity on low-end Android hardwa
 | **2 — Architecture**                             | ✅ Signed off 2026-09-16                                                                            | `docs/phase-2-architecture/` + `apps/api/openapi.yaml`      |
 | **3a — Build: money core**                       | ✅ **171/171 tests passing**, typechecks clean                                                      | `packages/shared/`, `apps/api/src/modules/payments/`        |
 | **3b — Build: schema, checkout, reconciliation** | ✅ Typechecks; migration generates (28 tables, 81 CHECK constraints). **Untested — needs Postgres** | `apps/api/src/db/schema/`, `apps/api/src/modules/checkout/` |
-| 3c — Build: HTTP layer, auth, vendor/admin       | ⏸                                                                                                  | —                                                           |
-| 3d — Build: web + mobile clients                 | ⏸                                                                                                  | —                                                           |
-| 4 — Test                                         | ⏸                                                                                                  | —                                                           |
-| 5 — Deploy prep                                  | ⏸                                                                                                  | —                                                           |
+| 3c — Build: HTTP layer, auth, vendor/admin       | ⏸                                                                                                   | —                                                           |
+| 3d — Build: web + mobile clients                 | ⏸                                                                                                   | —                                                           |
+| 4 — Test                                         | ⏸                                                                                                   | —                                                           |
+| 5 — Deploy prep                                  | ⏸                                                                                                   | —                                                           |
 
 ## Phase 1 deliverables
 

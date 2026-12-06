@@ -113,18 +113,18 @@ tells everyone they were robbed.
 
 ### What works offline
 
-| Feature                 | Offline    | How                                                              |
-| ----------------------- | ---------- | ---------------------------------------------------------------- |
-| Browse cached catalogue | ✅         | Last-viewed categories and products, IndexedDB / MMKV, 7-day TTL |
-| Recently viewed         | ✅         | Local, always                                                    |
-| View cart               | ✅         | Cart is local-first, server-reconciled                           |
-| Edit cart               | ✅ queued  | Optimistic + retry queue (D-12)                                  |
-| Wishlist toggle         | ✅ queued  | Same                                                             |
-| View past orders        | ✅         | Cached order list and details, marked with age                   |
-| Write a review          | ✅ queued  | Draft persisted, submitted on reconnect                          |
+| Feature                 | Offline   | How                                                              |
+| ----------------------- | --------- | ---------------------------------------------------------------- |
+| Browse cached catalogue | ✅        | Last-viewed categories and products, IndexedDB / MMKV, 7-day TTL |
+| Recently viewed         | ✅        | Local, always                                                    |
+| View cart               | ✅        | Cart is local-first, server-reconciled                           |
+| Edit cart               | ✅ queued | Optimistic + retry queue (D-12)                                  |
+| Wishlist toggle         | ✅ queued | Same                                                             |
+| View past orders        | ✅        | Cached order list and details, marked with age                   |
+| Write a review          | ✅ queued | Draft persisted, submitted on reconnect                          |
 | Search                  | ⚠ partial | Cached results and history only; new queries need network        |
-| **Checkout**            | ❌         | Explicitly blocked, with explanation                             |
-| **Payment**             | ❌         | Explicitly blocked                                               |
+| **Checkout**            | ❌        | Explicitly blocked, with explanation                             |
+| **Payment**             | ❌        | Explicitly blocked                                               |
 
 ### Why checkout is deliberately blocked
 
