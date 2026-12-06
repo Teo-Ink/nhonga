@@ -120,7 +120,7 @@ export default function BannerScreen() {
       ) : (
         <>
           <Text style={styles.lead}>
-            Cria um banner profissional para este anúncio em segundos.
+            Crie um banner profissional para este anúncio em segundos.
           </Text>
           {quotaLabel ? <Text style={styles.quota}>{quotaLabel}</Text> : null}
 

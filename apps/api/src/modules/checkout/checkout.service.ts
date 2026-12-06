@@ -161,7 +161,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
       );
     if ((open[0]?.n ?? 0) >= MAX_OPEN_PER_VENDOR) {
       throw new BadRequestException(
-        'Tens pagamentos por concluir. Termina-os ou espera alguns minutos.',
+        'Tem pagamentos por concluir. Termine-os ou aguarde alguns minutos.',
       );
     }
 

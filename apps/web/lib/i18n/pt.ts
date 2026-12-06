@@ -824,7 +824,7 @@ const ptBase = {
     placeholder: 'Escreva a sua pergunta…',
     send: 'Enviar',
     thinking: 'A escrever…',
-    error: 'Ocorreu um erro. Tenta novamente.',
+    error: 'Ocorreu um erro. Tente novamente.',
     open: 'Abrir assistente',
     close: 'Fechar assistente',
     disclaimer: 'Assistente de IA — pode cometer erros. Não partilhes palavras-passe nem códigos.',
@@ -1119,7 +1119,7 @@ const ptBase = {
     social_failed:
       'Não foi possível entrar com essa conta. Tente de novo, ou use o número de telefone.',
     social_suspended:
-      'Esta conta está suspensa. Contacte o apoio da Nhonga se acha que é um engano.',
+      'Esta conta está suspensa. Contacte o apoio do Nhonga se acha que é um engano.',
     social_note: 'Para vender, vamos pedir-lhe que confirme um número de telefone.',
   },
   help: {
@@ -1241,7 +1241,7 @@ const ptBase = {
     title: 'Privacidade e conta',
     export_title: 'Os seus dados',
     export_body:
-      'Descarregue uma cópia de tudo o que a Nhonga guarda sobre si: conta, anúncios, mensagens enviadas, favoritos, alertas e encomendas.',
+      'Descarregue uma cópia de tudo o que o Nhonga guarda sobre si: conta, anúncios, mensagens enviadas, favoritos, alertas e encomendas.',
     export_cta: 'Descarregar os meus dados',
     delete_title: 'Eliminar a conta',
     delete_body: 'A eliminação é imediata e não pode ser desfeita.',
@@ -1395,7 +1395,7 @@ const ptBase = {
     topup_amount: 'Montante a carregar (MT)',
     topup_submit: 'Continuar para pagamento',
     pay_with: 'Pagar com',
-    pay_secure: 'Pagamento seguro. Confirma no seu telemóvel; a Nhonga nunca vê o seu PIN.',
+    pay_secure: 'Pagamento seguro. Confirme no seu telemóvel; o Nhonga nunca vê o seu PIN.',
     redirecting: 'A abrir o pagamento…',
     loading: 'A carregar…',
     of_balance: 'de saldo',
@@ -1417,7 +1417,7 @@ const ptBase = {
     paid_title: 'Pagamento recebido',
     paid_body: 'O saldo já está na sua carteira.',
     failed_title: 'Pagamento não concluído',
-    failed_body: 'Nada foi cobrado. Podes tentar de novo ou escolher outro método.',
+    failed_body: 'Nada foi cobrado. Pode tentar de novo ou escolher outro método.',
     expired_title: 'O pagamento expirou',
     expired_body:
       'Não recebemos confirmação a tempo. Se o valor saiu da sua conta, ele será creditado assim que o operador confirmar.',
@@ -1496,11 +1496,11 @@ const ptBase = {
     quota_left: '{n} grátis este mês',
     quota_pro: 'Loja Pro — sem limites',
     quota_extra: 'Grátis esgotados — cada banner extra custa {n} pontos.',
-    no_points: 'Sem pontos suficientes. Faz Loja Pro para gerar sem limites.',
+    no_points: 'Sem pontos suficientes. Adira à Loja Pro para gerar sem limites.',
     watermark_note: 'Os banners grátis trazem a marca Nhonga. Loja Pro remove-a.',
     ai_offline:
       'Sugestão de IA indisponível de momento — o texto foi criado a partir do seu anúncio.',
-    error: 'Não foi possível gerar o banner. Tenta novamente.',
+    error: 'Não foi possível gerar o banner. Tente novamente.',
     signin: 'Inicie sessão como vendedor para criar banners.',
     demo_note: 'Banner gerado pela plataforma (sem custos de imagem externos).',
   },
