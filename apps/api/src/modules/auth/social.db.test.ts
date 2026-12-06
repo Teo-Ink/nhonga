@@ -213,6 +213,38 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
       ).toBe(true);
     });
 
+    it('changes the sign-in number and ends the other sessions (ACC-02)', async () => {
+      const oldPhone = freshPhone();
+      const first = await auth.requestOtp(oldPhone);
+      const here = await auth.verifyOtp(first.challengeId, first.devCode ?? '');
+      await waitOutCooldown(oldPhone);
+      const second = await auth.requestOtp(oldPhone);
+      const elsewhere = await auth.verifyOtp(second.challengeId, second.devCode ?? '');
+
+      const newPhone = freshPhone();
+      const { challengeId, devCode } = await auth.requestPhoneLink(here.sessionToken, newPhone);
+      const me = await auth.verifyPhoneLink(here.sessionToken, challengeId, devCode ?? '');
+      expect(me).toMatchObject({ id: here.user.id, phoneE164: `+258${newPhone}` });
+
+      // This session goes on; the one opened elsewhere under the old number ends.
+      expect((await auth.me(here.sessionToken)).phoneE164).toBe(`+258${newPhone}`);
+      await expect(auth.me(elsewhere.sessionToken)).rejects.toMatchObject({
+        code: 'unauthenticated',
+      });
+
+      // The new number opens the same account; the old one opens a new, empty one.
+      await waitOutCooldown(newPhone);
+      const again = await auth.requestOtp(newPhone);
+      expect((await auth.verifyOtp(again.challengeId, again.devCode ?? '')).user.id).toBe(
+        here.user.id,
+      );
+      await waitOutCooldown(oldPhone);
+      const old = await auth.requestOtp(oldPhone);
+      expect((await auth.verifyOtp(old.challengeId, old.devCode ?? '')).user.id).not.toBe(
+        here.user.id,
+      );
+    });
+
     it('needs a session', async () => {
       await expect(auth.requestPhoneLink(null, freshPhone())).rejects.toMatchObject({
         code: 'unauthenticated',

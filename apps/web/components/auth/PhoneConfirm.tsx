@@ -5,11 +5,20 @@ import { useDict } from '../i18n/DictProvider';
 import { useSession } from './SessionProvider';
 
 /**
- * Confirms a phone number on an account that has none (one opened with Google
- * or Facebook): number, then the SMS code (AUTH-10). Buyers reach sellers by
+ * Confirms a phone number on an account: one that has none (opened with Google
+ * or Facebook), or one whose owner is changing it: number, then the SMS code (AUTH-10). Buyers reach sellers by
  * phone, so this is asked before the first listing.
  */
-export function PhoneConfirm({ onDone }: { onDone?: () => void }) {
+export function PhoneConfirm({
+  onDone,
+  title,
+  body,
+}: {
+  onDone?: () => void;
+  /** Other wording, for changing a number the account already has (ACC-02). */
+  title?: string;
+  body?: string;
+}) {
   const t = useDict().phoneConfirm;
   const { refresh } = useSession();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
@@ -75,8 +84,8 @@ export function PhoneConfirm({ onDone }: { onDone?: () => void }) {
 
   return (
     <div className="card phoneconfirm">
-      <h2 className="card__title">{t.title}</h2>
-      <p className="account__muted">{t.body}</p>
+      <h2 className="card__title">{title ?? t.title}</h2>
+      <p className="account__muted">{body ?? t.body}</p>
       {step === 'phone' ? (
         <form onSubmit={requestCode} noValidate>
           <label className="field">
