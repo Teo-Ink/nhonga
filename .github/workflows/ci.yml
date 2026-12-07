@@ -375,9 +375,12 @@ jobs:
           name: visual-snapshots
           # __screenshots__: the pictures as drawn here. test-results: for a
           # picture that differed, the expected one, the actual one and the diff.
+          # The traces are left out: they made this 40 MB for nine pictures,
+          # which is slow to download on a home connection.
           path: |
             apps/e2e/tests/__screenshots__
             apps/e2e/test-results
+            !apps/e2e/test-results/**/trace.zip
           retention-days: 14
       # These run even when a picture differed, so one run reports everything.
       - name: E2E (Chromium, 360 px and 1280 px)
