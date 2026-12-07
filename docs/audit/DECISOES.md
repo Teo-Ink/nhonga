@@ -106,3 +106,44 @@ N dias. Recomendação: manter manual até haver volume; ver
 O Terraform cria só os contentores dos segredos; os valores são postos por
 `put-secret-value` (ver `runbooks/segredos.md`) e nunca ficam no estado.
 Confirme que quem aplica o Terraform tem o AWS CLI configurado.
+
+## ARC-01 — Armazenamento partilhado para o limite geral de pedidos e as caches
+
+**Decidido a 7 de Dezembro de 2026: Postgres.** O dono deu o avanço; a escolha
+entre Redis e Postgres seguiu a recomendação da engenharia.
+
+| Opção                   | Custo/mês  | O que acrescenta                           | O que custa                                              |
+| ----------------------- | ---------- | ------------------------------------------ | -------------------------------------------------------- |
+| A. Redis (ElastiCache)  | ~15–30 USD | Contadores e cache partilhados, rápidos    | Mais um serviço para pagar, vigiar, proteger e restaurar |
+| B. Postgres (escolhida) | 0          | O mesmo efeito para o volume do lançamento | Não pode haver uma escrita por pedido (ver desenho)      |
+
+Porquê: os limites que mais importam (códigos de entrada, publicação,
+mensagens, IA) já contam no Postgres desde a SEC-04; o tráfego do lançamento
+não precisa de Redis; e cada serviço novo é mais um ponto de falha para uma
+equipa de uma pessoa. O código fica atrás de uma interface, por isso trocar
+para Redis mais tarde é uma alteração contida.
+
+### Desenho (por implementar, 3 dias)
+
+1. **Limite geral de pedidos** (`common/rate-limit.ts`, hoje em memória por
+   tarefa: com N tarefas um cliente tem N vezes o limite). Cada tarefa continua
+   a contar em memória, e de 5 em 5 segundos envia num só comando os
+   incrementos das chaves activas e recebe os totais de todas as tarefas. O
+   excesso possível passa de "N vezes o limite" para "o que cabe em 5
+   segundos". **Não** se faz uma escrita por pedido: a 100 pedidos por segundo
+   seriam 100 escritas por segundo numa base de dados pequena.
+2. **Cache de listagens** (`catalog/browse-cache.ts`, 15 s por tarefa). Uma
+   escrita num anúncio limpa a cache da tarefa que a fez; as outras só
+   reparam quando a entrada expira. Passa a avisar as outras com
+   `LISTEN/NOTIFY`, e o tempo de vida de 15 s fica como rede de segurança.
+3. **Limites do site** (`apps/web/lib/rate-limit.ts`, por tarefa web). O pedido
+   de código já é limitado na API por número e no total; o limite do site
+   passa a ser só a primeira barreira e fica como está.
+4. **Fora do âmbito**: as caches de imagens dos banners (são derivadas e
+   baratas de refazer) e o limite por minuto do assistente (o tecto diário já
+   está no Postgres).
+
+Feito quando: com duas tarefas da API, um cliente não passa do limite mais a
+margem de 5 segundos (teste com duas instâncias), e um anúncio publicado numa
+tarefa aparece na listagem servida pela outra em menos de 2 segundos. Medir
+antes e depois com o teste de carga (PERF-03).
