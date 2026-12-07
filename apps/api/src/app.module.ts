@@ -4,6 +4,7 @@ import { AccessGuard } from './common/access.guard.js';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/config.schema.js';
 import { DatabaseModule } from './db/database.module.js';
+import { RedisModule } from './common/redis.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
@@ -35,6 +36,7 @@ import { ClientErrorsController } from './modules/client-errors/client-errors.co
       validate: validateEnv,
     }),
     DatabaseModule,
+    RedisModule,
     CatalogModule,
     AuthModule,
     StaffModule,

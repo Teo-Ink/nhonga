@@ -6,7 +6,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { jsonBodyLimits } from './common/body-limits.js';
-import { rateLimitMiddleware } from './common/rate-limit.js';
+import { DEFAULT_RATE_LIMITS, rateLimitMiddleware, redisWindow } from './common/rate-limit.js';
+import { REDIS, type RedisClient } from './common/redis.module.js';
 import { postgresCounter, sharedLimitMiddleware } from './common/shared-limit.js';
 import { idempotencyMiddleware, postgresIdemStore } from './common/idempotency.js';
 import { DB } from './db/database.module.js';
@@ -49,7 +50,16 @@ async function bootstrap(): Promise<void> {
   // Behind the ALB, req.ip must be the client (from X-Forwarded-For), not the
   // load balancer; one trusted hop.
   if (nodeEnv !== 'development') app.set('trust proxy', 1);
-  app.use(rateLimitMiddleware());
+  // One request budget per client across all tasks when Redis is there (ARC-01).
+  const redis = app.get<RedisClient | null>(REDIS);
+  let lastLimitWarn = 0;
+  app.use(
+    rateLimitMiddleware(DEFAULT_RATE_LIMITS, redis ? redisWindow(redis) : undefined, (e) => {
+      if (Date.now() - lastLimitWarn < 60_000) return;
+      lastLimitWarn = Date.now();
+      log.warn(`rate_limit_shared_unavailable ${e instanceof Error ? e.message : String(e)}`);
+    }),
+  );
   // Abuse-prone writes are counted in Postgres so the limit holds across tasks (P0-04).
   app.use(sharedLimitMiddleware(postgresCounter(app.get<Db>(DB))));
   // Retried payment requests replay the first answer instead of charging twice (P2-11).

@@ -106,3 +106,48 @@ N dias. Recomendação: manter manual até haver volume; ver
 O Terraform cria só os contentores dos segredos; os valores são postos por
 `put-secret-value` (ver `runbooks/segredos.md`) e nunca ficam no estado.
 Confirme que quem aplica o Terraform tem o AWS CLI configurado.
+
+## ARC-01 — Armazenamento partilhado para o limite geral de pedidos e as caches
+
+**Decidido pelo dono a 7 de Dezembro de 2026: Redis para a cache e para o
+limite geral de pedidos; o Postgres continua onde já está.**
+
+| O quê                                                                   | Onde              | Porquê                                                                           |
+| ----------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------- |
+| Limite geral de pedidos (todos os pedidos)                              | Redis             | Conta-se em cada pedido: tem de ser rápido e não pode custar uma escrita na base |
+| Cache das listagens públicas                                            | Redis             | Partilhada por todas as tarefas: uma escrita limpa-a para todas, de imediato     |
+| Limites de escritas sujeitas a abuso (códigos, publicar, mensagens, IA) | Postgres (SEC-04) | Já feitos e testados; ficam junto dos dados que protegem; mudá-los não traz nada |
+
+Custo: um nó pequeno (Valkey no ElastiCache, `cache.t4g.micro`), cerca de
+15 a 30 USD por mês em cada ambiente.
+
+### Regra: o Redis acelera, não é obrigatório
+
+- Sem `REDIS_URL` (desenvolvimento, testes), a API conta e guarda em memória,
+  por tarefa, como antes.
+- Com o Redis em baixo ou lento, um comando falha em 150 ms e o pedido segue:
+  o limite passa a ser o da própria tarefa e a cache é saltada. O estado de
+  prontidão (`/health/ready`) não depende do Redis.
+- Não guarda nada que não se refaça: contadores que expiram num minuto e
+  respostas que expiram em segundos. Por isso não tem cópias de segurança nem
+  nó de reserva.
+
+### O que foi feito
+
+1. **Limite geral** (`common/rate-limit.ts`): cada tarefa continua a contar em
+   memória; com Redis, quem decide é o contador partilhado (`rl:<cliente>`,
+   um `INCR` com validade na mesma operação). Antes, com N tarefas, um cliente
+   tinha N vezes o limite.
+2. **Cache de listagens** (`catalog/browse-cache.ts`): as respostas ficam num
+   só hash no Redis. Uma escrita num anúncio apaga-o e avança um contador de
+   escritas; uma resposta só é guardada se não houve escrita desde que a
+   consulta começou, para uma consulta lenta não repor uma resposta antiga.
+3. **Infra** (`infra/terraform/modules/cache`): só as tarefas lhe chegam,
+   cifrado em trânsito e em repouso, com palavra-passe; o endereço é o segredo
+   `<projecto>-<ambiente>/REDIS_URL`.
+
+Fora do âmbito, por agora: o limite por IP do site (`apps/web/lib/rate-limit.ts`),
+porque o pedido de código já é limitado na API por número e no total; e o
+limite por minuto do assistente, cujo tecto diário já está no Postgres.
+
+Como se verifica: `docs/runbooks/cache.md`.

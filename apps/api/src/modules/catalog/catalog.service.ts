@@ -1,4 +1,10 @@
-import { BrowseCache, browseCacheTtlMs } from './browse-cache.js';
+import {
+  BrowseCache,
+  RedisBrowseCache,
+  browseCacheTtlMs,
+  type BrowseStore,
+} from './browse-cache.js';
+import { REDIS, type RedisClient } from '../../common/redis.module.js';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -7,7 +13,9 @@ import {
   HttpStatus,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
@@ -80,7 +88,18 @@ export class CatalogService {
     private readonly auth: AuthService,
     private readonly notifications: NotificationsService,
     private readonly favorites: FavoritesService,
-  ) {}
+    // Optional so a service built by hand in a test works without it.
+    @Optional() @Inject(REDIS) redis?: RedisClient | null,
+  ) {
+    // Public catalogue answers are kept for a few seconds: in Redis, shared by
+    // every API task, when there is one (ARC-01); otherwise in this task.
+    const ttl = browseCacheTtlMs(process.env['CATALOG_CACHE_SECONDS']);
+    this.browse = redis
+      ? new RedisBrowseCache<unknown>(redis, ttl, (m) => new Logger('Catalog').warn(m))
+      : new BrowseCache<unknown>(ttl);
+  }
+
+  private readonly browse: BrowseStore<unknown>;
 
   /**
    * Create a listing from the seller form ("Publicar"). Needs a verified
@@ -899,7 +918,8 @@ export class CatalogService {
     >;
   }
 
-  /** Called after any listing write, so public lists show it at once. */
+  /** Called after any listing write, so public lists show it at once: on this
+   *  task, and on every other one when the answers are kept in Redis. */
   invalidateBrowse(): void {
     this.browse.clear();
   }
@@ -944,10 +964,6 @@ export class CatalogService {
     this.vocabCache = { at: now, vocab };
     return vocab;
   }
-
-  private readonly browse = new BrowseCache<unknown>(
-    browseCacheTtlMs(process.env['CATALOG_CACHE_SECONDS']),
-  );
 
   private vocabCache: { at: number; vocab: Map<string, number> } | null = null;
 
