@@ -27,6 +27,8 @@ export function staffRoute(
     if (n === 1 && a === 'audit') return `/staff/audit${qs(['limit', 'before'])}`;
     if (n === 1 && a === 'complaints') return `/complaints/admin${qs(['status'])}`;
     if (n === 2 && a === 'payments') return `/checkout/admin/${b}`;
+    if (n === 1 && a === 'campaigns') return '/ads/admin';
+    if (n === 1 && a === 'promotions') return '/promotions/admin/active';
   }
   if (method === 'POST') {
     if (n === 1 && a === 'members') return '/staff';

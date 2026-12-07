@@ -52,6 +52,8 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await expect(page.getByRole('tab')).toHaveText([
     'Reclamações',
     'Pagamentos',
+    'Publicidade',
+    'Destaques',
     'Equipa',
     'Registo',
   ]);
@@ -80,7 +82,12 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   // cannot refund.
   await theirPage.goto('/equipa');
   await expect(theirPage.getByText('Sessão de equipa: Apoio.')).toBeVisible();
-  await expect(theirPage.getByRole('tab')).toHaveText(['Reclamações', 'Pagamentos']);
+  await expect(theirPage.getByRole('tab')).toHaveText([
+    'Reclamações',
+    'Pagamentos',
+    'Publicidade',
+    'Destaques',
+  ]);
   const members = await theirPage.request.get('/api/staff/members');
   expect(members.status()).toBe(404);
 
@@ -98,7 +105,45 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await expect(page.getByRole('alert').filter({ hasText: 'único administrador' })).toBeVisible();
 
   // Each area of the console is free of serious accessibility problems.
-  for (const name of ['Reclamações', 'Pagamentos', 'Equipa', 'Registo']) {
+  // A campaign booked on the site shows in the console with its numbers. It is
+  // aimed at one category for one day, so it does not take over the ad slots
+  // other tests look at.
+  const advertiser = `Loja Teste ${Date.now()}`;
+  const booked = await page.request.post('/api/spot', {
+    data: {
+      advertiserName: advertiser,
+      imageUrl: '/ph?t=Campanha',
+      clickUrl: 'https://example.com/campanha',
+      placement: 'mpu',
+      categorySlug: 'eventos',
+      days: 1,
+      paymentMethod: 'mpesa',
+    },
+  });
+  expect(booked.status()).toBe(201);
+  // Booking needs an account: the same request without a session is refused.
+  const anonymous = await request.post('http://localhost:3101/api/spot', { data: {} });
+  expect(anonymous.status()).toBe(401);
+  await page.getByRole('tab', { name: 'Publicidade' }).click();
+  const campaign = page.getByRole('row', { name: new RegExp(advertiser) });
+  await expect(campaign).toBeVisible();
+  await expect(campaign).toContainText('Espaço lateral · eventos');
+  await expect(campaign).toContainText('No ar');
+  await expect(campaign).toContainText('300,00 MT');
+
+  await page.getByRole('tab', { name: 'Destaques' }).click();
+  await expect(
+    page.getByText('Não há destaques activos.').or(page.getByRole('table')),
+  ).toBeVisible();
+
+  for (const name of [
+    'Reclamações',
+    'Pagamentos',
+    'Publicidade',
+    'Destaques',
+    'Equipa',
+    'Registo',
+  ]) {
     await page.getByRole('tab', { name }).click();
     await page.waitForLoadState('networkidle');
     const { violations } = await new AxeBuilder({ page })

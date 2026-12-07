@@ -33,7 +33,7 @@ export function AdBookingForm({
   const [categorySlug, setCategory] = useState('');
   const [days, setDays] = useState('7');
   const [method, setMethod] = useState('mpesa');
-  const [state, setState] = useState<'idle' | 'saving' | 'error'>('idle');
+  const [state, setState] = useState<'idle' | 'saving' | 'error' | 'signin'>('idle');
   const [done, setDone] = useState<{ endsAt: string } | null>(null);
   const [requested, setRequested] = useState(false);
 
@@ -95,6 +95,10 @@ export function AdBookingForm({
           paymentMethod: method,
         }),
       });
+      if (res.status === 401) {
+        setState('signin');
+        return;
+      }
       const data = (await res.json()) as { endsAt?: string };
       if (!res.ok || !data.endsAt) {
         setState('error');
@@ -259,6 +263,11 @@ export function AdBookingForm({
       {state === 'error' ? (
         <p className="reviewform__msg reviewform__msg--err" role="alert">
           {t.book_error}
+        </p>
+      ) : null}
+      {state === 'signin' ? (
+        <p className="reviewform__msg reviewform__msg--err" role="alert">
+          {t.book_signin} <a href="/entrar?next=/anunciar">{t.book_signin_link}</a>
         </p>
       ) : null}
     </form>

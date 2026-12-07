@@ -1066,6 +1066,11 @@ button.srchero__tab {
   vertical-align: top;
   overflow-wrap: anywhere;
 }
+/* Dates, amounts and counts stay on one line and line up in their column. */
+.staff__table .staff__num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .staff__table th {
   color: var(--text-muted);
   font-weight: var(--weight-semibold);

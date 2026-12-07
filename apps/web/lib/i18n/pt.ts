@@ -941,6 +941,8 @@ const ptBase = {
     done_title: 'Anúncio publicado!',
     done_body: 'A sua campanha está activa até {date}.',
     book_error: 'Não foi possível concluir. Verifique os dados e tente novamente.',
+    book_signin: 'Inicie sessão para reservar a campanha.',
+    book_signin_link: 'Entrar',
     demo_pay:
       'Demonstração: o pagamento é simulado — nada é cobrado. Use um URL de imagem público.',
     request_submit: 'Pedir proposta',
