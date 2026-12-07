@@ -9,6 +9,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import { product } from '../../db/schema/catalog.js';
 import type { Db } from '../../db/types.js';
+import { jobsInApi } from '../../jobs/jobs-in-api.js';
 
 /**
  * Listings expire (P2-10). A listing nobody has published, bumped or edited
@@ -49,7 +50,8 @@ export class ListingExpiry implements OnApplicationBootstrap, OnModuleDestroy {
 
   onApplicationBootstrap(): void {
     const days = listingTtlDays();
-    if (days === 0) return;
+    // With JOBS_IN_API=false the scheduled jobs task does this instead (ARC-02).
+    if (days === 0 || !jobsInApi()) return;
     const run = () =>
       void this.expire(days)
         .then((n) => n > 0 && this.log.log(`listing_expired count=${n} ttl_days=${days}`))

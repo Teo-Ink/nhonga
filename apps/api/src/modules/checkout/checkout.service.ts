@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
+import { jobsInApi } from '../../jobs/jobs-in-api.js';
 import { checkoutIntent } from '../../db/schema/checkout.js';
 import { wallet, walletTransaction } from '../../db/schema/wallet.js';
 import { MAX_TOPUP_CENTS, WalletService, packageById } from '../wallet/wallet.service.js';
@@ -83,6 +84,8 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     this.log.log(`mode=${this.setup.mode} gateways=${this.setup.chain.map((g) => g.id).join('→')}`);
+    // With JOBS_IN_API=false the scheduled jobs task sweeps instead (ARC-02).
+    if (!jobsInApi()) return;
     this.sweepTimer = setInterval(() => void this.sweep(), SWEEP_EVERY_MS);
     this.sweepTimer.unref();
   }

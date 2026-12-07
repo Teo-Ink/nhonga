@@ -9,6 +9,7 @@ import { and, isNotNull, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import { vendor } from '../../db/schema/vendors.js';
 import type { Db } from '../../db/types.js';
+import { jobsInApi } from '../../jobs/jobs-in-api.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { GRACE_DAYS, planByCode } from '../subscriptions/plans.js';
 
@@ -95,7 +96,8 @@ export class ProReminders implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   onApplicationBootstrap(): void {
-    if (process.env['NODE_ENV'] === 'test') return;
+    // With JOBS_IN_API=false the scheduled jobs task does this instead (ARC-02).
+    if (process.env['NODE_ENV'] === 'test' || !jobsInApi()) return;
     const run = () =>
       void this.sweep()
         .then(

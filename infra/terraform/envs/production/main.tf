@@ -310,6 +310,34 @@ module "alarms" {
   api_log_group             = module.api.log_group
 }
 
+# Scheduled jobs run as one task of the api image, not on timers inside every
+# api task (ARC-02). The api keeps its own timers until JOBS_IN_API=false is
+# set on it, after these schedules have been seen running: both may run at
+# once because every job claims its work in the database.
+module "scheduled_jobs" {
+  source             = "../../modules/scheduled-jobs"
+  project            = local.project
+  environment        = local.env
+  region             = var.region
+  cluster_arn        = aws_ecs_cluster.this.arn
+  task_family        = module.api.task_family
+  execution_role_arn = module.api.execution_role_arn
+  task_role_arn      = module.api.task_role_arn
+  subnet_ids         = module.network.private_subnet_ids
+  security_group_id  = module.security_groups.tasks_sg_id
+  log_group          = module.api.log_group
+  alarm_topic_arn    = module.alarms.topic_arn
+
+  schedules = {
+    # Payments the gateway never called back about: asked again, then settled,
+    # failed or expired.
+    payments = { rate = "rate(5 minutes)", jobs = ["checkout-sweep"] }
+
+    # Stale listings, plan reminders, saved-search alerts.
+    hourly = { rate = "rate(1 hour)", jobs = ["listing-expiry", "pro-reminders", "alerts"] }
+  }
+}
+
 output "alb_dns_name" { value = module.alb.dns_name }
 output "ecr_repository_url" { value = data.aws_ecr_repository.api.repository_url }
 output "cluster_name" { value = aws_ecs_cluster.this.name }
