@@ -46,6 +46,11 @@ const nextConfig = {
       }
     : {}),
   images: {
+    // Widths the image optimiser offers (PERF-01). The defaults go up to
+    // 3840 px and every image lists all of them in its srcset: a listing card
+    // that is never wider than 300 px carried eleven addresses, 1.6 KB each
+    // time. These cover a 3x phone at full width (1200) and a desktop (1920).
+    deviceSizes: [640, 828, 1080, 1200, 1920],
     remotePatterns: imageHosts.map((hostname) => ({ protocol: 'https', hostname })),
     // The /ph fallback placeholder is a local route carrying a query string
     // (?c=&t=). Declaring it satisfies next/image's localPatterns requirement

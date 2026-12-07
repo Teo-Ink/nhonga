@@ -26,9 +26,16 @@ test('icons come from one sprite that the browser may keep', async ({ page, requ
   expect(drawn).toBeGreaterThan(0);
 });
 
-test('the home page stays inside its weight budget', async ({ request }) => {
-  // 210 KB before the sprite, 164 KB after (demo catalogue, 7 Dec 2026). The
-  // budget leaves room for longer titles, not for a new section of inline SVG.
+test('the home page does not grow back', async ({ request }) => {
   const html = await (await request.get('/')).text();
-  expect(html.length).toBeLessThan(185_000);
+  // Icons are references: full shapes are left only in the few brand marks.
+  // (Before the sprite the page had about 190 <path> elements.)
+  expect((html.match(/<path/g) ?? []).length).toBeLessThan(20);
+  // A listing card's picture offers a handful of widths, not eleven.
+  const srcsets = [...html.matchAll(/srcSet="([^"]*)"/gi)].map((m) => m[1]!.split(', ').length);
+  for (const n of srcsets) expect(n).toBeLessThanOrEqual(8);
+  // The whole document: 242 KB before PERF-01, about 182 KB after, on the demo
+  // catalogue. The size moves with the listings shown, so the limit is loose;
+  // the two checks above are the precise ones.
+  expect(html.length).toBeLessThan(215_000);
 });
