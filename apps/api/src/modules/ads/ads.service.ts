@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, desc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
 import type { AppConfig } from '../../config/config.schema.js';
@@ -221,18 +221,27 @@ export class AdsService {
       .from(adCampaign)
       .orderBy(desc(adCampaign.createdAt))
       .limit(200);
-    return rows.map((r) => ({
-      id: r.id,
-      advertiserName: r.advertiserName,
-      placement: r.placement,
-      categorySlug: r.categorySlug,
-      status: r.status,
-      startsAt: r.startsAt.toISOString(),
-      endsAt: r.endsAt.toISOString(),
-      priceCents: r.priceCents,
-      impressions: r.impressions,
-      clicks: r.clicks,
-    }));
+    return rows.map(toAdmin);
+  }
+
+  /**
+   * Staff: take a campaign off the site now (a creative that should not be
+   * shown, an advertiser who asked). It stays in the list as ended, with its
+   * numbers; nothing is refunded here (see docs/runbooks/reembolsos.md).
+   * Ending one that has already ended changes nothing.
+   */
+  async end(id: string): Promise<CampaignAdmin> {
+    const key = asUuidOrNil(id);
+    const updated = await this.db
+      .update(adCampaign)
+      .set({ status: 'ended', updatedAt: new Date() })
+      .where(and(eq(adCampaign.id, key), ne(adCampaign.status, 'ended')))
+      .returning();
+    const row =
+      updated[0] ??
+      (await this.db.select().from(adCampaign).where(eq(adCampaign.id, key)).limit(1))[0];
+    if (!row) throw new AdError('Campanha não encontrada.', 'not_found');
+    return toAdmin(row);
   }
 
   rateCard(): Record<Placement, number> {
@@ -267,4 +276,19 @@ const GAMBLING =
 
 export function isGamblingAd(...texts: string[]): boolean {
   return texts.some((t) => GAMBLING.test(t.replace(/[._/-]+/g, ' ')));
+}
+
+function toAdmin(r: typeof adCampaign.$inferSelect): CampaignAdmin {
+  return {
+    id: r.id,
+    advertiserName: r.advertiserName,
+    placement: r.placement,
+    categorySlug: r.categorySlug,
+    status: r.status,
+    startsAt: r.startsAt.toISOString(),
+    endsAt: r.endsAt.toISOString(),
+    priceCents: r.priceCents,
+    impressions: r.impressions,
+    clicks: r.clicks,
+  };
 }

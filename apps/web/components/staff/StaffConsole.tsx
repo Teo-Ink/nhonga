@@ -237,7 +237,7 @@ export function StaffConsole() {
       <div id="staff-panel" role="tabpanel" aria-labelledby={`staff-tab-${tab}`}>
         {tab === 'complaints' ? <Complaints /> : null}
         {tab === 'payments' ? <Payments canRefund={role !== 'support'} /> : null}
-        {tab === 'campaigns' ? <Campaigns /> : null}
+        {tab === 'campaigns' ? <Campaigns canEnd={role !== 'finance'} /> : null}
         {tab === 'promotions' ? <Promotions /> : null}
         {tab === 'members' ? <Members /> : null}
         {tab === 'audit' ? <Audit /> : null}
@@ -381,20 +381,42 @@ function useList<T>(path: string): { items: T[] | null; error: string | null } {
   return { items, error };
 }
 
-function Campaigns() {
+function Campaigns({ canEnd }: { canEnd: boolean }) {
   const { items, error } = useList<Campaign>('campaigns');
+  // Campaigns ended here, by id: shown over the list as it was loaded.
+  const [ended, setEnded] = useState<Record<string, Campaign>>({});
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const now = Date.now();
+
+  async function end(c: Campaign) {
+    setBusy(true);
+    setNote(null);
+    const res = await call<Campaign>(`campaigns/${c.id}/end`, { method: 'POST' });
+    setBusy(false);
+    setAsking(null);
+    if (res.ok) {
+      setEnded((all) => ({ ...all, [c.id]: res.data }));
+      setNote({ ok: true, text: `A campanha de ${c.advertiserName} foi terminada.` });
+    } else setNote({ ok: false, text: res.message });
+  }
+
   return (
     <div className="staff__panel">
       <p className="profile__hint">
         As 200 campanhas mais recentes. Uma campanha activa só aparece no site entre o início e o
         fim.
+        {canEnd
+          ? ' Terminar uma campanha tira-a do site de imediato; o reembolso, se for devido, faz-se em Pagamentos.'
+          : ''}
       </p>
       {error ? (
         <p className="profile__bad" role="alert">
           {error}
         </p>
       ) : null}
+      <Note note={note} />
       {items === null && !error ? <p role="status">A carregar…</p> : null}
       {items?.length === 0 ? <p>Ainda não há campanhas.</p> : null}
       {items && items.length > 0 ? (
@@ -414,15 +436,18 @@ function Campaigns() {
                 <th scope="col">Vistas</th>
                 <th scope="col">Cliques</th>
                 <th scope="col">Taxa</th>
+                {canEnd ? <th scope="col">Acção</th> : null}
               </tr>
             </thead>
             <tbody>
-              {items.map((c) => {
+              {items.map((loaded) => {
+                const c = ended[loaded.id] ?? loaded;
                 const live =
                   c.status === 'active' &&
                   Date.parse(c.startsAt) <= now &&
                   now < Date.parse(c.endsAt);
                 const over = c.status === 'active' && now >= Date.parse(c.endsAt);
+                const canStop = c.status !== 'ended' && !over;
                 return (
                   <tr key={c.id}>
                     <th scope="row">{c.advertiserName}</th>
@@ -430,7 +455,7 @@ function Campaigns() {
                       {PLACEMENT_LABEL[c.placement] ?? c.placement}
                       {c.categorySlug ? ` · ${c.categorySlug}` : ''}
                     </td>
-                    <td>
+                    <td className="staff__keep">
                       {live
                         ? 'No ar'
                         : over
@@ -443,6 +468,43 @@ function Campaigns() {
                     <td className="staff__num">{c.impressions.toLocaleString('pt-MZ')}</td>
                     <td className="staff__num">{c.clicks.toLocaleString('pt-MZ')}</td>
                     <td className="staff__num">{clickRate(c.clicks, c.impressions)}</td>
+                    {canEnd ? (
+                      <td>
+                        {!canStop ? null : asking === c.id ? (
+                          <span className="staff__confirm">
+                            <button
+                              type="button"
+                              className="btn btn--cta"
+                              disabled={busy}
+                              onClick={() => void end(c)}
+                            >
+                              Sim, terminar
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--ghost"
+                              disabled={busy}
+                              onClick={() => setAsking(null)}
+                            >
+                              Cancelar
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn--ghost"
+                            disabled={busy}
+                            aria-label={`Terminar a campanha de ${c.advertiserName}`}
+                            onClick={() => {
+                              setNote(null);
+                              setAsking(c.id);
+                            }}
+                          >
+                            Terminar
+                          </button>
+                        )}
+                      </td>
+                    ) : null}
                   </tr>
                 );
               })}

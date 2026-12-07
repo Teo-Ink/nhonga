@@ -10,6 +10,7 @@ Gerado a partir dos controladores (`apps/api/src/**/*.controller.ts`).
 | ads           | GET    | `/ads`                                  | —                                            |
 | ads           | GET    | `/ads/plans`                            | —                                            |
 | ads           | GET    | `/ads/admin`                            | equipa (ver equipa.md)                       |
+| ads           | POST   | `/ads/admin/{id}/end`                   | equipa (ver equipa.md)                       |
 | ads           | POST   | `/ads`                                  | sessão                                       |
 | ads           | POST   | `/ads/{id}/click`                       | —                                            |
 | alerts        | GET    | `/saved-searches`                       | sessão                                       |

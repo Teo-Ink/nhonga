@@ -35,6 +35,7 @@ export function staffRoute(
     if (n === 2 && a === 'diagnostics' && b === 'error-test') return '/health/admin/error-test';
     if (n === 3 && a === 'complaints' && c === 'resolve') return `/complaints/admin/${b}/resolve`;
     if (n === 3 && a === 'payments' && c === 'refund') return `/checkout/admin/${b}/refund`;
+    if (n === 3 && a === 'campaigns' && c === 'end') return `/ads/admin/${b}/end`;
   }
   if (method === 'DELETE' && n === 2 && a === 'members') return `/staff/${b}`;
   return null;
