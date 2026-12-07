@@ -19,6 +19,8 @@ describe('staffRoute (SEC-02)', () => {
     expect(staffRoute('POST', ['payments', 'abc', 'refund'], none)).toBe(
       '/checkout/admin/abc/refund',
     );
+    expect(staffRoute('GET', ['campaigns'], none)).toBe('/ads/admin');
+    expect(staffRoute('GET', ['promotions'], none)).toBe('/promotions/admin/active');
     expect(staffRoute('POST', ['diagnostics', 'error-test'], none)).toBe(
       '/health/admin/error-test',
     );
@@ -29,6 +31,8 @@ describe('staffRoute (SEC-02)', () => {
 
   it('knows nothing else, and never lets a segment reshape the path', () => {
     expect(staffRoute('GET', ['wallet'], none)).toBeNull();
+    expect(staffRoute('POST', ['campaigns'], none)).toBeNull();
+    expect(staffRoute('GET', ['promotions', 'active'], none)).toBeNull();
     expect(staffRoute('DELETE', ['complaints', 'x'], none)).toBeNull();
     expect(staffRoute('POST', ['payments', 'abc'], none)).toBeNull();
     expect(staffRoute('GET', ['payments', '..'], none)).toBeNull();

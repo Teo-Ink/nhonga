@@ -914,6 +914,8 @@ const enBase: Dictionary = {
     done_title: 'Ad published!',
     done_body: 'Your campaign is live until {date}.',
     book_error: 'Could not complete. Check the details and try again.',
+    book_signin: 'Sign in to book the campaign.',
+    book_signin_link: 'Sign in',
     demo_pay: 'Demo: payment is simulated — nothing is charged. Use a public image URL.',
     request_submit: 'Request a proposal',
     request_subject: 'Advertising proposal request',

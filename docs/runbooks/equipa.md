@@ -5,11 +5,11 @@ pertencem a **pessoas**. Um membro da equipa é uma conta normal do Nhonga —
 entra com o código enviado para o telemóvel — a que um administrador deu um
 papel. Não há palavra-passe nem segredo partilhado para guardar.
 
-| Papel         | Pode                                                             |
-| ------------- | ---------------------------------------------------------------- |
-| Apoio         | ver e responder a reclamações; ver pagamentos; verificar alertas |
-| Finanças      | ver pagamentos e reembolsar                                      |
-| Administrador | tudo o que os outros podem, mais gerir a equipa e ver o registo  |
+| Papel         | Pode                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| Apoio         | ver e responder a reclamações; ver pagamentos; ver campanhas e destaques; verificar alertas |
+| Finanças      | ver pagamentos e reembolsar; ver campanhas e destaques                                      |
+| Administrador | tudo o que os outros podem, mais gerir a equipa e ver o registo                             |
 
 A consola está em `/equipa` (por exemplo `https://nhonga.co.mz/equipa`).
 Quem não é da equipa vê "Página não encontrada", e a API responde 404 nas
@@ -51,6 +51,19 @@ Na consola, separador **Equipa** (só administradores):
 Quando alguém sai da empresa: retirar o acesso no mesmo dia. Não é preciso
 mudar mais nada, porque não havia segredo partilhado.
 
+## Publicidade e destaques
+
+Dois separadores só de leitura, para os três papéis:
+
+- **Publicidade**: as 200 campanhas mais recentes, com posição, estado, datas,
+  preço, vistas, cliques e taxa de cliques. "No ar" quer dizer activa e dentro
+  das datas; uma campanha activa cujo fim já passou aparece como "Terminada".
+- **Destaques**: os 100 destaques activos mais recentes pagos pelos
+  vendedores, com o anúncio, o plano, o valor e as datas.
+
+Servem para responder a um anunciante ("quantas vistas teve?") e para conferir
+o que foi pago. Pausar ou terminar uma campanha ainda não se faz na consola.
+
 ## Registo
 
 Cada chamada a uma rota de operações que foi aceite deixa uma linha em
@@ -83,8 +96,7 @@ Se o único administrador perder o número e não houver outro:
 
 ## O que ainda não está na consola
 
-- Listas de campanhas publicitárias e de destaques activos
-  (`GET /ads/admin`, `GET /promotions/admin/active`): as rotas existem e
-  respeitam os papéis, mas ainda não têm ecrã.
+- Pausar ou terminar uma campanha publicitária: não há rota nem ecrã; hoje
+  uma campanha corre até à data de fim.
 - Verificar todos os alertas de uma vez (`POST /saved-searches/run` sem
   `id`): a tarefa agendada faz isto; à mão, só pela API.
