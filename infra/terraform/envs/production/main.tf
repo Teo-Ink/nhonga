@@ -128,6 +128,19 @@ module "database" {
   multi_az       = true
 }
 
+# Shared request limit and catalogue cache for the API tasks (ARC-01).
+# Staging and production get the same single node: the API runs without the
+# cache if it is away, so a standby would add cost, not availability.
+module "cache" {
+  source                  = "../../modules/cache"
+  project                 = local.project
+  environment             = local.env
+  region                  = var.region
+  vpc_id                  = module.network.vpc_id
+  subnet_ids              = module.network.private_subnet_ids
+  tasks_security_group_id = module.security_groups.tasks_sg_id
+}
+
 module "secrets" {
   source      = "../../modules/secrets"
   project     = local.project
@@ -278,6 +291,7 @@ module "api" {
     {
       DATABASE_URL    = module.secrets.database_url_arn
       ADMIN_API_TOKEN = module.secrets.admin_api_token_arn
+      REDIS_URL       = module.cache.redis_url_arn
     },
     module.secrets.external_arns,
     module.secrets.optional_arns,
