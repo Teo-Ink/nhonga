@@ -172,19 +172,22 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
   const picker = (
     <fieldset className="paymethods">
       <legend>{dash.pay_with}</legend>
-      {methods.map((m) => (
-        <label key={m} className={`paymethod paymethod--${m} ${method === m ? 'is-on' : ''}`}>
-          <input
-            type="radio"
-            name="paymethod"
-            value={m}
-            checked={method === m}
-            onChange={() => setMethod(m)}
-          />
-          <span className="paymethod__dot" aria-hidden="true" />
-          <span className="paymethod__name">{METHOD_LABEL[m]}</span>
-        </label>
-      ))}
+      {/* The choices share one row of their own, under the legend, however many there are. */}
+      <div className="paymethods__list">
+        {methods.map((m) => (
+          <label key={m} className={`paymethod paymethod--${m} ${method === m ? 'is-on' : ''}`}>
+            <input
+              type="radio"
+              name="paymethod"
+              value={m}
+              checked={method === m}
+              onChange={() => setMethod(m)}
+            />
+            <span className="paymethod__dot" aria-hidden="true" />
+            <span className="paymethod__name">{METHOD_LABEL[m]}</span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 
