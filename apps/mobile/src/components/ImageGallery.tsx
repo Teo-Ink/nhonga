@@ -9,8 +9,8 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
-import type { ScrollViewInstance } from 'react-native';
 import { brand, radius, shadow, space } from '@/lib/theme';
 
 export interface GalleryImage {

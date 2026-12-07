@@ -4,6 +4,7 @@
  * (compile-time assignability and runtime parsing of real responses), so the
  * contract cannot drift silently.
  */
+import './zod-config.js';
 import { z } from 'zod';
 
 const iso = z.string().describe('ISO 8601');

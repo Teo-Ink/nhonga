@@ -9,6 +9,7 @@
  * Unknown fields are dropped, not rejected, so an older client sending an extra
  * field keeps working.
  */
+import './zod-config.js';
 import { z } from 'zod';
 
 const text = (max: number) => z.string().trim().max(max);
