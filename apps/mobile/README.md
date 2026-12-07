@@ -1,6 +1,6 @@
 # Nhonga — mobile (Expo / React Native)
 
-The iOS + Android app for the Nhonga marketplace, built with **Expo** (SDK 57)
+The iOS + Android app for the Nhonga marketplace, built with **Expo** (SDK 58)
 and **expo-router**. It talks to the same NestJS API as the web storefront.
 
 This package is intentionally **outside the pnpm workspace** (see the negation in
@@ -8,7 +8,7 @@ This package is intentionally **outside the pnpm workspace** (see the negation i
 
 ## What's in it
 
-Three tabs, all wired to the live API:
+The tabs, all wired to the live API:
 
 - **Início** — product catalogue (`GET /catalog/products`), tap a card to open a
   product.
@@ -18,6 +18,10 @@ Three tabs, all wired to the live API:
   `/auth/otp/verify`); the session token is stored in `expo-secure-store` and
   sent as a `Bearer` header.
 - **Produto** — product detail (`GET /catalog/products/:slug`).
+- **Vender** — publish a listing in four steps (`POST /catalog/products`): photos
+  from the camera or the gallery, what it is, price and place, then contact and
+  publish. The rules are in `src/lib/listing-form.ts` (unit-tested); how to test
+  it on a phone is in `../../docs/runbooks/app-publicar.md`.
 
 ## Setup
 

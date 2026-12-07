@@ -421,15 +421,20 @@ export default function AccountScreen() {
             <View style={styles.statsRow}>
               <Stat n={favCount} label="Favoritos" />
             </View>
-            <View style={styles.sellBox}>
+            <Pressable
+              style={styles.sellBox}
+              onPress={() => router.push('/publicar')}
+              accessibilityRole="button"
+            >
               <Ionicons name="storefront-outline" size={22} color={brand.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.sellTitle}>Vender no Nhonga</Text>
                 <Text style={styles.notifyHint}>
-                  Crie a sua loja grátis no site nhonga.co.mz para começar a anunciar.
+                  Publique o seu primeiro anúncio. É grátis e leva poucos minutos.
                 </Text>
               </View>
-            </View>
+              <Ionicons name="chevron-forward" size={20} color={brand.muted} />
+            </Pressable>
           </>
         )}
 

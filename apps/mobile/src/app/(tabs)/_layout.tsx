@@ -1,15 +1,18 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { brand } from '@/lib/theme';
 
 export default function TabsLayout() {
+  const router = useRouter();
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: brand.primary,
         tabBarInactiveTintColor: brand.muted,
-        // Larger tab icons and labels (UX-13): 28 px icons, 13 px labels.
-        tabBarLabelStyle: { fontSize: 13, fontWeight: '700' },
+        // Larger tab icons (UX-13): 28 px.
+        // 12 px labels: with five tabs, "Assistente" at 13 px is cut on a
+        // 360 px phone (each tab is 72 px wide, 62 px for the word).
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '700', letterSpacing: -0.2 },
         tabBarIconStyle: { width: 32, height: 32 },
         tabBarStyle: {
           backgroundColor: brand.white,
@@ -46,6 +49,27 @@ export default function TabsLayout() {
               color={color as string}
             />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="vender"
+        options={{
+          title: 'Vender',
+          tabBarIcon: ({ focused }) => (
+            <Ionicons
+              name={focused ? 'add-circle' : 'add-circle-outline'}
+              size={30}
+              color={brand.primary}
+            />
+          ),
+        }}
+        listeners={{
+          // Opens the listing form over the tabs, so "back" returns to the
+          // tab the seller was on.
+          tabPress: (e) => {
+            e.preventDefault();
+            router.push('/publicar');
+          },
         }}
       />
       <Tabs.Screen

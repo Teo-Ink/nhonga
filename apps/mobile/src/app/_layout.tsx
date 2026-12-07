@@ -37,6 +37,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="produto/[slug]" options={{ title: 'Produto' }} />
           <Stack.Screen name="planos" options={{ title: 'Nhonga Pro' }} />
+          <Stack.Screen name="publicar" options={{ title: 'Publicar anúncio' }} />
         </Stack>
       </PlaceProvider>
     </FavoritesProvider>
