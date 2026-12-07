@@ -44,7 +44,11 @@ em memória (SEC-004) e as tarefas periódicas correm em cada instância
   módulo `web` e o encaminhamento por host quando houver domínio
   (`www` → web, `api` → API).
 
-## Plano de testes de carga (NÃO executado; precisa de autorização)
+## Plano de testes de carga (precisa de autorização para cada execução)
+
+O cenário "Navegação" foi autorizado pelo dono a 7 de Dezembro de 2026, numa
+forma que não desliga os limites por endereço: ver
+`docs/runbooks/teste-de-carga.md`. Os outros cenários continuam por autorizar.
 
 Ferramenta: k6. Alvo: staging, nunca produção. Cenários:
 
