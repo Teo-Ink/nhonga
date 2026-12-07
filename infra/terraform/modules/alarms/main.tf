@@ -309,3 +309,24 @@ resource "aws_cloudwatch_metric_alarm" "refund_failed" {
 }
 
 output "topic_arn" { value = aws_sns_topic.alarms.arn }
+
+# For the operations dashboard, which shows each alarm's current state.
+output "alarm_arns" {
+  value = concat(
+    [
+      aws_cloudwatch_metric_alarm.alb_5xx.arn,
+      aws_cloudwatch_metric_alarm.alb_elb_5xx.arn,
+      aws_cloudwatch_metric_alarm.alb_latency_p95.arn,
+      aws_cloudwatch_metric_alarm.rds_cpu.arn,
+      aws_cloudwatch_metric_alarm.rds_connections.arn,
+      aws_cloudwatch_metric_alarm.rds_free_storage.arn,
+      aws_cloudwatch_metric_alarm.otp_global_limit.arn,
+      aws_cloudwatch_metric_alarm.api_errors.arn,
+      aws_cloudwatch_metric_alarm.payment_review.arn,
+      aws_cloudwatch_metric_alarm.refund_failed.arn,
+    ],
+    [for a in aws_cloudwatch_metric_alarm.unhealthy_hosts : a.arn],
+    [for a in aws_cloudwatch_metric_alarm.ecs_cpu : a.arn],
+    [for a in aws_cloudwatch_metric_alarm.ecs_memory : a.arn],
+  )
+}

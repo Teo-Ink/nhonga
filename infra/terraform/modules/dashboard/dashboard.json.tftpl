@@ -1,0 +1,482 @@
+{
+  "widgets": [
+    {
+      "type": "alarm",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 4,
+      "properties": {
+        "title": "Alarmes",
+        "alarms": ${jsonencode(alarm_arns)}
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 4,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Pedidos (por 5 min)",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/ApplicationELB",
+            "RequestCount",
+            "LoadBalancer",
+            "${alb}",
+            {
+              "label": "pedidos"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 4,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Erros (por 5 min)",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/ApplicationELB",
+            "HTTPCode_Target_5XX_Count",
+            "LoadBalancer",
+            "${alb}",
+            {
+              "label": "5xx da aplicação"
+            }
+          ],
+          [
+            "AWS/ApplicationELB",
+            "HTTPCode_ELB_5XX_Count",
+            "LoadBalancer",
+            "${alb}",
+            {
+              "label": "5xx do balanceador"
+            }
+          ],
+          [
+            "AWS/ApplicationELB",
+            "HTTPCode_Target_4XX_Count",
+            "LoadBalancer",
+            "${alb}",
+            {
+              "label": "4xx"
+            }
+          ],
+          [
+            "Nhonga/${environment}",
+            "ApiErrorLines",
+            {
+              "label": "linhas de erro no registo da API"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 4,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Tempo de resposta (segundos)",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "p95",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/ApplicationELB",
+            "TargetResponseTime",
+            "LoadBalancer",
+            "${alb}",
+            {
+              "stat": "p50",
+              "label": "p50"
+            }
+          ],
+          [
+            "AWS/ApplicationELB",
+            "TargetResponseTime",
+            "LoadBalancer",
+            "${alb}",
+            {
+              "stat": "p95",
+              "label": "p95"
+            }
+          ],
+          [
+            "AWS/ApplicationELB",
+            "TargetResponseTime",
+            "LoadBalancer",
+            "${alb}",
+            {
+              "stat": "p99",
+              "label": "p99"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 10,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Tarefas saudáveis e não saudáveis",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Maximum",
+        "period": 60,
+        "metrics": [
+          [
+            "AWS/ApplicationELB",
+            "HealthyHostCount",
+            "LoadBalancer",
+            "${alb}",
+            "TargetGroup",
+            "${api_tg}",
+            {
+              "label": "api saudáveis"
+            }
+          ],
+          [
+            "AWS/ApplicationELB",
+            "UnHealthyHostCount",
+            "LoadBalancer",
+            "${alb}",
+            "TargetGroup",
+            "${api_tg}",
+            {
+              "label": "api não saudáveis"
+            }
+          ],
+          [
+            "AWS/ApplicationELB",
+            "HealthyHostCount",
+            "LoadBalancer",
+            "${alb}",
+            "TargetGroup",
+            "${web_tg}",
+            {
+              "label": "web saudáveis"
+            }
+          ],
+          [
+            "AWS/ApplicationELB",
+            "UnHealthyHostCount",
+            "LoadBalancer",
+            "${alb}",
+            "TargetGroup",
+            "${web_tg}",
+            {
+              "label": "web não saudáveis"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 10,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "CPU dos serviços (%)",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Average",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/ECS",
+            "CPUUtilization",
+            "ClusterName",
+            "${cluster}",
+            "ServiceName",
+            "api",
+            {
+              "label": "api"
+            }
+          ],
+          [
+            "AWS/ECS",
+            "CPUUtilization",
+            "ClusterName",
+            "${cluster}",
+            "ServiceName",
+            "web",
+            {
+              "label": "web"
+            }
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "max": 100
+          }
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 10,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Memória dos serviços (%)",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Average",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/ECS",
+            "MemoryUtilization",
+            "ClusterName",
+            "${cluster}",
+            "ServiceName",
+            "api",
+            {
+              "label": "api"
+            }
+          ],
+          [
+            "AWS/ECS",
+            "MemoryUtilization",
+            "ClusterName",
+            "${cluster}",
+            "ServiceName",
+            "web",
+            {
+              "label": "web"
+            }
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "max": 100
+          }
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 16,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Base de dados: CPU (%) e ligações",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Average",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/RDS",
+            "CPUUtilization",
+            "DBInstanceIdentifier",
+            "${db}",
+            {
+              "label": "CPU (%)"
+            }
+          ],
+          [
+            "AWS/RDS",
+            "DatabaseConnections",
+            "DBInstanceIdentifier",
+            "${db}",
+            {
+              "label": "ligações",
+              "yAxis": "right"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 16,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Base de dados: espaço livre (bytes)",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Minimum",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/RDS",
+            "FreeStorageSpace",
+            "DBInstanceIdentifier",
+            "${db}",
+            {
+              "label": "espaço livre"
+            }
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "min": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 16,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Firewall (WAF): pedidos por 5 min",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/WAFV2",
+            "AllowedRequests",
+            "WebACL",
+            "${web_acl}",
+            "Region",
+            "${region}",
+            "Rule",
+            "ALL",
+            {
+              "label": "permitidos"
+            }
+          ],
+          [
+            "AWS/WAFV2",
+            "CountedRequests",
+            "WebACL",
+            "${web_acl}",
+            "Region",
+            "${region}",
+            "Rule",
+            "ALL",
+            {
+              "label": "contados (regras em modo de contagem)"
+            }
+          ],
+          [
+            "AWS/WAFV2",
+            "BlockedRequests",
+            "WebACL",
+            "${web_acl}",
+            "Region",
+            "${region}",
+            "Rule",
+            "ALL",
+            {
+              "label": "bloqueados"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 22,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Pagamentos e códigos de acesso (avisos por 5 min)",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 300,
+        "metrics": [
+          [
+            "Nhonga/${environment}",
+            "PaymentsInReview",
+            {
+              "label": "pagamentos para rever"
+            }
+          ],
+          [
+            "Nhonga/${environment}",
+            "RefundsFailed",
+            {
+              "label": "reembolsos recusados"
+            }
+          ],
+          [
+            "Nhonga/${environment}",
+            "OtpGlobalLimitReached",
+            {
+              "label": "limite global de códigos atingido"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 22,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Tarefas agendadas (por 5 min)",
+        "region": "${region}",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 300,
+        "metrics": [
+          [
+            "Nhonga/${environment}",
+            "JobRunsFinished",
+            {
+              "label": "execuções concluídas"
+            }
+          ],
+          [
+            "Nhonga/${environment}",
+            "JobFailures",
+            {
+              "label": "tarefas que falharam"
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}
