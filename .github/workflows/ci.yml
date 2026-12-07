@@ -343,6 +343,31 @@ jobs:
         run: pnpm build
       - name: Browser
         run: pnpm --filter @nhonga/e2e exec playwright install --with-deps chromium firefox
+      # QA-04: six pages against stored pictures. First, while the database
+      # holds only the demo catalogue (the tests below publish listings).
+      # It reports and does not block until the pictures have held for a
+      # while; remove `continue-on-error` then.
+      - name: Visual snapshots (360 px and 1280 px)
+        continue-on-error: true
+        run: pnpm --filter @nhonga/e2e e2e --project=visual-360 --project=visual-1280
+      # The pictures exactly as this runner draws them at this commit, ready
+      # to commit when a visual change is intended (docs/runbooks/testes-visuais.md).
+      - name: Visual snapshots as drawn here
+        if: always()
+        run: |
+          pnpm --filter @nhonga/e2e e2e --project=visual-360 --project=visual-1280 \
+            --update-snapshots --reporter=line --output=visual-results
+      - name: Visual snapshots (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-snapshots
+          # __screenshots__: the pictures as drawn here. test-results: for a
+          # picture that differed, the expected one, the actual one and the diff.
+          path: |
+            apps/e2e/tests/__screenshots__
+            apps/e2e/test-results
+          retention-days: 14
       - name: E2E (Chromium, 360 px and 1280 px)
         run: pnpm --filter @nhonga/e2e e2e --project=mobile-360 --project=desktop-1280
       - name: E2E (Firefox, 1280 px)
