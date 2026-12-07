@@ -16,13 +16,19 @@ queria (um PR que muda o aspecto) ou não (um PR que não devia mudar nada).
 - **Sem imagens de fora.** As fotografias e os anúncios publicitários são
   trocados por um cinzento liso durante o teste.
 - **Sem o que muda sozinho.** `apps/e2e/tests/visual/still.css` esconde a
-  idade dos anúncios ("Hoje", "há 3 dias") e o cursor de texto.
+  idade dos anúncios ("Hoje", "há 3 dias"), o ano no rodapé e o cursor de
+  texto.
 - **O mesmo browser.** As imagens são as que o Chromium do Playwright desenha
   no runner do GitHub. Noutra máquina os tipos de letra saem ligeiramente
   diferentes: correr estes testes no portátil serve para ver se são estáveis,
   não para comparar com as imagens guardadas.
 
 ## Quando o teste falha
+
+Desde 7 de Dezembro de 2026 uma diferença **impede a fusão**: o passo faz
+parte do trabalho "E2E", que é uma das verificações obrigatórias do `main`.
+Os outros testes do mesmo trabalho correm na mesma, para que uma só execução
+mostre tudo.
 
 1. Descarregar o artefacto `visual-snapshots` da execução. Na pasta
    `test-results` está, para cada página que mudou, a imagem esperada, a
@@ -45,6 +51,11 @@ git commit -m "test(visual): imagens actualizadas (motivo)"
 ```
 
 Substituir também depois de actualizar o Playwright (o Chromium muda com ele).
+
+Se todas as páginas falharem de uma vez num PR que não mexe no aspecto, o
+mais provável é o runner do GitHub ter mudado (tipos de letra, Chromium).
+Confirmar que as diferenças são de desenho do texto e não de conteúdo, e
+substituir as imagens num PR só para isso.
 
 ## Correr localmente
 
