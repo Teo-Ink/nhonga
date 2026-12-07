@@ -5,9 +5,11 @@
  * PawaPay's hosted page, where the buyer confirms and approves on their phone.
  * The final outcome is read from GET /v2/deposits/{depositId}.
  *
- * Mozambique collections currently go through Vodacom M-Pesa (VODACOM_MOZ)
- * only; e-Mola is payouts-only on PawaPay, so other wallets fall through to
- * the backup gateway. Extend `methods` when PawaPay enables more providers.
+ * Which Mozambican wallets an account can collect from is the account's own
+ * configuration: GET /v2/active-conf?country=MOZ&operationType=DEPOSIT lists
+ * them (VODACOM_MOZ is M-Pesa, MOVITEL_MOZ is e-Mola). The site offers what
+ * PAWAPAY_METHODS names; the payer chooses the wallet on PawaPay's page.
+ * PawaPay is mobile money only: there is no bank transfer or card here.
  *
  * Callbacks: PawaPay posts deposit callbacks to the URL configured in its
  * dashboard (not per request). Two independent defences:
@@ -48,6 +50,25 @@ export interface PawaPayConfig {
   /** Reject callbacks that carry no signature. Turn on once "signed
    *  callbacks" is enabled in the dashboard. */
   readonly requireSignedCallbacks: boolean;
+  /**
+   * The wallets this PawaPay account can collect from (PAWAPAY_METHODS).
+   * The payer picks the wallet on PawaPay's page, so this only decides what
+   * the site offers. Default: M-Pesa.
+   */
+  readonly methods?: readonly PayMethod[];
+}
+
+const CURRENCY = 'MZN';
+
+/**
+ * An amount as PawaPay takes it. Mozambique's wallets take no decimals
+ * (`decimalsInAmount: NONE` in /v2/active-conf), so whole meticais are sent
+ * as "500", not "500.00". An amount with centavos is sent as it is, for
+ * PawaPay to accept or refuse: money is never rounded here.
+ */
+export function pawaAmount(cents: number): string {
+  const whole = Math.round(cents);
+  return whole % 100 === 0 ? String(whole / 100) : centsToDecimal(whole);
 }
 
 /** A Payment Page session lasts 15 minutes; NOT_FOUND after that means abandoned. */
@@ -55,7 +76,7 @@ const PAGE_EXPIRY_MS = 15 * 60_000;
 
 export class PawaPayGateway implements CheckoutGateway {
   readonly id = 'pawapay' as const;
-  readonly methods: readonly PayMethod[] = ['mpesa'];
+  readonly methods: readonly PayMethod[];
 
   constructor(
     private readonly config: PawaPayConfig,
@@ -63,6 +84,7 @@ export class PawaPayGateway implements CheckoutGateway {
     private readonly now: () => number = Date.now,
   ) {
     this.keys = new PawaPayKeys(config.baseUrl, fetchImpl, now);
+    this.methods = config.methods && config.methods.length > 0 ? config.methods : ['mpesa'];
   }
 
   private readonly keys: PawaPayKeys;
@@ -84,9 +106,12 @@ export class PawaPayGateway implements CheckoutGateway {
           // create a second deposit.
           depositId: input.intentId,
           returnUrl: input.returnUrl,
-          amount: centsToDecimal(input.amountCents),
+          // The amount and its currency go together in `amountDetails`; a
+          // top-level `amount` is refused (UNSUPPORTED_PARAMETER).
+          amountDetails: { amount: pawaAmount(input.amountCents), currency: CURRENCY },
           country: 'MOZ',
-          reason: input.description.slice(0, 50),
+          // 1 to 50 characters; shown to the payer on PawaPay's page.
+          reason: input.description.trim().slice(0, 50) || 'Nhonga',
           metadata: [{ intentId: input.intentId }],
         },
       },
@@ -156,8 +181,8 @@ export class PawaPayGateway implements CheckoutGateway {
         body: {
           refundId: input.refundId,
           depositId: input.gatewayRef,
-          amount: centsToDecimal(input.amountCents),
-          currency: 'MZN',
+          amount: pawaAmount(input.amountCents),
+          currency: CURRENCY,
         },
       },
     );

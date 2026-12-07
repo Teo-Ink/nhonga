@@ -301,10 +301,12 @@ module "api" {
     RETAIN_SESSION_DAYS = "30"
 
     # Read only in live mode. PawaPay alone (no PaySuite contract yet), signed
-    # callbacks only (PAY-07).
+    # callbacks only (PAY-07). M-Pesa and e-Mola: the wallets the sandbox
+    # account lists for deposits in /v2/active-conf (docs/runbooks/pawapay.md).
     CHECKOUT_BACKUP                  = "none"
     PAWAPAY_BASE_URL                 = var.pawapay_base_url
     PAWAPAY_REQUIRE_SIGNED_CALLBACKS = "true"
+    PAWAPAY_METHODS                  = "mpesa,emola"
     SMS_PROVIDER                     = var.sms_provider
     SMS_SENDER_ID                    = "Nhonga"
   }

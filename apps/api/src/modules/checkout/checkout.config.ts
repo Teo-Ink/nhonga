@@ -11,6 +11,8 @@
  *   PAWAPAY_CALLBACK_URL     default {PUBLIC_API_URL}/v1/checkout/webhooks/pawapay;
  *                            must be the URL registered in the PawaPay dashboard
  *   PAWAPAY_REQUIRE_SIGNED_CALLBACKS  "true" rejects callbacks without a signature
+ *   PAWAPAY_METHODS          wallets the PawaPay account collects from, e.g.
+ *                            "mpesa,emola" (default mpesa)
  *   PAYSUITE_API_TOKEN       Bearer token from the PaySuite dashboard
  *   PAYSUITE_WEBHOOK_SECRET  Webhook signing secret from the PaySuite dashboard
  *   PAYSUITE_BASE_URL        default https://paysuite.tech
@@ -18,7 +20,7 @@
  *   PUBLIC_WEB_URL           where buyers return after paying
  */
 
-import type { CheckoutGateway, FetchLike, GatewayId } from './checkout.types.js';
+import type { CheckoutGateway, FetchLike, GatewayId, PayMethod } from './checkout.types.js';
 import { MockGateway } from './gateways/mock.gateway.js';
 import { PawaPayGateway } from './gateways/pawapay.gateway.js';
 import { PaySuiteGateway } from './gateways/paysuite.gateway.js';
@@ -65,6 +67,7 @@ export function buildCheckoutSetup(env: Env, fetchImpl: FetchLike): CheckoutSetu
           callbackUrl:
             env['PAWAPAY_CALLBACK_URL'] ?? `${publicApiUrl}/v1/checkout/webhooks/pawapay`,
           requireSignedCallbacks: flag(env['PAWAPAY_REQUIRE_SIGNED_CALLBACKS']),
+          methods: pawaPayMethods(env['PAWAPAY_METHODS']),
         },
         fetchImpl,
       );
@@ -112,4 +115,26 @@ function flag(v: string | undefined): boolean {
 
 function trimSlash(u: string): string {
   return u.replace(/\/+$/, '');
+}
+
+/** PawaPay collects from mobile wallets only. */
+const PAWAPAY_WALLETS: readonly PayMethod[] = ['mpesa', 'emola'];
+
+/**
+ * PAWAPAY_METHODS: "mpesa", "emola" or both, comma-separated. Empty means
+ * M-Pesa. Anything else is a startup error: offering a wallet the account
+ * cannot collect from would only fail later, at someone's payment.
+ */
+export function pawaPayMethods(raw: string | undefined): readonly PayMethod[] {
+  const names = (raw ?? '')
+    .split(',')
+    .map((n) => n.trim().toLowerCase())
+    .filter((n) => n !== '');
+  if (names.length === 0) return ['mpesa'];
+  for (const n of names) {
+    if (!(PAWAPAY_WALLETS as readonly string[]).includes(n)) {
+      throw new Error(`PAWAPAY_METHODS accepts mpesa and emola, got "${n}"`);
+    }
+  }
+  return PAWAPAY_WALLETS.filter((m) => names.includes(m));
 }
