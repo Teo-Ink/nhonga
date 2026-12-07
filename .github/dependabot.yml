@@ -18,20 +18,43 @@ updates:
     directory: /apps/mobile
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Africa/Maputo }
     open-pull-requests-limit: 3
-    groups:
-      expo:
-        patterns: ["expo*", "@expo/*", "react-native*"]
+    # The Expo SDK pins these (`expo/bundledNativeModules.json`); a newer
+    # version than the SDK expects is a mismatch, not an update. They move with
+    # `npx expo install --check` / `--fix`, and CI reports when they are behind
+    # (Expo doctor). `update-types` leaves security updates on.
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
+      - dependency-name: "expo*"
+        update-types: [version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: "@expo/*"
+        update-types: [version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: "react-native*"
+        update-types: [version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: "react"
+        update-types: [version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: "react-dom"
+        update-types: [version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: "@types/react"
+        update-types: [version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: "jest-expo"
+        update-types: [version-update:semver-minor, version-update:semver-patch]
 
+  # The Node major is one decision for both images and CI (`NODE_VERSION` in
+  # ci.yml), not a per-image update.
   - package-ecosystem: docker
     directory: /apps/api
     schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "node"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directory: /apps/web
     schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "node"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: terraform
     directory: /infra/terraform/envs/staging

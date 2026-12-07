@@ -54,7 +54,7 @@ jobs:
     outputs:
       image_tag: ${{ steps.meta.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Image tag from commit
         id: meta
@@ -110,11 +110,10 @@ jobs:
             --build-arg NEXT_PUBLIC_SUPPORT_EMAIL="$SUPPORT_EMAIL" \
             --build-arg NEXT_PUBLIC_ADS_EMAIL="$ADS_EMAIL" \
             -t "$IMAGE" .
-          # DSO-003: the same scan as the API image. It reports and does not
-          # stop the deploy yet; make it blocking (--exit-code 1, no "|| true")
-          # once it has been seen clean here.
+          # DSO-003: the same scan as the API image (clean on its first run,
+          # 7 Dec 2026, so it blocks from here on).
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.1 \
-            image --exit-code 0 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE" || true
+            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE"
           docker push "$IMAGE"
           echo "Pushed $IMAGE"
 
@@ -128,7 +127,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -162,7 +161,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
