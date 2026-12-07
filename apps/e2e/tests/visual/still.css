@@ -9,6 +9,10 @@
 .pdpx__posted {
   visibility: hidden !important;
 }
+/* The year in the footer follows the calendar. */
+.wlftr__year {
+  visibility: hidden !important;
+}
 /* The text cursor blinks. */
 * {
   caret-color: transparent !important;

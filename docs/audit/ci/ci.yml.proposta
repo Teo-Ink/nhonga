@@ -322,8 +322,9 @@ jobs:
         run: npx expo install --check
 
   # ── Gate: end-to-end flows and accessibility (TEST-01 / P1-05 / QA-02) ────
-  # Phone width (360 px) and desktop Chromium block the merge. Firefox runs
-  # too but does not block until it has been seen green here once.
+  # Phone width (360 px), desktop Chromium and Firefox all block the merge.
+  # (Firefox reported only until 7 Dec 2026, when it had passed on every run
+  # of the day.)
   e2e:
     name: E2E (Playwright, phone and desktop) + axe
     runs-on: ubuntu-latest
@@ -381,7 +382,6 @@ jobs:
       - name: E2E (Chromium, 360 px and 1280 px)
         run: pnpm --filter @nhonga/e2e e2e --project=mobile-360 --project=desktop-1280
       - name: E2E (Firefox, 1280 px)
-        continue-on-error: true
         run: pnpm --filter @nhonga/e2e e2e --project=firefox-1280
       - name: Report
         if: always()
