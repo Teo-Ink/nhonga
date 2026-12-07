@@ -237,7 +237,7 @@
   --dur-slow: 250ms;
 
   /* ── Layout ────────────────────────────────────────────────── */
-  --container-max: 1200px;
+  --container-max: 1440px; /* as wide as large marketplaces; pages that read better narrow set their own width */
   --header-h: 56px;
   --tap-min: 44px; /* minimum touch target */
 }
