@@ -119,8 +119,11 @@ describe.skipIf(!hasTestDb)('ProfileService (Postgres)', () => {
       .insert(province)
       .values({ code, name: `Prov ${code}` } as typeof province.$inferInsert)
       .onConflictDoNothing();
+    // The province code has two random characters, so a database that is kept
+    // between runs sees the same code again; the district name must not repeat.
     const distId = randomUUID();
-    await db.insert(district).values({ id: distId, provinceCode: code, name: 'Moatize' });
+    const distName = `Moatize ${distId.slice(0, 6)}`;
+    await db.insert(district).values({ id: distId, provinceCode: code, name: distName });
 
     const out = await service.updateShop(owner, {
       displayName: 'Auto Volante',
@@ -132,7 +135,7 @@ describe.skipIf(!hasTestDb)('ProfileService (Postgres)', () => {
     expect(out).toMatchObject({
       displayName: 'Auto Volante',
       districtId: distId,
-      districtName: 'Moatize',
+      districtName: distName,
       whatsapp: '258841234567',
       contactPhone: null,
       showPhone: false,
