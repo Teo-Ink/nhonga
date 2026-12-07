@@ -63,3 +63,12 @@ The assistant answers with a "not configured" notice until the API has an
 `ANTHROPIC_API_KEY`. Set it in the API environment and restart the API — see
 `../../docs/local-dev.md`. The key lives only on the server; the app never sees
 it.
+
+## Dependency override
+
+`package.json` has one `overrides` entry: `minimatch` inside `@expo/fingerprint`
+is taken at `^11.0.8`. The tool asks for `^10.2.6`, and every 10.x release has
+two moderate advisories (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) with no
+patched 10.x. The tool gives the same fingerprint with either version. Remove
+the entry when an Expo SDK update makes `npm ls minimatch` show a patched
+version without it.
