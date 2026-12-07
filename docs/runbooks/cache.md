@@ -1,15 +1,22 @@
-# Cache e limite de pedidos (Redis)
+# Cache e limite de pedidos
 
-O que é: um nó Valkey (compatível com Redis) no ElastiCache, por ambiente,
-usado pela API para duas coisas partilhadas por todas as tarefas (ARC-01):
+A API guarda as respostas das listagens públicas durante 15 s e limita os
+pedidos por cliente. Há duas formas de o fazer, e o código suporta ambas
+(decisão e comparação em `docs/audit/DECISOES.md`, ARC-01):
 
-- o limite geral de pedidos (chaves `rl:…`, expiram num minuto);
-- a cache das listagens públicas (hash `nh:{browse}:answers`, expira em 15 s,
-  e é apagada em cada escrita num anúncio).
+- **Sem Redis (em uso, custo zero).** Cada tarefa conta e guarda em memória.
+  Quando um anúncio muda, a tarefa que o escreveu avisa as outras pelo
+  Postgres (`LISTEN/NOTIFY`) e todas limpam a cache de imediato.
+- **Com Redis.** Um nó Valkey (compatível com Redis) no ElastiCache, por
+  ambiente: um contador de pedidos (chaves `rl:…`, expiram num minuto) e uma
+  cache (hash `nh:{browse}:answers`, expira em 15 s e é apagada em cada
+  escrita) partilhados por todas as tarefas.
 
-A decisão e o desenho estão em `docs/audit/DECISOES.md` (ARC-01).
+O servidor Redis só existe depois do merge do pull request da infra
+(`infra/terraform/modules/cache`). Até lá, e sempre que `REDIS_URL` não
+estiver definido, a API corre na primeira forma.
 
-## O Redis não é obrigatório
+## Com Redis, o Redis não é obrigatório
 
 Se estiver em baixo, a API continua a servir: o limite passa a ser contado
 por tarefa e a cache é saltada. Ninguém deve ser acordado só por isto. O que

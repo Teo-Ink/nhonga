@@ -109,45 +109,58 @@ Confirme que quem aplica o Terraform tem o AWS CLI configurado.
 
 ## ARC-01 — Armazenamento partilhado para o limite geral de pedidos e as caches
 
-**Decidido pelo dono a 7 de Dezembro de 2026: Redis para a cache e para o
-limite geral de pedidos; o Postgres continua onde já está.**
+**Estado a 7 de Dezembro de 2026: o código suporta as duas formas; no
+lançamento corre sem Redis (custo zero). O servidor Redis não foi criado e só
+se cria por decisão do dono.**
 
-| O quê                                                                   | Onde              | Porquê                                                                           |
-| ----------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------- |
-| Limite geral de pedidos (todos os pedidos)                              | Redis             | Conta-se em cada pedido: tem de ser rápido e não pode custar uma escrita na base |
-| Cache das listagens públicas                                            | Redis             | Partilhada por todas as tarefas: uma escrita limpa-a para todas, de imediato     |
-| Limites de escritas sujeitas a abuso (códigos, publicar, mensagens, IA) | Postgres (SEC-04) | Já feitos e testados; ficam junto dos dados que protegem; mudá-los não traz nada |
+O dono escolheu Redis para a cache e para o limite geral de pedidos, e a
+seguir perguntou qual era a opção mais barata com bom desempenho. A resposta
+da engenharia: começar sem Redis e ligá-lo quando o tráfego o justificar.
 
-Custo: um nó pequeno (Valkey no ElastiCache, `cache.t4g.micro`), cerca de
-15 a 30 USD por mês em cada ambiente.
+| Forma                  | Custo extra                   | Desempenho                                                                                                                     | Indicada quando                         |
+| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| **Sem Redis** (em uso) | 0                             | Bom à escala do lançamento. Cache de 15 s por tarefa, limpa em todas quando um anúncio muda. Cada tarefa conta os seus pedidos | 1 a 2 tarefas da API                    |
+| **Com Redis**          | ~15 a 30 USD/mês por ambiente | O melhor. Uma cache e um limite de pedidos para todas as tarefas                                                               | 3 ou mais tarefas, ou tráfego constante |
 
-### Regra: o Redis acelera, não é obrigatório
+Em qualquer das formas, os limites de escritas sujeitas a abuso (códigos,
+publicar, mensagens, IA) ficam no Postgres (SEC-04): já estão feitos e
+testados, e ficam junto dos dados que protegem.
 
-- Sem `REDIS_URL` (desenvolvimento, testes), a API conta e guarda em memória,
-  por tarefa, como antes.
-- Com o Redis em baixo ou lento, um comando falha em 150 ms e o pedido segue:
-  o limite passa a ser o da própria tarefa e a cache é saltada. O estado de
-  prontidão (`/health/ready`) não depende do Redis.
-- Não guarda nada que não se refaça: contadores que expiram num minuto e
-  respostas que expiram em segundos. Por isso não tem cópias de segurança nem
-  nó de reserva.
+### Como funciona cada forma
 
-### O que foi feito
+**Sem Redis** (`REDIS_URL` por definir):
 
-1. **Limite geral** (`common/rate-limit.ts`): cada tarefa continua a contar em
-   memória; com Redis, quem decide é o contador partilhado (`rl:<cliente>`,
-   um `INCR` com validade na mesma operação). Antes, com N tarefas, um cliente
-   tinha N vezes o limite.
-2. **Cache de listagens** (`catalog/browse-cache.ts`): as respostas ficam num
-   só hash no Redis. Uma escrita num anúncio apaga-o e avança um contador de
-   escritas; uma resposta só é guardada se não houve escrita desde que a
-   consulta começou, para uma consulta lenta não repor uma resposta antiga.
-3. **Infra** (`infra/terraform/modules/cache`): só as tarefas lhe chegam,
-   cifrado em trânsito e em repouso, com palavra-passe; o endereço é o segredo
-   `<projecto>-<ambiente>/REDIS_URL`.
+- Limite geral (`common/rate-limit.ts`): cada tarefa conta em memória. Com N
+  tarefas, um cliente tem N vezes o limite; com duas, o dobro de um limite já
+  folgado.
+- Cache de listagens (`catalog/browse-cache.ts`): em memória, 15 s por tarefa.
+  Uma escrita num anúncio limpa a cache da tarefa que a fez e avisa as outras
+  por `LISTEN/NOTIFY` do Postgres (`catalog/browse-bus.ts`), que limpam a sua
+  de imediato. Custo: uma ligação à base de dados por tarefa.
 
-Fora do âmbito, por agora: o limite por IP do site (`apps/web/lib/rate-limit.ts`),
-porque o pedido de código já é limitado na API por número e no total; e o
-limite por minuto do assistente, cujo tecto diário já está no Postgres.
+**Com Redis** (`REDIS_URL` definido):
+
+- Limite geral: cada tarefa continua a contar; quem decide é o contador
+  partilhado (`rl:<cliente>`, um `INCR` com validade na mesma operação).
+- Cache de listagens: as respostas ficam num só hash no Redis. Uma escrita
+  apaga-o e avança um contador de escritas; uma resposta só é guardada se não
+  houve escrita desde que a consulta começou, para uma consulta lenta não
+  repor uma resposta antiga. O aviso pelo Postgres não é iniciado.
+- O Redis acelera, não é obrigatório: em baixo ou lento, um comando falha em
+  150 ms e o pedido segue como na forma sem Redis. `/health/ready` não depende
+  dele. Não guarda nada que não se refaça, por isso não tem cópias de
+  segurança nem nó de reserva.
+
+### Ligar o Redis
+
+Fazer merge do pull request da infra (`infra/terraform/modules/cache`): um nó
+Valkey `cache.t4g.micro` por ambiente, só acessível às tarefas, cifrado, com
+palavra-passe; o endereço é o segredo `<projecto>-<ambiente>/REDIS_URL`. O
+staging é criado pelo apply a seguir ao merge; a produção espera a aprovação
+do dono. A API passa a usá-lo no deploy seguinte. Não há alteração de código.
+
+Fora do âmbito: o limite por IP do site (`apps/web/lib/rate-limit.ts`), porque
+o pedido de código já é limitado na API por número e no total; e o limite por
+minuto do assistente, cujo tecto diário já está no Postgres.
 
 Como se verifica: `docs/runbooks/cache.md`.

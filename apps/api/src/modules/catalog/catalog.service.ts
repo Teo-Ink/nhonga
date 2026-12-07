@@ -5,6 +5,7 @@ import {
   type BrowseStore,
 } from './browse-cache.js';
 import { REDIS, type RedisClient } from '../../common/redis.module.js';
+import { BrowseBus } from './browse-bus.js';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -17,9 +18,11 @@ import {
   NotFoundException,
   Optional,
   UnauthorizedException,
+  type OnModuleDestroy,
+  type OnModuleInit,
 } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
-import { DB } from '../../db/database.module.js';
+import { DB, SQL as SQL_CLIENT, type Sql } from '../../db/database.module.js';
 import { listingReport } from '../../db/schema/reports.js';
 import {
   category,
@@ -81,7 +84,10 @@ export const REPORT_REASONS = [
 ] as const;
 
 @Injectable()
-export class CatalogService {
+export class CatalogService implements OnModuleInit, OnModuleDestroy {
+  /** Tells the other API tasks about a write when there is no Redis. */
+  private readonly bus: BrowseBus | null;
+
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly media: MediaService,
@@ -90,13 +96,29 @@ export class CatalogService {
     private readonly favorites: FavoritesService,
     // Optional so a service built by hand in a test works without it.
     @Optional() @Inject(REDIS) redis?: RedisClient | null,
+    // The raw Postgres client, for LISTEN/NOTIFY between API tasks.
+    @Optional() @Inject(SQL_CLIENT) sqlClient?: Sql,
   ) {
-    // Public catalogue answers are kept for a few seconds: in Redis, shared by
-    // every API task, when there is one (ARC-01); otherwise in this task.
+    // Public catalogue answers are kept for a few seconds (ARC-01):
+    //  - with Redis, in Redis, shared by every API task;
+    //  - without it, in this task's memory, and a write is announced to the
+    //    other tasks through Postgres so they forget theirs at once. This is
+    //    the arrangement that costs nothing extra to run.
     const ttl = browseCacheTtlMs(process.env['CATALOG_CACHE_SECONDS']);
+    const warn = (m: string) => new Logger('Catalog').warn(m);
     this.browse = redis
-      ? new RedisBrowseCache<unknown>(redis, ttl, (m) => new Logger('Catalog').warn(m))
+      ? new RedisBrowseCache<unknown>(redis, ttl, warn)
       : new BrowseCache<unknown>(ttl);
+    this.bus = !redis && sqlClient && ttl > 0 ? new BrowseBus(sqlClient, warn) : null;
+  }
+
+  /** Another task changed the catalogue: forget what this one remembers. */
+  async onModuleInit(): Promise<void> {
+    await this.bus?.start(() => this.browse.clear());
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.bus?.stop();
   }
 
   private readonly browse: BrowseStore<unknown>;
@@ -919,9 +941,10 @@ export class CatalogService {
   }
 
   /** Called after any listing write, so public lists show it at once: on this
-   *  task, and on every other one when the answers are kept in Redis. */
+   *  task, and on every other one (through Redis, or through Postgres). */
   invalidateBrowse(): void {
     this.browse.clear();
+    this.bus?.announce();
   }
 
   async listProducts(lang: Lang, filters: ProductFilters = {}): Promise<ProductListResponse> {
