@@ -69,3 +69,7 @@ Sem `confirm=staging` nada corre.
   erros.
 
 Os resultados de cada execução ficam em `docs/audit/carga/`.
+
+| Data                  | Resultado                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| 8 de Dezembro de 2026 | [5 páginas/s sem falhas; 20 páginas/s satura o serviço web](../audit/carga/2026-12-08-resultado.md) |
