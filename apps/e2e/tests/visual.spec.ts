@@ -48,6 +48,10 @@ test.beforeEach(async ({ page }) => steady(page));
 
 test('home', async ({ page }) => {
   await page.goto('/');
+  // The banner changes slide by itself: stop it and hold the first slide.
+  await page.locator('.deckbanner__pause:visible').click();
+  await page.locator('.deckbanner__dot:visible').first().click();
+  await page.mouse.move(0, 0);
   await shot(page, 'home');
 });
 

@@ -908,7 +908,7 @@ const ptBase = {
     strip_cta: 'Ver',
     fmt_homecard: 'Cartão da página inicial',
     fmt_homecard_desc:
-      'Um cartão grande com a sua imagem, ao lado das categorias na página inicial.',
+      'O primeiro destaque do banner da página inicial, ao lado das categorias, com a sua imagem.',
     card_cta: 'Ver mais',
     fmt_inline: 'Destaque na lista',
     fmt_inline_desc: 'Um cartão em destaque no meio dos resultados.',

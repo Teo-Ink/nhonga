@@ -881,7 +881,8 @@ const enBase: Dictionary = {
       'One line with your message and a button, above everything on the home page.',
     strip_cta: 'View',
     fmt_homecard: 'Home page card',
-    fmt_homecard_desc: 'A large card with your picture, beside the categories on the home page.',
+    fmt_homecard_desc:
+      'The first slide of the home page banner, beside the categories, with your picture.',
     card_cta: 'View more',
     fmt_inline: 'In-list feature',
     fmt_inline_desc: 'A featured card in the middle of the results.',
