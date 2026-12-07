@@ -11,6 +11,7 @@ import { parseJobs, runJobs } from './jobs/runner.js';
 import { AlertsService } from './modules/alerts/alerts.service.js';
 import { ListingExpiry, listingTtlDays } from './modules/catalog/listing-expiry.js';
 import { CheckoutService } from './modules/checkout/checkout.service.js';
+import { RetentionService, retentionPolicy } from './modules/retention/retention.service.js';
 import { ProReminders } from './modules/wallet/pro-reminders.js';
 
 /**
@@ -38,6 +39,7 @@ async function main(): Promise<number> {
   const log = new Logger('Jobs');
   try {
     const config = app.get(ConfigService<AppConfig, true>);
+    const retention = retentionPolicy();
     const results = await runJobs(
       jobs,
       {
@@ -47,6 +49,8 @@ async function main(): Promise<number> {
         alerts: app.get(AlertsService, { strict: false }),
         listingTtlDays: listingTtlDays(),
         alertsEnabled: (config.get('alertsSweepMinutes', { infer: true }) ?? 0) > 0,
+        retention: app.get(RetentionService, { strict: false }),
+        retentionEnabled: retention.otpDays + retention.sessionDays + retention.messageDays > 0,
       },
       { info: (line) => log.log(line), error: (line) => log.error(line) },
     );

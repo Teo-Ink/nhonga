@@ -5,17 +5,18 @@ um horário, e não em temporizadores dentro de cada tarefa da API. Assim cada
 tarefa corre uma vez, haja uma ou oito tarefas da API a servir, e um deploy
 não mexe nos relógios.
 
-| Tarefa           | O que faz                                                                            | Horário        |
-| ---------------- | ------------------------------------------------------------------------------------ | -------------- |
-| `checkout-sweep` | Pergunta ao gateway pelos pagamentos pendentes há mais de 1 minuto e fecha-os        | 5 em 5 min     |
-| `listing-expiry` | Arquiva anúncios parados há `LISTING_TTL_DAYS` dias (0 = desligado)                  | de hora a hora |
-| `pro-reminders`  | Avisa as lojas 3 dias antes de o plano terminar e quando terminou                    | de hora a hora |
-| `alerts`         | Verifica as pesquisas guardadas e envia os alertas (`ALERTS_SWEEP_MINUTES` > 0 liga) | de hora a hora |
+| Tarefa           | O que faz                                                                            | Horário         |
+| ---------------- | ------------------------------------------------------------------------------------ | --------------- |
+| `checkout-sweep` | Pergunta ao gateway pelos pagamentos pendentes há mais de 1 minuto e fecha-os        | 5 em 5 min      |
+| `listing-expiry` | Arquiva anúncios parados há `LISTING_TTL_DAYS` dias (0 = desligado)                  | de hora a hora  |
+| `pro-reminders`  | Avisa as lojas 3 dias antes de o plano terminar e quando terminou                    | de hora a hora  |
+| `alerts`         | Verifica as pesquisas guardadas e envia os alertas (`ALERTS_SWEEP_MINUTES` > 0 liga) | de hora a hora  |
+| `retention`      | Apaga o que a política de privacidade já não guarda (`RETAIN_*_DAYS`; 0 = guardar)   | uma vez por dia |
 
 Como funciona:
 
-- Duas regras do EventBridge (`nhonga-<amb>-jobs-payments` e
-  `nhonga-<amb>-jobs-hourly`) lançam uma tarefa Fargate com a imagem da API e
+- Três regras do EventBridge (`nhonga-<amb>-jobs-payments`,
+  `nhonga-<amb>-jobs-hourly` e `nhonga-<amb>-jobs-daily`) lançam uma tarefa Fargate com a imagem da API e
   o comando `node dist/jobs.js <tarefas>`. Mesma configuração e segredos da
   API, sem servidor HTTP; sai quando acaba (código 0, ou 1 se alguma tarefa
   falhou).
@@ -78,14 +79,50 @@ aws logs filter-log-events --log-group-name /ecs/nhonga-$ENV-api \
 
 ## Temporizadores dentro da API
 
-Continuam a existir, atrás de `JOBS_IN_API`:
+Continuam no código, atrás de `JOBS_IN_API`, como último recurso:
 
-- sem a variável (ou `true`): a API corre as tarefas nos seus temporizadores,
-  como antes. É o estado de um ambiente cujo horário ainda não foi visto a
-  funcionar. As duas formas podem correr ao mesmo tempo.
-- `JOBS_IN_API=false`: só a tarefa agendada as corre. Definir no Terraform
-  (`environment_vars` do módulo `api`) depois de ver linhas `jobs_done` nos
-  logs durante um dia.
+- `JOBS_IN_API=false` (staging e produção, definido no Terraform nas
+  `environment_vars` do módulo `api`): só a tarefa agendada corre as tarefas.
+- sem a variável (ou `true`): a API corre-as nos seus temporizadores, como
+  antes de ARC-02. As duas formas podem correr ao mesmo tempo sem duplicar
+  trabalho.
+
+No staging o horário foi visto a funcionar a 7 de Dezembro de 2026 antes de
+os temporizadores serem desligados (`registo-ensaios.md`).
+
+## Prazos de conservação (PRIV-01)
+
+A tarefa `retention` apaga, uma vez por dia e em lotes de 5000 linhas:
+
+| Variável               | O que apaga                                                       | Staging e produção |
+| ---------------------- | ----------------------------------------------------------------- | ------------------ |
+| `RETAIN_OTP_DAYS`      | códigos de acesso (número, código cifrado, IP) com mais de N dias | 30                 |
+| `RETAIN_SESSION_DAYS`  | sessões cuja validade terminou há mais de N dias                  | 30                 |
+| `RETAIN_MESSAGES_DAYS` | conversas sem mensagens há mais de N dias, com as suas mensagens  | por definir        |
+
+- 0, ou a variável por definir, significa guardar sempre.
+- Os valores vivem no Terraform (`environment_vars` do módulo `api`) e têm de
+  ser iguais ou inferiores aos que a política de privacidade publica
+  (secção 6). O prazo das mensagens fica por definir até a política o fixar
+  com o advogado.
+- Nunca toca em contas, anúncios, pagamentos, reclamações nem no registo da
+  equipa: esses prazos vêm da lei ou da vida da própria conta.
+- Os códigos de acesso nunca são apagados com menos de 2 dias, porque os
+  limites de envio olham para as últimas 24 horas.
+
+## Depois de uma mudança de Terraform na task definition da API
+
+O Terraform regista a task definition com a imagem `:latest`; quem lhe põe a
+imagem certa é o deploy, que copia a última revisão e troca a imagem. As
+tarefas agendadas usam sempre a **última revisão da família**. Por isso:
+
+- Num merge normal, o `terraform apply` corre primeiro e o "Deploy API" logo
+  a seguir (depois do CI): durante esses minutos uma ou duas execuções do
+  horário podem falhar a arrancar. Não é preciso fazer nada.
+- Depois de um `terraform apply` **manual** que mude variáveis ou segredos da
+  API, correr o "Deploy API" (staging ou produção) logo a seguir. Sem isso, as
+  tarefas agendadas ficam a tentar a imagem `:latest` e o alarme
+  `jobs-not-running` dispara ao fim de 30 minutos.
 
 ## Acrescentar uma tarefa
 

@@ -286,6 +286,16 @@ module "api" {
     # The demo uses the real assistant: cap the monthly spend (AI-01).
     ASSISTANT_MONTHLY_TOKEN_CAP = "500000"
 
+    # The scheduled jobs task runs the periodic jobs, not the api (ARC-02).
+    JOBS_IN_API = "false"
+
+    # Retention periods of the privacy policy, in days; 0 or unset keeps the
+    # records for ever (PRIV-01). Sign-in codes and sessions that have already
+    # expired are technical records. RETAIN_MESSAGES_DAYS stays unset until the
+    # policy states a period for conversations.
+    RETAIN_OTP_DAYS     = "30"
+    RETAIN_SESSION_DAYS = "30"
+
     # Read only in live mode. PawaPay alone (no PaySuite contract yet), signed
     # callbacks only (PAY-07).
     CHECKOUT_BACKUP                  = "none"
@@ -359,9 +369,8 @@ module "alarms" {
 }
 
 # Scheduled jobs run as one task of the api image, not on timers inside every
-# api task (ARC-02). The api keeps its own timers until JOBS_IN_API=false is
-# set on it, after these schedules have been seen running: both may run at
-# once because every job claims its work in the database.
+# api task (ARC-02). The api has JOBS_IN_API=false, so these schedules are the
+# only place the jobs run; the "jobs-not-running" alarm says if they stop.
 module "scheduled_jobs" {
   source             = "../../modules/scheduled-jobs"
   project            = local.project
@@ -383,6 +392,9 @@ module "scheduled_jobs" {
 
     # Stale listings, plan reminders, saved-search alerts.
     hourly = { rate = "rate(1 hour)", jobs = ["listing-expiry", "pro-reminders", "alerts"] }
+
+    # Deletes what the privacy policy no longer keeps (PRIV-01).
+    daily = { rate = "rate(1 day)", jobs = ["retention"] }
   }
 }
 
