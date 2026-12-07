@@ -96,7 +96,7 @@ const enBase: Dictionary = {
     link_privacy: 'Privacy',
     link_complaints: 'Complaints',
     payments: 'Payments: M-Pesa · e-Mola · Bank transfer · Visa · Cash on delivery',
-    rights: '© 2026 Nhonga',
+    rights: '© {year} Nhonga',
     demo_suffix: 'Demo store',
   },
   trust: {

@@ -10,6 +10,7 @@ import type { Dictionary } from '../lib/i18n/index';
 // slim legal bar with a back-to-top link. Server component, no client JS.
 export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'en' }) {
   const f = t.footer;
+  const [rightsBefore = '', rightsAfter = ''] = f.rights.split('{year}');
   const columns = [
     {
       title: f.col_shop,
@@ -87,7 +88,11 @@ export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'e
           <IconMapPin width={14} height={14} aria-hidden /> Moçambique
         </span>
         <span className="wlftr__rights">
-          {f.rights}
+          {rightsBefore}
+          {/* Its own element so the visual snapshots can leave it out: the
+              pictures would otherwise all change on 1 January. */}
+          <span className="wlftr__year">{new Date().getFullYear()}</span>
+          {rightsAfter}
           {IS_DEMO ? ` · ${f.demo_suffix}` : ''}
         </span>
         <DataSaverToggle label={t.pwa.save_data} />

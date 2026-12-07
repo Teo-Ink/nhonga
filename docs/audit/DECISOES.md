@@ -164,3 +164,29 @@ o pedido de código já é limitado na API por número e no total; e o limite po
 minuto do assistente, cujo tecto diário já está no Postgres.
 
 Como se verifica: `docs/runbooks/cache.md`.
+
+## PERF-01 — Peso da página inicial
+
+**Decidido pelo dono a 7 de Dezembro de 2026: a página inicial mantém 20
+anúncios.** O objectivo de 120 KB do plano fica substituído pelo que foi
+medido depois do trabalho feito.
+
+|                                                   | Antes  | Depois |
+| ------------------------------------------------- | ------ | ------ |
+| HTML da página inicial (catálogo de demonstração) | 242 KB | 188 KB |
+| O que o telemóvel descarrega (comprimido)         | 52 KB  | 45 KB  |
+
+Feito: os ícones passaram a referências a um ficheiro único guardado pelo
+browser, e cada fotografia lista cinco larguras em vez de oito (PR #118).
+
+Não feito, e porquê:
+
+- Mostrar 12 anúncios em vez de 20 pouparia 24 KB de HTML mas só cerca de
+  5 KB do que se descarrega. Menos conteúdo para quase nada.
+- A lista de categorias é desenhada duas vezes, uma para cada tamanho de ecrã
+  (11 KB). Desenhá-la uma só vez poria a ordem no ecrã diferente da ordem de
+  leitura e do teclado num dos tamanhos.
+- Os dados de hidratação (108 KB) repetem a página; só diminuem com ela.
+
+Um teste de ponta a ponta impede que a página volte a crescer pelas mesmas
+causas (`apps/e2e/tests/perf.spec.ts`).

@@ -64,8 +64,36 @@ rota responde 404.
 | ALB 5xx, p95, alvos em baixo | métricas do ALB                  | `runbooks/incidentes.md`.                          |
 | ECS CPU/memória, RDS         | métricas                         | Escalar ou investigar consultas lentas.            |
 
-Para receber os alarmes, confirmar a subscrição no email enviado pela AWS
-depois do primeiro `apply` com `alarm_email`.
+### Quem recebe
+
+Os alarmes de cada ambiente vão para o tópico SNS `nhonga-<amb>-alarms`. O
+endereço que os recebe **não está no repositório**: o repositório é público e
+os planos do Terraform são publicados nos pull requests, onde o endereço
+apareceria. Por isso `alarm_email` fica vazio e a subscrição faz-se à mão,
+uma vez por ambiente:
+
+```
+aws sns subscribe --region af-south-1 --protocol email \
+  --topic-arn arn:aws:sns:af-south-1:<conta>:nhonga-<amb>-alarms \
+  --notification-endpoint <endereço do dono>
+```
+
+A AWS envia um e-mail com uma ligação de confirmação; até ser aberta, a
+subscrição fica pendente e nada chega. Ver o estado:
+
+```
+aws sns list-subscriptions-by-topic --region af-south-1 \
+  --topic-arn arn:aws:sns:af-south-1:<conta>:nhonga-<amb>-alarms \
+  --query "Subscriptions[].[Protocol,SubscriptionArn]" --output text
+```
+
+`PendingConfirmation` quer dizer que a ligação ainda não foi aberta.
+
+- Staging: subscrito a 7 de Dezembro de 2026.
+- Produção: repetir o comando depois do primeiro `apply` de produção.
+
+O Terraform não toca numa subscrição feita assim (não a gere), por isso não a
+apaga nem a duplica.
 
 ## Erros do site e da app (OPS-06)
 

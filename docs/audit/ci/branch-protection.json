@@ -1,0 +1,20 @@
+{
+  "required_status_checks": {
+    "strict": false,
+    "contexts": [
+      "Format, lint, typecheck, boundaries",
+      "Unit tests",
+      "E2E (Playwright, phone and desktop) + axe",
+      "OpenAPI lint",
+      "Secret scan and dependency audit",
+      "Terraform fmt, validate and scan",
+      "Container images (build and scan)",
+      "Mobile app (typecheck, lint, audit, doctor)"
+    ]
+  },
+  "enforce_admins": true,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
