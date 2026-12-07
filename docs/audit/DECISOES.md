@@ -123,7 +123,7 @@ não precisa de Redis; e cada serviço novo é mais um ponto de falha para uma
 equipa de uma pessoa. O código fica atrás de uma interface, por isso trocar
 para Redis mais tarde é uma alteração contida.
 
-### Desenho (por implementar, 3 dias)
+### Desenho (ponto 2 feito a 7 de Dezembro; o ponto 1 por fazer)
 
 1. **Limite geral de pedidos** (`common/rate-limit.ts`, hoje em memória por
    tarefa: com N tarefas um cliente tem N vezes o limite). Cada tarefa continua
@@ -132,10 +132,13 @@ para Redis mais tarde é uma alteração contida.
    excesso possível passa de "N vezes o limite" para "o que cabe em 5
    segundos". **Não** se faz uma escrita por pedido: a 100 pedidos por segundo
    seriam 100 escritas por segundo numa base de dados pequena.
-2. **Cache de listagens** (`catalog/browse-cache.ts`, 15 s por tarefa). Uma
-   escrita num anúncio limpa a cache da tarefa que a fez; as outras só
-   reparam quando a entrada expira. Passa a avisar as outras com
-   `LISTEN/NOTIFY`, e o tempo de vida de 15 s fica como rede de segurança.
+2. **Cache de listagens: feito** (`catalog/browse-bus.ts`). A cache
+   (`catalog/browse-cache.ts`) guarda as respostas 15 s em cada tarefa. Uma
+   escrita num anúncio limpava só a cache da tarefa que a fez; as outras
+   reparavam quando a entrada expirava. Agora a tarefa que escreve avisa as
+   outras com `LISTEN/NOTIFY` e elas limpam a cache de imediato; os 15 s ficam
+   como rede de segurança se um aviso se perder. Testado com duas ligações à
+   mesma base: a segunda vê o anúncio novo em menos de 2 segundos.
 3. **Limites do site** (`apps/web/lib/rate-limit.ts`, por tarefa web). O pedido
    de código já é limitado na API por número e no total; o limite do site
    passa a ser só a primeira barreira e fica como está.
