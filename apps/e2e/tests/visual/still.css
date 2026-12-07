@@ -1,0 +1,15 @@
+/* Applied while a visual snapshot is taken (QA-04): hide what changes between
+   two runs on the same data, keep its box so the layout does not move. */
+
+/* "Hoje", "há 3 dias": each listing's age ticks over once a day, so a run can
+   catch one a minute before or after. The order of the listings does not
+   change; only this label does. */
+.lcard__date,
+.lrow__date,
+.pdpx__posted {
+  visibility: hidden !important;
+}
+/* The text cursor blinks. */
+* {
+  caret-color: transparent !important;
+}

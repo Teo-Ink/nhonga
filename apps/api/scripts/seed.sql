@@ -184,8 +184,12 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000015', 'a0000000-0000-4000-8000-000000000015', 'https://live.staticflickr.com/8018/7468313382_01dca95e64_m.jpg', 600, 600, 'Sabonete artesanal', 0),
   ('e0000000-0000-4000-8000-000000000016', 'a0000000-0000-4000-8000-000000000016', 'https://live.staticflickr.com/2564/3760127384_9eee5a4e89_b.jpg', 600, 600, 'Manteiga de karité', 0);
 
--- Stagger publish dates so the "recent ads" feed shows a realistic spread.
-UPDATE product SET published_at = now() - (floor(random() * 20) || ' days')::interval;
+-- Stagger publish dates over the last 20 days so the "recent ads" feed shows a
+-- realistic spread. The offset comes from the listing's id, not from random():
+-- every freshly seeded database then shows the same listings in the same
+-- order, which the visual snapshots rely on (QA-04).
+UPDATE product
+SET published_at = now() - ((('x' || substr(md5(id::text), 1, 6))::bit(24)::int % 28800) || ' minutes')::interval;
 
 -- Paid visibility plans (admin-set pricing). Prices in cents (MT).
 INSERT INTO promotion_plan (code, name_pt, name_en, kind, price_cents, duration_days, sort_order) VALUES

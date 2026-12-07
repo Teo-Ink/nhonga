@@ -10,6 +10,9 @@ import { defineConfig, devices } from '@playwright/test';
  *   - the api and web builds (`pnpm build`);
  *   - E2E_DATABASE_URL: an empty, disposable database. The API's migrate script
  *     loads the demo catalogue into it (SEED_DEMO=1).
+ * The two `visual-*` projects compare pages with stored pictures (QA-04).
+ * They need a freshly seeded database and the browser the pictures were made
+ * with, so they are run on their own, first, in CI (docs/runbooks/testes-visuais.md).
  * Playwright starts both servers itself. In CI, `npx playwright install
  * chromium firefox`; locally, PLAYWRIGHT_CHROME_PATH can point at an installed Chrome.
  */
@@ -19,6 +22,7 @@ const WEB_PORT = 3101;
 const db = process.env['E2E_DATABASE_URL'] ?? 'postgres://postgres:pg@localhost/nh_e2e';
 const chrome = process.env['PLAYWRIGHT_CHROME_PATH'];
 const chromium = chrome ? { launchOptions: { executablePath: chrome } } : {};
+const VISUAL = /visual\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './tests',
@@ -36,9 +40,29 @@ export default defineConfig({
   // QA-02: the phone layout stays the main target; the same tests also run at
   // desktop width and in a second engine, because the header, the menus and
   // the forms are laid out differently there.
+  // QA-04: visual.spec.ts runs only in the two visual projects, and they only
+  // run it. Baselines live in tests/__screenshots__/<project>/.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
   projects: [
     {
+      name: 'visual-360',
+      testMatch: VISUAL,
+      use: {
+        ...devices['Pixel 5'],
+        viewport: { width: 360, height: 780 },
+        deviceScaleFactor: 1,
+        browserName: 'chromium',
+        ...chromium,
+      },
+    },
+    {
+      name: 'visual-1280',
+      testMatch: VISUAL,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, ...chromium },
+    },
+    {
       name: 'mobile-360',
+      testIgnore: VISUAL,
       use: {
         ...devices['Pixel 5'],
         viewport: { width: 360, height: 780 },
@@ -48,10 +72,12 @@ export default defineConfig({
     },
     {
       name: 'desktop-1280',
+      testIgnore: VISUAL,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, ...chromium },
     },
     {
       name: 'firefox-1280',
+      testIgnore: VISUAL,
       use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
     },
   ],

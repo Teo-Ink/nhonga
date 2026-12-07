@@ -263,7 +263,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </span>
             ) : null}
             {posted ? (
-              <span>{fill(t.listing.published, { date: posted.toLowerCase() })}</span>
+              <span className="pdpx__posted">
+                {fill(t.listing.published, { date: posted.toLowerCase() })}
+              </span>
             ) : null}
           </p>
 
