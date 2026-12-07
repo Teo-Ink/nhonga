@@ -17,6 +17,7 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { z } from '@nhonga/shared';
 import { ZodBody } from '../common/zod-body.js';
 import { ADMIN_HEADER } from '../common/admin.js';
+import { STAFF_ONLY, STAFF_OR_SESSION } from '../common/access.guard.js';
 import { IDEMPOTENT_ROUTES } from '../common/idempotency.js';
 import { RETURNS_METADATA } from '../common/returns.js';
 
@@ -74,12 +75,14 @@ export function collectRoutes(
         if (type === RouteParamtypes.QUERY && data) query.push(String(a.data));
         if (type === RouteParamtypes.HEADERS && data === 'authorization' && auth === 'none')
           auth = 'session';
-        if (type === RouteParamtypes.HEADERS && data === ADMIN_HEADER) auth = 'admin';
         if (type === RouteParamtypes.BODY) {
           const pipe = (a.pipes ?? []).find((p): p is ZodBody<z.ZodType> => p instanceof ZodBody);
           if (pipe) body = { name: schemaName(pipe.schema), schema: pipe.schema };
         }
       }
+      // Ops routes are declared by decorator (SEC-02), not by a header argument.
+      if (Reflect.getMetadata(STAFF_ONLY, handler)) auth = 'admin';
+      else if (Reflect.getMetadata(STAFF_OR_SESSION, handler)) auth = 'session';
       const path = `/${[base, sub].filter(Boolean).join('/')}`
         .replace(/\/+/g, '/')
         .replace(/:(\w+)/g, '{$1}')
@@ -199,7 +202,8 @@ export function buildOpenApi(
       parameters.push({
         name: ADMIN_HEADER,
         in: 'header',
-        required: true,
+        required: false,
+        description: 'Token de arranque: aceite só enquanto não houver administrador.',
         schema: { type: 'string' },
       });
     }
@@ -207,7 +211,8 @@ export function buildOpenApi(
     if (idempotent) parameters.push({ $ref: '#/components/parameters/IdempotencyKey' });
     if (parameters.length > 0) op['parameters'] = parameters;
     if (r.auth === 'session') op['security'] = [{ bearerAuth: [] }, {}];
-    if (r.auth === 'none' || r.auth === 'admin') op['security'] = [];
+    if (r.auth === 'admin') op['security'] = [{ bearerAuth: [] }, {}];
+    if (r.auth === 'none') op['security'] = [];
     if (r.body) {
       op['requestBody'] = {
         required: true,

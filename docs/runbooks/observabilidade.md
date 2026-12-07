@@ -47,15 +47,12 @@ Cada erro chega com `release` = SHA da imagem e a etiqueta `request_id`. A
 versão é lida da imagem que a tarefa corre (metadados do ECS) quando
 `APP_VERSION` diz `latest`.
 
-Para confirmar de ponta a ponta, com o token de administração
-(`nhonga-<env>/ADMIN_API_TOKEN`):
+Para confirmar de ponta a ponta: na consola da equipa (`/equipa`, separador
+**Registo**, só administradores), escolha **Testar o aviso de erros**.
 
-```
-curl -X POST -H "x-admin-token: <token>" https://<api>/v1/health/admin/error-test
-```
-
-A resposta traz uma referência `diag-xxxxxxxx`; o erro com essa referência
-aparece no Sentry em menos de um minuto. Sem o token a resposta é 404.
+A consola mostra uma referência `diag-xxxxxxxx`; o erro com essa referência
+aparece no Sentry em menos de um minuto. Para quem não é administrador a
+rota responde 404.
 
 ## Alarmes (SNS → email)
 

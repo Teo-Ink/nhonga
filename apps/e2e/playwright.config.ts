@@ -13,6 +13,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Playwright starts both servers itself. In CI, `npx playwright install
  * chromium firefox`; locally, PLAYWRIGHT_CHROME_PATH can point at an installed Chrome.
  */
+export const E2E_ADMIN_TOKEN = 'e2e-bootstrap-token-0123456789-abcdefghij';
 const API_PORT = 3100;
 const WEB_PORT = 3101;
 const db = process.env['E2E_DATABASE_URL'] ?? 'postgres://postgres:pg@localhost/nh_e2e';
@@ -73,7 +74,12 @@ export default defineConfig({
         // Many sign-ins from one address in a few minutes.
         SHARED_LIMIT_SCALE: '100',
         OTP_MAX_PER_NUMBER_DAY: '1000',
+        // The staff tests sign the same admin in on every run.
+        OTP_MAX_PER_NUMBER_WINDOW: '1000',
         LOG_LEVEL: 'warn',
+        // Lets the staff tests make the first admin (SEC-02); it stops working
+        // once that admin exists.
+        ADMIN_API_TOKEN: E2E_ADMIN_TOKEN,
       },
     },
     {
@@ -85,6 +91,8 @@ export default defineConfig({
         API_URL: `http://localhost:${API_PORT}`,
         SESSION_COOKIE_INSECURE: '1',
         CHECKOUT_SIMULATOR: '1',
+        // The suite signs in more than 20 times in ten minutes from one address.
+        SHARED_LIMIT_SCALE: '100',
       },
     },
   ],

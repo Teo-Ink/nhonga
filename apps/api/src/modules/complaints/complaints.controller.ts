@@ -1,6 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ComplaintCreate, ComplaintResolve } from '@nhonga/shared';
-import { ADMIN_HEADER, assertAdmin } from '../../common/admin.js';
 import { ZodBody } from '../../common/zod-body.js';
 import {
   ComplaintsService,
@@ -29,27 +28,21 @@ export class ComplaintsController {
   }
 
   /** Ops: complaints, newest first. */
-  @AdminOnly()
+  @AdminOnly('support')
   @Get('admin')
-  list(
-    @Query('status') status?: string,
-    @Headers(ADMIN_HEADER) adminToken?: string,
-  ): Promise<ComplaintView[]> {
-    assertAdmin(adminToken);
+  list(@Query('status') status?: string): Promise<ComplaintView[]> {
     return this.complaints.list(status);
   }
 
   /** Ops: record the answer given to a complaint. */
-  @AdminOnly()
+  @AdminOnly('support')
   @Post('admin/:reference/resolve')
   @HttpCode(200)
   resolve(
     @Param('reference') reference: string,
     @Body(new ZodBody(ComplaintResolve))
     body: { status: 'answered' | 'closed'; resolution: string },
-    @Headers(ADMIN_HEADER) adminToken?: string,
   ): Promise<ComplaintView> {
-    assertAdmin(adminToken);
     return this.complaints.resolve(reference, body);
   }
 }

@@ -7,9 +7,8 @@ linhas**, nem a eliminação da conta de quem reclamou.
 
 ## Ver as reclamações por responder
 
-```bash
-curl -H "x-admin-token: $ADMIN_API_TOKEN" "https://api.nhonga.co.mz/v1/complaints/admin?status=open"
-```
+Na consola da equipa, `https://nhonga.co.mz/equipa`, separador
+**Reclamações** (papel Apoio ou Administrador; ver `equipa.md`).
 
 Cada reclamação tem uma referência (`R-2026-XXXXXX`), o nome, o contacto, o
 assunto e o texto.
@@ -17,15 +16,11 @@ assunto e o texto.
 ## Responder
 
 1. Responda à pessoa pelo contacto que deixou (telefone ou email).
-2. Registe a resposta, para ficar guardada com a reclamação:
+2. Registe a resposta na consola, no campo "Resposta dada à pessoa", e
+   escolha **Marcar como respondida**. Fica guardada com a reclamação, e o
+   registo da equipa mostra quem respondeu.
 
-```bash
-curl -X POST -H "x-admin-token: $ADMIN_API_TOKEN" -H "content-type: application/json" \
-  -d '{"status":"answered","resolution":"Saldo creditado a 24/11; cliente informado por SMS."}' \
-  "https://api.nhonga.co.mz/v1/complaints/admin/R-2026-XXXXXX/resolve"
-```
-
-Use `"closed"` quando a reclamação não tiver seguimento (duplicada, sem
+Use **Fechar** quando a reclamação não tiver seguimento (duplicada, sem
 contacto válido).
 
 ## Regras

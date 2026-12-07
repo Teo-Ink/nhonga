@@ -1,0 +1,119 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { E2E_ADMIN_TOKEN } from '../playwright.config';
+import { freshPhone, signIn } from './helpers';
+
+// SEC-02: ops routes belong to staff accounts with roles, and what staff do is
+// recorded. The first admin is made once with the bootstrap token; from then
+// on the token is refused, so later runs find the same admin already there.
+const API = 'http://localhost:3100';
+const ADMIN_PHONE = '870000001';
+
+test('the console does not exist for people who are not staff', async ({ page }) => {
+  await page.goto('/equipa');
+  await expect(page.getByText('Inicie sessão para continuar.')).toBeVisible();
+
+  await signIn(page);
+  await page.goto('/equipa');
+  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+});
+
+test('an admin answers a complaint, manages the team, and it is all on record', async ({
+  page,
+  request,
+  browser,
+}) => {
+  await signIn(page, ADMIN_PHONE);
+  // First run only: afterwards an admin exists and the token is refused.
+  const boot = await request.post(`${API}/staff`, {
+    headers: { 'x-admin-token': E2E_ADMIN_TOKEN },
+    data: { phone: ADMIN_PHONE, role: 'admin' },
+  });
+  expect([200, 404]).toContain(boot.status());
+  const refused = await request.get(`${API}/complaints/admin`, {
+    headers: { 'x-admin-token': E2E_ADMIN_TOKEN },
+  });
+  expect(refused.status(), 'the shared token is retired once an admin exists').toBe(404);
+
+  // Someone complains (no account needed).
+  const filed = await request.post(`${API}/complaints`, {
+    data: {
+      name: 'Cliente de Teste',
+      contact: '+258840000000',
+      subject: 'payment',
+      body: `Carreguei a carteira e o saldo não apareceu (${Date.now()}).`,
+    },
+  });
+  const { reference } = (await filed.json()) as { reference: string };
+
+  await page.goto('/equipa');
+  await expect(page.getByText('Sessão de equipa: Administrador.')).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveText([
+    'Reclamações',
+    'Pagamentos',
+    'Equipa',
+    'Registo',
+  ]);
+
+  // Answer the complaint.
+  const item = page.locator('article', { hasText: reference });
+  await expect(item).toBeVisible();
+  await item.getByLabel('Resposta dada à pessoa').fill('Saldo creditado e cliente avisado.');
+  await item.getByRole('button', { name: 'Marcar como respondida' }).click();
+  await expect(page.getByRole('status').filter({ hasText: reference })).toBeVisible();
+  await expect(page.locator('article', { hasText: reference })).toHaveCount(0);
+
+  // Give a colleague the support role. They must have an account first.
+  const colleague = freshPhone();
+  const theirs = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'pt-MZ' });
+  const theirPage = await theirs.newPage();
+  await signIn(theirPage, colleague);
+
+  await page.getByRole('tab', { name: 'Equipa' }).click();
+  await page.getByLabel('Telemóvel').fill(colleague);
+  await page.getByLabel('Papel').selectOption('support');
+  await page.getByRole('button', { name: 'Dar acesso' }).click();
+  await expect(page.getByText('Acesso dado.')).toBeVisible();
+
+  // Support sees complaints and payments, not the team or the record, and
+  // cannot refund.
+  await theirPage.goto('/equipa');
+  await expect(theirPage.getByText('Sessão de equipa: Apoio.')).toBeVisible();
+  await expect(theirPage.getByRole('tab')).toHaveText(['Reclamações', 'Pagamentos']);
+  const members = await theirPage.request.get('/api/staff/members');
+  expect(members.status()).toBe(404);
+
+  // Take the access away again: the console is gone for them.
+  const row = page.locator('.staff__item', { hasText: `+258${colleague}` });
+  await row.getByRole('button', { name: 'Retirar acesso' }).click();
+  await expect(row.getByText(/Acesso retirado em/)).toBeVisible();
+  await theirPage.goto('/equipa');
+  await expect(theirPage.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
+  await theirs.close();
+
+  // The only admin cannot remove themself.
+  const me = page.locator('.staff__item', { hasText: `+258${ADMIN_PHONE}` });
+  await me.getByRole('button', { name: 'Retirar acesso' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'único administrador' })).toBeVisible();
+
+  // Each area of the console is free of serious accessibility problems.
+  for (const name of ['Reclamações', 'Pagamentos', 'Equipa', 'Registo']) {
+    await page.getByRole('tab', { name }).click();
+    await page.waitForLoadState('networkidle');
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    const serious = violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${name}: ${v.id} (${v.impact}) — ${v.nodes[0]?.target.join(' ')}`);
+    expect(serious).toEqual([]);
+  }
+
+  // All of it is on record.
+  await page.getByRole('tab', { name: 'Registo' }).click();
+  const log = page.locator('.staff__table tbody');
+  await expect(log.getByRole('row', { name: /Complaints\.resolve/ }).first()).toBeVisible();
+  await expect(log.getByRole('row', { name: /Staff\.grant/ }).first()).toBeVisible();
+  await expect(log.getByRole('row', { name: /Staff\.revoke.*409/ }).first()).toBeVisible();
+});

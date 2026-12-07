@@ -16,24 +16,18 @@ ou e-Mola (PawaPay). Regras:
 
 ## Fazer um reembolso
 
-O token de operações está no Secrets Manager (`<projecto>-<env>/ADMIN_API_TOKEN`).
+Na consola da equipa, `https://nhonga.co.mz/equipa`, separador
+**Pagamentos** (papel Finanças ou Administrador; ver `equipa.md`):
 
-```bash
-TOKEN=$(aws secretsmanager get-secret-value --secret-id nhonga-production/ADMIN_API_TOKEN \
-  --query SecretString --output text)
+1. Escreva a referência do pagamento (o código no fim do endereço da página
+   de pagamento) e escolha **Procurar**. Vê o estado, o valor e o reembolso,
+   se houver.
+2. Escreva o motivo e escolha **Reembolsar**. O motivo fica guardado com o
+   pagamento, e o registo da equipa mostra quem reembolsou.
 
-# estado do pagamento e do reembolso
-curl -s https://api.nhonga.co.mz/v1/checkout/admin/<id> -H "x-admin-token: $TOKEN"
-
-# reembolsar (o motivo fica registado)
-curl -s -X POST https://api.nhonga.co.mz/v1/checkout/admin/<id>/refund \
-  -H "x-admin-token: $TOKEN" -H 'content-type: application/json' \
-  -d '{"reason":"Cliente pagou duas vezes"}'
-```
-
-`refundStatus`: `pending` (aceite pela PawaPay, em curso), `refunded`
-(concluído), `failed` (recusado; crédito reposto). Para actualizar um
-`pending`, chame de novo o `GET …/admin/<id>`.
+Reembolso: `pending` (aceite pela PawaPay, em curso), `refunded` (concluído),
+`failed` (recusado; crédito reposto). Para actualizar um `pending`, procure o
+pagamento de novo. O papel Apoio vê o estado mas não reembolsa.
 
 A política de reembolso (prazos, casos aceites) é decidida pelo dono com o
 advogado; este procedimento só executa a decisão.

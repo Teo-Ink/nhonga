@@ -21,7 +21,6 @@ import {
   type Placement,
   type ServedAd,
 } from './ads.service.js';
-import { ADMIN_HEADER, assertAdmin } from '../../common/admin.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AdBooking } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
@@ -65,10 +64,9 @@ export class AdsController {
   }
 
   /** Ops/admin-lite: all campaigns with impressions/clicks. */
-  @AdminOnly()
+  @AdminOnly('support', 'finance')
   @Get('admin')
-  admin(@Headers(ADMIN_HEADER) adminToken?: string): Promise<CampaignAdmin[]> {
-    assertAdmin(adminToken);
+  admin(): Promise<CampaignAdmin[]> {
     return this.ads.listAdmin();
   }
 

@@ -4,7 +4,6 @@ import type { Request } from 'express';
 import { CheckoutService, type CheckoutView, type RefundView } from './checkout.service.js';
 import { CheckoutMockDecide, CheckoutRefund, CheckoutPackage, CheckoutTopup } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
-import { ADMIN_HEADER, assertAdmin } from '../../common/admin.js';
 import { CheckoutOut, RefundOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
 import { AdminOnly, RequireSession } from '../../common/access.guard.js';
@@ -71,27 +70,21 @@ export class CheckoutController {
 
   /** Ops: refund a paid top-up or package (P2-02). */
   @Returns(RefundOut)
-  @AdminOnly()
+  @AdminOnly('finance')
   @Post('admin/:id/refund')
   @HttpCode(200)
   refund(
     @Param('id') id: string,
     @Body(new ZodBody(CheckoutRefund)) body: { reason: string },
-    @Headers(ADMIN_HEADER) adminToken?: string,
   ): Promise<RefundView> {
-    assertAdmin(adminToken);
     return this.checkout.refund(id, body.reason);
   }
 
   /** Ops: payment and refund state, refreshed from the gateway. */
   @Returns(RefundOut)
-  @AdminOnly()
+  @AdminOnly('finance', 'support')
   @Get('admin/:id')
-  adminView(
-    @Param('id') id: string,
-    @Headers(ADMIN_HEADER) adminToken?: string,
-  ): Promise<RefundView> {
-    assertAdmin(adminToken);
+  adminView(@Param('id') id: string): Promise<RefundView> {
     return this.checkout.refreshRefund(id);
   }
 

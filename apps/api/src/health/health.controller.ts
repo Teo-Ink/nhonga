@@ -2,14 +2,12 @@ import { randomUUID } from 'node:crypto';
 import {
   Controller,
   Get,
-  Headers,
   HttpCode,
   Inject,
   Logger,
   Post,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ADMIN_HEADER, assertAdmin } from '../common/admin.js';
 import { SQL, type Sql } from '../db/database.module.js';
 import { AdminOnly } from '../common/access.guard.js';
 
@@ -44,14 +42,13 @@ export class HealthController {
 
   /**
    * Proves the error tracker end to end: writes one ERROR line with a fresh
-   * reference, which the logger forwards to Sentry. Admin token only (404
+   * reference, which the logger forwards to Sentry. Admins only (404
    * otherwise). The answer says where to look, never whether tracking is on.
    */
   @AdminOnly()
   @Post('admin/error-test')
   @HttpCode(202)
-  errorTest(@Headers(ADMIN_HEADER) adminToken?: string): { reference: string } {
-    assertAdmin(adminToken);
+  errorTest(): { reference: string } {
     const reference = `diag-${randomUUID().slice(0, 8)}`;
     new Logger('Diagnostics').error(`Error tracking test ${reference} (not a real failure)`);
     return { reference };

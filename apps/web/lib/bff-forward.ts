@@ -5,7 +5,7 @@ import { SESSION_COOKIE, apiFetch } from './bff';
 
 export async function forwardWithSession(
   path: string,
-  method: 'GET' | 'PATCH',
+  method: 'GET' | 'PATCH' | 'POST' | 'DELETE',
   req?: Request,
 ): Promise<Response> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
@@ -20,6 +20,8 @@ export async function forwardWithSession(
     ...(req ? { body: await req.text() } : {}),
     cache: 'no-store',
   });
+  // A 204 carries no body, and Response refuses one.
+  if (res.status === 204) return new Response(null, { status: 204 });
   return new Response(await res.text(), {
     status: res.status,
     headers: { 'content-type': res.headers.get('content-type') ?? 'application/json' },

@@ -24,3 +24,4 @@ export * from './messaging.js';
 export * from './favorites.js';
 export * from './wallet.js';
 export * from './checkout.js';
+export * from './staff.js';
