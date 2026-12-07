@@ -31,6 +31,12 @@ const nextConfig = {
         source: '/:path*',
         headers: securityHeaders({ dev: process.env.NODE_ENV !== 'production', imageHosts }),
       },
+      // The icon sprite is requested as /icons.svg?v=<hash of its content>
+      // (components/icon-sprite.ts), so a browser may keep it for good.
+      {
+        source: '/icons.svg',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
     ];
   },
   ...(standalone

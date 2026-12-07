@@ -1,112 +1,82 @@
-// Platform icon set. The UI icons come from Lucide (lucide-react) — a modern,
-// consistent 24x24 stroke set — re-exported here under the app's own `Icon*`
-// names so call sites never import lucide-react directly and can be restyled
-// in one place. Brand/app-store marks stay hand-drawn (multi-colour / filled).
+// Platform icon set. The UI icons are Lucide's 24x24 stroke set, served as one
+// sprite file (public/icons.svg, built by scripts/icon-sprite.mjs) and drawn
+// by reference: an icon in the page is `<svg><use href="/icons.svg#heart">`,
+// about 100 bytes, instead of its full shape every time it appears (PERF-01).
+// They are re-exported here under the app's own `Icon*` names so call sites
+// can be restyled in one place. Brand/app-store marks stay hand-drawn below.
+//
+// The stroke style lives in CSS (`.ico` in globals.css, at zero specificity so
+// any rule that targets an icon still wins, as it did over SVG attributes).
 import type { SVGProps } from 'react';
-import {
-  Search,
-  ShoppingCart,
-  User,
-  Menu,
-  Star,
-  ShieldCheck,
-  Truck,
-  Wallet,
-  Check,
-  ChevronLeft,
-  ChevronDown,
-  Globe,
-  Sun,
-  Package,
-  Heart,
-  MessageCircle,
-  Plus,
-  LayoutGrid,
-  MapPin,
-  Eye,
-  Undo2,
-  Shirt,
-  Monitor,
-  Smartphone,
-  House,
-  Coffee,
-  Sparkles,
-  Share2,
-  Car,
-  KeyRound,
-  Wrench,
-  Briefcase,
-  Leaf,
-  Ticket,
-  Bell,
-  Gift,
-  ShoppingBag,
-  Mic,
-  Camera,
-  type LucideIcon,
-  type LucideProps,
-} from 'lucide-react';
+import { ICON_SPRITE } from './icon-sprite';
 
-// Wrap a Lucide icon so it defaults to the app's size for its slot and is
-// hidden from assistive tech (icons here are always decorative, paired with
-// text). Callers can still override width/height/size or any prop. `extra`
-// bakes in per-icon style (e.g. a filled variant).
+// An icon defaults to the app's size for its slot and is hidden from assistive
+// tech (icons here are always decorative, paired with text). Callers can still
+// override width/height/size or any prop. `filled` is the solid variant.
 type IconProps = SVGProps<SVGSVGElement> & { size?: number | string };
-function icon(C: LucideIcon, size = 20, extra?: Partial<LucideProps>) {
-  const Wrapped = (p: IconProps) => (
-    <C aria-hidden size={size} {...extra} {...(p as LucideProps)} />
+function icon(name: string, size = 20, filled = false) {
+  const Wrapped = ({ size: s, width, height, className, ...p }: IconProps) => (
+    <svg
+      aria-hidden
+      width={width ?? s ?? size}
+      height={height ?? s ?? size}
+      className={`${filled ? 'ico ico--fill' : 'ico'}${className ? ` ${className}` : ''}`}
+      {...p}
+    >
+      <use href={`${ICON_SPRITE}#${name}`} />
+    </svg>
   );
-  Wrapped.displayName = `Icon(${C.displayName ?? 'lucide'})`;
+  Wrapped.displayName = `Icon(${name})`;
   return Wrapped;
 }
 
 // Chrome / navigation
-export const IconSearch = icon(Search);
-export const IconCart = icon(ShoppingCart);
-export const IconUser = icon(User);
-export const IconMenu = icon(Menu);
-export const IconChevronLeft = icon(ChevronLeft);
-export const IconChevronDown = icon(ChevronDown);
-export const IconGlobe = icon(Globe);
-export const IconSun = icon(Sun);
-export const IconPlus = icon(Plus);
-export const IconGrid = icon(LayoutGrid);
-export const IconBell = icon(Bell);
+export const IconSearch = icon('search');
+export const IconCart = icon('shopping-cart');
+export const IconUser = icon('user');
+export const IconMenu = icon('menu');
+export const IconChevronLeft = icon('chevron-left');
+export const IconChevronDown = icon('chevron-down');
+export const IconGlobe = icon('globe');
+export const IconSun = icon('sun');
+export const IconPlus = icon('plus');
+export const IconGrid = icon('layout-grid');
+export const IconBell = icon('bell');
 
 // Trust / commerce (larger slots keep their original sizes)
-export const IconStar = icon(Star, 20, { fill: 'currentColor' });
-export const IconShield = icon(ShieldCheck, 24);
-export const IconTruck = icon(Truck, 24);
-export const IconWallet = icon(Wallet, 24);
-export const IconCheck = icon(Check, 16);
-export const IconBox = icon(Package, 40);
-export const IconBag = icon(ShoppingBag);
-export const IconGift = icon(Gift);
+export const IconStar = icon('star', 20, true);
+export const IconShield = icon('shield-check', 24);
+export const IconTruck = icon('truck', 24);
+export const IconWallet = icon('wallet', 24);
+export const IconCheck = icon('check', 16);
+export const IconBox = icon('package', 40);
+export const IconBag = icon('shopping-bag');
+export const IconGift = icon('gift');
 
 // Favourites / messaging / sharing
-export const IconHeart = icon(Heart);
-export const IconHeartFilled = icon(Heart, 20, { fill: 'currentColor' });
-export const IconChat = icon(MessageCircle);
-export const IconShare = icon(Share2);
-export const IconMapPin = icon(MapPin);
-export const IconEye = icon(Eye);
-export const IconReturn = icon(Undo2);
+export const IconHeart = icon('heart');
+export const IconHeartFilled = icon('heart', 20, true);
+export const IconChat = icon('message-circle');
+export const IconShare = icon('share-2');
+export const IconMapPin = icon('map-pin');
+export const IconEye = icon('eye');
+export const IconReturn = icon('undo-2');
 
 // Category glyphs (home tiles + verticals)
-export const IconShirt = icon(Shirt);
-export const IconDevice = icon(Monitor);
-export const IconPhone = icon(Smartphone);
-export const IconHome = icon(House);
-export const IconCup = icon(Coffee);
-export const IconSparkle = icon(Sparkles);
-export const IconMic = icon(Mic);
-export const IconCamera = icon(Camera);
-export const IconCar = icon(Car);
-export const IconKey = icon(KeyRound);
-export const IconTools = icon(Wrench);
-export const IconBriefcase = icon(Briefcase);
-export const IconLeaf = icon(Leaf);
-export const IconTicket = icon(Ticket);
+export const IconShirt = icon('shirt');
+export const IconDevice = icon('monitor');
+export const IconPhone = icon('smartphone');
+export const IconHome = icon('house');
+export const IconCup = icon('coffee');
+export const IconSparkle = icon('sparkles');
+export const IconMic = icon('mic');
+export const IconCamera = icon('camera');
+export const IconCar = icon('car');
+export const IconKey = icon('key-round');
+export const IconTools = icon('wrench');
+export const IconBriefcase = icon('briefcase');
+export const IconLeaf = icon('leaf');
+export const IconTicket = icon('ticket');
 
 // ---------------------------------------------------------------------------
 // Brand & app-store marks: kept hand-drawn (multi-colour / filled), NOT part of

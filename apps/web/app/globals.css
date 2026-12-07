@@ -9,6 +9,19 @@
 * {
   margin: 0;
 }
+/* Icons drawn from the sprite (components/icons.tsx). :where() keeps these at
+   zero specificity: any rule that targets an icon still wins, as it did over
+   the SVG attributes they replace. */
+:where(.ico) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:where(.ico--fill) {
+  fill: currentColor;
+}
 html {
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;
