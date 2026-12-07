@@ -63,8 +63,39 @@ variable "service_discovery_namespace_id" {
   default = ""
 }
 
+# Which image the task definition registered HERE carries.
+#
+# The deploy pipeline, not terraform, advances the image: it copies the latest
+# revision and swaps the image. But whenever terraform changes this task
+# definition (a new variable, a new secret), the revision it registers becomes
+# the latest of the family, and anything that runs "the latest revision"
+# (the scheduled jobs) uses it at once. With var.image alone that revision
+# pointed at a tag that is never pushed, so those runs could not start until
+# the next deploy.
+#
+# true: carry the image the service is running now, so a revision registered
+# by terraform is always runnable. Needs the service to exist already; leave
+# false for the very first apply of an environment and turn on afterwards.
+variable "image_from_running_service" {
+  type    = bool
+  default = false
+}
+
+data "aws_ecs_service" "running" {
+  count        = var.image_from_running_service ? 1 : 0
+  service_name = var.service_name
+  cluster_arn  = var.cluster_arn
+}
+
+data "aws_ecs_container_definition" "running" {
+  count           = var.image_from_running_service ? 1 : 0
+  task_definition = data.aws_ecs_service.running[0].task_definition
+  container_name  = var.service_name
+}
+
 locals {
-  name = "${var.project}-${var.environment}-${var.service_name}"
+  name  = "${var.project}-${var.environment}-${var.service_name}"
+  image = var.image_from_running_service ? data.aws_ecs_container_definition.running[0].image : var.image
 }
 
 resource "aws_cloudwatch_log_group" "this" {
@@ -131,7 +162,7 @@ resource "aws_ecs_task_definition" "this" {
   container_definitions = jsonencode([
     {
       name      = var.service_name
-      image     = var.image
+      image     = local.image
       essential = true
       portMappings = [
         { containerPort = var.app_port, protocol = "tcp" }

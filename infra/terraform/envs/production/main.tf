@@ -44,6 +44,11 @@ variable "image_tag" {
   default     = "latest"
   description = "The api image tag to deploy. The deploy pipeline overrides this per release."
 }
+variable "api_image_from_running_service" {
+  type        = bool
+  default     = false
+  description = "Set true once the api service exists (after the first deploy): terraform then registers task definitions with the image that is running, so the scheduled jobs can always start. False for the first apply, when there is no service to read."
+}
 variable "domain" {
   type        = string
   default     = "nhonga.co.mz"
@@ -225,6 +230,9 @@ module "api" {
   desired_count = 2
   min_count     = 2
   max_count     = 8
+
+  # See the variable: on after the first deploy.
+  image_from_running_service = var.api_image_from_running_service
 
   service_discovery              = true
   service_discovery_namespace_id = aws_service_discovery_private_dns_namespace.internal.id

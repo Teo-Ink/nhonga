@@ -92,6 +92,11 @@ assinados ligados.
 - Confirmar a subscrição do e-mail de alarmes (`alarm_email`): chega um e-mail
   da AWS a pedir confirmação.
 - Apagar as chaves de acesso da conta raiz (`infra/terraform/bootstrap/README.md`).
+- Depois do primeiro deploy, mudar o valor por omissão de
+  `api_image_from_running_service` para `true` em
+  `infra/terraform/envs/production/main.tf` (um PR): sem isso, uma mudança de
+  Terraform na API deixa as tarefas agendadas sem arrancar até ao deploy
+  seguinte (`tarefas-agendadas.md`).
 - Produção fica aberta aos motores de busca assim que responde (`robots.ts`).
   Os Termos e a Política revistos pelo advogado têm de estar publicados antes.
 
