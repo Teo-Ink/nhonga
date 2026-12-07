@@ -5,15 +5,24 @@
  * services and passes them in.
  */
 
-export const JOB_NAMES = ['checkout-sweep', 'listing-expiry', 'pro-reminders', 'alerts'] as const;
+export const JOB_NAMES = [
+  'checkout-sweep',
+  'listing-expiry',
+  'pro-reminders',
+  'alerts',
+  'retention',
+] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 
 export interface JobDeps {
   /** Asks the gateway about pending payments; returns how many it looked at. */
-  checkout: { sweep(): Promise<number> };
+  checkout: { sweepPending(): Promise<number> };
   expiry: { expire(days: number): Promise<number> };
   reminders: { sweep(): Promise<{ ending: number; ended: number }> };
   alerts: { runScheduled(): Promise<{ searches: number; alerted: number }> };
+  retention: { purge(): Promise<{ otp: number; sessions: number; conversations: number }> };
+  /** False when every retention period is 0 (nothing is ever purged). */
+  retentionEnabled: boolean;
   /** 0 turns listing expiry off (LISTING_TTL_DAYS). */
   listingTtlDays: number;
   /** False turns the alert pass off (ALERTS_SWEEP_MINUTES=0). */
@@ -48,7 +57,7 @@ export function parseJobs(args: readonly string[]): JobName[] {
 async function runOne(job: JobName, deps: JobDeps): Promise<Record<string, number> | null> {
   switch (job) {
     case 'checkout-sweep':
-      return { checked: await deps.checkout.sweep() };
+      return { checked: await deps.checkout.sweepPending() };
     case 'listing-expiry':
       if (deps.listingTtlDays <= 0) return null;
       return { archived: await deps.expiry.expire(deps.listingTtlDays) };
@@ -57,6 +66,9 @@ async function runOne(job: JobName, deps: JobDeps): Promise<Record<string, numbe
     case 'alerts':
       if (!deps.alertsEnabled) return null;
       return { ...(await deps.alerts.runScheduled()) };
+    case 'retention':
+      if (!deps.retentionEnabled) return null;
+      return { ...(await deps.retention.purge()) };
   }
 }
 

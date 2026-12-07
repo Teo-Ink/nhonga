@@ -8,6 +8,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
 import { ProfileModule } from './modules/profile/profile.module.js';
+import { RetentionModule } from './modules/retention/retention.module.js';
 import { AssistantModule } from './modules/assistant/assistant.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
@@ -38,6 +39,7 @@ import { ClientErrorsController } from './modules/client-errors/client-errors.co
     AuthModule,
     StaffModule,
     ProfileModule,
+    RetentionModule,
     AssistantModule,
     PromotionsModule,
     SubscriptionsModule,

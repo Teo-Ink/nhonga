@@ -80,3 +80,21 @@ Por corrigir:
 
 - O ensaio usou uma imagem que falha ao arrancar. Falta ensaiar uma imagem
   que arranca mas responde mal (o health check do ALB é que a trava).
+
+## 2026-12-07 — Tarefas agendadas no staging (ARC-02)
+
+Depois do `terraform apply` e do deploy, lidas dos logs e do ECS:
+
+| Hora (local) | Regra      | Revisão | Resultado                                               |
+| ------------ | ---------- | ------- | ------------------------------------------------------- |
+| 07:00        | `payments` | 48      | código 1: imagem anterior à mudança, sem `dist/jobs.js` |
+| 07:00        | `hourly`   | 48      | código 1, pelo mesmo motivo                             |
+| 07:05        | `payments` | 49      | `job_done job=checkout-sweep`, código 0                 |
+| 07:10        | `payments` | 49      | idem                                                    |
+| 07:15        | `payments` | 49      | idem                                                    |
+
+- Do lançamento da tarefa à linha `jobs_done` passam cerca de 38 segundos.
+- As duas primeiras execuções falharam porque o horário foi criado minutos
+  antes de a imagem nova estar no ar; é o comportamento esperado na primeira
+  vez e não se repete.
+- Alarmes `jobs-not-running` e `job-failed`: OK.

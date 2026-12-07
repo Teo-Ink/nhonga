@@ -290,25 +290,35 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
 
   /** Reconcile pending intents whose callback we may have missed. */
   async sweep(): Promise<number> {
-    let n = 0;
     try {
-      const rows = await this.db
-        .select()
-        .from(checkoutIntent)
-        .where(
-          and(
-            eq(checkoutIntent.status, 'pending'),
-            lt(checkoutIntent.createdAt, sql`now() - interval '1 minute'`),
-          ),
-        )
-        .orderBy(checkoutIntent.createdAt)
-        .limit(50);
-      for (const r of rows) {
-        await this.refresh(r).catch((e) => this.log.warn(`sweep ${r.id}: ${errText(e)}`));
-        n++;
-      }
+      return await this.sweepPending();
     } catch (e) {
       this.log.warn(`sweep failed: ${errText(e)}`);
+      return 0;
+    }
+  }
+
+  /**
+   * The sweep itself, for the scheduled jobs task (ARC-02): one payment that
+   * cannot be refreshed is logged and skipped, but not being able to read the
+   * pending payments at all is thrown, so the run is reported as failed.
+   */
+  async sweepPending(): Promise<number> {
+    const rows = await this.db
+      .select()
+      .from(checkoutIntent)
+      .where(
+        and(
+          eq(checkoutIntent.status, 'pending'),
+          lt(checkoutIntent.createdAt, sql`now() - interval '1 minute'`),
+        ),
+      )
+      .orderBy(checkoutIntent.createdAt)
+      .limit(50);
+    let n = 0;
+    for (const r of rows) {
+      await this.refresh(r).catch((e) => this.log.warn(`sweep ${r.id}: ${errText(e)}`));
+      n++;
     }
     return n;
   }
