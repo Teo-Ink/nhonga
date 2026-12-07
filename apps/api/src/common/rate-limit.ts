@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
 /**
- * Fixed-window request limiter, in memory (per API instance). Dependency-free.
+ * Fixed-window request limiter. Each API task counts in memory; when Redis is
+ * configured the count that decides is the shared one, so a client has one
+ * budget however many tasks answer it (ARC-01). If Redis cannot be asked, this
+ * task's own count decides, as it did before Redis.
  *
  * Who is a "client": the session (Bearer token) when there is one, otherwise
  * the IP. Most traffic arrives from the web BFF's server, so an IP-only limit
@@ -77,9 +80,44 @@ export class FixedWindowLimiter {
   }
 }
 
-export function rateLimitMiddleware(opts: RateLimitOptions = DEFAULT_RATE_LIMITS) {
+/** A count shared by every API task: one hit, and where the window stands. */
+export interface SharedWindow {
+  hit(key: string, windowMs: number): Promise<{ count: number; resetMs: number }>;
+}
+
+// INCR and, on the first hit of a window, its expiry, in one step: a key can
+// never be left without an expiry, which would lock a client out for good.
+const HIT_SCRIPT = `
+local n = redis.call('INCR', KEYS[1])
+local ttl = redis.call('PTTL', KEYS[1])
+if n == 1 or ttl < 0 then
+  redis.call('PEXPIRE', KEYS[1], ARGV[1])
+  ttl = tonumber(ARGV[1])
+end
+return {n, ttl}`;
+
+/** The shared count, kept in Redis under `rl:<client>`. */
+export function redisWindow(redis: {
+  eval(script: string, keys: number, ...args: (string | number)[]): Promise<unknown>;
+}): SharedWindow {
+  return {
+    async hit(key, windowMs) {
+      const [count, resetMs] = (await redis.eval(HIT_SCRIPT, 1, `rl:${key}`, windowMs)) as [
+        number,
+        number,
+      ];
+      return { count: Number(count), resetMs: Number(resetMs) };
+    },
+  };
+}
+
+export function rateLimitMiddleware(
+  opts: RateLimitOptions = DEFAULT_RATE_LIMITS,
+  shared?: SharedWindow,
+  onSharedError: (e: unknown) => void = () => {},
+) {
   const limiter = new FixedWindowLimiter(opts.now);
-  return (req: Request, res: Response, next: NextFunction): void => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const path = req.path ?? req.url ?? '';
     if (req.method === 'OPTIONS' || opts.exempt.some((p) => path.startsWith(p))) return next();
 
@@ -94,7 +132,18 @@ export function rateLimitMiddleware(opts: RateLimitOptions = DEFAULT_RATE_LIMITS
 
     // API-03: every answer says how much budget is left, so a client can slow
     // down before it is refused (IETF draft "RateLimit header fields").
-    const { waitMs, remaining, resetMs } = limiter.check(key, rule);
+    // This task always counts, so its own number is ready if Redis is not.
+    let { waitMs, remaining, resetMs } = limiter.check(key, rule);
+    if (shared) {
+      try {
+        const all = await shared.hit(key, rule.windowMs);
+        resetMs = all.resetMs;
+        remaining = Math.max(0, rule.limit - all.count);
+        waitMs = all.count > rule.limit ? all.resetMs : 0;
+      } catch (e) {
+        onSharedError(e);
+      }
+    }
     res.setHeader('RateLimit-Limit', String(rule.limit));
     res.setHeader('RateLimit-Remaining', String(remaining));
     res.setHeader('RateLimit-Reset', String(Math.ceil(resetMs / 1000)));

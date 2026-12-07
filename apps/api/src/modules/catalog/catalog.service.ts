@@ -1,5 +1,10 @@
-import { BrowseBus } from './browse-bus.js';
-import { BrowseCache, browseCacheTtlMs } from './browse-cache.js';
+import {
+  BrowseCache,
+  RedisBrowseCache,
+  browseCacheTtlMs,
+  type BrowseStore,
+} from './browse-cache.js';
+import { REDIS, type RedisClient } from '../../common/redis.module.js';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -12,11 +17,9 @@ import {
   NotFoundException,
   Optional,
   UnauthorizedException,
-  type OnModuleDestroy,
-  type OnModuleInit,
 } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
-import { DB, SQL as SQL_CLIENT, type Sql } from '../../db/database.module.js';
+import { DB } from '../../db/database.module.js';
 import { listingReport } from '../../db/schema/reports.js';
 import {
   category,
@@ -78,30 +81,25 @@ export const REPORT_REASONS = [
 ] as const;
 
 @Injectable()
-export class CatalogService implements OnModuleInit, OnModuleDestroy {
-  private readonly bus: BrowseBus | null;
-
+export class CatalogService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly media: MediaService,
     private readonly auth: AuthService,
     private readonly notifications: NotificationsService,
     private readonly favorites: FavoritesService,
-    // The raw client, for LISTEN/NOTIFY between API tasks (ARC-01). Optional
-    // so a service built by hand in a test works without it.
-    @Optional() @Inject(SQL_CLIENT) sqlClient?: Sql,
+    // Optional so a service built by hand in a test works without it.
+    @Optional() @Inject(REDIS) redis?: RedisClient | null,
   ) {
-    this.bus = sqlClient ? new BrowseBus(sqlClient, (m) => new Logger('Catalog').warn(m)) : null;
+    // Public catalogue answers are kept for a few seconds: in Redis, shared by
+    // every API task, when there is one (ARC-01); otherwise in this task.
+    const ttl = browseCacheTtlMs(process.env['CATALOG_CACHE_SECONDS']);
+    this.browse = redis
+      ? new RedisBrowseCache<unknown>(redis, ttl, (m) => new Logger('Catalog').warn(m))
+      : new BrowseCache<unknown>(ttl);
   }
 
-  /** Another task changed the catalogue: forget what this one remembers. */
-  async onModuleInit(): Promise<void> {
-    await this.bus?.start(() => this.browse.clear());
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.bus?.stop();
-  }
+  private readonly browse: BrowseStore<unknown>;
 
   /**
    * Create a listing from the seller form ("Publicar"). Needs a verified
@@ -920,11 +918,10 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     >;
   }
 
-  /** Called after any listing write, so public lists show it at once: here,
-   *  and on the other API tasks, which are told through Postgres. */
+  /** Called after any listing write, so public lists show it at once: on this
+   *  task, and on every other one when the answers are kept in Redis. */
   invalidateBrowse(): void {
     this.browse.clear();
-    this.bus?.announce();
   }
 
   async listProducts(lang: Lang, filters: ProductFilters = {}): Promise<ProductListResponse> {
@@ -967,10 +964,6 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     this.vocabCache = { at: now, vocab };
     return vocab;
   }
-
-  private readonly browse = new BrowseCache<unknown>(
-    browseCacheTtlMs(process.env['CATALOG_CACHE_SECONDS']),
-  );
 
   private vocabCache: { at: number; vocab: Map<string, number> } | null = null;
 
