@@ -20,7 +20,7 @@ export class AdError extends Error {
 }
 
 // 'topstrip' is the thin strip above the home page (one line of text and a
-// link); 'homecard' is the large picture card beside the home categories.
+// link); 'homecard' is the first slide of the banner beside the home categories.
 // Both are sold like the other slots.
 export type Placement = 'leaderboard' | 'mpu' | 'inline' | 'topstrip' | 'homecard';
 const PLACEMENTS: readonly Placement[] = ['leaderboard', 'mpu', 'inline', 'topstrip', 'homecard'];

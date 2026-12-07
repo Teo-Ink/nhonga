@@ -1,5 +1,6 @@
 import type { ServedAd } from '../../lib/api';
 import type { Dictionary } from '../../lib/i18n/index';
+import { DeckBanner, type BannerSlide } from './DeckBanner';
 import {
   IconBag,
   IconBriefcase,
@@ -15,9 +16,8 @@ import {
   IconTools,
 } from '../icons';
 
-// DESIGN-03: three cards side by side under the
-// search: every category, two "most searched" picks with a photo, and a
-// selling prompt.
+// DESIGN-03: a row of cards under the search: every category, three "most
+// searched" picks with a photo, and a banner whose slides take turns.
 const CATS = [
   { slug: 'viaturas', Icon: IconCar },
   { slug: 'imoveis', Icon: IconHome },
@@ -52,6 +52,55 @@ export function HomeDeck({
   where: 'top' | 'feed';
 }) {
   const names = t.categories as Record<string, string>;
+
+  // The banner's slides. A booked 'homecard' campaign (ADS-02) always comes
+  // first, so it is what a visitor sees on arrival; Nhonga's own prompts
+  // follow. With no campaign, the third slide offers the space itself.
+  const own: BannerSlide[] = [
+    {
+      key: 'sell',
+      tone: 'sell',
+      href: '/vender/novo',
+      title: 'Tem algo para vender?',
+      text: 'Publique grátis e chegue a compradores na sua província.',
+      cta: 'Anunciar grátis',
+    },
+    {
+      key: 'pro',
+      tone: 'pro',
+      href: '/vender/planos',
+      title: 'Venda mais com o Nhonga Pro',
+      text: 'Mais anúncios e destaques incluídos, desde 500 MT por mês.',
+      cta: 'Ver planos',
+    },
+  ];
+  const slides: BannerSlide[] = ad
+    ? [
+        {
+          key: `ad-${ad.id}`,
+          tone: 'ad',
+          href: `/api/spot/${ad.id}/click`,
+          ...(ad.headline ? { kicker: ad.advertiser } : {}),
+          title: ad.headline || ad.advertiser,
+          cta: t.ads.card_cta,
+          image: ad.imageUrl,
+          label: t.ads.label,
+          external: true,
+        },
+        ...own,
+      ]
+    : [
+        ...own,
+        {
+          key: 'brand',
+          tone: 'brand',
+          href: '/anunciar',
+          title: 'A sua marca neste espaço',
+          text: 'Mostre o seu negócio a quem compra e vende em Moçambique.',
+          cta: 'Quero anunciar',
+        },
+      ];
+
   return (
     <section className={`deck deck--${where}`} aria-label={t.home.categories}>
       <nav className="deck__card deck__cats" aria-label={t.home.categories}>
@@ -75,37 +124,7 @@ export function HomeDeck({
           <img className="deck__pickimg" src={p.image} alt="" loading="lazy" />
         </a>
       ))}
-      {ad ? (
-        // The 'homecard' ad slot (ADS-02): the advertiser's picture fills the
-        // card, with the name, the line and a button over it.
-        <a
-          className="deck__card deck__ad"
-          href={`/api/spot/${ad.id}/click`}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
-          style={{ backgroundImage: `url("${ad.imageUrl.replace(/["\\]/g, encodeURIComponent)}")` }}
-        >
-          <span className="deck__adlabel">{t.ads.label}</span>
-          <span className="deck__adtext">
-            <span className="deck__adname">{ad.advertiser}</span>
-            {ad.headline ? <strong className="deck__adhead">{ad.headline}</strong> : null}
-          </span>
-          <span className="btn deck__promobtn">{t.ads.card_cta}</span>
-        </a>
-      ) : (
-        <aside className="deck__card deck__promo">
-          <h2 className="deck__promotitle">Tem algo para vender?</h2>
-          <p className="deck__promotext">
-            Publique grátis e chegue a compradores na sua província.
-          </p>
-          <a className="btn deck__promobtn" href="/vender/novo">
-            Anunciar grátis
-          </a>
-          <a className="deck__promolink" href="/anunciar">
-            Anuncie a sua marca neste espaço
-          </a>
-        </aside>
-      )}
+      <DeckBanner slides={slides} />
     </section>
   );
 }

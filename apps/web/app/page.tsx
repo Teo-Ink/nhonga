@@ -34,8 +34,9 @@ export const dynamic = 'force-dynamic';
 // Feed-first home (UX-15 task 2): header search, a row of categories, then the
 // newest listings for the place chosen in the header. The hero (desktop only)
 // and the photo category cards (desktop only) are decoration around that.
-const FEED_FIRST = 8;
-const FEED_SIZE = 20;
+// The grid is 2, 3, 4 or 6 cards wide; 12 and 24 fill whole rows at each.
+const FEED_FIRST = 12;
+const FEED_SIZE = 24;
 
 export default async function HomePage() {
   const { t } = await getDictionary();
@@ -77,10 +78,10 @@ export default async function HomePage() {
     districts = [];
   }
 
-  // DESIGN-03: two "most searched" picks, each with the newest photo of its
+  // DESIGN-03: three "most searched" picks, each with the newest photo of its
   // category (a generated placeholder when the category has none yet).
   const picks: DeckPick[] = await Promise.all(
-    (['viaturas', 'telemoveis'] as const).map(async (slug) => {
+    (['viaturas', 'telemoveis', 'imoveis'] as const).map(async (slug) => {
       let image = `/ph?c=${slug}&t=${encodeURIComponent(t.categories[slug])}`;
       try {
         const found = (await searchProducts({ category: slug, sort: 'newest' })).items.find(
@@ -145,7 +146,7 @@ export default async function HomePage() {
                     <ProductCard key={p.id} p={p} t={t} />
                   ))}
                 </div>
-                {/* Second position, inside the feed after the first eight cards.
+                {/* Second position, inside the feed after the first twelve cards.
                     A different placement, so one campaign is not shown twice. */}
                 <div className="homefeed__ad">
                   <AdSlot t={t} placement="inline" />

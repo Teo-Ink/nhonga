@@ -4295,7 +4295,8 @@ a.seller:focus-visible {
   display: block;
 }
 
-/* Listings grid: 2 -> 3 -> 4 -> 5 columns */
+/* Listings grid: 2 -> 3 -> 4 -> 6 columns. Twelve cards fill whole rows at
+   every one of them, which is what the home feed relies on. */
 .grid--listings {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -4313,7 +4314,7 @@ a.seller:focus-visible {
 }
 @media (min-width: 1200px) {
   .grid--listings {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

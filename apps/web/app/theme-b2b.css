@@ -164,10 +164,10 @@
   font-size: var(--text-base);
 }
 
-/* Three cards under the search. */
+/* The row under the search: categories, three picks, the banner. */
 .deck {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-columns: 260px repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
   gap: var(--space-4);
   margin: 0 0 var(--space-6);
 }
@@ -216,13 +216,15 @@
 .deck__pick {
   display: flex;
   flex-direction: column;
+  padding: var(--space-3);
   color: var(--text);
   text-decoration: none;
 }
 .deck__kicker {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-md, 1.0625rem);
   font-weight: var(--weight-bold);
+  line-height: 1.25;
 }
 .deck__picktitle {
   font-weight: var(--weight-medium, 500);
@@ -240,34 +242,188 @@
 .deck__pick:hover .deck__kicker {
   color: var(--brand);
 }
-.deck__promo {
+/* The banner: slides side by side on a track that moves one slide at a time. */
+.deckbanner {
+  position: relative;
+  padding: 0;
+}
+.deckbanner__track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.deckbanner__slide {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
-  text-align: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-8, 40px);
   color: #fff;
-  background: radial-gradient(120% 100% at 80% 0%, #ff6a00 0%, #db3900 55%, #992800 100%);
+  text-align: center;
+  text-decoration: none;
+  background-color: var(--surface-sunken);
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
 }
-.deck__promotitle {
+/* Nhonga's own slides: the brand orange, lit from a different corner each. */
+.deckbanner__slide--sell {
+  background-image: radial-gradient(120% 100% at 80% 0%, #ff6a00 0%, #db3900 55%, #992800 100%);
+}
+.deckbanner__slide--pro {
+  background-image: radial-gradient(120% 110% at 10% 100%, #ff8a1f 0%, #c93400 55%, #7a1f00 100%);
+}
+.deckbanner__slide--brand {
+  background-image: radial-gradient(130% 100% at 50% 0%, #3a3a3a 0%, #1f1f1f 60%, #111 100%);
+}
+/* A soft ring behind the words, so the three do not look like one flat card. */
+.deckbanner__slide--sell::before,
+.deckbanner__slide--pro::before,
+.deckbanner__slide--brand::before {
+  content: '';
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  border: 48px solid rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+}
+.deckbanner__slide--sell::before {
+  right: -150px;
+  bottom: -170px;
+}
+.deckbanner__slide--pro::before {
+  left: -170px;
+  top: -170px;
+}
+.deckbanner__slide--brand::before {
+  right: -170px;
+  top: -190px;
+  border-color: rgba(255, 106, 0, 0.35);
+}
+.deckbanner__words {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+.deckbanner__kicker {
+  font-weight: var(--weight-semibold);
+}
+.deckbanner__title {
   font-family: var(--font-display);
   font-size: var(--text-2xl, 1.6rem);
   line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-.deck__promotext {
-  margin: 0;
+.deckbanner__text {
   max-width: 26ch;
+  text-wrap: balance;
 }
-.deck__promobtn {
+.deckbanner__cta {
+  position: relative;
   width: auto;
   background: #fff;
   color: var(--primary-700);
   padding: 0 var(--space-6);
 }
-.deck__promolink {
+.deckbanner__slide:hover .deckbanner__cta {
+  background: #fff4ee;
+}
+.deckbanner__slide:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+/* A paid campaign: the advertiser's picture fills the slide, with the name
+   and the line on a soft band at the top and the button at the bottom. */
+.deckbanner__slide--ad {
+  justify-content: space-between;
+  padding: 0 0 var(--space-8, 40px);
+  color: var(--primary-800);
+}
+.deckbanner__slide--ad .deckbanner__words {
+  align-self: stretch;
+  gap: 2px;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  background: linear-gradient(180deg, #fff1eb 0%, #fff1eb 70%, rgba(255, 241, 235, 0) 100%);
+}
+.deckbanner__slide--ad .deckbanner__title {
+  font-size: var(--text-xl, 1.35rem);
+}
+.deckbanner__slide--ad .deckbanner__cta {
+  min-width: 60%;
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.18);
+}
+.deckbanner__label {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 1;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.85);
+  color: #444;
+  font-size: 11px;
+}
+/* Dots and the pause button, on a dark pill so they read on any slide. */
+.deckbanner__controls {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.45);
+}
+.deckbanner__dots {
+  display: flex;
+}
+.deckbanner__dot,
+.deckbanner__pause {
+  /* 24px to press, a small mark to look at. */
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: #fff;
-  font-size: var(--text-sm);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.deckbanner__dot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  transition:
+    width 0.25s ease,
+    background-color 0.25s ease;
+}
+.deckbanner__dot.is-on::before {
+  width: 18px;
+  background: #fff;
+}
+.deckbanner__dot:focus-visible,
+.deckbanner__pause:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .deckbanner__track,
+  .deckbanner__dot::before {
+    transition: none;
+  }
 }
 
 /* Cards everywhere: white on the grey page, no hard border. */
@@ -386,20 +542,34 @@
   .deck__card {
     height: 200px;
   }
-  .deck__promo {
+}
+/* Below the full row, the banner takes a line of its own under the picks. */
+@media (max-width: 1099px) {
+  .deckbanner {
     grid-column: 1 / -1;
-    height: auto;
-    padding: var(--space-5);
+    height: 220px;
+  }
+  .deckbanner__slide {
+    gap: var(--space-3);
+  }
+  .deckbanner__title {
+    font-size: var(--text-xl, 1.35rem);
   }
 }
-@media (min-width: 720px) and (max-width: 1099px) {
-  .deck {
-    grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr);
+/* Two picks where three would be too narrow to read. */
+@media (max-width: 899px) {
+  .deck__pick:nth-of-type(3) {
+    display: none;
   }
-  .deck__promo {
-    grid-column: 1 / -1;
-    height: auto;
-    padding: var(--space-5);
+}
+@media (min-width: 720px) and (max-width: 899px) {
+  .deck {
+    grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .deck {
+    grid-template-columns: 220px repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -611,60 +781,6 @@ select.field__input {
   }
 }
 
-/* The 'homecard' ad slot: picture card with a soft top band for the words. */
-.deck__ad {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 0 var(--space-5);
-  color: #1f1f1f;
-  text-align: center;
-  text-decoration: none;
-  background-color: var(--surface-sunken);
-  background-size: cover;
-  background-position: center;
-}
-.deck__adtext {
-  align-self: stretch;
-  display: grid;
-  gap: 2px;
-  padding: var(--space-4) var(--space-4) var(--space-5);
-  background: linear-gradient(180deg, #fff1eb 0%, #fff1eb 70%, rgba(255, 241, 235, 0) 100%);
-}
-.deck__adname {
-  font-weight: var(--weight-semibold);
-  color: var(--primary-800);
-}
-.deck__adhead {
-  font-family: var(--font-display);
-  font-size: var(--text-xl, 1.35rem);
-  line-height: 1.15;
-  color: var(--primary-800);
-}
-.deck__adlabel {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 1;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.85);
-  color: #444;
-  font-size: 11px;
-}
-.deck__ad .deck__promobtn {
-  min-width: 60%;
-  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.18);
-}
-@media (max-width: 1099px) {
-  .deck__ad {
-    grid-column: 1 / -1;
-    height: 220px;
-  }
-}
-
 /* Phones: the strip keeps its line on the left; the end shrinks to the arrow. */
 @media (max-width: 719px) {
   .promostrip {
@@ -723,8 +839,7 @@ h1,
 h2,
 .section__title,
 .srchero__tab,
-.deck__kicker,
-.deck__promotitle {
+.deck__kicker {
   letter-spacing: -0.015em;
 }
 /* Row under the search: the category menu on the left, pages about Nhonga
