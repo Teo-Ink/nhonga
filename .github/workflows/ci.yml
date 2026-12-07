@@ -356,10 +356,10 @@ jobs:
         run: pnpm --filter @nhonga/e2e exec playwright install --with-deps chromium firefox
       # QA-04: six pages against stored pictures. First, while the database
       # holds only the demo catalogue (the tests below publish listings).
-      # It reports and does not block until the pictures have held for a
-      # while; remove `continue-on-error` then.
+      # A difference blocks the merge: either the change was not meant, or
+      # the pictures are replaced in the same pull request, from the artifact
+      # below (docs/runbooks/testes-visuais.md).
       - name: Visual snapshots (360 px and 1280 px)
-        continue-on-error: true
         run: pnpm --filter @nhonga/e2e e2e --project=visual-360 --project=visual-1280
       # The pictures exactly as this runner draws them at this commit, ready
       # to commit when a visual change is intended (docs/runbooks/testes-visuais.md).
@@ -379,9 +379,12 @@ jobs:
             apps/e2e/tests/__screenshots__
             apps/e2e/test-results
           retention-days: 14
+      # These run even when a picture differed, so one run reports everything.
       - name: E2E (Chromium, 360 px and 1280 px)
+        if: ${{ !cancelled() }}
         run: pnpm --filter @nhonga/e2e e2e --project=mobile-360 --project=desktop-1280
       - name: E2E (Firefox, 1280 px)
+        if: ${{ !cancelled() }}
         run: pnpm --filter @nhonga/e2e e2e --project=firefox-1280
       - name: Report
         if: always()
