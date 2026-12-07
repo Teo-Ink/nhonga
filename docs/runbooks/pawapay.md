@@ -13,15 +13,33 @@ de duas formas independentes:
 
 ## Variáveis
 
-| Variável                           | Valor                                                                         |
-| ---------------------------------- | ----------------------------------------------------------------------------- |
-| `PAWAPAY_API_TOKEN`                | Segredo `nhonga-<env>/PAWAPAY_API_TOKEN`                                      |
-| `PAWAPAY_BASE_URL`                 | Sandbox: `https://api.sandbox.pawapay.io`. Produção: `https://api.pawapay.io` |
-| `PAWAPAY_CALLBACK_URL`             | Por omissão `<PUBLIC_API_URL>/v1/checkout/webhooks/pawapay`                   |
-| `PAWAPAY_REQUIRE_SIGNED_CALLBACKS` | `true` recusa avisos sem assinatura. Produção: `true`                         |
+| Variável                           | Valor                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `PAWAPAY_API_TOKEN`                | Segredo `nhonga-<env>/PAWAPAY_API_TOKEN`                                       |
+| `PAWAPAY_BASE_URL`                 | Sandbox: `https://api.sandbox.pawapay.io`. Produção: `https://api.pawapay.io`  |
+| `PAWAPAY_CALLBACK_URL`             | Por omissão `<PUBLIC_API_URL>/v1/checkout/webhooks/pawapay`                    |
+| `PAWAPAY_REQUIRE_SIGNED_CALLBACKS` | `true` recusa avisos sem assinatura. Produção: `true`                          |
+| `PAWAPAY_METHODS`                  | Carteiras que o site oferece: `mpesa`, `emola` ou as duas. Por omissão `mpesa` |
 
 As chaves públicas da PawaPay são lidas de `<PAWAPAY_BASE_URL>/v2/public-key/http`
 e guardadas em memória (renovadas uma vez por dia).
+
+## Que carteiras oferecer
+
+A PawaPay só trata dinheiro móvel: não tem transferência bancária nem
+cartões. Que carteiras uma conta pode cobrar depende da conta, e vê-se assim
+(o token não aparece):
+
+```
+powershell -NoProfile -Command "$t = aws secretsmanager get-secret-value --region af-south-1 --secret-id nhonga-<env>/PAWAPAY_API_TOKEN --query SecretString --output text; (Invoke-RestMethod -Uri '<PAWAPAY_BASE_URL>/v2/active-conf?country=MOZ&operationType=DEPOSIT' -Headers @{ Authorization = 'Bearer ' + $t }).countries.providers | ForEach-Object { $_.provider + ' ' + $_.currencies[0].operationTypes.DEPOSIT.status }"
+```
+
+`VODACOM_MOZ` é o M-Pesa e `MOVITEL_MOZ` é o e-Mola. Pôr em `PAWAPAY_METHODS`
+só as que aparecem como `OPERATIONAL`. Quem paga escolhe a carteira na página
+da PawaPay; esta variável decide apenas o que o site mostra em "Pagar com".
+
+Staging (sandbox): `mpesa,emola`. Produção: `mpesa` até a conta de produção
+ser consultada desta forma.
 
 ## No painel da PawaPay (uma vez por ambiente)
 

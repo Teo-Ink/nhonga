@@ -5,9 +5,11 @@
  * PawaPay's hosted page, where the buyer confirms and approves on their phone.
  * The final outcome is read from GET /v2/deposits/{depositId}.
  *
- * Mozambique collections currently go through Vodacom M-Pesa (VODACOM_MOZ)
- * only; e-Mola is payouts-only on PawaPay, so other wallets fall through to
- * the backup gateway. Extend `methods` when PawaPay enables more providers.
+ * Which Mozambican wallets an account can collect from is the account's own
+ * configuration: GET /v2/active-conf?country=MOZ&operationType=DEPOSIT lists
+ * them (VODACOM_MOZ is M-Pesa, MOVITEL_MOZ is e-Mola). The site offers what
+ * PAWAPAY_METHODS names; the payer chooses the wallet on PawaPay's page.
+ * PawaPay is mobile money only: there is no bank transfer or card here.
  *
  * Callbacks: PawaPay posts deposit callbacks to the URL configured in its
  * dashboard (not per request). Two independent defences:
@@ -48,6 +50,12 @@ export interface PawaPayConfig {
   /** Reject callbacks that carry no signature. Turn on once "signed
    *  callbacks" is enabled in the dashboard. */
   readonly requireSignedCallbacks: boolean;
+  /**
+   * The wallets this PawaPay account can collect from (PAWAPAY_METHODS).
+   * The payer picks the wallet on PawaPay's page, so this only decides what
+   * the site offers. Default: M-Pesa.
+   */
+  readonly methods?: readonly PayMethod[];
 }
 
 const CURRENCY = 'MZN';
@@ -68,7 +76,7 @@ const PAGE_EXPIRY_MS = 15 * 60_000;
 
 export class PawaPayGateway implements CheckoutGateway {
   readonly id = 'pawapay' as const;
-  readonly methods: readonly PayMethod[] = ['mpesa'];
+  readonly methods: readonly PayMethod[];
 
   constructor(
     private readonly config: PawaPayConfig,
@@ -76,6 +84,7 @@ export class PawaPayGateway implements CheckoutGateway {
     private readonly now: () => number = Date.now,
   ) {
     this.keys = new PawaPayKeys(config.baseUrl, fetchImpl, now);
+    this.methods = config.methods && config.methods.length > 0 ? config.methods : ['mpesa'];
   }
 
   private readonly keys: PawaPayKeys;

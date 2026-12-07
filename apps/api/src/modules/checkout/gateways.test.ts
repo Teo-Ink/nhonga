@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { buildCheckoutSetup } from './checkout.config.js';
+import { buildCheckoutSetup, pawaPayMethods } from './checkout.config.js';
 import {
   GatewayUnavailableError,
   centsToDecimal,
@@ -264,5 +264,29 @@ describe('setup', () => {
       f,
     );
     expect(s.chain.map((g) => g.id)).toEqual(['pawapay', 'paysuite']);
+  });
+
+  it('offers the wallets PAWAPAY_METHODS names, M-Pesa when it says nothing', () => {
+    const live = (methods?: string) =>
+      buildCheckoutSetup(
+        {
+          CHECKOUT_MODE: 'live',
+          CHECKOUT_BACKUP: 'none',
+          PAWAPAY_API_TOKEN: 'a',
+          PUBLIC_API_URL: 'https://api.nhonga.co.mz',
+          ...(methods === undefined ? {} : { PAWAPAY_METHODS: methods }),
+        },
+        f,
+      ).chain[0]?.methods;
+    expect(live()).toEqual(['mpesa']);
+    expect(live('')).toEqual(['mpesa']);
+    expect(live('mpesa,emola')).toEqual(['mpesa', 'emola']);
+    // Order and case do not matter; the site always lists M-Pesa first.
+    expect(live(' eMola , MPESA ')).toEqual(['mpesa', 'emola']);
+    expect(live('emola')).toEqual(['emola']);
+    expect(pawaPayMethods('mpesa,mpesa')).toEqual(['mpesa']);
+    // PawaPay has no cards and no bank transfer: naming one stops the start.
+    expect(() => live('mpesa,card')).toThrow(/PAWAPAY_METHODS/);
+    expect(() => live('banco')).toThrow(/PAWAPAY_METHODS/);
   });
 });
