@@ -1,6 +1,5 @@
 import { Controller, Get, Headers } from '@nestjs/common';
 import { PromotionsService, type PlanDto, type ReceiptDto } from './promotions.service.js';
-import { ADMIN_HEADER, assertAdmin } from '../../common/admin.js';
 import { AdminOnly } from '../../common/access.guard.js';
 
 /**
@@ -18,10 +17,9 @@ export class PromotionsController {
   }
 
   /** Ops/admin-lite: active promotions (E4). */
-  @AdminOnly()
+  @AdminOnly('support', 'finance')
   @Get('admin/active')
-  active(@Headers(ADMIN_HEADER) adminToken?: string): Promise<ReceiptDto[]> {
-    assertAdmin(adminToken);
+  active(): Promise<ReceiptDto[]> {
     return this.promotions.listActive();
   }
 }

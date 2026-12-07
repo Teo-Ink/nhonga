@@ -64,7 +64,9 @@ export function AccountMenu({
         className="wlact acctmenu__btn"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t.account_label}
+        // The name starts with the text people see, so voice control finds it
+        // (WCAG 2.5.3).
+        aria-label={`${firstName || label}, ${t.account_label}`}
         onClick={() => setOpen((o) => !o)}
       >
         <IconUser width={26} height={26} />

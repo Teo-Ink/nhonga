@@ -6,6 +6,7 @@ import { validateEnv } from './config/config.schema.js';
 import { DatabaseModule } from './db/database.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { StaffModule } from './modules/staff/staff.module.js';
 import { ProfileModule } from './modules/profile/profile.module.js';
 import { AssistantModule } from './modules/assistant/assistant.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
@@ -35,6 +36,7 @@ import { ClientErrorsController } from './modules/client-errors/client-errors.co
     DatabaseModule,
     CatalogModule,
     AuthModule,
+    StaffModule,
     ProfileModule,
     AssistantModule,
     PromotionsModule,
@@ -52,7 +54,8 @@ import { ClientErrorsController } from './modules/client-errors/client-errors.co
     ComplaintsModule,
   ],
   controllers: [HealthController, ClientErrorsController],
-  // Session and admin access are settled before any body is validated (API-01, API-02).
+  // Session and staff access are settled before any body is validated (API-01,
+  // API-02, SEC-02).
   providers: [{ provide: APP_GUARD, useClass: AccessGuard }],
 })
 export class AppModule {}

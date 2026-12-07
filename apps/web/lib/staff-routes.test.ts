@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { staffRoute } from './staff-routes';
+
+const none = new URLSearchParams();
+
+describe('staffRoute (SEC-02)', () => {
+  it('maps each console action to one ops route', () => {
+    expect(staffRoute('GET', ['me'], none)).toBe('/staff/me');
+    expect(staffRoute('GET', ['members'], none)).toBe('/staff');
+    expect(staffRoute('POST', ['members'], none)).toBe('/staff');
+    expect(staffRoute('DELETE', ['members', 'abc-123'], none)).toBe('/staff/abc-123');
+    expect(staffRoute('GET', ['complaints'], new URLSearchParams('status=open&x=1'))).toBe(
+      '/complaints/admin?status=open',
+    );
+    expect(staffRoute('POST', ['complaints', 'R-2026-ABCDEF', 'resolve'], none)).toBe(
+      '/complaints/admin/R-2026-ABCDEF/resolve',
+    );
+    expect(staffRoute('GET', ['payments', 'abc'], none)).toBe('/checkout/admin/abc');
+    expect(staffRoute('POST', ['payments', 'abc', 'refund'], none)).toBe(
+      '/checkout/admin/abc/refund',
+    );
+    expect(staffRoute('POST', ['diagnostics', 'error-test'], none)).toBe(
+      '/health/admin/error-test',
+    );
+    expect(staffRoute('GET', ['audit'], new URLSearchParams('limit=20&before=2026-12-01'))).toBe(
+      '/staff/audit?limit=20&before=2026-12-01',
+    );
+  });
+
+  it('knows nothing else, and never lets a segment reshape the path', () => {
+    expect(staffRoute('GET', ['wallet'], none)).toBeNull();
+    expect(staffRoute('DELETE', ['complaints', 'x'], none)).toBeNull();
+    expect(staffRoute('POST', ['payments', 'abc'], none)).toBeNull();
+    expect(staffRoute('GET', ['payments', '..'], none)).toBeNull();
+    expect(staffRoute('GET', ['payments', 'a/b'], none)).toBeNull();
+    expect(staffRoute('GET', ['payments', 'a?x=1'], none)).toBeNull();
+  });
+});

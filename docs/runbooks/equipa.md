@@ -1,0 +1,90 @@
+# Equipa: contas, papéis e registo (SEC-02)
+
+As rotas de operações (reclamações, reembolsos, campanhas, diagnóstico)
+pertencem a **pessoas**. Um membro da equipa é uma conta normal do Nhonga —
+entra com o código enviado para o telemóvel — a que um administrador deu um
+papel. Não há palavra-passe nem segredo partilhado para guardar.
+
+| Papel         | Pode                                                             |
+| ------------- | ---------------------------------------------------------------- |
+| Apoio         | ver e responder a reclamações; ver pagamentos; verificar alertas |
+| Finanças      | ver pagamentos e reembolsar                                      |
+| Administrador | tudo o que os outros podem, mais gerir a equipa e ver o registo  |
+
+A consola está em `/equipa` (por exemplo `https://nhonga.co.mz/equipa`).
+Quem não é da equipa vê "Página não encontrada", e a API responde 404 nas
+rotas de operações, como se não existissem.
+
+## Criar o primeiro administrador de um ambiente
+
+Faz-se uma vez por ambiente, com o token de arranque (`segredos.md`).
+
+1. A pessoa inicia sessão no site desse ambiente com o seu número (a conta
+   tem de existir).
+2. Quem tem acesso à AWS corre:
+
+   ```bash
+   TOKEN=$(aws secretsmanager get-secret-value --secret-id nhonga-$ENV/ADMIN_API_TOKEN \
+     --query SecretString --output text)
+   curl -s -X POST https://<api>/v1/staff -H "x-admin-token: $TOKEN" \
+     -H 'content-type: application/json' -d '{"phone":"84XXXXXXX","role":"admin"}'
+   ```
+
+3. A partir desse momento **o token deixa de funcionar**: a API recusa-o
+   enquanto existir um administrador, sem deploy e sem rodar o segredo. Uma
+   tentativa de o usar fica nos logs (`Access`, nível WARN).
+
+Dar o papel de administrador a **duas** pessoas logo no início, para a saída
+de uma não deixar o ambiente sem ninguém.
+
+## Dar, mudar e retirar acesso
+
+Na consola, separador **Equipa** (só administradores):
+
+- **Dar acesso**: número da pessoa e papel. A pessoa tem de já ter iniciado
+  sessão uma vez. Para mudar o papel, dar acesso de novo com o papel novo.
+- **Retirar acesso**: tem efeito no pedido seguinte dessa pessoa. A conta
+  continua a existir como conta normal.
+- O único administrador não se pode retirar nem despromover: primeiro dá o
+  papel a outra pessoa.
+
+Quando alguém sai da empresa: retirar o acesso no mesmo dia. Não é preciso
+mudar mais nada, porque não havia segredo partilhado.
+
+## Registo
+
+Cada chamada a uma rota de operações que foi aceite deixa uma linha em
+`staff_audit_log`: quando, quem (conta e papel), que acção, o pedido, o
+resultado (código HTTP), o IP e o identificador do pedido. Os parâmetros e o
+corpo ficam guardados sem campos que pareçam segredos. A aplicação só
+acrescenta linhas; nunca as altera nem apaga.
+
+Ver: consola, separador **Registo** (só administradores). Para pesquisas
+mais finas, SQL na base de dados:
+
+```sql
+select at, actor_role, actor_user_id, action, path, status
+from staff_audit_log
+where action = 'Checkout.refund' and at > now() - interval '30 days'
+order by at desc;
+```
+
+Tentativas recusadas (404) não entram na tabela; ficam nos logs de acesso.
+
+## Se ninguém conseguir entrar
+
+Se o único administrador perder o número e não houver outro:
+
+1. Com acesso à base de dados (ver `backups-restauro.md` para chegar à VPC),
+   desactivar a linha: `update staff_member set disabled_at = now() where role = 'admin';`
+2. Sem administrador activo, o token de arranque volta a funcionar. Criar o
+   novo administrador como em "Criar o primeiro administrador".
+3. Registar o que aconteceu em `registo-ensaios.md`.
+
+## O que ainda não está na consola
+
+- Listas de campanhas publicitárias e de destaques activos
+  (`GET /ads/admin`, `GET /promotions/admin/active`): as rotas existem e
+  respeitam os papéis, mas ainda não têm ecrã.
+- Verificar todos os alertas de uma vez (`POST /saved-searches/run` sem
+  `id`): a tarefa agendada faz isto; à mão, só pela API.

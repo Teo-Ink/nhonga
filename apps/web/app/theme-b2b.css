@@ -975,3 +975,99 @@ button.srchero__tab {
   padding: var(--space-5);
   border: 2px solid var(--brand-solid);
 }
+
+/* Staff console (SEC-02) */
+.staff {
+  max-width: 880px;
+}
+.staff__tabs {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  margin-top: var(--space-4);
+}
+.staff__tab {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.staff__tab.is-on {
+  color: var(--brand);
+  border-bottom-color: var(--brand-solid);
+}
+.staff__panel {
+  margin-top: var(--space-4);
+}
+.staff__bar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.staff__inline {
+  max-width: 240px;
+  margin: 0;
+}
+.staff__itemhead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.staff__itemhead strong {
+  color: var(--text);
+  font-size: var(--text-base, 1rem);
+}
+.staff__who {
+  margin: var(--space-2) 0 0;
+  font-weight: var(--weight-semibold);
+}
+.staff__body,
+.staff__resolution {
+  margin: var(--space-2) 0 var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.staff__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+.staff__facts dt {
+  color: var(--text-muted);
+}
+.staff__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.staff__scroll {
+  overflow-x: auto;
+}
+.staff__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.staff__table th,
+.staff__table td {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.staff__table th {
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}

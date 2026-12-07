@@ -203,6 +203,36 @@ export const ShopProfileOut = z.object({
 });
 export const ProfileOut = z.object({ user: AuthUserOut, shop: ShopProfileOut.nullable() });
 
+const staffRole = z.enum(['admin', 'support', 'finance']);
+export const StaffMemberOut = z.object({
+  userId: z.string(),
+  name: z.string().nullable(),
+  phone: z.string().nullable(),
+  role: staffRole,
+  createdAt: iso,
+  disabledAt: iso.nullable(),
+});
+export const StaffListOut = z.object({ items: z.array(StaffMemberOut) });
+export const StaffMeOut = z.object({ role: staffRole });
+export const StaffAuditOut = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      at: iso,
+      actorKind: z.enum(['staff', 'token']),
+      actorUserId: z.string().nullable(),
+      actorRole: z.string().nullable(),
+      action: z.string(),
+      method: z.string(),
+      path: z.string(),
+      status: z.number().int(),
+      ip: z.string().nullable(),
+      requestId: z.string().nullable(),
+      detail: z.unknown(),
+    }),
+  ),
+});
+
 export const IdOut = z.object({ id: z.string() });
 export const ListingCreatedOut = z.object({ id: z.string(), slug: z.string() });
 export const OkOut = z.object({ ok: z.literal(true) });
@@ -225,6 +255,10 @@ export const API_RESPONSES = {
   ThreadOut,
   ShopProfileOut,
   ProfileOut,
+  StaffMemberOut,
+  StaffListOut,
+  StaffMeOut,
+  StaffAuditOut,
   IdOut,
   ListingCreatedOut,
   OkOut,

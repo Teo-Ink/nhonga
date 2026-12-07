@@ -46,7 +46,10 @@ O tecto mensal é `ASSISTANT_MONTHLY_TOKEN_CAP` (staging 500 000, produção
 Depois de mudar um valor, force um novo deploy do serviço para as tarefas o
 lerem: `aws ecs update-service --cluster nhonga-$ENV --service api --force-new-deployment`.
 
-## Ler o token de operações
+## Ler o token de arranque
+
+O `ADMIN_API_TOKEN` só serve para criar o **primeiro** administrador de um
+ambiente (`equipa.md`). Depois de existir um administrador, a API recusa-o.
 
 ```bash
 aws secretsmanager get-secret-value --secret-id nhonga-$ENV/ADMIN_API_TOKEN --query SecretString --output text

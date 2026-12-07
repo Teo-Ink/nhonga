@@ -175,6 +175,11 @@ export const CheckoutTopup = z.object({ amountCents: int.positive(), method: pay
 export const CheckoutPackage = z.object({ packageId: id, method: paymentMethod });
 export const CheckoutMockDecide = z.object({ outcome: z.enum(['paid', 'failed']).optional() });
 export const CheckoutRefund = z.object({ reason: required(500) });
+/** Make an existing account staff, or change its role (SEC-02). */
+export const StaffGrant = z.object({
+  phone: required(20),
+  role: z.enum(['admin', 'support', 'finance']),
+});
 export const WalletBoost = z.object({ productId: id, planCode: required(32) });
 /** Subscribe to a Nhonga Pro plan; an empty body means one month of Pro Loja. */
 export const WalletPro = z
@@ -265,6 +270,7 @@ export const API_BODIES = {
   CheckoutPackage,
   CheckoutMockDecide,
   CheckoutRefund,
+  StaffGrant,
   WalletBoost,
   WalletPro,
   WalletTopup,

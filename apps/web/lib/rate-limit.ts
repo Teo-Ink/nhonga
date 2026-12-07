@@ -28,6 +28,14 @@ export function overLimit(key: string, limit: number, windowMs: number, now = Da
   return e.count > limit ? Math.ceil((e.resetAt - now) / 1000) : 0;
 }
 
+/** SHARED_LIMIT_SCALE multiplies a limit (default 1), as in the API. Only the
+ *  end-to-end test stack raises it, because it signs in many times from one
+ *  address. */
+export function limitScale(raw = process.env['SHARED_LIMIT_SCALE']): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+}
+
 export function tooMany(retryAfterSec: number): Response {
   return Response.json(
     {

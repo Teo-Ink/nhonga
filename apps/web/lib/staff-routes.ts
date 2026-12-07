@@ -1,0 +1,39 @@
+// Console paths of the staff BFF (SEC-02) and the API route each one stands
+// for. Anything not listed here does not exist.
+export type StaffMethod = 'GET' | 'POST' | 'DELETE';
+const SEG = /^[A-Za-z0-9-]{1,64}$/;
+
+/** The API path for a console path, or null when there is no such action. */
+export function staffRoute(
+  method: StaffMethod,
+  path: string[],
+  search: URLSearchParams,
+): string | null {
+  if (!path.every((p) => SEG.test(p))) return null;
+  const [a, b, c] = path;
+  const qs = (keys: string[]): string => {
+    const out = new URLSearchParams();
+    for (const k of keys) {
+      const v = search.get(k);
+      if (v) out.set(k, v);
+    }
+    const text = out.toString();
+    return text ? `?${text}` : '';
+  };
+  const n = path.length;
+  if (method === 'GET') {
+    if (n === 1 && a === 'me') return '/staff/me';
+    if (n === 1 && a === 'members') return '/staff';
+    if (n === 1 && a === 'audit') return `/staff/audit${qs(['limit', 'before'])}`;
+    if (n === 1 && a === 'complaints') return `/complaints/admin${qs(['status'])}`;
+    if (n === 2 && a === 'payments') return `/checkout/admin/${b}`;
+  }
+  if (method === 'POST') {
+    if (n === 1 && a === 'members') return '/staff';
+    if (n === 2 && a === 'diagnostics' && b === 'error-test') return '/health/admin/error-test';
+    if (n === 3 && a === 'complaints' && c === 'resolve') return `/complaints/admin/${b}/resolve`;
+    if (n === 3 && a === 'payments' && c === 'refund') return `/checkout/admin/${b}/refund`;
+  }
+  if (method === 'DELETE' && n === 2 && a === 'members') return `/staff/${b}`;
+  return null;
+}

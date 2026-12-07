@@ -13,6 +13,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -21,13 +22,13 @@ import {
   type AlertRunResult,
   type SavedSearchDto,
 } from './alerts.service.js';
-import { ADMIN_HEADER, isAdminToken } from '../../common/admin.js';
 import { AuthService, type AuthUser } from '../auth/auth.service.js';
 import { SavedSearchCreate } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { IdOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
-import { AdminOnly, RequireSession } from '../../common/access.guard.js';
+import { RequireSession, StaffOrSession, staffActor } from '../../common/access.guard.js';
+import type { Request } from 'express';
 
 interface CreateBody {
   phone?: unknown;
@@ -82,18 +83,18 @@ export class AlertsController {
     }
   }
 
-  /** Check alerts. With ?id= the owner checks one of their own; without it,
-   *  every alert is checked, which is the scheduled ops job (admin token). */
-  @AdminOnly()
+  /** Check alerts. With ?id= the owner checks one of their own; staff may
+   *  check any one, or all of them with no id (the ops job). */
+  @StaffOrSession('support')
   @Post('run')
   @HttpCode(200)
   async run(
+    @Req() req: Request,
     @Query('id') id?: string,
     @Headers('authorization') authz?: string,
-    @Headers(ADMIN_HEADER) adminToken?: string,
   ): Promise<AlertRunResult[]> {
     try {
-      if (isAdminToken(adminToken)) return await this.alerts.run(id);
+      if (staffActor(req)) return await this.alerts.run(id);
       if (!id) throw new NotFoundException({ message: 'Não encontrado.' });
       const user = await this.user(authz);
       return await this.alerts.run(id, user.phoneE164);
