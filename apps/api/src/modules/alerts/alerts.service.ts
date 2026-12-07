@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
 import { savedSearch } from '../../db/schema/alerts.js';
@@ -115,50 +115,84 @@ export class AlertsService {
 
     const out: AlertRunResult[] = [];
     for (const r of rows) {
-      const filters = toFilters(r.query);
-      const res = await this.catalog.listProducts('pt', { ...filters, limit: 60 });
-      const since = r.lastRunAt?.getTime() ?? null;
-      const newCount =
-        since === null
-          ? res.total
-          : res.items.filter((i) => i.postedAt !== null && Date.parse(i.postedAt) > since).length;
-
-      let sms: string | null = null;
-      let sent = false;
-      let push = 0;
-      let inApp = false;
-      if (newCount > 0) {
-        sms = `Nhonga: ${newCount} anuncio(s) para "${r.label}". Ver: https://nhonga.co.mz${r.href}`;
-        // Fan the alert across SMS + push + in-app (push/in-app only reach the
-        // phone if it belongs to a signed-in user with a registered device).
-        const delivered = await this.delivery.notifyPhone(r.phoneE164, {
-          title: `${newCount} novo(s) anúncio(s)`,
-          body: `${r.label} — toque para ver`,
-          href: r.href,
-          smsText: sms,
-        });
-        sent = delivered.sms;
-        push = delivered.push;
-        inApp = delivered.inApp;
-      }
+      out.push(await this.check(r));
       await this.db
         .update(savedSearch)
         .set({ lastRunAt: new Date() })
         .where(eq(savedSearch.id, r.id));
-
-      out.push({
-        id: r.id,
-        label: r.label,
-        phone: r.phoneE164,
-        total: res.total,
-        newCount,
-        sms,
-        sent,
-        push,
-        inApp,
-      });
     }
     return out;
+  }
+
+  /**
+   * The scheduled pass over every saved search (ARC-02). Each search is
+   * claimed first, by moving `lastRunAt` on from the value this run read, so
+   * two passes at the same moment (two API tasks, or the API and the jobs
+   * task) cannot both send the same SMS.
+   */
+  async runScheduled(): Promise<{ searches: number; alerted: number }> {
+    const rows = await this.db.select().from(savedSearch);
+    let searches = 0;
+    let alerted = 0;
+    for (const r of rows) {
+      const claimed = await this.db
+        .update(savedSearch)
+        .set({ lastRunAt: new Date() })
+        .where(
+          and(
+            eq(savedSearch.id, r.id),
+            r.lastRunAt
+              ? sql`date_trunc('milliseconds', ${savedSearch.lastRunAt}) = ${r.lastRunAt.toISOString()}::timestamptz`
+              : isNull(savedSearch.lastRunAt),
+          ),
+        )
+        .returning({ id: savedSearch.id });
+      if (claimed.length === 0) continue;
+      searches += 1;
+      if ((await this.check(r)).newCount > 0) alerted += 1;
+    }
+    return { searches, alerted };
+  }
+
+  /** Looks for matches newer than the search's last run and delivers the alert. */
+  private async check(r: typeof savedSearch.$inferSelect): Promise<AlertRunResult> {
+    const filters = toFilters(r.query);
+    const res = await this.catalog.listProducts('pt', { ...filters, limit: 60 });
+    const since = r.lastRunAt?.getTime() ?? null;
+    const newCount =
+      since === null
+        ? res.total
+        : res.items.filter((i) => i.postedAt !== null && Date.parse(i.postedAt) > since).length;
+
+    let sms: string | null = null;
+    let sent = false;
+    let push = 0;
+    let inApp = false;
+    if (newCount > 0) {
+      sms = `Nhonga: ${newCount} anuncio(s) para "${r.label}". Ver: https://nhonga.co.mz${r.href}`;
+      // Fan the alert across SMS + push + in-app (push/in-app only reach the
+      // phone if it belongs to a signed-in user with a registered device).
+      const delivered = await this.delivery.notifyPhone(r.phoneE164, {
+        title: `${newCount} novo(s) anúncio(s)`,
+        body: `${r.label} — toque para ver`,
+        href: r.href,
+        smsText: sms,
+      });
+      sent = delivered.sms;
+      push = delivered.push;
+      inApp = delivered.inApp;
+    }
+    return {
+      id: r.id,
+      label: r.label,
+      phone: r.phoneE164,
+      total: res.total,
+      newCount,
+      sms,
+      sent,
+      push,
+      inApp,
+    };
   }
 }
 
