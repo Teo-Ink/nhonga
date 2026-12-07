@@ -151,3 +151,32 @@ apanhou no primeiro dia:
   anterior, a funcionar.
 - O Firefox e a comparação de versões do Expo informam e não bloqueiam. A
   análise da imagem web também só informa até ser vista limpa uma vez.
+
+## 7 de Dezembro de 2026, tarde: cache, limite de pedidos e testes visuais
+
+**Testes visuais (QA-04).** As doze imagens guardadas são as que o runner do
+CI desenhou (execução 47797447188). A primeira comparação a sério foi a do
+PR #122, noutro runner, a partir de uma base de dados acabada de criar: 12 de
+12 iguais. O passo informa e ainda não bloqueia.
+
+**Cache e limite de pedidos (ARC-01).** O código suporta as duas formas
+(`docs/audit/DECISOES.md`); o staging corre sem Redis, e o servidor Redis não
+foi criado (PR #130 em espera, por decisão de custo do dono).
+
+| Verificação                                             | Resultado                                                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Testes contra um Redis verdadeiro, no CI (Valkey 8)     | 9 + 1 passaram (PR #126)                                                                               |
+| Duas instâncias da API com um Redis, à mão              | Um só limite para as duas; com o Redis parado respondem em menos de 30 ms e voltam a ligar-se sozinhas |
+| Duas tarefas sem Redis, aviso pelo Postgres             | A segunda vê o anúncio novo em menos de 2 s (teste)                                                    |
+| Staging depois do último deploy (revisão 69, `3d09803`) | `redis_off` no arranque; 0 avisos de cache ou de limite; 0 linhas de erro em 40 min                    |
+| Tarefas agendadas no staging                            | `jobs_done … failed=0` de 5 em 5 minutos; alarmes todos OK                                             |
+| Site no staging                                         | Página inicial 186 KB (206 KB de manhã); ícones servidos de `/icons.svg` com cache permanente          |
+
+**O que correu mal: um PR fechado foi integrado.** O PR #124 (a versão só com
+Postgres) estava na fila de um script de entrega quando o dono escolheu
+Redis. Foi fechado às 12:37; quatro minutos depois o comando de merge do
+script integrou-o na mesma, porque o GitHub aceita o merge de um PR fechado.
+Não causou dano (o código funcionava) e foi revertido no PR #125. Daqui em
+diante, um script de entrega confirma que o PR está aberto imediatamente
+antes do merge (`gh pr view <n> --json state`), e parar uma entrega faz-se
+parando o script, não fechando o PR.
