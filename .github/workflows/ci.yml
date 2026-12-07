@@ -101,7 +101,7 @@ jobs:
               row("lines"), row("branches"), row("functions")].join("\n"));
           ' >> "$GITHUB_STEP_SUMMARY"
       - name: Coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: api-coverage
           path: apps/api/coverage
@@ -359,7 +359,7 @@ jobs:
             --update-snapshots --reporter=line --output=visual-results
       - name: Visual snapshots (artifact)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-snapshots
           # __screenshots__: the pictures as drawn here. test-results: for a
@@ -375,7 +375,7 @@ jobs:
         run: pnpm --filter @nhonga/e2e e2e --project=firefox-1280
       - name: Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: apps/e2e/playwright-report
