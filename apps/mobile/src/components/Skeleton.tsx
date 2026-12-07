@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View, type ViewStyle } from 'react-native';
 import { brand, radius, space } from '@/lib/theme';
 
@@ -6,7 +6,9 @@ import { brand, radius, space } from '@/lib/theme';
 // states feel alive without a spinner. Opacity animates on the native driver
 // (also fine on RN Web).
 export function Skeleton({ style }: { style?: ViewStyle | ViewStyle[] }) {
-  const pulse = useRef(new Animated.Value(0.4)).current;
+  // One animated value for the life of the component (state, not a ref read
+  // during render).
+  const [pulse] = useState(() => new Animated.Value(0.4));
 
   useEffect(() => {
     const loop = Animated.loop(

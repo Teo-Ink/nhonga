@@ -48,7 +48,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   // Keep a live ref so toggle() always reads the latest set without re-creating.
   const idsRef = useRef(ids);
-  idsRef.current = ids;
+  useEffect(() => {
+    idsRef.current = ids;
+  }, [ids]);
 
   useEffect(() => {
     let active = true;

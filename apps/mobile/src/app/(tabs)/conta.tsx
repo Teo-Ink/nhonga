@@ -153,6 +153,9 @@ export default function AccountScreen() {
         if (r.user) onSignedIn(r.user);
       })
       .catch(() => {});
+    // Once, when the screen mounts: onSignedIn is a new function on every
+    // render, so listing it would ask the server on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function onRequest() {

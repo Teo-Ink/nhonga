@@ -12,12 +12,11 @@ module.exports = defineConfig([
       // TypeScript already checks that a namespace member exists; this rule
       // cannot follow expo-notifications' re-exported enums.
       'import/namespace': 'off',
-      // The two React Compiler rules below flag 12 places in the screens
-      // (loading flags set at the start of an effect, the "latest value" ref).
-      // They are warnings until those screens are reworked and tested on a
-      // device (APP-01); new code should not add to them.
+      // This React Compiler rule flags five effects in the screens that set a
+      // loading flag or clear the previous result before they fetch. They work;
+      // they stay warnings until those screens are reworked and tried on a
+      // device (APP-01). New code should not add to them.
       'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/refs': 'warn',
     },
   },
 ]);
