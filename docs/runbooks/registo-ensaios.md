@@ -116,3 +116,38 @@ Mais tarde no mesmo dia (PR #105, temporizadores da API desligados):
   essa foi a última revisão. Corrigido a seguir: o Terraform passa a registar
   a imagem que está a correr (`tarefas-agendadas.md`).
 - A primeira execução agendada de `retention` é a 8 de Dezembro, às 08:08.
+
+Depois da correcção (PR #106, aplicado às 09:09):
+
+| Hora (local) | Regra      | Revisão | Resultado                                           |
+| ------------ | ---------- | ------- | --------------------------------------------------- |
+| 09:10        | `payments` | 52      | código 0: revisão do Terraform, com a imagem em uso |
+| 09:15        | `payments` | 53      | código 0: revisão do deploy seguinte                |
+| 09:20, 09:25 | `payments` | 54      | código 0                                            |
+
+- A revisão 52 foi registada pelo Terraform e correu: o caso que falhava às
+  08:08 já não falha. Alarmes `jobs-not-running` e `job-failed`: OK.
+
+## Testes no CI (CI-02), 7 de Dezembro de 2026
+
+Primeiras execuções dos testes de base de dados, de ponta a ponta, da app
+móvel e da análise da imagem no CI (PR #107). O que cada verificação nova
+apanhou no primeiro dia:
+
+| Verificação              | O que apanhou                                                            | Correcção |
+| ------------------------ | ------------------------------------------------------------------------ | --------- |
+| App móvel: lint          | Não havia ESLint instalado; `expo lint` nunca tinha corrido              | PR #108   |
+| App móvel: auditoria     | Um aviso crítico e um baixo nas dependências                             | PR #108   |
+| Ponta a ponta no Firefox | A sonda de `eval` do zod violava a CSP em páginas com formulários        | PR #108   |
+| App móvel: Expo doctor   | Oito pacotes atrás das versões que o SDK 58 espera                       | PR #109   |
+| Testes de base de dados  | Um teste de paginação falhou uma vez no `main` (corrida entre ficheiros) | PR #112   |
+| Análise da imagem da API | 6 avisos altos no Debian da imagem base e 20 no `tar` dentro do npm      | este PR   |
+
+- Resultado no PR #107: 343 testes de API, 97 de ponta a ponta no Chromium a
+  360 e 1280 px, 48 no Firefox, cobertura de 59% das linhas.
+- Enquanto um destes falha no `main`, o deploy não corre: foi o que aconteceu
+  aos commits `0170271` (teste de paginação) e `bb31dda` (análise da imagem).
+  Nenhum dos dois mudava código da aplicação; o staging ficou na versão
+  anterior, a funcionar.
+- O Firefox e a comparação de versões do Expo informam e não bloqueiam. A
+  análise da imagem web também só informa até ser vista limpa uma vez.
