@@ -45,6 +45,13 @@ quando houver mais de uma pessoa, um canal de chat ou SMS.
   ```
   Depois, corrigir no `main` (revert do commit) para o próximo deploy não
   repor a imagem má. O rollback não desfaz migrações (`migracoes.md`).
+- **Deploy parado pela análise da imagem** (passo "Build and push api" falha
+  com uma tabela do Trivy): a imagem tem um aviso alto ou crítico com
+  correcção publicada. O serviço continua na versão anterior. Ler a tabela:
+  se o pacote é do Debian, basta repetir o deploy (o `apt-get upgrade` do
+  Dockerfile traz a correcção quando o Debian a publica); se é uma
+  dependência da aplicação, actualizá-la num PR. Não desligar a análise para
+  fazer passar um deploy.
 - **BD sobrecarregada**: ver o alarme `rds-connections` e `rds-cpu`. Reduzir o
   `max_count` da API ou o `DB_POOL_MAX`. Procurar consultas lentas no
   Performance Insights.

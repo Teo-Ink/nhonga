@@ -43,6 +43,18 @@ FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3001 HOSTNAME=0.0.0.0
 WORKDIR /app
 
+# The runtime installs nothing, so it carries no installer: npm, npx, corepack
+# and yarn are removed (the image scan flagged 20 HIGH advisories in the copy
+# of `tar` that ships inside npm). Debian's security updates are applied on top
+# of the base image, which lags them by days or weeks (6 HIGH on 7 Dec 2026:
+# pam, zstd, zlib). The scan in the deploy workflow blocks the deploy on either.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+ && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+          /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 COPY --from=builder --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=node:node /repo/apps/web/public ./apps/web/public

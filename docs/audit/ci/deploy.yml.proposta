@@ -110,6 +110,11 @@ jobs:
             --build-arg NEXT_PUBLIC_SUPPORT_EMAIL="$SUPPORT_EMAIL" \
             --build-arg NEXT_PUBLIC_ADS_EMAIL="$ADS_EMAIL" \
             -t "$IMAGE" .
+          # DSO-003: the same scan as the API image. It reports and does not
+          # stop the deploy yet; make it blocking (--exit-code 1, no "|| true")
+          # once it has been seen clean here.
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.1 \
+            image --exit-code 0 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE" || true
           docker push "$IMAGE"
           echo "Pushed $IMAGE"
 

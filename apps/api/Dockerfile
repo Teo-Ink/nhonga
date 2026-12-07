@@ -31,6 +31,18 @@ FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
+# The runtime installs nothing, so it carries no installer: npm, npx, corepack
+# and yarn are removed (the image scan flagged 20 HIGH advisories in the copy
+# of `tar` that ships inside npm). Debian's security updates are applied on top
+# of the base image, which lags them by days or weeks (6 HIGH on 7 Dec 2026:
+# pam, zstd, zlib). The scan in the deploy workflow blocks the deploy on either.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+ && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+          /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 # node:*-slim ships a non-root `node` user (uid 1000). Run as it.
 COPY --from=builder --chown=node:node /out/node_modules ./node_modules
 COPY --from=builder --chown=node:node /out/dist ./dist
