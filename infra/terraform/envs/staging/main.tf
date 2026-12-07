@@ -372,6 +372,20 @@ module "alarms" {
   api_log_group             = module.api.log_group
 }
 
+# One page with what the alarms watch (OBS-04). Free: see the module.
+module "dashboard" {
+  source                      = "../../modules/dashboard"
+  project                     = local.project
+  environment                 = local.env
+  region                      = var.region
+  alb_arn_suffix              = module.alb.arn_suffix
+  api_target_group_arn_suffix = module.alb.target_group_arn_suffix
+  web_target_group_arn_suffix = module.alb.web_target_group_arn_suffix
+  cluster_name                = aws_ecs_cluster.this.name
+  db_identifier               = module.database.identifier
+  alarm_arns                  = concat(module.alarms.alarm_arns, module.scheduled_jobs.alarm_arns)
+}
+
 # Scheduled jobs run as one task of the api image, not on timers inside every
 # api task (ARC-02). The api has JOBS_IN_API=false, so these schedules are the
 # only place the jobs run; the "jobs-not-running" alarm says if they stop.

@@ -190,3 +190,6 @@ resource "aws_cloudwatch_metric_alarm" "job_failed" {
 }
 
 output "rule_names" { value = [for r in aws_cloudwatch_event_rule.jobs : r.name] }
+output "alarm_arns" {
+  value = [aws_cloudwatch_metric_alarm.jobs_silent.arn, aws_cloudwatch_metric_alarm.job_failed.arn]
+}

@@ -95,6 +95,36 @@ aws sns list-subscriptions-by-topic --region af-south-1 \
 O Terraform não toca numa subscrição feita assim (não a gere), por isso não a
 apaga nem a duplica.
 
+## Painel de operações (OBS-04)
+
+Uma página do CloudWatch com o que os alarmes vigiam. Os alarmes dizem que há
+um problema; o painel mostra a forma dele.
+
+Onde: consola AWS, região `af-south-1`, CloudWatch, Painéis,
+`nhonga-<env>-operations`. É criado pelo Terraform
+(`infra/terraform/modules/dashboard`) e não custa nada: o CloudWatch dá três
+painéis de até 50 métricas; este tem 27.
+
+| Quadro                         | O que mostra                                                      | Sinal de problema                                    |
+| ------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------- |
+| Alarmes                        | O estado de cada alarme, agora                                    | Qualquer um a vermelho                               |
+| Pedidos                        | Pedidos ao balanceador, por 5 minutos                             | Queda a zero com o site no ar; pico sem explicação   |
+| Erros                          | 5xx da aplicação, 5xx do balanceador, 4xx, linhas de erro da API  | 5xx que não voltam a zero                            |
+| Tempo de resposta              | p50, p95 e p99, em segundos                                       | p95 acima de 2 s (é o limite do alarme)              |
+| Tarefas saudáveis              | Tarefas da API e do site que respondem ao teste de saúde          | "Não saudáveis" acima de zero                        |
+| CPU e memória dos serviços     | Percentagem usada pela API e pelo site                            | Acima de 85% durante 15 minutos                      |
+| Base de dados                  | CPU, ligações abertas e espaço livre                              | Ligações perto de 80; espaço abaixo de 20%           |
+| Firewall (WAF)                 | Pedidos permitidos, contados e bloqueados                         | "Contados" a subir: ler antes de passar a bloquear   |
+| Pagamentos e códigos de acesso | Pagamentos para rever, reembolsos recusados, limite global de SMS | Qualquer valor acima de zero                         |
+| Tarefas agendadas              | Execuções concluídas e tarefas que falharam                       | Nenhuma execução em 30 minutos; falhas acima de zero |
+
+O quadro do firewall é o que a tarefa SEC-03 pede que se leia durante duas
+semanas antes de passar as regras geridas para modo de bloqueio.
+
+Para mudar o painel, editar
+`infra/terraform/modules/dashboard/dashboard.json.tftpl`. Uma alteração feita
+à mão na consola é desfeita pelo `apply` seguinte.
+
 ## Erros do site e da app (OPS-06)
 
 O site e a app não falam com o Sentry. Enviam os erros não tratados para a
