@@ -57,6 +57,20 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # TEST-02 / TST-004: database-backed tests (OTP races, checkout money path)
+    # run against a throwaway Postgres; without TEST_DATABASE_URL they skip.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nhonga_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nhonga_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -75,6 +89,23 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+      # QA-03: line and branch coverage of the API, with the database tests.
+      - name: Coverage (API)
+        run: |
+          pnpm --filter @nhonga/api test:coverage
+          node -e '
+            const t = require("./apps/api/coverage/coverage-summary.json").total;
+            const row = (k) => `| ${k} | ${t[k].pct}% | ${t[k].covered} / ${t[k].total} |`;
+            console.log(["### API coverage", "", "| | Covered | Count |", "| --- | --- | --- |",
+              row("lines"), row("branches"), row("functions")].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - name: Coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-coverage
+          path: apps/api/coverage
+          retention-days: 14
 
   # ── Gate 3: does the published contract still match the code? ─────────────
   api-contract:
@@ -202,3 +233,86 @@ jobs:
         with:
           sarif_file: trivy-iac.sarif
           category: trivy-iac
+
+  # ── MOB-01: the Expo app is outside the pnpm workspace; check it here. ─────
+  mobile:
+    name: Mobile app (typecheck, lint, audit, doctor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx expo lint
+      - name: Unit tests
+        run: npm test
+      - name: Audit (high and critical)
+        run: npm audit --audit-level high
+      # Expo publishes patch versions every few days. If "installed version
+      # equals the newest patch" blocked the merge, unrelated pull requests
+      # would turn red on the day of each release. The structural checks
+      # block; the version comparison is reported and Dependabot proposes
+      # the bumps.
+      - name: Expo doctor
+        run: npx expo-doctor
+        env:
+          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: "1"
+      - name: Expo package versions (reported, does not block)
+        continue-on-error: true
+        run: npx expo install --check
+
+  # ── Gate: end-to-end flows and accessibility (TEST-01 / P1-05 / QA-02) ────
+  # Phone width (360 px) and desktop Chromium block the merge. Firefox runs
+  # too but does not block until it has been seen green here once.
+  e2e:
+    name: E2E (Playwright, phone and desktop) + axe
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nhonga_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nhonga_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Browser
+        run: pnpm --filter @nhonga/e2e exec playwright install --with-deps chromium firefox
+      - name: E2E (Chromium, 360 px and 1280 px)
+        run: pnpm --filter @nhonga/e2e e2e --project=mobile-360 --project=desktop-1280
+      - name: E2E (Firefox, 1280 px)
+        continue-on-error: true
+        run: pnpm --filter @nhonga/e2e e2e --project=firefox-1280
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/e2e/playwright-report
+          retention-days: 7

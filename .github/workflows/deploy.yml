@@ -78,9 +78,15 @@ jobs:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
           IMAGE="$REGISTRY/$ECR_REPOSITORY:$TAG"
-          # The repository is IMMUTABLE, so a re-run for an existing tag is a
-          # no-op push rather than a silent overwrite.
+          # The repository is IMMUTABLE: skip when this SHA is already there
+          # (e.g. the automatic and a manual deploy of the same commit, DEV-004).
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "Image $IMAGE already exists; skipping build and push"; exit 0
+          fi
           docker build -f apps/api/Dockerfile -t "$IMAGE" .
+          # DSO-003: fail on HIGH/CRITICAL vulnerabilities in the image.
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.1 \
+            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE"
           docker push "$IMAGE"
           echo "Pushed $IMAGE"
 
@@ -96,6 +102,9 @@ jobs:
           ADS_EMAIL: ${{ vars.NEXT_PUBLIC_ADS_EMAIL }}
         run: |
           IMAGE="$REGISTRY/$WEB_ECR_REPOSITORY:$TAG"
+          if aws ecr describe-images --repository-name "$WEB_ECR_REPOSITORY" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "Image $IMAGE already exists; skipping build and push"; exit 0
+          fi
           docker build -f apps/web/Dockerfile \
             --build-arg NEXT_PUBLIC_DEMO_MODE=1 \
             --build-arg NEXT_PUBLIC_SUPPORT_EMAIL="$SUPPORT_EMAIL" \
