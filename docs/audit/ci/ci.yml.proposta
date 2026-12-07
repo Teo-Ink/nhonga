@@ -25,12 +25,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         # version is read from the "packageManager" field in package.json
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -72,9 +72,9 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nhonga_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -113,9 +113,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -129,7 +129,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # gitleaks needs history to scan commits, not just the tree.
           fetch-depth: 0
@@ -162,8 +162,8 @@ jobs:
           fi
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts="$range" .
 
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -184,9 +184,9 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.9.8"
 
@@ -234,6 +234,45 @@ jobs:
           sarif_file: trivy-iac.sarif
           category: trivy-iac
 
+  # ── Images: build and scan before merge when an image input changes. ──────
+  # Until 7 Dec 2026 the first build of a Dockerfile change was the deploy
+  # after the merge. A change to a Dockerfile, .dockerignore or the lockfile is
+  # now built and scanned on the pull request. On `main` the deploy does both.
+  images:
+    name: Container images (build and scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Did an image input change?
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          run=false
+          if [ "$EVENT" = "pull_request" ] &&
+             git diff --name-only "$BASE"...HEAD |
+               grep -qE '(^|/)Dockerfile$|^\.dockerignore$|^pnpm-lock\.yaml$'; then
+            run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Image inputs changed: $run"
+      - name: Build and scan api
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          docker build -f apps/api/Dockerfile -t nhonga-api:pr .
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.1 \
+            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed nhonga-api:pr
+      - name: Build and scan web
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_DEMO_MODE=1 -t nhonga-web:pr .
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.1 \
+            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed nhonga-web:pr
+
   # ── MOB-01: the Expo app is outside the pnpm workspace; check it here. ─────
   mobile:
     name: Mobile app (typecheck, lint, audit, doctor)
@@ -243,8 +282,8 @@ jobs:
       run:
         working-directory: apps/mobile
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -292,9 +331,9 @@ jobs:
     env:
       E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nhonga_e2e
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm

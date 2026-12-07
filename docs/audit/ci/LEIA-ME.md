@@ -20,3 +20,11 @@ copy /y docs\audit\ci\ci.yml.proposta .github\workflows\ci.yml
 copy /y docs\audit\ci\deploy.yml.proposta .github\workflows\deploy.yml
 copy /y docs\audit\ci\terraform.yml.proposta .github\workflows\terraform.yml
 ```
+
+Desde 7 de Dezembro de 2026 as propostas incluem também: testes de ponta a
+ponta e cobertura (CI-02), a app móvel, a construção e análise das imagens em
+pull requests que mudem um Dockerfile, o `.dockerignore` ou o lockfile, a
+análise da imagem web antes do deploy, e as versões actuais das acções
+(`checkout` 7, `setup-node` 7, `pnpm/action-setup` 6, `setup-terraform` 4,
+`github-script` 9). O script `apply-ci-proposal.cmd`, na pasta do projecto,
+faz a cópia num branch e abre o pull request.
