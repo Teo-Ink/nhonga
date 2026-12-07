@@ -45,7 +45,7 @@ jobs:
       matrix:
         env: [staging, production]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Assume plan role
         uses: aws-actions/configure-aws-credentials@v4
@@ -54,7 +54,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: gha-plan-${{ github.run_id }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
@@ -71,7 +71,7 @@ jobs:
         run: terraform plan -input=false -no-color -out=tfplan 2>&1 | tee plan.txt
 
       - name: Comment plan on PR
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');
@@ -96,7 +96,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Assume staging deploy role
         uses: aws-actions/configure-aws-credentials@v4
@@ -105,7 +105,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: gha-apply-staging-${{ github.run_id }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
@@ -128,7 +128,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Assume production deploy role
         uses: aws-actions/configure-aws-credentials@v4
@@ -137,7 +137,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: gha-apply-prod-${{ github.run_id }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
