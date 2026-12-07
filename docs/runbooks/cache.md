@@ -25,7 +25,7 @@ logs.
 
 ## Ver se está a ser usado
 
-Nos logs da API (`/ecs/nhonga-<amb>/api`):
+Nos logs da API (`/ecs/nhonga-<amb>-api`):
 
 | Linha                             | Quer dizer                                                     |
 | --------------------------------- | -------------------------------------------------------------- |
@@ -36,7 +36,7 @@ Nos logs da API (`/ecs/nhonga-<amb>/api`):
 | `browse_cache_read_failed …`      | Uma listagem foi lida da base de dados sem passar pela cache   |
 
 ```
-aws logs filter-log-events --region af-south-1 --log-group-name /ecs/nhonga-<amb>/api \
+aws logs filter-log-events --region af-south-1 --log-group-name /ecs/nhonga-<amb>-api \
   --start-time $(($(date +%s) - 3600))000 --filter-pattern "redis_" \
   --query "events[].message" --output text
 ```
