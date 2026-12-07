@@ -259,8 +259,18 @@ jobs:
         run: npm test
       - name: Audit (high and critical)
         run: npm audit --audit-level high
+      # Expo publishes patch versions every few days. If "installed version
+      # equals the newest patch" blocked the merge, unrelated pull requests
+      # would turn red on the day of each release. The structural checks
+      # block; the version comparison is reported and Dependabot proposes
+      # the bumps.
       - name: Expo doctor
         run: npx expo-doctor
+        env:
+          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: "1"
+      - name: Expo package versions (reported, does not block)
+        continue-on-error: true
+        run: npx expo install --check
 
   # ── Gate: end-to-end flows and accessibility (TEST-01 / P1-05 / QA-02) ────
   # Phone width (360 px) and desktop Chromium block the merge. Firefox runs
