@@ -50,6 +50,19 @@ export interface PawaPayConfig {
   readonly requireSignedCallbacks: boolean;
 }
 
+const CURRENCY = 'MZN';
+
+/**
+ * An amount as PawaPay takes it. Mozambique's wallets take no decimals
+ * (`decimalsInAmount: NONE` in /v2/active-conf), so whole meticais are sent
+ * as "500", not "500.00". An amount with centavos is sent as it is, for
+ * PawaPay to accept or refuse: money is never rounded here.
+ */
+export function pawaAmount(cents: number): string {
+  const whole = Math.round(cents);
+  return whole % 100 === 0 ? String(whole / 100) : centsToDecimal(whole);
+}
+
 /** A Payment Page session lasts 15 minutes; NOT_FOUND after that means abandoned. */
 const PAGE_EXPIRY_MS = 15 * 60_000;
 
@@ -84,9 +97,12 @@ export class PawaPayGateway implements CheckoutGateway {
           // create a second deposit.
           depositId: input.intentId,
           returnUrl: input.returnUrl,
-          amount: centsToDecimal(input.amountCents),
+          // The amount and its currency go together in `amountDetails`; a
+          // top-level `amount` is refused (UNSUPPORTED_PARAMETER).
+          amountDetails: { amount: pawaAmount(input.amountCents), currency: CURRENCY },
           country: 'MOZ',
-          reason: input.description.slice(0, 50),
+          // 1 to 50 characters; shown to the payer on PawaPay's page.
+          reason: input.description.trim().slice(0, 50) || 'Nhonga',
           metadata: [{ intentId: input.intentId }],
         },
       },
@@ -156,8 +172,8 @@ export class PawaPayGateway implements CheckoutGateway {
         body: {
           refundId: input.refundId,
           depositId: input.gatewayRef,
-          amount: centsToDecimal(input.amountCents),
-          currency: 'MZN',
+          amount: pawaAmount(input.amountCents),
+          currency: CURRENCY,
         },
       },
     );

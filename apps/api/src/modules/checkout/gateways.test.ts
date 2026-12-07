@@ -7,7 +7,7 @@ import {
   decimalToCents,
   type FetchLike,
 } from './checkout.types.js';
-import { PawaPayGateway } from './gateways/pawapay.gateway.js';
+import { PawaPayGateway, pawaAmount } from './gateways/pawapay.gateway.js';
 import { PaySuiteGateway, paysuiteReference } from './gateways/paysuite.gateway.js';
 
 type Call = { url: string; method: string; headers: Record<string, string>; body?: unknown };
@@ -61,7 +61,42 @@ describe('PawaPay', () => {
     expect(r).toEqual({ gatewayRef: ID, checkoutUrl: 'https://pay.pawapay.io/abc' });
     expect(calls[0]?.url).toBe('https://api.sandbox.pawapay.io/v2/paymentpage');
     expect(calls[0]?.headers['authorization']).toBe('Bearer tok');
-    expect(calls[0]?.body).toMatchObject({ depositId: ID, amount: '500.00', country: 'MOZ' });
+    // The shape PawaPay's v2 accepts: on 7 December 2026 the sandbox refused a
+    // top-level `amount` with UNSUPPORTED_PARAMETER.
+    expect(calls[0]?.body).toMatchObject({
+      depositId: ID,
+      amountDetails: { amount: '500', currency: 'MZN' },
+      country: 'MOZ',
+    });
+    expect(calls[0]?.body).not.toHaveProperty('amount');
+  });
+
+  it('sends whole meticais without decimals and never rounds centavos away', () => {
+    expect(pawaAmount(50_000)).toBe('500');
+    expect(pawaAmount(100)).toBe('1');
+    expect(pawaAmount(1_234_500)).toBe('12345');
+    expect(pawaAmount(50_050)).toBe('500.50');
+    expect(pawaAmount(1)).toBe('0.01');
+  });
+
+  it('says why PawaPay refused a payment page', async () => {
+    const gw = new PawaPayGateway(
+      cfg,
+      fakeFetch(400, {
+        status: 'REJECTED',
+        failureReason: { failureCode: 'INVALID_AMOUNT', failureMessage: 'bad amount' },
+      }),
+    );
+    await expect(gw.create(input)).rejects.toThrow(/\(400\): INVALID_AMOUNT bad amount/);
+    // A refusal can also arrive with status 200 and no page to go to.
+    const soft = new PawaPayGateway(
+      cfg,
+      fakeFetch(200, {
+        status: 'REJECTED',
+        failureReason: { failureCode: 'DEPOSITS_NOT_ALLOWED' },
+      }),
+    );
+    await expect(soft.create(input)).rejects.toThrow(/DEPOSITS_NOT_ALLOWED/);
   });
 
   it('asks for a refund of the deposit and reads its result (P2-02)', async () => {
@@ -73,7 +108,7 @@ describe('PawaPay', () => {
     expect(calls[0]?.body).toMatchObject({
       refundId: ID,
       depositId: ID,
-      amount: '500.00',
+      amount: '500',
       currency: 'MZN',
     });
     const rejected = await new PawaPayGateway(
