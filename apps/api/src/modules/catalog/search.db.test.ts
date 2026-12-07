@@ -129,21 +129,70 @@ describe.skipIf(!hasTestDb)('Catalogue browse and search in Postgres', () => {
 });
 
 describe.skipIf(!hasTestDb)('Catalogue pages (Postgres)', () => {
+  // The cursor is a position in the result list (see encodeCursor). A walk over
+  // the whole catalogue is therefore only stable while nobody else writes to
+  // it, and test files share one database and run side by side: a listing
+  // inserted by another file shifted the pages and one card came back twice
+  // (seen once in CI). The walk stays inside a category only this test writes.
   it('walks every result exactly once with the cursor', async () => {
     const { db, close } = openTestDb();
     try {
+      const tag = randomUUID().slice(0, 6);
+      const catSlug = `pag-${tag}`;
+      const catId = randomUUID();
+      const shopId = randomUUID();
+      await db
+        .insert(category)
+        .values({ id: catId, slug: catSlug, namePt: 'Páginas teste', nameEn: 'Pages', level: 1 });
+      await db.insert(vendor).values({
+        id: shopId,
+        slug: `loja-pag-${tag}`,
+        legalName: 'Loja Páginas',
+        displayName: 'Loja Páginas',
+        vendorType: 'individual',
+        status: 'active',
+      });
+      for (let n = 0; n < 12; n++) {
+        const id = randomUUID();
+        await db.insert(product).values({
+          id,
+          vendorId: shopId,
+          categoryId: catId,
+          slug: `pag-${tag}-${n}`,
+          titlePt: `Artigo ${n}`,
+          descriptionPt: `Artigo ${n} em bom estado`,
+          attributes: {},
+          status: 'active',
+          publishedAt: new Date(Date.now() - n * 3_600_000),
+        });
+        await db.insert(productVariant).values({
+          id: randomUUID(),
+          productId: id,
+          sku: `P-${tag}-${n}`,
+          priceCents: 1_000_00 + n,
+          stockQuantity: 1,
+        });
+      }
+
       const catalog = new CatalogService(db, {} as never, {} as never, {} as never, {} as never);
-      const all = await catalog.listProducts('pt', { limit: 48 });
+      const all = await catalog.listProducts('pt', { categorySlug: catSlug, limit: 48 });
+      expect(all.items).toHaveLength(12);
       const seen: string[] = [];
       let cursor: string | undefined;
+      let pages = 0;
       for (let i = 0; i < 20; i++) {
-        const page = await catalog.listProducts('pt', { limit: 5, ...(cursor ? { cursor } : {}) });
+        const page = await catalog.listProducts('pt', {
+          categorySlug: catSlug,
+          limit: 5,
+          ...(cursor ? { cursor } : {}),
+        });
+        pages++;
         seen.push(...page.items.map((p) => p.id));
         if (!page.page.cursor) break;
         cursor = page.page.cursor;
       }
-      expect(new Set(seen).size).toBe(seen.length);
-      expect(seen.slice(0, all.items.length)).toEqual(all.items.map((p) => p.id));
+      expect(pages).toBe(3);
+      expect(seen).toEqual(all.items.map((p) => p.id));
     } finally {
       await close();
     }

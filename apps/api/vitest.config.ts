@@ -13,6 +13,10 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // The database tests gate the deploy since CI-02. Five seconds (the
+    // default) is tight for a test that signs in, posts and exports on a busy
+    // shared runner: one timed out on a cold machine. A hung test still fails.
+    testTimeout: 15_000,
     // QA-03: `pnpm test:coverage` (CI uploads the report). No threshold yet:
     // the first runs set the baseline.
     coverage: {
