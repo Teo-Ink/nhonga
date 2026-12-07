@@ -1,3 +1,4 @@
+import { BrowseBus } from './browse-bus.js';
 import { BrowseCache, browseCacheTtlMs } from './browse-cache.js';
 import { randomUUID } from 'node:crypto';
 import {
@@ -7,11 +8,15 @@ import {
   HttpStatus,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
+  type OnModuleDestroy,
+  type OnModuleInit,
 } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
-import { DB } from '../../db/database.module.js';
+import { DB, SQL as SQL_CLIENT, type Sql } from '../../db/database.module.js';
 import { listingReport } from '../../db/schema/reports.js';
 import {
   category,
@@ -73,14 +78,30 @@ export const REPORT_REASONS = [
 ] as const;
 
 @Injectable()
-export class CatalogService {
+export class CatalogService implements OnModuleInit, OnModuleDestroy {
+  private readonly bus: BrowseBus | null;
+
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly media: MediaService,
     private readonly auth: AuthService,
     private readonly notifications: NotificationsService,
     private readonly favorites: FavoritesService,
-  ) {}
+    // The raw client, for LISTEN/NOTIFY between API tasks (ARC-01). Optional
+    // so a service built by hand in a test works without it.
+    @Optional() @Inject(SQL_CLIENT) sqlClient?: Sql,
+  ) {
+    this.bus = sqlClient ? new BrowseBus(sqlClient, (m) => new Logger('Catalog').warn(m)) : null;
+  }
+
+  /** Another task changed the catalogue: forget what this one remembers. */
+  async onModuleInit(): Promise<void> {
+    await this.bus?.start(() => this.browse.clear());
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.bus?.stop();
+  }
 
   /**
    * Create a listing from the seller form ("Publicar"). Needs a verified
@@ -899,9 +920,11 @@ export class CatalogService {
     >;
   }
 
-  /** Called after any listing write, so public lists show it at once. */
+  /** Called after any listing write, so public lists show it at once: here,
+   *  and on the other API tasks, which are told through Postgres. */
   invalidateBrowse(): void {
     this.browse.clear();
+    this.bus?.announce();
   }
 
   async listProducts(lang: Lang, filters: ProductFilters = {}): Promise<ProductListResponse> {
