@@ -28,7 +28,7 @@ export function withListingCopy<T extends object>(base: T, overrides: Overrides)
 
 export const CLASSIFIEDS_PT: Overrides = {
   footer: {
-    payments: 'Pagamentos ao Nhonga: M-Pesa',
+    payments: 'Pagamentos ao Nhonga: M-Pesa · e-Mola',
   },
   trust: {
     buyer_protection: 'Vendedores verificados',
@@ -48,7 +48,7 @@ export const CLASSIFIEDS_PT: Overrides = {
   },
   help: {
     a_payment:
-      'O pagamento e a entrega combinam-se directamente com o vendedor. Nunca pague antes de ver o produto. Os serviços do Nhonga (destaques e Loja Pro) pagam-se por M-Pesa, e-Mola ou cartão Visa.',
+      'O pagamento e a entrega combinam-se directamente com o vendedor. Nunca pague antes de ver o produto. Os serviços do Nhonga (destaques e Loja Pro) pagam-se por M-Pesa ou e-Mola.',
   },
   dash: {
     safety_tip:
@@ -58,7 +58,7 @@ export const CLASSIFIEDS_PT: Overrides = {
 
 export const CLASSIFIEDS_EN: Overrides = {
   footer: {
-    payments: 'Payments to Nhonga: M-Pesa',
+    payments: 'Payments to Nhonga: M-Pesa · e-Mola',
   },
   trust: {
     buyer_protection: 'Verified sellers',
@@ -77,7 +77,7 @@ export const CLASSIFIEDS_EN: Overrides = {
   },
   help: {
     a_payment:
-      "Payment and delivery are agreed directly with the seller. Never pay before seeing the item. Nhonga's own services (boosts and Loja Pro) are paid by M-Pesa, e-Mola or Visa card.",
+      "Payment and delivery are agreed directly with the seller. Never pay before seeing the item. Nhonga's own services (boosts and Loja Pro) are paid by M-Pesa or e-Mola.",
   },
   dash: {
     safety_tip:

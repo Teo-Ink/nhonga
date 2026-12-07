@@ -38,9 +38,9 @@ export default function PrivacyPage() {
           <strong>Mensagens</strong> trocadas com outros utilizadores no Nhonga.
         </li>
         <li>
-          <strong>Pagamentos:</strong> montante, método (M-Pesa, e-Mola, cartão Visa), estado e
-          referência da transação. O PIN e os dados do cartão são tratados apenas pelos prestadores
-          de pagamento; o Nhonga não os vê nem guarda.
+          <strong>Pagamentos:</strong> montante, método (M-Pesa ou e-Mola), estado e referência da
+          transação. O PIN é tratado apenas pela operadora e pelos prestadores de pagamento; o
+          Nhonga não o vê nem guarda.
         </li>
         <li>
           <strong>Uso e segurança:</strong> endereço IP, tipo de dispositivo e navegador, páginas
@@ -233,7 +233,7 @@ export default function PrivacyPage() {
         Os pagamentos são processados por prestadores de pagamento autorizados e pelas operadoras
         móveis. Recebemos e guardamos o montante, o método, o estado, a referência e o número de
         telemóvel usado no pagamento, para creditar a carteira, tratar reembolsos, prevenir fraude e
-        cumprir a lei fiscal. Nunca recebemos o seu PIN nem os dados completos do cartão.
+        cumprir a lei fiscal. Nunca recebemos o seu PIN.
       </p>
 
       <h2>15. Mensagens, denúncias e moderação</h2>

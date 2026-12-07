@@ -204,13 +204,15 @@ describe('PaySuite', () => {
         calls,
       ),
     );
-    expect(await gw.create({ ...input, method: 'card' })).toEqual({
+    expect(await gw.create({ ...input, method: 'mpesa' })).toEqual({
       gatewayRef: 'ps_1',
       checkoutUrl: 'https://paysuite.tech/c/ps_1',
     });
-    expect(calls[0]?.body).toMatchObject({ amount: '500.00', method: 'credit_card' });
+    expect(calls[0]?.body).toMatchObject({ amount: '500.00', method: 'mpesa' });
     await gw.create({ ...input, method: 'emola' });
     expect(calls[1]?.body).toMatchObject({ method: 'emola' });
+    // Mobile money only: no gateway offers cards.
+    expect(gw.methods).toEqual(['mpesa', 'emola']);
   });
 
   it('verifies webhook signatures', () => {

@@ -1,6 +1,6 @@
 /**
- * PaySuite — backup gateway, and the route for e-Mola / mKesh / card until
- * PawaPay can collect from them in Mozambique.
+ * PaySuite — backup gateway for the same two wallets (M-Pesa and e-Mola).
+ * Not in use: there is no contract, and CHECKOUT_BACKUP is "none".
  *
  * POST /api/v1/payments returns a `checkout_url` to PaySuite's hosted page;
  * GET /api/v1/payments/{id} is the authoritative status. Webhooks carry an
@@ -44,12 +44,11 @@ export function paysuiteReference(intentId: string): string {
 const METHOD: Readonly<Record<PayMethod, string>> = {
   mpesa: 'mpesa',
   emola: 'emola',
-  card: 'credit_card',
 };
 
 export class PaySuiteGateway implements CheckoutGateway {
   readonly id = 'paysuite' as const;
-  readonly methods: readonly PayMethod[] = ['mpesa', 'emola', 'card'];
+  readonly methods: readonly PayMethod[] = ['mpesa', 'emola'];
 
   constructor(
     private readonly config: PaySuiteConfig,

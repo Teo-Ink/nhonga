@@ -27,7 +27,7 @@ import {
 
 /** A gateway whose answers the test controls. */
 class FakeGateway implements CheckoutGateway {
-  readonly methods: readonly PayMethod[] = ['mpesa', 'emola', 'card'];
+  readonly methods: readonly PayMethod[] = ['mpesa', 'emola'];
   readonly answers = new Map<string, GatewayStatus>();
   down = false;
   created = 0;

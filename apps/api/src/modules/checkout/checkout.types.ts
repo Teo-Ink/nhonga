@@ -12,9 +12,10 @@
  */
 
 export type GatewayId = 'pawapay' | 'paysuite' | 'mock';
-// mKesh is not offered: buyers pay by M-Pesa, e-Mola or card (Visa).
-export type PayMethod = 'mpesa' | 'emola' | 'card';
-export const PAY_METHODS: readonly PayMethod[] = ['mpesa', 'emola', 'card'];
+// Mobile money only (owner's decision, 7 December 2026): M-Pesa and e-Mola.
+// No cards and no bank transfer; mKesh is not offered.
+export type PayMethod = 'mpesa' | 'emola';
+export const PAY_METHODS: readonly PayMethod[] = ['mpesa', 'emola'];
 
 export interface CreateCheckoutInput {
   /** Our intent id (UUID). Used as the gateway's idempotency key where supported. */
