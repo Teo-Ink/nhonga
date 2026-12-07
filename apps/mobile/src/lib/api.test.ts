@@ -231,3 +231,91 @@ describe('priceLabel', () => {
     assert.equal(priceLabel(0, null), formatMZN(0));
   });
 });
+
+describe('createListing', () => {
+  const listing = {
+    title: 'Mesa',
+    category: 'casa',
+    description: '',
+    priceCents: 250_000,
+    stock: 1,
+    photos: ['data:image/jpeg;base64,AAAA'],
+    districtId: '3f0c9a54-6d1e-4f2b-9a77-0f6f3a1c2b11',
+    attributes: { Estado: 'Usado' },
+  };
+
+  it('sends the listing with the session and returns the id and slug', async () => {
+    const { createListing } = await import('./api.ts');
+    await setToken('tok-1');
+    respond = () => ({ status: 201, json: { id: 'p1', slug: 'mesa-1' } });
+    const r = await createListing(listing);
+    assert.deepEqual(r, { ok: true, id: 'p1', slug: 'mesa-1' });
+    assert.equal(calls[0]!.url.endsWith('/v1/catalog/products'), true);
+    assert.equal(calls[0]!.method, 'POST');
+    assert.equal(calls[0]!.headers['authorization'], 'Bearer tok-1');
+    assert.deepEqual(calls[0]!.body, listing);
+  });
+
+  it('does not call the server without a session', async () => {
+    const { createListing } = await import('./api.ts');
+    const r = await createListing(listing);
+    assert.deepEqual(r, { ok: false, status: 401 });
+    assert.equal(calls.length, 0);
+  });
+
+  it('returns the status, the code and the sentence when the server refuses', async () => {
+    const { createListing } = await import('./api.ts');
+    await setToken('tok-1');
+    respond = () => ({
+      status: 429,
+      json: {
+        status: 429,
+        code: 'daily_limit',
+        detail: 'Chegou ao limite de 10 anúncios por dia.',
+      },
+    });
+    assert.deepEqual(await createListing(listing), {
+      ok: false,
+      status: 429,
+      code: 'daily_limit',
+      message: 'Chegou ao limite de 10 anúncios por dia.',
+    });
+  });
+
+  it('reports no connection as status 0 instead of throwing', async () => {
+    const { createListing } = await import('./api.ts');
+    await setToken('tok-1');
+    const real = globalThis.fetch;
+    globalThis.fetch = (() => Promise.reject(new Error('offline'))) as typeof fetch;
+    try {
+      assert.deepEqual(await createListing(listing), { ok: false, status: 0 });
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
+  it('treats a success without an id as a failure', async () => {
+    const { createListing } = await import('./api.ts');
+    await setToken('tok-1');
+    respond = () => ({ status: 201, json: {} });
+    assert.deepEqual(await createListing(listing), { ok: false, status: 500 });
+  });
+});
+
+describe('listing form lookups', () => {
+  it("asks for the districts, a category's fields and the seller's shop", async () => {
+    const { categoryFields, listDistricts, myShop } = await import('./api.ts');
+    await setToken('tok-1');
+    await listDistricts();
+    await categoryFields('casa e cozinha');
+    await myShop();
+    assert.equal(calls[0]!.url.endsWith('/v1/catalog/districts'), true);
+    assert.equal(calls[0]!.headers['authorization'], undefined);
+    assert.equal(
+      calls[1]!.url.endsWith('/v1/catalog/categories/casa%20e%20cozinha/attributes'),
+      true,
+    );
+    assert.equal(calls[2]!.url.endsWith('/v1/catalog/mine/shop'), true);
+    assert.equal(calls[2]!.headers['authorization'], 'Bearer tok-1');
+  });
+});

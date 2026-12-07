@@ -270,7 +270,7 @@ export default function HomeScreen() {
         </Text>
         <Pressable
           style={styles.promoBtn}
-          onPress={() => router.push('/conta')}
+          onPress={() => router.push('/publicar')}
           accessibilityRole="button"
         >
           <Text style={styles.promoBtnText}>Anunciar grátis</Text>

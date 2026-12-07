@@ -286,6 +286,97 @@ export interface MineResponse {
 export function myListings(): Promise<MineResponse> {
   return get('/catalog/mine/products', true);
 }
+/** The signed-in seller's shop, or null before the first listing. */
+export function myShop(): Promise<{ slug: string; displayName: string } | null> {
+  return get('/catalog/mine/shop', true);
+}
+
+export interface District {
+  id: string;
+  name: string;
+  /** The province's code. */
+  province: string;
+}
+/** Every district, for the province → district choice on the listing form. */
+export function listDistricts(): Promise<District[]> {
+  return get('/catalog/districts');
+}
+
+export interface CategoryField {
+  key: string;
+  label: string;
+  dataType: 'text' | 'number' | 'boolean' | 'enum';
+  options: string[] | null;
+}
+/** The extra fields a category asks for (make, year, rooms…). */
+export function categoryFields(slug: string): Promise<CategoryField[]> {
+  return get(`/catalog/categories/${encodeURIComponent(slug)}/attributes`);
+}
+
+export interface NewListing {
+  title: string;
+  category: string;
+  description: string;
+  priceCents: number;
+  stock: number;
+  /** Photos as data URLs, the cover first. */
+  photos: string[];
+  districtId: string;
+  attributes: Record<string, string>;
+  shopName?: string;
+}
+export type CreateListingResult =
+  | { ok: true; id: string; slug: string }
+  /** `status` 0 = the request never reached the server. */
+  | { ok: false; status: number; code?: string; message?: string };
+
+/**
+ * Publish a listing. Never throws: the form needs to tell "sign in again"
+ * from "daily limit" from "no connection", so the status and the server's
+ * code come back as data.
+ */
+export async function createListing(input: NewListing): Promise<CreateListingResult> {
+  const token = await getToken();
+  if (!token) return { ok: false, status: 401 };
+  let res: Response;
+  try {
+    res = await fetch(`${API}/catalog/products`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'accept-language': 'pt',
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(input),
+    });
+  } catch {
+    return { ok: false, status: 0 };
+  }
+  const data = (await res.json().catch(() => ({}))) as {
+    id?: unknown;
+    slug?: unknown;
+    code?: unknown;
+    message?: unknown;
+    detail?: unknown;
+  };
+  if (res.ok && typeof data.id === 'string' && typeof data.slug === 'string') {
+    return { ok: true, id: data.id, slug: data.slug };
+  }
+  const message =
+    typeof data.detail === 'string'
+      ? data.detail
+      : typeof data.message === 'string'
+        ? data.message
+        : undefined;
+  return {
+    ok: false,
+    // A 2xx without an id is a server fault as far as the form is concerned.
+    status: res.ok ? 500 : res.status,
+    ...(typeof data.code === 'string' ? { code: data.code } : {}),
+    ...(message ? { message } : {}),
+  };
+}
+
 export async function setListingStatus(
   id: string,
   status: 'active' | 'sold' | 'archived',
