@@ -110,19 +110,26 @@ A tarefa `retention` apaga, uma vez por dia e em lotes de 5000 linhas:
 - Os códigos de acesso nunca são apagados com menos de 2 dias, porque os
   limites de envio olham para as últimas 24 horas.
 
-## Depois de uma mudança de Terraform na task definition da API
+## Terraform e a imagem das tarefas agendadas
 
-O Terraform regista a task definition com a imagem `:latest`; quem lhe põe a
-imagem certa é o deploy, que copia a última revisão e troca a imagem. As
-tarefas agendadas usam sempre a **última revisão da família**. Por isso:
+As tarefas agendadas usam sempre a **última revisão** da task definition da
+API. Quando o Terraform muda essa task definition (uma variável ou um segredo
+novo), a revisão que regista passa a ser a última.
 
-- Num merge normal, o `terraform apply` corre primeiro e o "Deploy API" logo
-  a seguir (depois do CI): durante esses minutos uma ou duas execuções do
-  horário podem falhar a arrancar. Não é preciso fazer nada.
-- Depois de um `terraform apply` **manual** que mude variáveis ou segredos da
-  API, correr o "Deploy API" (staging ou produção) logo a seguir. Sem isso, as
-  tarefas agendadas ficam a tentar a imagem `:latest` e o alarme
-  `jobs-not-running` dispara ao fim de 30 minutos.
+Com `image_from_running_service = true` no módulo `api` (staging; em produção
+depois do primeiro deploy, variável `api_image_from_running_service`), o
+Terraform regista essa revisão com **a imagem que o serviço está a correr**.
+As tarefas agendadas continuam a arrancar, já com as variáveis novas; a API
+só as recebe no deploy seguinte, como sempre.
+
+Sem essa opção, a revisão do Terraform aponta para a etiqueta `:latest`, que
+nunca é publicada: as execuções falham com `CannotPullContainerError` até ao
+deploy seguinte. Foi o que aconteceu a 7 de Dezembro de 2026 no staging
+(`registo-ensaios.md`) e é o estado da produção até ao seu primeiro deploy.
+
+Efeito lateral, sem importância: cada `terraform apply` feito depois de um
+deploy regista uma revisão nova (a imagem mudou desde o apply anterior), e o
+plano mostra a task definition como "must be replaced".
 
 ## Acrescentar uma tarefa
 

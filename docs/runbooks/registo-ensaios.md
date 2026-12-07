@@ -98,3 +98,21 @@ Depois do `terraform apply` e do deploy, lidas dos logs e do ECS:
   antes de a imagem nova estar no ar; é o comportamento esperado na primeira
   vez e não se repete.
 - Alarmes `jobs-not-running` e `job-failed`: OK.
+
+Mais tarde no mesmo dia (PR #105, temporizadores da API desligados):
+
+| Hora (local) | Regra      | Revisão | Resultado                                                               |
+| ------------ | ---------- | ------- | ----------------------------------------------------------------------- |
+| 08:00        | `hourly`   | 49      | `pro-reminders` feito, `listing-expiry` e `alerts` desligados; código 0 |
+| 08:08        | `daily`    | 50      | `CannotPullContainerError`: revisão do Terraform com a imagem `:latest` |
+| 08:10        | `payments` | 50      | idem                                                                    |
+| 08:15        | `payments` | 51      | código 0: revisão do deploy, com `JOBS_IN_API=false`                    |
+| 08:20        | à mão      | 51      | `job_done job=retention otp=0 sessions=0 conversations=0`, código 0     |
+
+- Em doze execuções de `payments` entre as 07:05 e as 08:05, todas com
+  código 0.
+- As duas falhas das 08:08 e 08:10 tiveram a mesma causa: o Terraform
+  registou uma revisão com uma imagem que não existe, e durante sete minutos
+  essa foi a última revisão. Corrigido a seguir: o Terraform passa a registar
+  a imagem que está a correr (`tarefas-agendadas.md`).
+- A primeira execução agendada de `retention` é a 8 de Dezembro, às 08:08.

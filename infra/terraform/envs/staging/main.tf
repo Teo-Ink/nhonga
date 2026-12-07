@@ -263,6 +263,10 @@ module "api" {
   min_count     = 1
   max_count     = 4
 
+  # A revision registered by terraform carries the image that is running, so
+  # the scheduled jobs (which use the latest revision) can always start.
+  image_from_running_service = true
+
   service_discovery              = true
   service_discovery_namespace_id = aws_service_discovery_private_dns_namespace.internal.id
 
