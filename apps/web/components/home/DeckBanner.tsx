@@ -38,7 +38,9 @@ export function DeckBanner({ slides }: { slides: BannerSlide[] }) {
   const [index, setIndex] = useState(0);
   const [stopped, setStopped] = useState(false); // the pause button
   const [held, setHeld] = useState(false); // pointer or focus is on it
-  const [calm, setCalm] = useState(false); // the device asks for less motion
+  // Whether the device asks for less motion. Not known until the page is
+  // running in the browser, and nothing moves before it is.
+  const [calm, setCalm] = useState<boolean | null>(null);
   const root = useRef<HTMLElement>(null);
   const count = slides.length;
 
@@ -50,7 +52,7 @@ export function DeckBanner({ slides }: { slides: BannerSlide[] }) {
     return () => q.removeEventListener('change', apply);
   }, []);
 
-  const moving = count > 1 && !stopped && !held && !calm;
+  const moving = count > 1 && !stopped && !held && calm === false;
 
   useEffect(() => {
     if (!moving) return;
@@ -122,7 +124,7 @@ export function DeckBanner({ slides }: { slides: BannerSlide[] }) {
               />
             ))}
           </div>
-          {calm ? null : (
+          {calm === false ? (
             <button
               type="button"
               className="deckbanner__pause"
@@ -142,7 +144,7 @@ export function DeckBanner({ slides }: { slides: BannerSlide[] }) {
                 </svg>
               )}
             </button>
-          )}
+          ) : null}
         </div>
       ) : null}
     </section>

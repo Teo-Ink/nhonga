@@ -1675,9 +1675,11 @@ body:has(.onb) main.container {
 .homebillboard .spotbox--leaderboard {
   margin: 0;
 }
-/* 970 x 250 on desktop, the size large advertisers already produce. */
+/* 970 x 200 on desktop: a little lower than the 970 x 250 billboard, so the
+   first listings sit higher on the page. A 970 x 250 picture still fits; it is
+   cropped evenly at the top and the bottom. */
 .homebillboard .spotbox__media {
-  height: 250px;
+  height: 200px;
 }
 .homebillboard .spotbox__promo {
   min-height: 120px;
