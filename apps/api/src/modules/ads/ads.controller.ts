@@ -70,6 +70,18 @@ export class AdsController {
     return this.ads.listAdmin();
   }
 
+  /** Staff: take a campaign off the site now. It stays in the list as ended. */
+  @AdminOnly('support')
+  @Post('admin/:id/end')
+  @HttpCode(200)
+  async end(@Param('id') id: string): Promise<CampaignAdmin> {
+    try {
+      return await this.ads.end(id);
+    } catch (e) {
+      throw toHttp(e);
+    }
+  }
+
   /** Book a campaign and pay (mock) — it goes live immediately. */
   @RequireSession()
   @Post()

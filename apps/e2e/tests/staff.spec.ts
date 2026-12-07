@@ -131,6 +131,17 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await expect(campaign).toContainText('No ar');
   await expect(campaign).toContainText('300,00 MT');
 
+  // Staff can take it off the site: asked once, then it reads as ended, and it
+  // is still ended after the list is loaded again.
+  await campaign.getByRole('button', { name: `Terminar a campanha de ${advertiser}` }).click();
+  await campaign.getByRole('button', { name: 'Sim, terminar' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'foi terminada' })).toBeVisible();
+  await expect(campaign).toContainText('Terminada');
+  await expect(campaign.getByRole('button')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Destaques' }).click();
+  await page.getByRole('tab', { name: 'Publicidade' }).click();
+  await expect(campaign).toContainText('Terminada');
+
   await page.getByRole('tab', { name: 'Destaques' }).click();
   await expect(
     page.getByText('Não há destaques activos.').or(page.getByRole('table')),
