@@ -834,17 +834,10 @@ button.srchero__tab {
   margin: 0;
   gap: 6px;
 }
-.wallet__panel .paymethods {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: auto auto;
-  column-gap: var(--space-2);
-}
+/* The legend sits above one row of choices, like the label above the amount.
+   (A two-row grid here put the second wallet beside the legend.) */
 .wallet__panel .paymethods legend {
-  float: left; /* a legend ignores grid unless floated */
-  grid-column: 1 / -1;
-  width: 100%;
-  margin: 0;
+  margin: 0 0 6px;
   line-height: 1.3;
 }
 .wallet__panel .wallet__field > span {

@@ -457,6 +457,9 @@
   border: 0;
   margin: var(--space-3) 0 var(--space-2);
   padding: 0;
+  min-width: 0;
+}
+.paymethods__list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
