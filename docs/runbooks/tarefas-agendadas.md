@@ -110,6 +110,20 @@ A tarefa `retention` apaga, uma vez por dia e em lotes de 5000 linhas:
 - Os códigos de acesso nunca são apagados com menos de 2 dias, porque os
   limites de envio olham para as últimas 24 horas.
 
+## Depois de uma mudança de Terraform na task definition da API
+
+O Terraform regista a task definition com a imagem `:latest`; quem lhe põe a
+imagem certa é o deploy, que copia a última revisão e troca a imagem. As
+tarefas agendadas usam sempre a **última revisão da família**. Por isso:
+
+- Num merge normal, o `terraform apply` corre primeiro e o "Deploy API" logo
+  a seguir (depois do CI): durante esses minutos uma ou duas execuções do
+  horário podem falhar a arrancar. Não é preciso fazer nada.
+- Depois de um `terraform apply` **manual** que mude variáveis ou segredos da
+  API, correr o "Deploy API" (staging ou produção) logo a seguir. Sem isso, as
+  tarefas agendadas ficam a tentar a imagem `:latest` e o alarme
+  `jobs-not-running` dispara ao fim de 30 minutos.
+
 ## Acrescentar uma tarefa
 
 1. Escrever o trabalho num serviço, de forma que duas execuções ao mesmo
