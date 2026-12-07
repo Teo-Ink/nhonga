@@ -8,8 +8,11 @@ import { Redis } from 'ioredis';
  * task. The limits on abuse-prone writes stay in Postgres (shared-limit.ts).
  *
  * Redis is an accelerator here, never a requirement:
- *  - REDIS_URL unset: the API runs as before, counting and caching in the
- *    memory of each task (local development, the tests).
+ *  - REDIS_URL unset: each task counts requests and caches in its own memory,
+ *    and a listing write is announced to the other tasks through Postgres
+ *    (catalog/browse-bus.ts). This costs nothing extra to run and is what the
+ *    launch uses; Redis is switched on when the number of tasks makes one
+ *    shared budget and one shared cache worth a second service.
  *  - Redis unreachable or slow: a command fails within 150 ms and the caller
  *    carries on without it (the limit falls back to this task's own count, the
  *    cache is skipped). Nothing waits in a queue for Redis to come back.
@@ -22,7 +25,9 @@ export function openRedis(
   log: Pick<Logger, 'log' | 'warn'>,
 ): RedisClient | null {
   if (!url || url.trim() === '') {
-    log.log('redis_off (REDIS_URL not set: request limit and catalogue cache are per task)');
+    log.log(
+      'redis_off (REDIS_URL not set: requests are counted per task; the catalogue cache is per task, cleared across tasks through Postgres)',
+    );
     return null;
   }
   const client = new Redis(url.trim(), {
