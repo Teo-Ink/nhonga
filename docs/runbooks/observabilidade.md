@@ -125,6 +125,26 @@ Para mudar o painel, editar
 `infra/terraform/modules/dashboard/dashboard.json.tftpl`. Uma alteração feita
 à mão na consola é desfeita pelo `apply` seguinte.
 
+## Verificação de fora (OBS-03)
+
+Os alarmes vivem dentro da AWS: se a região ou a conta tiverem um problema,
+podem não avisar. Por isso há uma verificação feita de fora, numa conta
+gratuita do UptimeRobot (verifica de 5 em 5 minutos e avisa por e-mail; o
+plano gratuito permite uso comercial desde Maio de 2026).
+
+Dois monitores do tipo HTTP(s) por ambiente:
+
+| Monitor | Endereço                                           |
+| ------- | -------------------------------------------------- |
+| Site    | `https://staging.nhonga.co.mz/`                    |
+| API     | `https://api-staging.nhonga.co.mz/v1/health/ready` |
+
+Em produção, os mesmos dois com `nhonga.co.mz` e `api.nhonga.co.mz`.
+
+O endereço da API é o teste de prontidão: responde 200 só quando a API
+consegue falar com a base de dados. A conta é do dono; o endereço que recebe
+os avisos não fica neste repositório.
+
 ## Erros do site e da app (OPS-06)
 
 O site e a app não falam com o Sentry. Enviam os erros não tratados para a

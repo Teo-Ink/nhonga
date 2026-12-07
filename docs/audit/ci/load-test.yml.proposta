@@ -1,0 +1,144 @@
+name: Load test (staging)
+
+# PERF-03. Runs only when someone with write access starts it by hand and
+# types "staging". The address is fixed below, so it cannot be pointed at
+# production. See docs/runbooks/teste-de-carga.md.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "staging" to confirm. In a full run, staging is slow for about 20 minutes.
+        required: true
+        type: string
+      mode:
+        description: "smoke: one machine for 30 seconds, to prove the set-up. full: the authorised plan."
+        required: true
+        type: choice
+        default: smoke
+        options: [smoke, full]
+
+concurrency:
+  # One test at a time.
+  group: load-test
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BASE: https://staging.nhonga.co.mz
+  K6_IMAGE: grafana/k6:1.0.0
+  # Pages per minute for each machine. Seven machines: 5 and 20 pages a second.
+  RATE_1: "43"
+  RATE_2: "171"
+
+jobs:
+  plan:
+    name: Plan
+    if: inputs.confirm == 'staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      start: ${{ steps.when.outputs.start }}
+      runners: ${{ steps.when.outputs.runners }}
+    steps:
+      - name: Staging answers before the test
+        run: curl -fsS -o /dev/null -w "site %{http_code}\n" "$BASE/"
+      - id: when
+        name: Common start and number of machines
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          # Every machine starts at the same second, three minutes from now.
+          echo "start=$(( $(date -u +%s) + 180 ))" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = "full" ]; then
+            echo 'runners=[1,2,3,4,5,6,7]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'runners=[1]' >> "$GITHUB_OUTPUT"
+          fi
+
+  load:
+    name: Machine ${{ matrix.runner }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      # One machine failing must not stop the others half-way.
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.plan.outputs.runners) }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Load tool
+        run: docker pull "$K6_IMAGE"
+      - name: Wait for the common start
+        env:
+          START: ${{ needs.plan.outputs.start }}
+        run: |
+          now=$(date -u +%s)
+          if [ "$now" -lt "$START" ]; then sleep $(( START - now )); fi
+          date -u
+      - name: Run
+        env:
+          RUNNER: ${{ matrix.runner }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          mkdir -p out && chmod 777 out
+          smoke=0
+          if [ "$MODE" = "smoke" ]; then smoke=1; fi
+          code=0
+          docker run --rm \
+            -e BASE -e RUNNER -e RATE_1 -e RATE_2 -e SMOKE="$smoke" \
+            -v "$PWD/docs/audit/carga:/scripts:ro" -v "$PWD/out:/out" \
+            "$K6_IMAGE" run /scripts/navegacao.k6.js || code=$?
+          date -u
+          # 99: the run finished (or stopped itself) with a goal not met. That
+          # is a result to read in the report, not a failure of this job.
+          if [ "$code" = "99" ]; then
+            echo "::warning::A goal was not met on machine $RUNNER (see the report)."
+          elif [ "$code" != "0" ]; then
+            exit "$code"
+          fi
+      - name: Results of this machine
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: load-${{ matrix.runner }}
+          path: out
+          retention-days: 30
+
+  report:
+    name: Report
+    needs: [plan, load]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to download this run's results
+    steps:
+      - name: Table
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir all
+          {
+            echo "## Load test on staging ($MODE)"
+            echo
+            echo "Times are what each machine measured, network included. p95 in milliseconds."
+            echo
+            echo "| Machine | Requests | Per second | Failed % | 5xx % | Limited | Dropped | p95 step 1 | p95 step 2 | p95 all |"
+            echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+            jq -r '[.runner, .requests, ((.requestsPerSecond // 0) * 100 | round / 100),
+                    ((.failedRate // 0) * 10000 | round / 100),
+                    ((.serverErrorRate // 0) * 10000 | round / 100),
+                    .limited, .dropped,
+                    (.durationMs.step1["p(95)"] // 0 | round),
+                    (.durationMs.step2["p(95)"] // 0 | round),
+                    (.durationMs.all["p(95)"] // 0 | round)]
+                   | "| " + (map(tostring) | join(" | ")) + " |"' all/*/summary-*.json
+            echo
+            jq -r -s '"**Total:** \(map(.requests // 0) | add) requests, \((map(.requestsPerSecond // 0) | add) * 100 | round / 100) per second on average over the whole run; \(map(.limited // 0) | add) limited; worst p95 at step 2: \(map(.durationMs.step2["p(95)"] // 0) | max | round) ms."' all/*/summary-*.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"

@@ -28,3 +28,11 @@ análise da imagem web antes do deploy, e as versões actuais das acções
 (`checkout` 7, `setup-node` 7, `pnpm/action-setup` 6, `setup-terraform` 4,
 `github-script` 9). O script `apply-ci-proposal.cmd`, na pasta do projecto,
 faz a cópia num branch e abre o pull request.
+
+## Teste de carga (PERF-03)
+
+`load-test.yml.proposta` é um workflow novo (`.github/workflows/load-test.yml`),
+que só corre quando alguém com acesso de escrita o inicia à mão e escreve
+`staging`. O que faz e como se usa está em `docs/runbooks/teste-de-carga.md`.
+O script `apply-load-test-workflow.cmd`, na pasta do projecto, copia-o num
+branch e abre o pull request.

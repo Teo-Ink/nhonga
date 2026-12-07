@@ -109,9 +109,14 @@ Confirme que quem aplica o Terraform tem o AWS CLI configurado.
 
 ## ARC-01 — Armazenamento partilhado para o limite geral de pedidos e as caches
 
-**Estado a 7 de Dezembro de 2026: o código suporta as duas formas; no
-lançamento corre sem Redis (custo zero). O servidor Redis não foi criado e só
-se cria por decisão do dono.**
+**Decisão do dono, 7 de Dezembro de 2026: lançar sem Redis.** O código
+suporta as duas formas e corre sem Redis (custo zero). O servidor não foi
+criado: o pull request que o criava (#130) foi fechado sem ser integrado. Para
+o criar mais tarde, reabrir esse pull request (o módulo
+`infra/terraform/modules/cache` está no branch `feat/redis-infra`); não é
+preciso mudar código. Sinais de que chegou a altura: três ou mais tarefas da
+API em permanência, ou clientes a passar o limite geral de pedidos por
+estarem a ser contados em tarefas diferentes.
 
 O dono escolheu Redis para a cache e para o limite geral de pedidos, e a
 seguir perguntou qual era a opção mais barata com bom desempenho. A resposta
