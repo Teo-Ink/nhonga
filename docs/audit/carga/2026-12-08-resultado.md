@@ -120,3 +120,20 @@ autorização, por ser uma nova execução).
   código de segurança novo por visita (CSP com nonce), por isso a página
   inteira não pode ser guardada e servida a outro visitante. Em vez disso
   reduz-se o trabalho por página (tarefa R4 do roteiro).
+
+## R4, medido a 8 de Dezembro: onde está o custo de cada página
+
+- **O que se fez:** as respostas iguais para todos (províncias, distritos,
+  contagens do início, foto de capa de cada categoria) ficam lembradas por
+  pouco tempo no serviço web, e o início pede tudo de uma vez. Uma visita ao
+  início fazia cerca de doze pedidos à API; passa a fazer cerca de cinco.
+- **O que isso não fez:** o número de páginas por segundo não mudou (medido
+  localmente, 300 pedidos com 8 em paralelo: 26 por segundo antes, 22 depois,
+  dentro da variação da máquina). Ou seja, o custo não está nos pedidos à API.
+- **Onde está:** em desenhar a página. O início são 178 KB de HTML, dos quais
+  108 KB são a cópia dos dados que o Next.js envia para o navegador retomar a
+  página. Isso é próprio da forma como o site está construído.
+- **O que resta para ganhar capacidade a sério:** tarefas web maiores (custo
+  mensal, decisão do dono); ou tornar as páginas públicas guardáveis, o que
+  obriga a trocar a política de segurança com código por visita por outra
+  equivalente sem esse código, e pede um CDN (PERF-02, Janeiro).

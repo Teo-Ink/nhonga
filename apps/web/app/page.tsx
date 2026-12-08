@@ -22,6 +22,7 @@ import {
   listProducts,
   getAd,
   searchProducts,
+  getCategoryCover,
   type District,
   type HomeStats,
   type ProductListItem,
@@ -46,56 +47,37 @@ export default async function HomePage() {
     (await cookies()).get('nh_loc')?.value ?? '',
   ).split('|');
 
-  let products: ProductListItem[] = [];
-  let failed = false;
-  try {
-    products = province
-      ? (
-          await searchProducts({
-            province,
-            ...(district ? { district } : {}),
-            sort: 'newest',
-          })
-        ).items
-      : await listProducts();
-  } catch {
-    failed = true;
-  }
-
-  let stats: HomeStats | null = null;
-  try {
-    stats = await getHomeStats();
-  } catch {
-    stats = null;
-  }
-
-  let provinces: Province[] = [];
-  let districts: District[] = [];
-  try {
-    [provinces, districts] = await Promise.all([getProvinces(), getDistricts()]);
-  } catch {
-    provinces = [];
-    districts = [];
-  }
-
-  // DESIGN-03: three "most searched" picks, each with the newest photo of its
-  // category (a generated placeholder when the category has none yet).
-  const picks: DeckPick[] = await Promise.all(
-    (['viaturas', 'telemoveis', 'imoveis'] as const).map(async (slug) => {
-      let image = `/ph?c=${slug}&t=${encodeURIComponent(t.categories[slug])}`;
-      try {
-        const found = (await searchProducts({ category: slug, sort: 'newest' })).items.find(
-          (p) => p.image?.url,
-        );
-        if (found?.image?.url) image = found.image.url;
-      } catch {
-        /* keep the placeholder */
-      }
-      return { slug, image };
-    }),
-  );
-
-  const homeAd = await getAd('homecard');
+  // Everything the page needs is asked for at once; each part fails on its
+  // own, so one slow or broken answer does not blank the rest.
+  const feed = province
+    ? searchProducts({ province, ...(district ? { district } : {}), sort: 'newest' }).then(
+        (r) => r.items,
+      )
+    : listProducts();
+  const [feedR, statsR, placesR, picks, homeAd] = await Promise.all([
+    feed.then(
+      (items) => ({ ok: true as const, items }),
+      () => ({ ok: false as const, items: [] as ProductListItem[] }),
+    ),
+    getHomeStats().catch(() => null),
+    Promise.all([getProvinces(), getDistricts()]).catch(() => [[], []] as [Province[], District[]]),
+    // DESIGN-03: three "most searched" picks, each with the newest photo of its
+    // category (a generated placeholder when the category has none yet).
+    Promise.all(
+      (['viaturas', 'telemoveis', 'imoveis'] as const).map(async (slug): Promise<DeckPick> => {
+        const cover = await getCategoryCover(slug).catch(() => null);
+        return {
+          slug,
+          image: cover ?? `/ph?c=${slug}&t=${encodeURIComponent(t.categories[slug])}`,
+        };
+      }),
+    ),
+    getAd('homecard'),
+  ]);
+  const products = feedR.items;
+  const failed = !feedR.ok;
+  const stats: HomeStats | null = statsR;
+  const [provinces, districts] = placesR;
 
   const recent = [...products]
     .sort((a, b) => {
