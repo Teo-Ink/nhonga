@@ -114,6 +114,32 @@ async function get<T>(path: string): Promise<T> {
   throw lastErr;
 }
 
+// ── A short memory for answers every visitor shares (R4, PERF-03-A) ──
+// The load test showed the web task, not the API or the database, is what
+// fills up: each page view made about a dozen API calls, most of them for
+// things that are the same for everybody and change rarely (the list of
+// provinces, the counts on the home page, the cover photo of a category).
+// Those are remembered here for a short time, per web task.
+//
+// Never put anything personal here, nor anything that counts (an advert served
+// is an impression), nor the listing feed (a seller expects to see a new
+// listing at once). A failed load is not remembered.
+const remembered = new Map<string, { until: number; value: Promise<unknown> }>();
+const MEMORY_OFF = process.env.WEB_DATA_MEMORY === 'off';
+export function rememberFor<T>(key: string, ms: number, load: () => Promise<T>): Promise<T> {
+  if (MEMORY_OFF) return load();
+  const now = Date.now();
+  const hit = remembered.get(key);
+  if (hit && hit.until > now) return hit.value as Promise<T>;
+  const value = load();
+  remembered.set(key, { until: now + ms, value });
+  value.catch(() => {
+    if (remembered.get(key)?.value === value) remembered.delete(key);
+  });
+  return value;
+}
+const MINUTE = 60_000;
+
 export async function listProducts(): Promise<ProductListItem[]> {
   const data = await get<{ items: ProductListItem[] }>('/catalog/products');
   return data.items;
@@ -129,7 +155,21 @@ export interface HomeStats {
   verifiedVendors: number;
 }
 export async function getHomeStats(): Promise<HomeStats> {
-  return get<HomeStats>('/catalog/stats');
+  return rememberFor('stats', MINUTE, () => get<HomeStats>('/catalog/stats'));
+}
+
+/**
+ * The newest photo in a category, for the home page's "Mais procurados" cards;
+ * null when the category has none yet. Remembered for five minutes: it only
+ * decorates a card, and asking meant a full search per category per visit.
+ */
+export async function getCategoryCover(slug: string): Promise<string | null> {
+  return rememberFor(`cover:${slug}`, 5 * MINUTE, async () => {
+    const data = await get<{ items: ProductListItem[] }>(
+      `/catalog/products?category=${encodeURIComponent(slug)}&sort=newest&limit=12`,
+    );
+    return data.items.find((p) => p.image?.url)?.image?.url ?? null;
+  });
 }
 
 export async function listProductsByVendor(
@@ -172,10 +212,10 @@ export interface District {
   province: string;
 }
 export async function getProvinces(): Promise<Province[]> {
-  return get<Province[]>('/catalog/provinces');
+  return rememberFor('provinces', 10 * MINUTE, () => get<Province[]>('/catalog/provinces'));
 }
 export async function getDistricts(): Promise<District[]> {
-  return get<District[]>('/catalog/districts');
+  return rememberFor('districts', 10 * MINUTE, () => get<District[]>('/catalog/districts'));
 }
 
 /** A Nhonga Pro plan as sold (PRO-01). Prices in cents of MT, VAT included. */
