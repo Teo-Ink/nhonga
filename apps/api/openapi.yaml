@@ -312,6 +312,32 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /auth/app/exchange:
+    post:
+      tags:
+        - auth
+      operationId: SocialAuth_exchange
+      summary: POST /auth/app/exchange
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppHandoffExchange"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialSessionOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /auth/logout:
     post:
       tags:
@@ -586,6 +612,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SocialSessionOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/social/{provider}/complete-app:
+    post:
+      tags:
+        - auth
+      operationId: SocialAuth_completeApp
+      summary: POST /auth/social/{provider}/complete-app
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialCompleteApp"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppHandoffOut"
         "400":
           $ref: "#/components/responses/Problem"
         "404":
@@ -3079,6 +3139,44 @@ components:
         - code
         - nonce
         - codeVerifier
+    SocialCompleteApp:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        nonce:
+          type: string
+          minLength: 16
+          maxLength: 128
+        codeVerifier:
+          type: string
+          minLength: 16
+          maxLength: 128
+        referralCode:
+          type: string
+          maxLength: 32
+        appChallenge:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+      required:
+        - code
+        - nonce
+        - codeVerifier
+        - appChallenge
+    AppHandoffExchange:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+        verifier:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43,128}$
+      required:
+        - code
+        - verifier
     ListingInput:
       type: object
       properties:
@@ -4006,6 +4104,14 @@ components:
         - expiresAt
         - user
         - created
+      additionalProperties: false
+    AppHandoffOut:
+      type: object
+      properties:
+        handoffCode:
+          type: string
+      required:
+        - handoffCode
       additionalProperties: false
     OtpRequestOut:
       type: object

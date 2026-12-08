@@ -136,6 +136,7 @@ export function toHttp(e: unknown): HttpException {
   if (e instanceof AuthError) {
     const payload = { error: 'Auth', message: e.userMessage, code: e.code };
     if (e.code === 'unauthenticated') return new UnauthorizedException(payload);
+    if (e.code === 'invalid_handoff') return new UnauthorizedException(payload);
     if (e.code === 'rate_limited') return new HttpException(payload, HttpStatus.TOO_MANY_REQUESTS);
     if (e.code === 'not_allowed') return new HttpException(payload, HttpStatus.FORBIDDEN);
     if (e.code === 'sms_unavailable' || e.code === 'provider_unavailable') {

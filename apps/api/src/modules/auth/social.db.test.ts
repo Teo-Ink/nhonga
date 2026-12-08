@@ -1,8 +1,9 @@
 // AUTH-10: sign in with Google/Facebook, linking, and confirming a phone.
 // The provider is a fake; everything on our side runs against Postgres.
+import { createHash, randomBytes } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { appUser, otpChallenge, userIdentity } from '../../db/schema/identity.js';
+import { appHandoff, appUser, otpChallenge, userIdentity } from '../../db/schema/identity.js';
 import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
 import { AccountService } from './account.service.js';
@@ -109,6 +110,71 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
     );
     expect(url.searchParams.get('state')).toBe(s.state);
     expect(s.state).not.toBe(social.start('google').state);
+  });
+
+  describe('from the mobile app (AUTH-13)', () => {
+    const pkce = () => {
+      const verifier = randomBytes(32).toString('base64url');
+      return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
+    };
+    const startApp = async (sub: string, challenge: string) => {
+      person = { sub, name: 'Ana Macuácua', email: 'ana@example.com' };
+      return social.startAppHandoff('google', {
+        code: 'provider-code',
+        nonce: 'n'.repeat(20),
+        codeVerifier: 'v'.repeat(43),
+        appChallenge: challenge,
+      });
+    };
+
+    it('the app that started the sign-in gets a session, once', async () => {
+      const { verifier, challenge } = pkce();
+      const { handoffCode } = await startApp(`g-${unique()}`, challenge);
+      const out = await social.exchangeAppHandoff(handoffCode, verifier);
+      expect(out.created).toBe(true);
+      expect((await auth.me(out.sessionToken)).id).toBe(out.user.id);
+      await expect(social.exchangeAppHandoff(handoffCode, verifier)).rejects.toMatchObject({
+        code: 'invalid_handoff',
+      });
+    });
+
+    it('stores only hashes', async () => {
+      const { challenge } = pkce();
+      const { handoffCode } = await startApp(`g-${unique()}`, challenge);
+      const rows = await db.select().from(appHandoff);
+      expect(rows.some((r) => r.codeHash === handoffCode)).toBe(false);
+    });
+
+    it('refuses another app (wrong secret), an unknown code, and an old code', async () => {
+      const { challenge } = pkce();
+      const { handoffCode } = await startApp(`g-${unique()}`, challenge);
+      await expect(social.exchangeAppHandoff(handoffCode, pkce().verifier)).rejects.toMatchObject({
+        code: 'invalid_handoff',
+      });
+      await expect(
+        social.exchangeAppHandoff(randomBytes(32).toString('base64url'), pkce().verifier),
+      ).rejects.toMatchObject({ code: 'invalid_handoff' });
+
+      const late = pkce();
+      const old = await startApp(`g-${unique()}`, late.challenge);
+      await db
+        .update(appHandoff)
+        .set({ expiresAt: new Date(Date.now() - 1000) })
+        .where(eq(appHandoff.challenge, late.challenge));
+      await expect(social.exchangeAppHandoff(old.handoffCode, late.verifier)).rejects.toMatchObject(
+        { code: 'invalid_handoff' },
+      );
+    });
+
+    it('two swaps of the same code at once give one session', async () => {
+      const { verifier, challenge } = pkce();
+      const { handoffCode } = await startApp(`g-${unique()}`, challenge);
+      const both = await Promise.allSettled([
+        social.exchangeAppHandoff(handoffCode, verifier),
+        social.exchangeAppHandoff(handoffCode, verifier),
+      ]);
+      expect(both.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    });
   });
 
   it('opens a new account without a phone on the first sign-in', async () => {

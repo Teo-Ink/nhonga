@@ -13,11 +13,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import {
+  API_URL,
   imageUri,
   boostListing,
   clearToken,
   deleteAccount,
+  exchangeAppCode,
   formatMZN,
   getWalletPlans,
   me,
@@ -26,18 +29,35 @@ import {
   requestOtp,
   setListingStatus,
   setToken,
+  socialProviders,
   verifyOtp,
   type AuthUser,
   type BoostPlan,
   type MineResponse,
 } from '@/lib/api';
 import { ActionKeys } from '@/lib/action-key';
+import {
+  SOCIAL_RETURN,
+  challengeFor,
+  newVerifier,
+  readReturn,
+  startUrl,
+  webUrlFor,
+  type SocialProvider,
+} from '@/lib/social';
 import { registerForPush, unregisterForPush } from '@/lib/push';
 import { useFavorites } from '@/lib/favorites';
 import { WalletCard } from '@/components/WalletCard';
 import { brand, radius, space, shadow } from '@/lib/theme';
 
 type Step = 'phone' | 'code' | 'done';
+const WEB_URL = webUrlFor(API_URL, process.env.EXPO_PUBLIC_WEB_URL);
+/** Expo's native secure UUID source, for engines without crypto.getRandomValues. */
+const nativeUuid = (globalThis as { expo?: { uuidv4?: () => string } }).expo?.uuidv4;
+const PROVIDER_LABEL: Record<SocialProvider, string> = {
+  google: 'Continuar com Google',
+  facebook: 'Continuar com Facebook',
+};
 type PushState = 'unknown' | 'on' | 'off' | 'unavailable';
 
 export default function AccountScreen() {
@@ -53,6 +73,7 @@ export default function AccountScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [providers, setProviders] = useState<SocialProvider[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [push, setPush] = useState<PushState>('unknown');
   const [walletSignal, setWalletSignal] = useState(0);
@@ -159,6 +180,14 @@ export default function AccountScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    socialProviders().then((p) => alive && setProviders(p));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   async function onRequest() {
     setError('');
     setBusy(true);
@@ -179,6 +208,38 @@ export default function AccountScreen() {
     setBusy(true);
     try {
       const r = await verifyOtp(challengeId, code.trim());
+      await setToken(r.sessionToken);
+      onSignedIn(r.user);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Google/Facebook (AUTH-13): the website does the provider sign-in in a
+  // secure browser tab and hands back a one-time code only this app can use.
+  async function onSocial(provider: SocialProvider) {
+    setError('');
+    setBusy(true);
+    try {
+      const verifier = newVerifier(nativeUuid);
+      const result = await WebBrowser.openAuthSessionAsync(
+        startUrl(WEB_URL, provider, challengeFor(verifier)),
+        SOCIAL_RETURN,
+      );
+      if (result.type !== 'success') return;
+      const back = readReturn(result.url);
+      if (back.kind === 'cancelled') return;
+      if (back.kind === 'error') {
+        setError(
+          back.reason === 'suspensa'
+            ? 'Esta conta está suspensa.'
+            : 'Não foi possível entrar. Tente de novo ou use o número de telemóvel.',
+        );
+        return;
+      }
+      const r = await exchangeAppCode(back.code, verifier);
       await setToken(r.sessionToken);
       onSignedIn(r.user);
     } catch (e) {
@@ -498,6 +559,31 @@ export default function AccountScreen() {
             <Pressable style={styles.onbCta} onPress={onRequest} disabled={busy}>
               <Text style={styles.onbCtaText}>{busy ? 'A enviar…' : 'Enviar código'}</Text>
             </Pressable>
+            {providers.length > 0 ? (
+              <>
+                <View style={styles.orRow}>
+                  <View style={styles.orLine} />
+                  <Text style={styles.orText}>ou</Text>
+                  <View style={styles.orLine} />
+                </View>
+                {providers.map((p) => (
+                  <Pressable
+                    key={p}
+                    style={styles.socialBtn}
+                    onPress={() => onSocial(p)}
+                    disabled={busy}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons
+                      name={p === 'google' ? 'logo-google' : 'logo-facebook'}
+                      size={20}
+                      color={p === 'google' ? '#DB4437' : '#1877F2'}
+                    />
+                    <Text style={styles.socialText}>{PROVIDER_LABEL[p]}</Text>
+                  </Pressable>
+                ))}
+              </>
+            ) : null}
           </>
         ) : (
           <>
@@ -775,4 +861,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   onbCtaText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: space.xs },
+  orLine: { flex: 1, height: 1, backgroundColor: brand.border },
+  orText: { color: brand.muted, fontSize: 13 },
+  socialBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: 48,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: brand.border,
+    backgroundColor: '#fff',
+  },
+  socialText: { color: brand.text, fontWeight: '700', fontSize: 15 },
 });

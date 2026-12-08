@@ -116,6 +116,20 @@ export const SocialComplete = z.object({
 });
 export type SocialComplete = z.infer<typeof SocialComplete>;
 
+/**
+ * A Google/Facebook sign-in started in the mobile app (AUTH-13). The app sends
+ * base64url(SHA-256(verifier)); only the holder of the verifier can later swap
+ * the hand-off code for a session.
+ */
+const pkceValue = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const SocialCompleteApp = SocialComplete.extend({ appChallenge: pkceValue });
+export type SocialCompleteApp = z.infer<typeof SocialCompleteApp>;
+export const AppHandoffExchange = z.object({
+  code: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  verifier: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/),
+});
+export type AppHandoffExchange = z.infer<typeof AppHandoffExchange>;
+
 /** A crash or unhandled error seen by the site or the app (OPS-06). Only
  *  technical fields; the server never stores who sent it. */
 export const ClientErrorReport = z.object({
@@ -259,6 +273,8 @@ export const API_BODIES = {
   OtpRequest,
   OtpVerify,
   SocialComplete,
+  SocialCompleteApp,
+  AppHandoffExchange,
   ListingInput,
   ListingStatus,
   ListingEvent,

@@ -21,6 +21,20 @@ export interface PendingSocial {
   next: string;
   /** "link" attaches the provider to the signed-in account. */
   mode: 'signin' | 'link';
+  /**
+   * AUTH-13: set when the sign-in was started by the mobile app. It is the
+   * app's PKCE challenge; the app alone holds the secret behind it, so the
+   * code we hand back to the app is useless to anyone else.
+   */
+  app?: string;
+}
+
+/** Where the website sends the person back into the app. */
+export const APP_RETURN = 'nhonga://auth';
+
+/** A PKCE S256 challenge: 43 base64url characters, nothing else. */
+export function appChallenge(raw: string | null | undefined): string | undefined {
+  return raw && /^[A-Za-z0-9_-]{43}$/.test(raw) ? raw : undefined;
 }
 
 export function isSocialProvider(v: string): v is SocialProvider {
@@ -58,6 +72,7 @@ export function decodePending(raw: string | undefined): PendingSocial | null {
       codeVerifier: p.codeVerifier,
       next: safeNext(p.next),
       mode: p.mode === 'link' ? 'link' : 'signin',
+      ...(appChallenge(p.app) ? { app: p.app } : {}),
     };
   } catch {
     return null;

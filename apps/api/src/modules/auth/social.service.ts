@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
-import { appUser, userIdentity } from '../../db/schema/identity.js';
+import { appHandoff, appUser, userIdentity } from '../../db/schema/identity.js';
 import {
   AuthError,
   AuthService,
@@ -77,6 +77,10 @@ export function cleanName(name: string | null): string {
   }).join('');
   return kept.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Cliente';
 }
+
+/** How long a hand-off code to the mobile app lives (AUTH-13). */
+const APP_HANDOFF_TTL_MS = 2 * 60 * 1000;
+const sha256Hex = (v: string): string => createHash('sha256').update(v).digest('hex');
 
 @Injectable()
 export class SocialAuthService {
@@ -171,6 +175,68 @@ export class SocialAuthService {
     provider: SocialProvider,
     input: SocialComplete,
   ): Promise<VerifyResult & { created: boolean }> {
+    const { user, created } = await this.resolveUser(provider, input);
+    const session = await this.auth.issueSession(user);
+    return { ...session, created };
+  }
+
+  /**
+   * AUTH-13: the same sign-in, started from the mobile app. No session is made
+   * here, in the website's request: the website gets a one-time code to pass
+   * to the app, and the app swaps it (with the secret behind `appChallenge`)
+   * in `exchangeAppHandoff`.
+   */
+  async startAppHandoff(
+    provider: SocialProvider,
+    input: SocialComplete & { appChallenge: string },
+  ): Promise<{ handoffCode: string }> {
+    const { user, created } = await this.resolveUser(provider, input);
+    const code = randomBytes(32).toString('base64url');
+    await this.db.insert(appHandoff).values({
+      codeHash: sha256Hex(code),
+      userId: user.id,
+      challenge: input.appChallenge,
+      createdAccount: created,
+      expiresAt: new Date(Date.now() + APP_HANDOFF_TTL_MS),
+    });
+    return { handoffCode: code };
+  }
+
+  /** The app swaps its one-time code for a session. Works once, for two minutes. */
+  async exchangeAppHandoff(
+    code: string,
+    verifier: string,
+  ): Promise<VerifyResult & { created: boolean }> {
+    const refused = new AuthError(
+      'invalid_handoff',
+      'A entrada não foi concluída. Tente entrar de novo.',
+    );
+    const [row] = await this.db
+      .select()
+      .from(appHandoff)
+      .where(eq(appHandoff.codeHash, sha256Hex(code)))
+      .limit(1);
+    if (!row || row.usedAt || row.expiresAt.getTime() < Date.now()) throw refused;
+    const expected = Buffer.from(row.challenge);
+    const given = Buffer.from(createHash('sha256').update(verifier).digest('base64url'));
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) throw refused;
+    // One use: only the request that flips used_at goes on.
+    const won = await this.db
+      .update(appHandoff)
+      .set({ usedAt: sql`now()` })
+      .where(and(eq(appHandoff.codeHash, row.codeHash), isNull(appHandoff.usedAt)))
+      .returning({ userId: appHandoff.userId });
+    if (won.length === 0) throw refused;
+    const user = await this.activeUser(row.userId);
+    const session = await this.auth.issueSession(user);
+    return { ...session, created: row.createdAccount };
+  }
+
+  /** Find the account behind a provider sign-in, opening one if needed. */
+  private async resolveUser(
+    provider: SocialProvider,
+    input: SocialComplete,
+  ): Promise<{ user: AuthUser; created: boolean }> {
     const profile = await this.profile(provider, input);
     let userId = await this.identityOwner(provider, profile.subject);
     let created = false;
@@ -202,10 +268,9 @@ export class SocialAuthService {
     }
 
     const user = await this.activeUser(userId);
-    const session = await this.auth.issueSession(user);
     if (created && input.referralCode)
       await this.auth.attributeReferral(user.id, input.referralCode);
-    return { ...session, created };
+    return { user, created };
   }
 
   private async activeUser(userId: string): Promise<AuthUser> {

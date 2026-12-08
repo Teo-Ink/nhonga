@@ -215,3 +215,23 @@ export const address = pgTable(
       .where(sql`${table.isDefault} and ${table.deletedAt} is null`),
   ],
 );
+
+/**
+ * One-time hand-off of a Google/Facebook sign-in to the mobile app (AUTH-13,
+ * migration 0033). Holds only hashes; a row works once, for two minutes.
+ */
+export const appHandoff = pgTable(
+  'app_handoff',
+  {
+    codeHash: text('code_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    challenge: text('challenge').notNull(),
+    createdAccount: boolean('created_account').notNull().default(false),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (table) => [index('app_handoff_expires_idx').on(table.expiresAt)],
+);

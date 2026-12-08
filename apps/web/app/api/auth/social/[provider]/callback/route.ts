@@ -5,7 +5,12 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { SESSION_COOKIE, apiFetch, readJson } from '../../../../../../lib/bff';
 import { sessionCookie } from '../../../../../../lib/session-cookie';
-import { SOCIAL_COOKIE, checkCallback } from '../../../../../../lib/social-login';
+import {
+  APP_RETURN,
+  SOCIAL_COOKIE,
+  checkCallback,
+  decodePending,
+} from '../../../../../../lib/social-login';
 import { siteOrigin } from '../../../../../../lib/site';
 
 const REFERRAL_COOKIE = 'nhonga_ref';
@@ -29,11 +34,44 @@ export async function GET(
     out.cookies.set(SOCIAL_COOKIE, '', { path: '/api/auth/social', maxAge: 0 });
     return out;
   };
+  // AUTH-13: a sign-in the mobile app started goes back to the app, with a
+  // one-time code that only that app can turn into a session.
+  const toApp = (query: string): NextResponse => {
+    const out = NextResponse.redirect(`${APP_RETURN}?${query}`, 303);
+    out.cookies.set(SOCIAL_COOKIE, '', { path: '/api/auth/social', maxAge: 0 });
+    return out;
+  };
   if (!check.ok) {
+    if (decodePending(jar.get(SOCIAL_COOKIE)?.value)?.app) {
+      return toApp(check.reason === 'cancelled' ? 'cancelado=1' : 'erro=social');
+    }
     return done(check.reason === 'cancelled' ? '/entrar' : '/entrar?erro=social');
   }
   const { pending, code } = check;
   const body = { code, nonce: pending.nonce, codeVerifier: pending.codeVerifier };
+
+  if (pending.app) {
+    try {
+      const referralCode = jar.get(REFERRAL_COOKIE)?.value;
+      const res = await apiFetch(`/auth/social/${provider}/complete-app`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'accept-language': 'pt' },
+        body: JSON.stringify({
+          ...body,
+          appChallenge: pending.app,
+          ...(referralCode ? { referralCode } : {}),
+        }),
+        cache: 'no-store',
+      });
+      const data = (await readJson<{ handoffCode?: string; code?: string }>(res)) ?? {};
+      if (!res.ok || !data.handoffCode) {
+        return toApp(`erro=${data.code === 'not_allowed' ? 'suspensa' : 'social'}`);
+      }
+      return toApp(`code=${encodeURIComponent(data.handoffCode)}`);
+    } catch {
+      return toApp('erro=social');
+    }
+  }
 
   try {
     if (pending.mode === 'link') {

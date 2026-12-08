@@ -67,14 +67,22 @@ export class RetentionService {
     return rows.length;
   }
 
-  /** Sign-in codes: used or not, they are of no use once this old. */
-  private purgeOtp(olderThanDays: number): Promise<number> {
-    return this.count(sql`
+  /** Sign-in codes: used or not, they are of no use once this old. That
+   *  covers the one-time codes handed to the mobile app too (AUTH-13). */
+  private async purgeOtp(olderThanDays: number): Promise<number> {
+    const otp = await this.count(sql`
       delete from otp_challenge where id in (
         select id from otp_challenge
         where created_at < now() - make_interval(days => ${olderThanDays})
         limit ${PURGE_BATCH}
       ) returning id`);
+    const handoff = await this.count(sql`
+      delete from app_handoff where code_hash in (
+        select code_hash from app_handoff
+        where created_at < now() - make_interval(days => ${olderThanDays})
+        limit ${PURGE_BATCH}
+      ) returning code_hash`);
+    return otp + handoff;
   }
 
   /** Sessions whose own expiry passed this long ago. Live sessions, and

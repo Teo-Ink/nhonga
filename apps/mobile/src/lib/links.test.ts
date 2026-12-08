@@ -8,5 +8,8 @@ describe('links into the app', () => {
     assert.equal(redirectSystemPath({ path: '/pagamento/abc', initial: true }), '/conta');
     assert.equal(redirectSystemPath({ path: '/pagamento', initial: false }), '/conta');
     assert.equal(redirectSystemPath({ path: '/produto/carro', initial: false }), '/produto/carro');
+    assert.equal(redirectSystemPath({ path: 'nhonga://auth?code=x', initial: false }), '/conta');
+    assert.equal(redirectSystemPath({ path: '/auth?code=x', initial: true }), '/conta');
+    assert.equal(redirectSystemPath({ path: '/autor/ana', initial: false }), '/autor/ana');
   });
 });
