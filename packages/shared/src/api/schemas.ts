@@ -172,8 +172,18 @@ export const NotificationPrefs = z.object({
 });
 
 // ── Money ─────────────────────────────────────────────────────────────────────
-export const CheckoutTopup = z.object({ amountCents: int.positive(), method: paymentMethod });
-export const CheckoutPackage = z.object({ packageId: id, method: paymentMethod });
+/**
+ * Where the payer comes back after the provider's page: the website (default)
+ * or the mobile app, which has no website session and needs a page that hands
+ * back to it.
+ */
+const returnTo = z.enum(['web', 'app']).optional();
+export const CheckoutTopup = z.object({
+  amountCents: int.positive(),
+  method: paymentMethod,
+  returnTo,
+});
+export const CheckoutPackage = z.object({ packageId: id, method: paymentMethod, returnTo });
 export const CheckoutMockDecide = z.object({ outcome: z.enum(['paid', 'failed']).optional() });
 export const CheckoutRefund = z.object({ reason: required(500) });
 /** Make an existing account staff, or change its role (SEC-02). */

@@ -11,6 +11,7 @@ import {
   type NativeSyntheticEvent,
   type ScrollViewInstance,
 } from 'react-native';
+import { imageUri } from '@/lib/api';
 import { brand, radius, shadow, space } from '@/lib/theme';
 
 export interface GalleryImage {
@@ -54,7 +55,7 @@ export function ImageGallery({ images }: { images: GalleryImage[] }) {
             {images.map((img, i) => (
               <Image
                 key={i}
-                source={{ uri: img.url }}
+                source={{ uri: imageUri(img.url) ?? undefined }}
                 style={{ width, height: '100%' }}
                 resizeMode="cover"
                 accessibilityLabel={img.alt ?? undefined}
@@ -84,7 +85,11 @@ export function ImageGallery({ images }: { images: GalleryImage[] }) {
               accessibilityRole="button"
               accessibilityLabel={`Ver imagem ${i + 1}`}
             >
-              <Image source={{ uri: img.url }} style={styles.thumbImg} resizeMode="cover" />
+              <Image
+                source={{ uri: imageUri(img.url) ?? undefined }}
+                style={styles.thumbImg}
+                resizeMode="cover"
+              />
             </Pressable>
           ))}
         </ScrollView>

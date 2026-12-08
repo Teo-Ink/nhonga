@@ -32,9 +32,11 @@ class FakeGateway implements CheckoutGateway {
   down = false;
   created = 0;
   constructor(readonly id: GatewayId) {}
+  lastReturnUrl = '';
   async create(input: CreateCheckoutInput) {
     if (this.down) throw new GatewayUnavailableError(this.id, 'connection refused');
     this.created++;
+    this.lastReturnUrl = input.returnUrl;
     const ref = `${this.id}-${input.intentId}`;
     this.answers.set(ref, { status: 'pending', amountCents: null, failureReason: null });
     return { gatewayRef: ref, checkoutUrl: `https://pay.example/${ref}` };
@@ -117,6 +119,13 @@ describe.skipIf(!hasTestDb)('CheckoutService (Postgres)', () => {
     expect(await txCount()).toBe(1);
     const [intent] = await db.select().from(checkoutIntent).where(eq(checkoutIntent.id, v.id));
     expect(intent?.status).toBe('paid');
+  });
+
+  it('sends app payers back to a page that needs no website session', async () => {
+    const web = await svc.startTopup('token', 20_000, 'mpesa');
+    expect(primary.lastReturnUrl).toBe(`https://web.test/pagamento/${web.id}`);
+    const app = await svc.startTopup('token', 20_000, 'emola', 'app');
+    expect(primary.lastReturnUrl).toBe(`https://web.test/pagamento/app/${app.id}`);
   });
 
   it('sends an amount mismatch to review without crediting', async () => {

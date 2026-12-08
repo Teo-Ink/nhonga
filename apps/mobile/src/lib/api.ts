@@ -515,6 +515,20 @@ export function getWallet(): Promise<WalletView> {
 export function getWalletPackages(): Promise<WalletPackage[]> {
   return get('/wallet/packages');
 }
+/**
+ * A picture address the app can load. The API sends photos that sellers
+ * uploaded as the website's own paths ("/api/media/<id>"), which only the
+ * website can resolve; on the phone they showed as grey boxes (phone test,
+ * 8 December). The same files are served by the API at /v1/media/<id>.
+ * Full addresses are kept as they are; any other relative path is dropped.
+ */
+export function imageUri(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^(https?:|data:|file:|content:)/i.test(url)) return url;
+  if (url.startsWith('/api/')) return `${API}/${url.slice('/api/'.length)}`;
+  return null;
+}
+
 /** Which wallets can be paid with, and whether payments are simulated. */
 export function checkoutMethods(): Promise<{ mode: string; methods: string[] }> {
   return get('/checkout/methods');
@@ -530,7 +544,7 @@ export function startTopup(
   method: string,
   key?: string,
 ): Promise<CheckoutState> {
-  return post('/checkout/topup', { amountCents, method }, true, key);
+  return post('/checkout/topup', { amountCents, method, returnTo: 'app' }, true, key);
 }
 /** How a payment stands now. */
 export function getCheckout(id: string): Promise<CheckoutState> {

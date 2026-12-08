@@ -175,9 +175,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  colBtnSell: { backgroundColor: brand.accent, borderColor: brand.accent },
+  colBtnSell: { backgroundColor: brand.primary, borderColor: brand.primary },
   colBtnText: { color: brand.primary, fontWeight: '800', fontSize: 15 },
-  colBtnTextSell: { color: brand.ink },
+  colBtnTextSell: { color: brand.white },
   faq: {
     borderWidth: 1,
     borderColor: brand.border,
