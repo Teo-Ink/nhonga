@@ -11,7 +11,9 @@ export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPr
   const meta = [item.location, postedLabel(item.postedAt)].filter(Boolean).join(' · ');
   return (
     <Pressable
-      accessibilityRole="button"
+      // A link (it opens the listing), so the heart button inside it is not a
+      // button within a button.
+      accessibilityRole="link"
       accessibilityLabel={`${item.title}, ${formatMZN(item.priceCents)}`}
       style={({ pressed }) => [
         styles.card,

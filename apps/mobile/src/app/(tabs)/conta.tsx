@@ -292,25 +292,81 @@ export default function AccountScreen() {
     const items = mine?.items ?? [];
 
     return (
-      <ScrollView style={{ backgroundColor: brand.bg }} contentContainerStyle={styles.content}>
-        {/* Identity */}
-        <View style={styles.idRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{(firstName[0] ?? 'U').toUpperCase()}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.hello}>{firstName}</Text>
-            <Text style={styles.muted}>{user.phoneE164}</Text>
-            <View style={[styles.badge, isSeller && styles.badgeSeller]}>
-              <Text style={[styles.badgeText, isSeller && styles.badgeTextSeller]}>
-                {isSeller ? 'Vendedor' : 'Comprador'}
-              </Text>
+      <ScrollView style={{ backgroundColor: brand.bg }} contentContainerStyle={styles.meContent}>
+        {/* Header in the brand tint, with who is signed in and their numbers
+            on a card over its lower edge (as in the large marketplace apps). */}
+        <View style={styles.meBand}>
+          <View style={styles.meId}>
+            <View style={styles.meAvatar}>
+              <Text style={styles.meAvatarText}>{(firstName[0] ?? 'U').toUpperCase()}</Text>
             </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.meName} numberOfLines={1}>
+                {user.displayName || firstName}
+              </Text>
+              {user.phoneE164 ? <Text style={styles.mePhone}>{user.phoneE164}</Text> : null}
+              <View style={[styles.badge, isSeller && styles.badgeSeller]}>
+                <Text style={[styles.badgeText, isSeller && styles.badgeTextSeller]}>
+                  {isSeller ? 'Vendedor' : 'Comprador'}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
+        <View style={styles.meStats}>
+          {isSeller ? (
+            <>
+              <Stat n={stats?.active ?? 0} label="Activos" />
+              <Stat n={stats?.sold ?? 0} label="Vendidos" />
+              <Stat n={stats?.views ?? 0} label="Vistas" />
+              <Stat n={stats?.contacts ?? 0} label="Contactos" />
+            </>
+          ) : (
+            <>
+              <Stat n={favCount} label="Favoritos" />
+              <Stat n={items.length} label="Anúncios" />
+            </>
+          )}
+        </View>
+
+        {/* Shortcuts: one tap to the things people come back for. */}
+        <View style={styles.block}>
+          <View style={styles.tools}>
+            <Tool
+              icon="heart-outline"
+              label="Favoritos"
+              onPress={() => router.push('/favoritos')}
+            />
+            <Tool
+              icon="add-circle-outline"
+              label="Publicar"
+              onPress={() => router.push('/publicar')}
+            />
+            <Tool
+              icon="diamond-outline"
+              label="Planos Pro"
+              onPress={() => router.push('/planos')}
+            />
+            {isSeller && mine?.shop ? (
+              <Tool
+                icon="storefront-outline"
+                label="A minha loja"
+                onPress={() =>
+                  router.push({ pathname: '/loja/[slug]', params: { slug: mine.shop!.slug } })
+                }
+              />
+            ) : (
+              <Tool
+                icon="chatbubble-ellipses-outline"
+                label="Assistente"
+                onPress={() => router.push('/assistente')}
+              />
+            )}
           </View>
         </View>
 
         {/* Notifications */}
-        <View style={styles.notifyRow}>
+        <View style={[styles.block, styles.notifyBlock]}>
           <Ionicons
             name={push === 'on' ? 'notifications' : 'notifications-outline'}
             size={20}
@@ -333,23 +389,17 @@ export default function AccountScreen() {
             </Text>
           </View>
           {push !== 'on' && push !== 'unavailable' ? (
-            <Pressable onPress={enablePush} hitSlop={6}>
-              <Text style={styles.notifyAction}>Ativar</Text>
+            <Pressable onPress={enablePush} hitSlop={6} style={styles.notifyBtn}>
+              <Text style={styles.notifyBtnText}>Ativar</Text>
             </Pressable>
           ) : null}
         </View>
 
         {isSeller ? (
-          <>
+          <View style={styles.sellerArea}>
             <Text style={styles.sectionTitle}>A minha carteira</Text>
             <WalletCard reloadSignal={walletSignal} />
             <Text style={styles.sectionTitle}>Os meus anúncios</Text>
-            <View style={styles.statsRow}>
-              <Stat n={stats?.active ?? 0} label="Activos" />
-              <Stat n={stats?.sold ?? 0} label="Vendidos" />
-              <Stat n={stats?.views ?? 0} label="Vistas" />
-              <Stat n={stats?.contacts ?? 0} label="Contactos" />
-            </View>
             {items.length === 0 ? (
               <Text style={styles.muted}>Ainda não tem anúncios.</Text>
             ) : (
@@ -476,41 +526,42 @@ export default function AccountScreen() {
                 );
               })
             )}
-          </>
+          </View>
         ) : (
-          <>
-            <Text style={styles.sectionTitle}>A minha atividade</Text>
-            <View style={styles.statsRow}>
-              <Stat n={favCount} label="Favoritos" />
+          <Pressable
+            style={({ pressed }) => [styles.sellBox, pressed && { opacity: 0.9 }]}
+            onPress={() => router.push('/publicar')}
+            accessibilityRole="button"
+          >
+            <View style={styles.sellIcon}>
+              <Ionicons name="storefront" size={22} color="#fff" />
             </View>
-            <Pressable
-              style={styles.sellBox}
-              onPress={() => router.push('/publicar')}
-              accessibilityRole="button"
-            >
-              <Ionicons name="storefront-outline" size={22} color={brand.primary} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sellTitle}>Vender no Nhonga</Text>
-                <Text style={styles.notifyHint}>
-                  Publique o seu primeiro anúncio. É grátis e leva poucos minutos.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={brand.muted} />
-            </Pressable>
-          </>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sellTitle}>Vender no Nhonga</Text>
+              <Text style={styles.sellHint}>
+                Publique o seu primeiro anúncio. É grátis e leva poucos minutos.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={brand.primaryDark} />
+          </Pressable>
         )}
 
-        <Pressable style={styles.secondary} onPress={onSignOut}>
-          <Text style={styles.secondaryText}>Terminar sessão</Text>
-        </Pressable>
-        <Pressable
-          style={styles.secondary}
-          onPress={onDeleteAccount}
-          accessibilityRole="button"
-          accessibilityHint="Elimina a conta de forma permanente"
-        >
-          <Text style={[styles.secondaryText, { color: '#b42318' }]}>Eliminar a minha conta</Text>
-        </Pressable>
+        <View style={[styles.block, styles.rows]}>
+          <Pressable style={styles.rowItem} onPress={onSignOut} accessibilityRole="button">
+            <Ionicons name="log-out-outline" size={20} color={brand.text} />
+            <Text style={styles.rowText}>Terminar sessão</Text>
+          </Pressable>
+          <View style={styles.rowLine} />
+          <Pressable
+            style={styles.rowItem}
+            onPress={onDeleteAccount}
+            accessibilityRole="button"
+            accessibilityHint="Elimina a conta de forma permanente"
+          >
+            <Ionicons name="trash-outline" size={20} color={brand.danger} />
+            <Text style={[styles.rowText, { color: brand.danger }]}>Eliminar a minha conta</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     );
   }
@@ -626,6 +677,27 @@ export default function AccountScreen() {
   );
 }
 
+type ToolIcon = keyof typeof Ionicons.glyphMap;
+
+/** A round shortcut with a label, four to a row. */
+function Tool({ icon, label, onPress }: { icon: ToolIcon; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.tool, pressed && { opacity: 0.7 }]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <View style={styles.toolIcon}>
+        <Ionicons name={icon} size={22} color={brand.primary} />
+      </View>
+      <Text style={styles.toolText} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 function Stat({ n, label }: { n: number; label: string }) {
   return (
     <View style={styles.stat}>
@@ -640,21 +712,7 @@ function statusLabel(s: string): string {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: space.xl, gap: space.md, backgroundColor: brand.bg },
-  content: { padding: space.lg, gap: space.md },
-  title: { fontSize: 20, fontWeight: '700', color: brand.text },
-  hello: { fontSize: 20, fontWeight: '700', color: brand.text },
   muted: { color: brand.muted },
-  idRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: brand.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { color: '#fff', fontWeight: '800', fontSize: 20 },
   badge: {
     alignSelf: 'flex-start',
     marginTop: 4,
@@ -667,17 +725,8 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: '800', color: brand.muted },
   badgeTextSeller: { color: brand.primaryDark },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: brand.text, marginTop: space.sm },
-  statsRow: { flexDirection: 'row', gap: space.sm },
-  stat: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: space.md,
-    borderRadius: radius.md,
-    backgroundColor: brand.surface,
-    borderWidth: 1,
-    borderColor: brand.border,
-  },
-  statN: { fontSize: 18, fontWeight: '800', color: brand.text },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: space.sm },
+  statN: { fontSize: 20, fontWeight: '800', color: brand.text },
   statLabel: { fontSize: 11, color: brand.muted, marginTop: 2 },
   listing: {
     borderRadius: radius.md,
@@ -758,15 +807,81 @@ const styles = StyleSheet.create({
   listingMeta: { fontSize: 11, color: brand.muted, marginTop: 1 },
   sellBox: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: space.md,
+    marginHorizontal: space.md,
     padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: brand.surface,
-    borderWidth: 1,
-    borderColor: brand.border,
-    ...shadow.sm,
+    borderRadius: radius.lg,
+    backgroundColor: brand.primaryTintStrong,
   },
-  sellTitle: { fontSize: 14, fontWeight: '700', color: brand.text },
+  sellIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: brand.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sellTitle: { fontSize: 15, fontWeight: '800', color: brand.text },
+  sellHint: { color: brand.text, fontSize: 13, lineHeight: 18, marginTop: 2 },
+  // Signed-in account (UX-16): tinted header, numbers card, white blocks.
+  meContent: { paddingBottom: space.xl, gap: space.sm },
+  meBand: {
+    backgroundColor: brand.soft,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    paddingBottom: 44,
+  },
+  meId: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  meAvatar: {
+    width: 60,
+    height: 60,
+    borderRadius: radius.pill,
+    backgroundColor: brand.primary,
+    borderWidth: 3,
+    borderColor: brand.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  meAvatarText: { color: '#fff', fontWeight: '800', fontSize: 24 },
+  meName: { fontSize: 21, fontWeight: '800', color: brand.text },
+  mePhone: { fontSize: 14, color: brand.muted },
+  meStats: {
+    flexDirection: 'row',
+    marginTop: -36,
+    marginHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.lg,
+    backgroundColor: brand.white,
+    ...shadow.md,
+  },
+  block: { backgroundColor: brand.white, paddingHorizontal: space.lg, paddingVertical: space.md },
+  tools: { flexDirection: 'row' },
+  tool: { flex: 1, alignItems: 'center', gap: 6, minHeight: 64 },
+  toolIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.pill,
+    backgroundColor: brand.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toolText: { fontSize: 12, color: brand.text, fontWeight: '600' },
+  notifyBlock: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  notifyBtn: {
+    minHeight: 34,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: brand.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifyBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  sellerArea: { paddingHorizontal: space.md, gap: space.md },
+  rows: { paddingVertical: 0 },
+  rowItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 },
+  rowText: { fontSize: 15, color: brand.text, fontWeight: '600' },
+  rowLine: { height: 1, backgroundColor: brand.border },
   input: {
     height: 48,
     paddingHorizontal: space.md,
@@ -777,37 +892,8 @@ const styles = StyleSheet.create({
     color: brand.text,
     fontSize: 16,
   },
-  primary: {
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: brand.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  secondary: {
-    height: 44,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: brand.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: space.md,
-  },
-  secondaryText: { color: brand.text, fontWeight: '600' },
-  notifyRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: brand.surface,
-    borderWidth: 1,
-    borderColor: brand.border,
-  },
   notifyTitle: { color: brand.text, fontWeight: '600', fontSize: 14 },
   notifyHint: { color: brand.muted, fontSize: 12, lineHeight: 17, marginTop: 2 },
-  notifyAction: { color: brand.primary, fontWeight: '700' },
   link: { color: brand.primary, textAlign: 'center', marginTop: space.sm },
   dev: {
     color: brand.primary,
