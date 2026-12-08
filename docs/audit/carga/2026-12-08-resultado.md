@@ -137,3 +137,29 @@ autorização, por ser uma nova execução).
   mensal, decisão do dono); ou tornar as páginas públicas guardáveis, o que
   obriga a trocar a política de segurança com código por visita por outra
   equivalente sem esse código, e pede um CDN (PERF-02, Janeiro).
+
+## Repetições de 8 de Dezembro (R5)
+
+Duas execuções mais, com o mesmo plano e o mesmo script, autorizadas pelo dono.
+
+| Execução                          | Tarefas web | 5 páginas/s (p95) | 20 páginas/s                            | Falhas      | Erros do balanceador |
+| --------------------------------- | ----------- | ----------------- | --------------------------------------- | ----------- | -------------------- |
+| `47931393349` (primeira)          | 1           | 0,47–0,57 s       | Parou aos 6 min                         | 5,2%        | 75                   |
+| `48039973034` (depois de R2 e R3) | 1           | 0,46–0,64 s       | Parou aos 5 min                         | 5,2%        | 48                   |
+| `48045702282` (duas tarefas)      | 2           | 0,44–0,57 s       | **Aguentou os 10 min; p95 0,42–0,59 s** | 1 em 15 428 | 0                    |
+
+- **Pedir a tarefa seguinte mais cedo não chegou.** Com uma tarefa, o serviço
+  web ficou em uma durante todo o teste: a subida de 5 para 20 páginas por
+  segundo leva um minuto e o teste acaba antes de a nova tarefa chegar (o
+  pedido de mais tarefas só ficou registado um minuto depois do fim).
+- **A verificação de saúde mais tolerante ajudou:** menos erros do
+  balanceador e a tarefa dada como não saudável em 2 minutos em vez de 3.
+- **Com duas tarefas web, 20 páginas por segundo cabem com folga:** CPU do
+  serviço web entre 41% e 47% em média (máximo 70%), API até 32%, base de
+  dados até 7%, nenhuma tarefa não saudável.
+
+**Conclusão:** o que decide se um pico se aguenta é quantas tarefas web já
+estão a correr quando ele chega. A produção arranca com duas, como está no
+Terraform; mantém-se assim para o piloto fechado. Para a terceira execução, o
+mínimo do serviço web do staging foi posto em 2 só durante o teste e reposto
+em 1 no fim, pelo próprio script.
