@@ -1,3 +1,5 @@
+import { PromoBanner } from '@/components/PromoBanner';
+import { gridColumns } from '@/lib/banner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -69,7 +71,7 @@ export default function HomeScreen() {
   const params = useLocalSearchParams<{ category?: string }>();
   const { width } = useWindowDimensions();
   // Responsive grid: 2 columns on a phone, more on tablets / wide (web) screens.
-  const numColumns = width >= 1100 ? 5 : width >= 820 ? 4 : width >= 560 ? 3 : 2;
+  const numColumns = gridColumns(width);
 
   const insets = useSafeAreaInsets();
   const { place, setPlace } = usePlace();
@@ -263,19 +265,7 @@ export default function HomeScreen() {
   const count = total ?? items?.length ?? 0;
   const listHeader = browsing ? (
     <View>
-      <View style={styles.promo}>
-        <Text style={styles.promoTitle}>Tem algo para vender?</Text>
-        <Text style={styles.promoText}>
-          Publique grátis e chegue a compradores na sua província.
-        </Text>
-        <Pressable
-          style={styles.promoBtn}
-          onPress={() => router.push('/publicar')}
-          accessibilityRole="button"
-        >
-          <Text style={styles.promoBtnText}>Anunciar grátis</Text>
-        </Pressable>
-      </View>
+      <PromoBanner />
       <View style={styles.trust}>
         {TRUST.map((x) => (
           <View key={x.title} style={styles.trustItem}>
@@ -794,25 +784,6 @@ const styles = StyleSheet.create({
   tabSep: { width: 1, height: 18, alignSelf: 'center', backgroundColor: brand.border },
   chipText: { fontSize: 16, fontWeight: '700', color: brand.text },
   chipTextOn: { color: brand.primaryDark },
-  promo: {
-    marginBottom: space.md,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: brand.primary,
-    gap: space.sm,
-    alignItems: 'flex-start',
-  },
-  promoTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
-  promoText: { color: '#fff', fontSize: 14 },
-  promoBtn: {
-    marginTop: space.xs,
-    height: 44,
-    paddingHorizontal: space.xl,
-    borderRadius: radius.pill,
-    backgroundColor: '#fff',
-    justifyContent: 'center',
-  },
-  promoBtnText: { color: brand.primaryDark, fontWeight: '800', fontSize: 15 },
   trust: { flexDirection: 'row', gap: space.sm, marginBottom: space.md },
   trustItem: {
     flex: 1,
