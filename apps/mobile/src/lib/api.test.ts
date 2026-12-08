@@ -17,7 +17,9 @@ import {
   revealContact,
   sendCrashReport,
   setToken,
-  topupWallet,
+  startTopup,
+  getCheckout,
+  checkoutMethods,
   verifyOtp,
 } from './api.ts';
 
@@ -141,23 +143,46 @@ describe('session', () => {
 });
 
 describe('money', () => {
-  it('sends the idempotency key with a top-up, so a retry cannot charge twice', async () => {
+  it('starts a top-up on the real payment route, with the wallet and the idempotency key', async () => {
     await setToken('tok-1');
-    await topupWallet(50_000, 'key-abc');
+    respond = () => ({
+      status: 201,
+      json: {
+        id: 'p1',
+        status: 'pending',
+        amountCents: 50_000,
+        checkoutUrl: 'https://pay.example/p1',
+      },
+    });
+    const c = await startTopup(50_000, 'emola', 'key-abc');
     assert.equal(calls[0]!.method, 'POST');
+    assert.equal(calls[0]!.url.endsWith('/v1/checkout/topup'), true);
     assert.equal(calls[0]!.headers['idempotency-key'], 'key-abc');
     assert.equal(calls[0]!.headers['authorization'], 'Bearer tok-1');
-    assert.deepEqual(calls[0]!.body, { amountCents: 50_000 });
+    assert.deepEqual(calls[0]!.body, { amountCents: 50_000, method: 'emola' });
+    assert.equal(c.checkoutUrl, 'https://pay.example/p1');
+  });
+
+  it('asks how a payment stands with the session, and for the wallets without one', async () => {
+    await setToken('tok-1');
+    respond = () => ({ status: 200, json: { id: 'p 1', status: 'paid' } });
+    await getCheckout('p 1');
+    assert.equal(calls[0]!.url.endsWith('/v1/checkout/p%201'), true);
+    assert.equal(calls[0]!.headers['authorization'], 'Bearer tok-1');
+    respond = () => ({ status: 200, json: { mode: 'live', methods: ['mpesa', 'emola'] } });
+    const m = await checkoutMethods();
+    assert.equal(calls[1]!.url.endsWith('/v1/checkout/methods'), true);
+    assert.deepEqual(m.methods, ['mpesa', 'emola']);
   });
 
   it("shows the API's own message when a payment is refused", async () => {
     respond = () => ({ status: 400, json: { detail: 'Saldo insuficiente.' } });
-    await assert.rejects(topupWallet(100, 'k'), /Saldo insuficiente\./);
+    await assert.rejects(startTopup(100, 'mpesa', 'k'), /Saldo insuficiente\./);
   });
 
   it('falls back to a generic error when the API gives no message', async () => {
     respond = () => ({ status: 503 });
-    await assert.rejects(topupWallet(100, 'k'), /POST \/wallet\/topup → 503/);
+    await assert.rejects(startTopup(100, 'mpesa', 'k'), /POST \/checkout\/topup → 503/);
   });
 
   it('formats meticais the Mozambican way', () => {
