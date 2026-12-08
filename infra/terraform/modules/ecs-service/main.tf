@@ -32,6 +32,11 @@ variable "max_count" {
   type    = number
   default = 8
 }
+variable "cpu_target" {
+  description = "Average CPU (percent) the service is kept at. Lower asks for the next task sooner."
+  type        = number
+  default     = 60
+}
 variable "subnet_ids" { type = list(string) }
 variable "security_group_id" { type = string }
 variable "target_group_arn" { type = string }
@@ -185,7 +190,7 @@ resource "aws_ecs_task_definition" "this" {
       healthCheck = {
         command     = ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:${var.app_port}${var.health_check_path}').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
         interval    = 30
-        timeout     = 5
+        timeout     = 10 # a busy task answers slowly; 5 s took it out mid-spike (PERF-03-C)
         retries     = 3
         startPeriod = 20
       }
@@ -284,7 +289,7 @@ resource "aws_appautoscaling_policy" "cpu" {
     predefined_metric_specification {
       predefined_metric_type = "ECSServiceAverageCPUUtilization"
     }
-    target_value       = 60
+    target_value       = var.cpu_target
     scale_in_cooldown  = 120
     scale_out_cooldown = 30
   }
