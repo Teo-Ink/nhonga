@@ -54,7 +54,9 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(dist|.turbo|drizzle/)' },
+    // Build output and coverage reports are not source: left in, they showed up
+    // as hundreds of "unused file" warnings and hid the real ones.
+    exclude: { path: '(dist|\.turbo|drizzle/|\.next/|coverage/|\.expo/)' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.base.json' },
     enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'require'] },
