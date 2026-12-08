@@ -72,3 +72,19 @@ Lista do que ver:
 
 - Editar um anúncio já publicado (faz-se no site).
 - "Escrever com IA" e ditado por voz, que o site tem.
+
+## Carregar a carteira na app (R1)
+
+A app usa o mesmo pagamento que o site: pede o pagamento à API, abre a página
+do fornecedor num separador do navegador e, quando o vendedor volta, pergunta à
+API como acabou. A app nunca vê o PIN.
+
+A testar no telemóvel, no staging:
+
+1. Conta → Carregar: aparecem **M-Pesa** e **e-Mola**; escolher um.
+2. 100 MT → "Continuar para pagamento": abre a página do PawaPay.
+3. Com um número de teste que aprova: fechar o separador; a app mostra
+   "Saldo carregado: +100 MT" e o saldo sobe uma só vez.
+4. Com um número de teste que falha: a app diz que não foi cobrado nada.
+5. Fechar o separador sem pagar: a app diz que ainda espera e mostra
+   "Verificar pagamento".
