@@ -28,13 +28,19 @@ export class CheckoutController {
   @Post('topup')
   @HttpCode(201)
   topup(
-    @Body(new ZodBody(CheckoutTopup)) body: { amountCents?: unknown; method?: unknown },
+    @Body(new ZodBody(CheckoutTopup))
+    body: { amountCents?: unknown; method?: unknown; returnTo?: unknown },
     @Headers('authorization') authz?: string,
   ): Promise<CheckoutView> {
     const amount =
       typeof body.amountCents === 'number' ? body.amountCents : Number(body.amountCents);
     const method = typeof body.method === 'string' ? body.method : '';
-    return this.checkout.startTopup(bearer(authz), amount, method);
+    return this.checkout.startTopup(
+      bearer(authz),
+      amount,
+      method,
+      body.returnTo === 'app' ? 'app' : 'web',
+    );
   }
 
   /** Buy a wallet package; the client then redirects to `checkoutUrl`. */
@@ -43,13 +49,15 @@ export class CheckoutController {
   @Post('package')
   @HttpCode(201)
   buyPackage(
-    @Body(new ZodBody(CheckoutPackage)) body: { packageId?: unknown; method?: unknown },
+    @Body(new ZodBody(CheckoutPackage))
+    body: { packageId?: unknown; method?: unknown; returnTo?: unknown },
     @Headers('authorization') authz?: string,
   ): Promise<CheckoutView> {
     return this.checkout.startPackage(
       bearer(authz),
       typeof body.packageId === 'string' ? body.packageId : '',
       typeof body.method === 'string' ? body.method : '',
+      body.returnTo === 'app' ? 'app' : 'web',
     );
   }
 

@@ -3400,6 +3400,11 @@ components:
           type: string
           minLength: 1
           maxLength: 32
+        returnTo:
+          type: string
+          enum:
+            - web
+            - app
       required:
         - amountCents
         - method
@@ -3414,6 +3419,11 @@ components:
           type: string
           minLength: 1
           maxLength: 32
+        returnTo:
+          type: string
+          enum:
+            - web
+            - app
       required:
         - packageId
         - method

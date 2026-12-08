@@ -16,6 +16,7 @@ import * as ExpoLinking from 'expo-linking';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  imageUri,
   getProduct,
   listProducts,
   recordEvent,
@@ -378,7 +379,11 @@ function SimilarCard({ item, onPress }: { item: ProductListItem; onPress: () => 
     <Pressable style={(s) => [styles.simCard, pressed(s)]} onPress={onPress}>
       <View style={styles.simMedia}>
         {item.image ? (
-          <Image source={{ uri: item.image.url }} style={styles.simImage} resizeMode="cover" />
+          <Image
+            source={{ uri: imageUri(item.image.url) ?? undefined }}
+            style={styles.simImage}
+            resizeMode="cover"
+          />
         ) : null}
       </View>
       <Text style={styles.simPrice}>{formatMZN(item.priceCents)}</Text>

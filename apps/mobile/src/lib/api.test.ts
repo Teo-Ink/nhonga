@@ -18,6 +18,7 @@ import {
   sendCrashReport,
   setToken,
   startTopup,
+  imageUri,
   getCheckout,
   checkoutMethods,
   verifyOtp,
@@ -159,7 +160,7 @@ describe('money', () => {
     assert.equal(calls[0]!.url.endsWith('/v1/checkout/topup'), true);
     assert.equal(calls[0]!.headers['idempotency-key'], 'key-abc');
     assert.equal(calls[0]!.headers['authorization'], 'Bearer tok-1');
-    assert.deepEqual(calls[0]!.body, { amountCents: 50_000, method: 'emola' });
+    assert.deepEqual(calls[0]!.body, { amountCents: 50_000, method: 'emola', returnTo: 'app' });
     assert.equal(c.checkoutUrl, 'https://pay.example/p1');
   });
 
@@ -342,5 +343,17 @@ describe('listing form lookups', () => {
     );
     assert.equal(calls[2]!.url.endsWith('/v1/catalog/mine/shop'), true);
     assert.equal(calls[2]!.headers['authorization'], 'Bearer tok-1');
+  });
+});
+
+describe('imageUri', () => {
+  it("turns the website's media paths into the API's, and keeps full addresses", () => {
+    assert.match(imageUri('/api/media/abc') ?? '', /\/v1\/media\/abc$/);
+    assert.match(imageUri('/api/banners/x.svg') ?? '', /\/v1\/banners\/x\.svg$/);
+    assert.equal(imageUri('https://cdn.example/p.jpg'), 'https://cdn.example/p.jpg');
+    assert.equal(imageUri('file:///tmp/p.jpg'), 'file:///tmp/p.jpg');
+    assert.equal(imageUri('/ph?c=viaturas'), null);
+    assert.equal(imageUri(null), null);
+    assert.equal(imageUri(''), null);
   });
 });

@@ -1,9 +1,16 @@
 import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { brand } from '@/lib/theme';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { brand, shadow } from '@/lib/theme';
+import { tabBarFrame } from '@/lib/tab-bar';
 
 export default function TabsLayout() {
   const router = useRouter();
+  // The bar is tall enough for the icon and the label above Android's own
+  // buttons (phone test, 8 December: with the default height the labels
+  // spilled under the back/home/recent buttons).
+  const frame = tabBarFrame(useSafeAreaInsets().bottom);
   return (
     <Tabs
       screenOptions={{
@@ -17,8 +24,9 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: brand.white,
           borderTopColor: brand.border,
-          paddingTop: 6,
-          minHeight: 68,
+          height: frame.height,
+          paddingTop: frame.paddingTop,
+          paddingBottom: frame.paddingBottom,
         },
         headerTitleStyle: { fontWeight: '800', fontSize: 20 },
         headerStyle: { backgroundColor: brand.soft },
@@ -55,12 +63,13 @@ export default function TabsLayout() {
         name="vender"
         options={{
           title: 'Vender',
-          tabBarIcon: ({ focused }) => (
-            <Ionicons
-              name={focused ? 'add-circle' : 'add-circle-outline'}
-              size={30}
-              color={brand.primary}
-            />
+          // A raised orange button, as in the website's phone menu: selling is
+          // the one action the whole app leads to.
+          tabBarLabelStyle: { fontSize: 12, fontWeight: '800', color: brand.primary },
+          tabBarIcon: () => (
+            <View style={styles.sell}>
+              <Ionicons name="add" size={30} color={brand.white} />
+            </View>
           ),
         }}
         listeners={{
@@ -101,3 +110,18 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  sell: {
+    width: 52,
+    height: 52,
+    marginTop: -22,
+    borderRadius: 26,
+    borderWidth: 3,
+    borderColor: brand.white,
+    backgroundColor: brand.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.md,
+  },
+});

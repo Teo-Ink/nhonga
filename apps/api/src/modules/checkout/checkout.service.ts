@@ -60,6 +60,9 @@ export function checkoutSetupFromEnv(): CheckoutSetup {
   return buildCheckoutSetup(process.env, fetch as unknown as FetchLike);
 }
 
+/** Where the payer comes back after the provider's page. */
+export type ReturnTo = 'web' | 'app';
+
 /**
  * Hosted checkout: create a payment at the gateway, send the buyer to its page,
  * and credit the wallet exactly once when the gateway confirms.
@@ -105,6 +108,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     token: string | null,
     amountCents: number,
     method: string,
+    returnTo: ReturnTo = 'web',
   ): Promise<CheckoutView> {
     if (!token) throw new UnauthorizedException('Inicie sessão para carregar a carteira.');
     const shop = await this.wallets.requireShop(token);
@@ -112,7 +116,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     if (!Number.isFinite(amount) || amount < MIN_TOPUP_CENTS || amount > MAX_TOPUP_CENTS) {
       throw new BadRequestException('Montante inválido (mínimo 10 MT, máximo 100 000 MT).');
     }
-    return this.start(shop.id, 'wallet_topup', amount, method, {}, 'Carregamento Nhonga');
+    return this.start(shop.id, 'wallet_topup', amount, method, {}, 'Carregamento Nhonga', returnTo);
   }
 
   /** Buy a wallet package (balance + bonus + points), credited once paid. */
@@ -120,6 +124,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     token: string | null,
     packageId: string,
     method: string,
+    returnTo: ReturnTo = 'web',
   ): Promise<CheckoutView> {
     if (!token) throw new UnauthorizedException('Inicie sessão para comprar um pacote.');
     const shop = await this.wallets.requireShop(token);
@@ -132,6 +137,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
       method,
       { packageId: pkg.id },
       pkg.name,
+      returnTo,
     );
   }
 
@@ -142,6 +148,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     method: string,
     payload: Record<string, unknown>,
     description: string,
+    returnTo: ReturnTo = 'web',
   ): Promise<CheckoutView> {
     if (!PAY_METHODS.includes(method as PayMethod)) {
       throw new BadRequestException('Método de pagamento inválido.');
@@ -188,7 +195,12 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
           amountCents: amount,
           method: payMethod,
           description,
-          returnUrl: `${this.setup.publicWebUrl}/pagamento/${id}`,
+          // The app has no website session, so its payers come back to a page
+          // that needs none and hands them back to the app (phone test, 8 Dec).
+          returnUrl:
+            returnTo === 'app'
+              ? `${this.setup.publicWebUrl}/pagamento/app/${id}`
+              : `${this.setup.publicWebUrl}/pagamento/${id}`,
           webhookUrl: `${this.setup.publicApiUrl}/checkout/webhooks/${gw.id}`,
         });
         const [row] = await this.db

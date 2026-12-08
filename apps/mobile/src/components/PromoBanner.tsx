@@ -92,8 +92,7 @@ export function PromoBanner() {
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: space.lg,
-    marginTop: space.md,
+    marginBottom: space.md,
     borderRadius: radius.lg,
     paddingHorizontal: space.lg,
     paddingTop: space.lg,
@@ -101,7 +100,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
     overflow: 'hidden',
-    minHeight: 190,
+    minHeight: 160,
     justifyContent: 'center',
   },
   ring: {

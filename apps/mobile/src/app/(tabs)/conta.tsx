@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import {
+  imageUri,
   boostListing,
   clearToken,
   deleteAccount,
@@ -304,7 +305,7 @@ export default function AccountScreen() {
                       <View style={styles.listingThumb}>
                         {it.imageUrl ? (
                           <Image
-                            source={{ uri: it.imageUrl }}
+                            source={{ uri: imageUri(it.imageUrl) ?? undefined }}
                             style={styles.listingImg}
                             resizeMode="cover"
                           />

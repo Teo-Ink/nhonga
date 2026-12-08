@@ -123,8 +123,11 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
       const c = await startTopup(mt * 100, method, payKeys.current.keyFor(`topup:${mt}:${method}`));
       if (c.checkoutUrl && c.status === 'pending') {
         // The provider's page, in a browser tab over the app. The seller
-        // approves there (the app never sees a PIN) and closes the tab.
-        await WebBrowser.openBrowserAsync(c.checkoutUrl);
+        // approves there (the app never sees a PIN); the provider then sends
+        // them to a page with "Voltar à aplicação", which opens
+        // nhonga://pagamento/<id> and closes the tab. Closing the tab by hand
+        // works too: either way the app then asks how the payment ended.
+        await WebBrowser.openAuthSessionAsync(c.checkoutUrl, 'nhonga://pagamento');
       }
       await settle(c.id);
     } catch (e) {

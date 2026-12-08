@@ -32,6 +32,7 @@ import { usePlace } from '@/lib/place';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { ProductGridSkeleton } from '@/components/Skeleton';
 import { HomeOutro } from '@/components/HomeSections';
+import { CategoryShortcuts, PopularPicks, TrustStrip } from '@/components/HomeModules';
 import { brand, radius, space } from '@/lib/theme';
 import symbol from '@/assets/images/simbolo-branco.png';
 
@@ -59,6 +60,9 @@ const AI_EXAMPLES = [
   'Casa T3 para arrendar na Matola',
   'O telemóvel mais barato na Beira',
 ];
+
+// The categories people look for most, shown with a photo under the banner.
+const POPULAR = ['viaturas', 'telemoveis', 'imoveis'];
 
 const TRUST: { title: string; icon: IconName }[] = [
   { title: 'Vendedores verificados', icon: 'shield-checkmark-outline' },
@@ -263,17 +267,20 @@ export default function HomeScreen() {
   const placeName = place?.name ?? 'Todo o país';
   const sortLabel = SORTS.find((x) => x.key === sort)?.label ?? '';
   const count = total ?? items?.length ?? 0;
+  // The home, top to bottom, after the large marketplace apps: one tap into a
+  // category, the banner, the most searched categories with a photo, a line
+  // on trust, then the feed of white cards.
+  const shortcuts = CATEGORIES.filter((c) => c.slug);
   const listHeader = browsing ? (
     <View>
+      <CategoryShortcuts items={shortcuts} onPick={setCategory} />
       <PromoBanner />
-      <View style={styles.trust}>
-        {TRUST.map((x) => (
-          <View key={x.title} style={styles.trustItem}>
-            <Ionicons name={x.icon} size={22} color={brand.primaryBright} />
-            <Text style={styles.trustTitle}>{x.title}</Text>
-          </View>
-        ))}
-      </View>
+      <PopularPicks
+        picks={shortcuts.filter((c) => POPULAR.includes(c.slug))}
+        items={items ?? []}
+        onPick={setCategory}
+      />
+      <TrustStrip items={TRUST} />
       <View style={styles.feedHead}>
         <Text style={styles.feedTitle} accessibilityRole="header">
           {place ? `Novos em ${place.name}` : 'Novos anúncios'}
@@ -335,7 +342,7 @@ export default function HomeScreen() {
           browsing ? (
             <HomeOutro
               onBrowse={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
-              onSell={() => router.push('/conta')}
+              onSell={() => router.push('/publicar')}
             />
           ) : undefined
         }
@@ -784,15 +791,6 @@ const styles = StyleSheet.create({
   tabSep: { width: 1, height: 18, alignSelf: 'center', backgroundColor: brand.border },
   chipText: { fontSize: 16, fontWeight: '700', color: brand.text },
   chipTextOn: { color: brand.primaryDark },
-  trust: { flexDirection: 'row', gap: space.sm, marginBottom: space.md },
-  trustItem: {
-    flex: 1,
-    padding: space.md,
-    borderRadius: radius.lg,
-    backgroundColor: brand.white,
-    gap: 4,
-  },
-  trustTitle: { fontSize: 13, fontWeight: '700', color: brand.text },
   center: {
     flex: 1,
     alignItems: 'center',

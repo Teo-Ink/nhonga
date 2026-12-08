@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { formatMZN, type ProductListItem } from '@/lib/api';
+import { formatMZN, imageUri, type ProductListItem } from '@/lib/api';
 import { FavoriteButton } from './FavoriteButton';
 import { postedLabel } from '@/lib/posted';
 import { brand, radius, space, shadow } from '@/lib/theme';
@@ -20,8 +20,12 @@ export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPr
       onPress={onPress}
     >
       <View style={styles.media}>
-        {item.image ? (
-          <Image source={{ uri: item.image.url }} style={styles.image} resizeMode="cover" />
+        {imageUri(item.image?.url) ? (
+          <Image
+            source={{ uri: imageUri(item.image?.url) ?? undefined }}
+            style={styles.image}
+            resizeMode="cover"
+          />
         ) : null}
         {item.featured ? (
           <View style={styles.featured}>
@@ -36,29 +40,39 @@ export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPr
         ) : null}
         <FavoriteButton productId={item.id} />
       </View>
-      {/* Price first, like the website: it is what people compare. */}
-      <Text style={styles.price}>{formatMZN(item.priceCents)}</Text>
-      <Text style={styles.title} numberOfLines={2}>
-        {item.title}
-      </Text>
-      {meta ? (
-        <Text style={styles.meta} numberOfLines={1}>
-          {meta}
+      {/* A white card with the title over the price, as in the large
+          marketplace apps. */}
+      <View style={styles.body}>
+        <Text style={styles.title} numberOfLines={2}>
+          {item.title}
         </Text>
-      ) : null}
+        <Text style={styles.price}>{formatMZN(item.priceCents)}</Text>
+        {meta ? (
+          <Text style={styles.meta} numberOfLines={1}>
+            {meta}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, marginBottom: space.md, maxWidth: 260 },
-  media: {
-    aspectRatio: 4 / 3,
-    borderRadius: radius.lg,
+  card: {
+    flex: 1,
+    marginBottom: space.sm,
+    maxWidth: 260,
+    backgroundColor: brand.white,
+    borderRadius: radius.md,
     overflow: 'hidden',
-    backgroundColor: brand.surfaceSunken,
     ...shadow.sm,
   },
+  media: {
+    aspectRatio: 1,
+    overflow: 'hidden',
+    backgroundColor: brand.surfaceSunken,
+  },
+  body: { paddingHorizontal: space.sm, paddingTop: 6, paddingBottom: space.sm },
   image: { width: '100%', height: '100%' },
   badge: {
     position: 'absolute',
@@ -86,13 +100,13 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   featuredText: { color: '#fff', fontWeight: '800', fontSize: 10, letterSpacing: 0.2 },
+  title: { fontSize: 13.5, lineHeight: 18, color: brand.text, minHeight: 36 },
   price: {
-    marginTop: space.sm,
-    fontSize: 17,
+    marginTop: 4,
+    fontSize: 16,
     fontWeight: '800',
     color: brand.text,
     letterSpacing: -0.2,
   },
-  title: { marginTop: 2, fontSize: 14, lineHeight: 19, color: brand.text },
-  meta: { marginTop: 4, fontSize: 12, color: brand.muted },
+  meta: { marginTop: 2, fontSize: 11.5, color: brand.muted },
 });
