@@ -10,6 +10,8 @@ import {
   Post,
 } from '@nestjs/common';
 import {
+  AppHandoffExchange,
+  AppHandoffOut,
   AuthUserOut,
   OtpRequest,
   OtpRequestOut,
@@ -17,6 +19,7 @@ import {
   SocialComplete,
   SocialProvidersOut,
   SocialSessionOut,
+  SocialCompleteApp,
   SocialStartOut,
 } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
@@ -77,6 +80,39 @@ export class SocialAuthController {
   ): Promise<VerifyResult & { created: boolean }> {
     try {
       return await this.social.signIn(providerParam(provider), body);
+    } catch (e) {
+      throw toHttp(e);
+    }
+  }
+
+  /**
+   * AUTH-13: finish a sign-in started in the mobile app. Called by the website
+   * when the provider returns there; answers with a one-time code for the app,
+   * not a session.
+   */
+  @Returns(AppHandoffOut)
+  @Post('social/:provider/complete-app')
+  @HttpCode(200)
+  async completeApp(
+    @Param('provider') provider: string,
+    @Body(new ZodBody(SocialCompleteApp)) body: SocialCompleteApp,
+  ): Promise<{ handoffCode: string }> {
+    try {
+      return await this.social.startAppHandoff(providerParam(provider), body);
+    } catch (e) {
+      throw toHttp(e);
+    }
+  }
+
+  /** The app swaps its one-time code, with the secret it kept, for a session. */
+  @Returns(SocialSessionOut)
+  @Post('app/exchange')
+  @HttpCode(200)
+  async exchange(
+    @Body(new ZodBody(AppHandoffExchange)) body: AppHandoffExchange,
+  ): Promise<VerifyResult & { created: boolean }> {
+    try {
+      return await this.social.exchangeAppHandoff(body.code, body.verifier);
     } catch (e) {
       throw toHttp(e);
     }

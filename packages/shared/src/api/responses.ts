@@ -113,6 +113,9 @@ export const SocialSessionOut = z.object({
   created: z.boolean(),
 });
 
+/** A one-time code the website hands to the mobile app (AUTH-13). */
+export const AppHandoffOut = z.object({ handoffCode: z.string() });
+
 export const SessionOut = z.object({
   sessionToken: z.string(),
   expiresAt: iso,
@@ -246,6 +249,7 @@ export const API_RESPONSES = {
   SocialProvidersOut,
   SocialStartOut,
   SocialSessionOut,
+  AppHandoffOut,
   OtpRequestOut,
   OtpChannelsOut,
   SessionOut,

@@ -6,5 +6,8 @@
 // to bring the person back to their account, not to a page of its own.
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
   if (/(^|\/)pagamento(\/|$)/.test(path)) return '/conta';
+  // nhonga://auth?code=… ends a Google/Facebook sign-in (AUTH-13). The
+  // account screen that opened the browser reads the code itself.
+  if (/^(nhonga:\/\/|\/)auth(\/|\?|$)/.test(path)) return '/conta';
   return path;
 }

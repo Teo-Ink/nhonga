@@ -447,6 +447,24 @@ export function verifyOtp(
 ): Promise<{ sessionToken: string; user: AuthUser }> {
   return post('/auth/otp/verify', { challengeId, code });
 }
+/** Google/Facebook, whichever the server has set up (AUTH-13). */
+export async function socialProviders(): Promise<('google' | 'facebook')[]> {
+  try {
+    const r = await get<{ providers?: string[] }>('/auth/social/providers');
+    return (r.providers ?? []).filter(
+      (p): p is 'google' | 'facebook' => p === 'google' || p === 'facebook',
+    );
+  } catch {
+    return [];
+  }
+}
+/** Swap the one-time code from the website, with the app's secret, for a session. */
+export function exchangeAppCode(
+  code: string,
+  verifier: string,
+): Promise<{ sessionToken: string; user: AuthUser; created: boolean }> {
+  return post('/auth/app/exchange', { code, verifier });
+}
 export function me(): Promise<{ user: AuthUser | null }> {
   return get('/auth/me', true);
 }

@@ -23,6 +23,7 @@ export class AuthError extends Error {
   constructor(
     readonly code:
       | 'invalid_phone'
+      | 'invalid_handoff'
       | 'rate_limited'
       | 'challenge_not_found'
       | 'expired'

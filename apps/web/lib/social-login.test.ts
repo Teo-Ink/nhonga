@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appChallenge,
   checkCallback,
   decodePending,
   encodePending,
@@ -61,6 +62,15 @@ describe('the pending cookie', () => {
     expect(decodePending(cookie)).toEqual(pending);
     expect(decodePending('not-base64-json')).toBeNull();
     expect(decodePending(Buffer.from('{"provider":"evil"}').toString('base64url'))).toBeNull();
+  });
+
+  it('keeps the app challenge only when it looks like one (AUTH-13)', () => {
+    const challenge = 'A'.repeat(42) + '_';
+    expect(decodePending(encodePending({ ...pending, app: challenge }))?.app).toBe(challenge);
+    const bad = encodePending({ ...pending, app: 'nhonga://evil' });
+    expect(decodePending(bad)?.app).toBeUndefined();
+    expect(appChallenge('x'.repeat(44))).toBeUndefined();
+    expect(appChallenge(null)).toBeUndefined();
   });
 
   it('never keeps an outside address as the place to return to', () => {

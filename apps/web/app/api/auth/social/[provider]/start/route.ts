@@ -4,8 +4,10 @@ import { NextResponse } from 'next/server';
 import { apiFetch, readJson } from '../../../../../../lib/bff';
 import { cookieSecure } from '../../../../../../lib/session-cookie';
 import {
+  APP_RETURN,
   SOCIAL_COOKIE,
   SOCIAL_COOKIE_MAX_AGE,
+  appChallenge,
   encodePending,
   isSocialProvider,
   safeNext,
@@ -19,7 +21,13 @@ export async function GET(
   const { provider } = await ctx.params;
   const origin = await siteOrigin();
   const url = new URL(req.url);
-  const failed = NextResponse.redirect(`${origin}/entrar?erro=social`, 303);
+  // AUTH-13: started from the mobile app (only for a sign-in, never a link).
+  const app =
+    url.searchParams.get('mode') === 'link' ? undefined : appChallenge(url.searchParams.get('app'));
+  const failed = NextResponse.redirect(
+    app ? `${APP_RETURN}?erro=social` : `${origin}/entrar?erro=social`,
+    303,
+  );
   if (!isSocialProvider(provider)) return failed;
 
   let data: { url?: string; state?: string; nonce?: string; codeVerifier?: string } | null = null;
@@ -44,6 +52,7 @@ export async function GET(
       codeVerifier: data.codeVerifier,
       next: safeNext(url.searchParams.get('next')),
       mode: url.searchParams.get('mode') === 'link' ? 'link' : 'signin',
+      ...(app ? { app } : {}),
     }),
     {
       httpOnly: true,
