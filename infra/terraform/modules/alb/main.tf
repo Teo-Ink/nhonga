@@ -209,12 +209,16 @@ resource "aws_lb_target_group" "web" {
   vpc_id      = var.vpc_id
   target_type = "ip"
 
+  # More patient than the API's check: the web task answers /api/health from
+  # the same process that renders pages, so under a spike it is slow, not dead
+  # (load test of 8 Dec 2026, PERF-03-C). A task has to miss four checks of
+  # ten seconds, 80 s in all, before it is taken out.
   health_check {
     path                = var.web_health_check_path
     healthy_threshold   = 2
-    unhealthy_threshold = 3
-    interval            = 15
-    timeout             = 5
+    unhealthy_threshold = 4
+    interval            = 20
+    timeout             = 10
     matcher             = "200"
   }
 

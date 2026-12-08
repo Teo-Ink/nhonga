@@ -337,6 +337,7 @@ module "web" {
   desired_count     = 1
   min_count         = 1
   max_count         = 3
+  cpu_target        = 45 # next task sooner: one is full near 14 pages a second (PERF-03-B)
 
   environment_vars = {
     # The Next.js server always runs as production; staging-ness lives in the

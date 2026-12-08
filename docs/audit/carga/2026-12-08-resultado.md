@@ -109,3 +109,14 @@ autorização, por ser uma nova execução).
   nenhuma falha.
 - Os números do servidor vêm do CloudWatch, minuto a minuto, das 00:11 às
   00:29.
+
+## O que já foi feito (8 de Dezembro)
+
+- **Proposta 2:** o serviço web pede a tarefa seguinte aos 45% de CPU (era 60%).
+  O valor passou a ser configurável por serviço (`cpu_target`).
+- **Proposta 3:** a verificação de saúde do serviço web espera 10 s e só retira
+  a tarefa à quarta falha (80 s no total); a do contentor espera 10 s.
+- **Proposta 1 não é possível tal como estava escrita:** cada página leva um
+  código de segurança novo por visita (CSP com nonce), por isso a página
+  inteira não pode ser guardada e servida a outro visitante. Em vez disso
+  reduz-se o trabalho por página (tarefa R4 do roteiro).
