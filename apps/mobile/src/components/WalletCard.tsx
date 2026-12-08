@@ -2,20 +2,32 @@ import { useCallback, useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import {
   formatMZN,
   getWallet,
   getWalletPackages,
+  checkoutMethods,
+  getCheckout,
   purchasePackage,
-  topupWallet,
+  startTopup,
   type WalletPackage,
   type WalletView,
 } from '@/lib/api';
 import { ActionKeys } from '@/lib/action-key';
+import {
+  METHOD_LABEL,
+  checkoutMessage,
+  chooseMethod,
+  knownMethods,
+  parseTopup,
+  waitForCheckout,
+  type PayMethod,
+} from '@/lib/checkout';
 import { brand, radius, shadow, space } from '@/lib/theme';
 
-// Seller wallet: balance (MZN) + loyalty points, with demo top-ups and prepaid
-// packages. Mirrors the web "Saldo em conta / Comprar pacote" strip. Shown only
+// Seller wallet: balance (MZN) + loyalty points, with top-ups paid by M-Pesa or
+// e-Mola on the payment provider's page (R1), and prepaid packages. Mirrors the web "Saldo em conta / Comprar pacote" strip. Shown only
 // for sellers (the account screen gates on that).
 export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
   const payKeys = useRef(new ActionKeys());
@@ -25,6 +37,10 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
   const [pkgs, setPkgs] = useState<WalletPackage[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [methods, setMethods] = useState<PayMethod[]>([]);
+  const [method, setMethod] = useState<PayMethod | null>(null);
+  // A payment the seller started and nobody has confirmed yet.
+  const [waiting, setWaiting] = useState<string | null>(null);
 
   const load = useCallback(() => {
     getWallet()
@@ -49,6 +65,15 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
   function openTopup() {
     setMsg(null);
     setPanel((p) => (p === 'topup' ? 'none' : 'topup'));
+    if (methods.length === 0) {
+      checkoutMethods()
+        .then((d) => {
+          const offered = knownMethods(d.methods);
+          setMethods(offered);
+          setMethod((cur) => chooseMethod(offered, cur));
+        })
+        .catch(() => setMsg('Não foi possível carregar as formas de pagamento. Tente de novo.'));
+    }
   }
   function openPackages() {
     setMsg(null);
@@ -60,23 +85,60 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
     }
   }
 
+  // Ask the API how the payment ended and show it; reload the balance when paid.
+  async function settle(id: string) {
+    const c = await waitForCheckout(() => getCheckout(id));
+    if (!c) {
+      setWaiting(id);
+      setMsg('Sem ligação para confirmar o pagamento. Toque em "Verificar pagamento".');
+      return;
+    }
+    setMsg(checkoutMessage(c));
+    if (c.status === 'pending') {
+      setWaiting(id);
+      return;
+    }
+    setWaiting(null);
+    payKeys.current.done();
+    if (c.status === 'paid') {
+      setAmount('');
+      setPanel('none');
+      load();
+    }
+  }
+
   async function submitTopup() {
-    const mt = Number(amount.replace(/[^\d]/g, ''));
-    if (!mt || mt <= 0) {
-      setMsg('Indique um montante válido.');
+    const mt = parseTopup(amount);
+    if (!mt) {
+      setMsg('Indique um montante entre 10 MT e 100 000 MT.');
+      return;
+    }
+    if (!method) {
+      setMsg('Escolha como quer pagar.');
       return;
     }
     setBusy(true);
     setMsg(null);
     try {
-      const d = await topupWallet(mt * 100, payKeys.current.keyFor(`topup:${mt}`));
-      payKeys.current.done();
-      setW(d);
-      setAmount('');
-      setPanel('none');
-      setMsg(`Saldo carregado: +${formatMZN(mt * 100)}`);
+      const c = await startTopup(mt * 100, method, payKeys.current.keyFor(`topup:${mt}:${method}`));
+      if (c.checkoutUrl && c.status === 'pending') {
+        // The provider's page, in a browser tab over the app. The seller
+        // approves there (the app never sees a PIN) and closes the tab.
+        await WebBrowser.openBrowserAsync(c.checkoutUrl);
+      }
+      await settle(c.id);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Não foi possível carregar.');
+      setMsg(e instanceof Error ? e.message : 'Não foi possível iniciar o pagamento.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function checkAgain() {
+    if (!waiting) return;
+    setBusy(true);
+    try {
+      await settle(waiting);
     } finally {
       setBusy(false);
     }
@@ -175,13 +237,44 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
               </Pressable>
             ))}
           </View>
+          <Text style={styles.panelLabel}>Pagar com</Text>
+          <View style={styles.quick} accessibilityRole="radiogroup">
+            {methods.map((m) => (
+              <Pressable
+                key={m}
+                style={({ pressed }) => [
+                  styles.chip,
+                  method === m && styles.chipOn,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => setMethod(m)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: method === m }}
+              >
+                <Text style={[styles.chipText, method === m && styles.chipTextOn]}>
+                  {METHOD_LABEL[m]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
           <Pressable
             style={({ pressed }) => [styles.btn, styles.btnCta, pressed && styles.pressed]}
             onPress={() => void submitTopup()}
             disabled={busy}
           >
-            <Text style={styles.btnCtaText}>{busy ? 'A carregar…' : 'Carregar (demo)'}</Text>
+            <Text style={styles.btnCtaText}>
+              {busy ? 'A aguardar o pagamento…' : 'Continuar para pagamento'}
+            </Text>
           </Pressable>
+          {waiting && !busy ? (
+            <Pressable
+              style={({ pressed }) => [styles.btn, styles.btnGhost, pressed && styles.pressed]}
+              onPress={() => void checkAgain()}
+            >
+              <Text style={styles.btnGhostText}>Verificar pagamento</Text>
+            </Pressable>
+          ) : null}
+          <Text style={styles.muted}>Confirma no seu telemóvel; o Nhonga nunca vê o seu PIN.</Text>
         </View>
       ) : null}
 
@@ -289,7 +382,9 @@ const styles = StyleSheet.create({
     borderColor: brand.border,
     backgroundColor: brand.bg,
   },
+  chipOn: { borderColor: brand.primary, borderWidth: 2, backgroundColor: brand.surface },
   chipText: { color: brand.text, fontWeight: '600', fontSize: 13 },
+  chipTextOn: { color: brand.primary },
   muted: { color: brand.muted },
   pkg: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   pkgName: { fontSize: 14, fontWeight: '700', color: brand.text },

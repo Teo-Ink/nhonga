@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import type { CheckoutState } from './checkout';
 import { assertReleaseApiUrl } from './release-config';
 
 // The API base URL. Set EXPO_PUBLIC_API_URL to your machine's LAN address when
@@ -514,8 +515,26 @@ export function getWallet(): Promise<WalletView> {
 export function getWalletPackages(): Promise<WalletPackage[]> {
   return get('/wallet/packages');
 }
-export function topupWallet(amountCents: number, key?: string): Promise<WalletView> {
-  return post('/wallet/topup', { amountCents }, true, key);
+/** Which wallets can be paid with, and whether payments are simulated. */
+export function checkoutMethods(): Promise<{ mode: string; methods: string[] }> {
+  return get('/checkout/methods');
+}
+/**
+ * Start a wallet top-up (R1). The API answers with a page to open, where the
+ * seller approves the payment; the wallet is credited when the provider
+ * confirms. This replaces the test-only POST /wallet/topup, which the API
+ * refuses once payments are real.
+ */
+export function startTopup(
+  amountCents: number,
+  method: string,
+  key?: string,
+): Promise<CheckoutState> {
+  return post('/checkout/topup', { amountCents, method }, true, key);
+}
+/** How a payment stands now. */
+export function getCheckout(id: string): Promise<CheckoutState> {
+  return get(`/checkout/${encodeURIComponent(id)}`, true);
 }
 export function purchasePackage(packageId: string, key?: string): Promise<WalletView> {
   return post('/wallet/purchase', { packageId }, true, key);
