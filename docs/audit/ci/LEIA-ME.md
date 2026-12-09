@@ -29,6 +29,14 @@ análise da imagem web antes do deploy, e as versões actuais das acções
 `github-script` 9). O script `apply-ci-proposal.cmd`, na pasta do projecto,
 faz a cópia num branch e abre o pull request.
 
+## Produção: site e API (OPS-15, 9 Dez 2026)
+
+`deploy.yml.proposta` passa a construir também a imagem web de produção
+(`<sha>-production`, sem a faixa de demonstração) e a pôr o serviço `web` de
+produção na nova versão, depois da API. Antes disto o deploy de produção só
+actualizava a API. O script `apply-deploy-proposal.cmd`, na pasta do projecto,
+copia-a num branch e abre o pull request.
+
 ## Teste de carga (PERF-03)
 
 `load-test.yml.proposta` é um workflow novo (`.github/workflows/load-test.yml`),

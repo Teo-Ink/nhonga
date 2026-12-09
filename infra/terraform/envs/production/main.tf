@@ -67,6 +67,28 @@ variable "web_image_tag" {
   description = "The web image tag to deploy. The deploy pipeline advances it per release."
 }
 
+# Launch size (decided by the owner, 9 Dec 2026): the site goes live before the
+# public launch, hidden from search engines while the terms are with the
+# lawyer, on the cheaper footprint. Before the public launch, set all three
+# to true in one PR (docs/runbooks/primeiro-apply-producao.md, "Lançamento").
+variable "site_indexable" {
+  type        = bool
+  default     = false
+  description = "Let search engines index the site (robots.txt, noindex). Off until the public launch."
+}
+
+variable "multi_az_database" {
+  type        = bool
+  default     = false
+  description = "Keep a standby database in a second zone. Off for the quiet start; on before the public launch."
+}
+
+variable "nat_per_az" {
+  type        = bool
+  default     = false
+  description = "One NAT gateway per zone. Off for the quiet start (one NAT); on before the public launch."
+}
+
 variable "alarm_email" {
   type        = string
   default     = ""
@@ -104,8 +126,9 @@ module "network" {
   environment = local.env
   azs         = local.azs
 
-  # An AZ outage must not cut the other AZ off the internet (P2-12).
-  nat_per_az = true
+  # With one NAT per zone, a zone outage does not cut the other zone off the
+  # internet (P2-12). One NAT until the public launch (var.nat_per_az).
+  nat_per_az = var.nat_per_az
 }
 
 module "security_groups" {
@@ -125,7 +148,7 @@ module "database" {
   security_group_id = module.security_groups.database_sg_id
 
   instance_class = "db.t4g.medium"
-  multi_az       = true
+  multi_az       = var.multi_az_database
 }
 
 module "secrets" {
@@ -308,7 +331,7 @@ module "web" {
     NODE_ENV       = "production"
     API_URL        = "http://api.${aws_service_discovery_private_dns_namespace.internal.name}:${local.api_port}"
     SITE_URL       = "https://${var.domain}"
-    SITE_INDEXABLE = "1"
+    SITE_INDEXABLE = var.site_indexable ? "1" : "0"
 
     # Photos come from the media CDN (P1-03); the CSP must allow it.
     IMAGE_HOSTS = module.media.cdn_domain
