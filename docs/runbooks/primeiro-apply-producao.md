@@ -119,8 +119,23 @@ um PR que põe as três a `true`, e Terraform → `production` com aprovação. 
 passagem da base de dados para duas zonas faz-se sem parar o serviço, mas
 demora (20 a 40 minutos); faça-a fora de horas.
 
-Com tudo a `false`, o custo fica perto de US$ 250–300 por mês; com tudo a
-`true`, US$ 400–500.
+Por cima disto, `lean_start` (por omissão `true`, decisão do dono a 9 de
+Dezembro de 2026) põe produção no tamanho mais pequeno enquanto não há tráfego:
+uma tarefa da API e uma do site (o autoscaling junta mais com carga), base de
+dados `db.t4g.small` e nenhum NAT. Sem NAT, as tarefas correm nas sub-redes
+públicas com endereço público; o grupo de segurança continua a só deixar entrar
+tráfego vindo do balanceador, e a base de dados fica privada. A mudança de
+tamanho da base de dados aplica-se na janela de manutenção seguinte.
+
+| Configuração                                   | Custo aproximado por mês |
+| ---------------------------------------------- | ------------------------ |
+| `lean_start = true`, restantes `false` (agora) | US$ 130–180              |
+| `lean_start = false`, restantes `false`        | US$ 250–300              |
+| `lean_start = false`, restantes `true`         | US$ 400–500              |
+
+No lançamento basta `site_indexable = true`. Passar `lean_start` a `false` e a
+base de dados para duas zonas decide-se com o tráfego real; com `lean_start`,
+`nat_per_az` não tem efeito.
 
 ## Voltar atrás
 

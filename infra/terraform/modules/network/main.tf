@@ -10,6 +10,12 @@
 # single $38 NAT. That is a deliberate cost/resilience trade at launch scale; a
 # second NAT removes a cross-AZ dependency and should be revisited with real
 # traffic.
+#
+# nat_enabled = false (production's lean start, OPS-16) creates no NAT at all:
+# the private subnets then have no way out, which the database does not need,
+# and the tasks run in the public subnets with a public address instead
+# (assign_public_ip in ecs-service and scheduled-jobs). Inbound traffic to them
+# is still limited by the tasks security group to the load balancer.
 # ─────────────────────────────────────────────────────────────────────────────
 
 variable "project" {
@@ -22,6 +28,12 @@ variable "cidr" {
   type    = string
   default = "10.0.0.0/16"
 }
+variable "nat_enabled" {
+  type        = bool
+  default     = true
+  description = "Create a NAT gateway for the private subnets. False only when every task runs in the public subnets (lean start, OPS-16): then nothing in the private subnets needs the internet (the database does not)."
+}
+
 variable "nat_per_az" {
   description = "One NAT gateway per AZ (production): an AZ outage does not cut the other AZ off the internet. One shared NAT otherwise (cheaper)."
   type        = bool
@@ -56,7 +68,7 @@ resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.this.id
   cidr_block              = local.public_subnets[count.index]
   availability_zone       = var.azs[count.index]
-  map_public_ip_on_launch = false # the ALB gets its address explicitly; nothing else needs a public IP
+  map_public_ip_on_launch = false # addresses are given explicitly (the ALB; tasks only with assign_public_ip)
   tags                    = { Name = "${local.name}-public-${var.azs[count.index]}", Tier = "public" }
 }
 
@@ -69,15 +81,29 @@ resource "aws_subnet" "private" {
 }
 
 resource "aws_eip" "nat" {
+  count  = var.nat_enabled ? 1 : 0
   domain = "vpc"
   tags   = { Name = "${local.name}-nat" }
 }
 
 resource "aws_nat_gateway" "this" {
-  allocation_id = aws_eip.nat.id
+  count         = var.nat_enabled ? 1 : 0
+  allocation_id = aws_eip.nat[0].id
   subnet_id     = aws_subnet.public[0].id
   tags          = { Name = local.name }
   depends_on    = [aws_internet_gateway.this]
+}
+
+# The NAT gained a count (nat_enabled); these keep the existing one in place
+# instead of destroying and recreating it.
+moved {
+  from = aws_eip.nat
+  to   = aws_eip.nat[0]
+}
+
+moved {
+  from = aws_nat_gateway.this
+  to   = aws_nat_gateway.this[0]
 }
 
 resource "aws_route_table" "public" {
@@ -91,9 +117,12 @@ resource "aws_route_table" "public" {
 
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.this.id
-  route {
-    cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = aws_nat_gateway.this.id
+  dynamic "route" {
+    for_each = var.nat_enabled ? [1] : []
+    content {
+      cidr_block     = "0.0.0.0/0"
+      nat_gateway_id = aws_nat_gateway.this[0].id
+    }
   }
   tags = { Name = "${local.name}-private" }
 }
@@ -108,7 +137,7 @@ resource "aws_route_table_association" "public" {
 # AZ 0 keeps the original NAT and route table, so turning this on adds
 # resources instead of replacing the ones in use.
 locals {
-  extra_azs = var.nat_per_az ? length(var.azs) - 1 : 0
+  extra_azs = var.nat_enabled && var.nat_per_az ? length(var.azs) - 1 : 0
 }
 
 resource "aws_eip" "nat_extra" {

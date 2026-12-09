@@ -21,6 +21,11 @@ variable "container_name" {
 variable "execution_role_arn" { type = string }
 variable "task_role_arn" { type = string }
 variable "subnet_ids" { type = list(string) }
+variable "assign_public_ip" {
+  type        = bool
+  default     = false
+  description = "Give tasks a public address, for subnets without a NAT (lean start, OPS-16). Inbound traffic is still only what the security group allows."
+}
 variable "security_group_id" { type = string }
 # Where the jobs log (the api's log group): the "jobs stopped" alarm reads it.
 variable "log_group" { type = string }
@@ -115,7 +120,7 @@ resource "aws_cloudwatch_event_target" "jobs" {
     network_configuration {
       subnets          = var.subnet_ids
       security_groups  = [var.security_group_id]
-      assign_public_ip = false
+      assign_public_ip = var.assign_public_ip
     }
   }
 

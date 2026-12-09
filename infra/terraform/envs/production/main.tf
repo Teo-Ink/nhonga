@@ -89,6 +89,19 @@ variable "nat_per_az" {
   description = "One NAT gateway per zone. Off for the quiet start (one NAT); on before the public launch."
 }
 
+# Lean start (owner's decision, 9 Dec 2026, OPS-16): until there is real
+# traffic, one api and one web task (autoscaling still adds more under load),
+# a smaller database, and no NAT gateway: tasks run in the public subnets with
+# a public address. Inbound traffic still reaches them only from the load
+# balancer (tasks security group); the database stays private. About
+# US$130-180 a month instead of 250-300. Set false to go back to the full
+# size; it is a normal apply, no data is lost.
+variable "lean_start" {
+  type        = bool
+  default     = true
+  description = "Run production at the lean size (1+1 tasks, db.t4g.small, no NAT). False for the full size."
+}
+
 variable "alarm_email" {
   type        = string
   default     = ""
@@ -129,6 +142,15 @@ module "network" {
   # With one NAT per zone, a zone outage does not cut the other zone off the
   # internet (P2-12). One NAT until the public launch (var.nat_per_az).
   nat_per_az = var.nat_per_az
+
+  # Lean start: no NAT; the tasks are in the public subnets instead.
+  nat_enabled = !var.lean_start
+}
+
+locals {
+  # Lean start: no NAT, so the tasks need the public subnets to reach the
+  # internet (PawaPay, SMS, ECR). Full size: private subnets behind the NAT.
+  task_subnet_ids = var.lean_start ? module.network.public_subnet_ids : module.network.private_subnet_ids
 }
 
 module "security_groups" {
@@ -147,7 +169,7 @@ module "database" {
   subnet_ids        = module.network.private_subnet_ids
   security_group_id = module.security_groups.database_sg_id
 
-  instance_class = "db.t4g.medium"
+  instance_class = var.lean_start ? "db.t4g.small" : "db.t4g.medium"
   multi_az       = var.multi_az_database
 }
 
@@ -246,12 +268,13 @@ module "api" {
   image             = "${local.ecr_url}:${var.image_tag}"
   app_port          = 3000
   region            = var.region
-  subnet_ids        = module.network.private_subnet_ids
+  subnet_ids        = local.task_subnet_ids
+  assign_public_ip  = var.lean_start
   security_group_id = module.security_groups.tasks_sg_id
   target_group_arn  = module.alb.target_group_arn
 
-  desired_count = 2
-  min_count     = 2
+  desired_count = var.lean_start ? 1 : 2
+  min_count     = var.lean_start ? 1 : 2
   max_count     = 8
 
   # See the variable: on after the first deploy.
@@ -318,12 +341,13 @@ module "web" {
   image             = "${local.web_ecr}:${var.web_image_tag}"
   app_port          = local.web_port
   region            = var.region
-  subnet_ids        = module.network.private_subnet_ids
+  subnet_ids        = local.task_subnet_ids
+  assign_public_ip  = var.lean_start
   security_group_id = module.security_groups.tasks_sg_id
   target_group_arn  = module.alb.web_target_group_arn
   health_check_path = "/api/health"
-  desired_count     = 2
-  min_count         = 2
+  desired_count     = var.lean_start ? 1 : 2
+  min_count         = var.lean_start ? 1 : 2
   max_count         = 6
   cpu_target        = 45 # next task sooner: one is full near 14 pages a second (PERF-03-B)
 
@@ -378,7 +402,8 @@ module "scheduled_jobs" {
   task_family        = module.api.task_family
   execution_role_arn = module.api.execution_role_arn
   task_role_arn      = module.api.task_role_arn
-  subnet_ids         = module.network.private_subnet_ids
+  subnet_ids         = local.task_subnet_ids
+  assign_public_ip   = var.lean_start
   security_group_id  = module.security_groups.tasks_sg_id
   log_group          = module.api.log_group
   alarm_topic_arn    = module.alarms.topic_arn
