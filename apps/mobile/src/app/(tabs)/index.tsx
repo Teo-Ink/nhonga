@@ -660,7 +660,8 @@ const styles = StyleSheet.create({
     borderColor: brand.primaryBright,
     backgroundColor: brand.white,
   },
-  searchInput: { flex: 1, color: brand.text, fontSize: 16, paddingVertical: 0 },
+  // minWidth 0 lets the field shrink, so the clear and camera buttons stay inside.
+  searchInput: { flex: 1, minWidth: 0, color: brand.text, fontSize: 16, paddingVertical: 0 },
   camBtn: { width: 28, height: 44, alignItems: 'center', justifyContent: 'center' },
   toolRow: {
     flexDirection: 'row',

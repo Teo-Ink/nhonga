@@ -22,7 +22,15 @@ export interface GalleryImage {
 // A swipeable product image gallery: full-width paging with a counter and a
 // tappable thumbnail strip (tap a thumb to jump to that image). Falls back to a
 // single image (no controls) when there's only one.
-export function ImageGallery({ images }: { images: GalleryImage[] }) {
+// `flush`: edge to edge and square, with no rounded frame (the listing page,
+// as in the large marketplace apps).
+export function ImageGallery({
+  images,
+  flush = false,
+}: {
+  images: GalleryImage[];
+  flush?: boolean;
+}) {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -41,7 +49,7 @@ export function ImageGallery({ images }: { images: GalleryImage[] }) {
 
   return (
     <View onLayout={onLayout}>
-      <View style={styles.box}>
+      <View style={[styles.box, flush && styles.boxFlush]}>
         {width > 0 ? (
           <ScrollView
             ref={scrollRef}
@@ -75,7 +83,7 @@ export function ImageGallery({ images }: { images: GalleryImage[] }) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.thumbs}
+          contentContainerStyle={[styles.thumbs, flush && styles.thumbsFlush]}
         >
           {images.map((img, i) => (
             <Pressable
@@ -106,6 +114,8 @@ const styles = StyleSheet.create({
     backgroundColor: brand.surfaceSunken,
     ...shadow.md,
   },
+  boxFlush: { aspectRatio: 1, borderRadius: 0, boxShadow: 'none' },
+  thumbsFlush: { paddingHorizontal: space.md, backgroundColor: brand.white },
   scroll: { flex: 1 },
   counter: {
     position: 'absolute',

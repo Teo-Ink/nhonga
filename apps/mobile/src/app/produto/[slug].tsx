@@ -1,22 +1,10 @@
 import { useEffect, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  Image,
-  Linking,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ExpoLinking from 'expo-linking';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  imageUri,
   getProduct,
   listProducts,
   recordEvent,
@@ -29,10 +17,11 @@ import {
   type ProductListItem,
 } from '@/lib/api';
 import { ImageGallery } from '@/components/ImageGallery';
+import { ProductGridCard } from '@/components/ProductGridCard';
 import { Skeleton } from '@/components/Skeleton';
 import { useFavorites } from '@/lib/favorites';
 import { postedLabel } from '@/lib/posted';
-import { brand, radius, space, shadow } from '@/lib/theme';
+import { brand, radius, space } from '@/lib/theme';
 
 // Shrinks a button slightly while pressed for tactile feedback.
 const pressed = ({ pressed: p }: { pressed: boolean }) =>
@@ -118,13 +107,7 @@ export default function ProductScreen() {
   const price = priceLabel(product.priceCents, product.attributes);
   const negotiable = /^sim$/i.test(product.attributes?.['Negociável'] ?? '');
   const views = product.stats?.views ?? 0;
-  const meta = [
-    product.location,
-    postedLabel(product.postedAt),
-    views > 0 ? `${views} ${views === 1 ? 'visualização' : 'visualizações'}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const posted = postedLabel(product.postedAt);
   const since = product.vendor.memberSince
     ? new Date(product.vendor.memberSince).getFullYear()
     : null;
@@ -196,66 +179,71 @@ export default function ProductScreen() {
         }}
       />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <ImageGallery images={gallery} />
+        <ImageGallery images={gallery} flush />
 
-        <Pressable
-          onPress={() =>
-            router.navigate({ pathname: '/', params: { category: product.category.slug } })
-          }
-          accessibilityRole="link"
-          accessibilityLabel={`Ver mais em ${product.category.name}`}
-          style={styles.crumb}
-        >
-          <Text style={styles.crumbText}>{product.category.name}</Text>
-          <Ionicons name="chevron-forward" size={12} color={brand.muted} />
-        </Pressable>
-
-        {/* Price first, then what it is, then where and when (UX-15). */}
-        <View style={styles.priceRow}>
-          <Text style={styles.price}>{price}</Text>
-          {product.compareAtCents ? (
-            <Text style={styles.was}>{formatMZN(product.compareAtCents)}</Text>
-          ) : null}
-          {negotiable ? (
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>Negociável</Text>
-            </View>
-          ) : null}
+        {/* Price block: price first, then what it is, then where and when. */}
+        <View style={styles.block}>
+          <View style={styles.priceRow}>
+            <Text style={styles.price}>{price}</Text>
+            {product.compareAtCents ? (
+              <Text style={styles.was}>{formatMZN(product.compareAtCents)}</Text>
+            ) : null}
+            {negotiable ? (
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>Negociável</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={styles.title} accessibilityRole="header">
+            {product.title}
+          </Text>
+          <View style={styles.facts}>
+            {product.location ? <Fact icon="location-outline" text={product.location} /> : null}
+            {posted ? <Fact icon="time-outline" text={posted} /> : null}
+            {views > 0 ? (
+              <Fact
+                icon="eye-outline"
+                text={`${views} ${views === 1 ? 'visualização' : 'visualizações'}`}
+              />
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() =>
+              router.navigate({ pathname: '/', params: { category: product.category.slug } })
+            }
+            accessibilityRole="link"
+            accessibilityLabel={`Ver mais em ${product.category.name}`}
+            style={styles.crumb}
+          >
+            <Ionicons name="pricetag-outline" size={13} color={brand.primary} />
+            <Text style={styles.crumbText}>{product.category.name}</Text>
+            <Ionicons name="chevron-forward" size={12} color={brand.primary} />
+          </Pressable>
         </View>
-        <Text style={styles.title} accessibilityRole="header">
-          {product.title}
-        </Text>
-        {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+
+        {specs.length > 0 ? (
+          <View style={styles.block}>
+            <Text style={styles.sectionTitle}>Detalhes</Text>
+            <View style={styles.specGrid}>
+              {specs.map(([k, v]) => (
+                <View style={styles.spec} key={k}>
+                  <Text style={styles.specKey}>{k}</Text>
+                  <Text style={styles.specVal}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         {product.description ? (
-          <View style={styles.section}>
+          <View style={styles.block}>
             <Text style={styles.sectionTitle}>Descrição</Text>
             <Text style={styles.desc}>{product.description}</Text>
           </View>
         ) : null}
 
-        {specs.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Detalhes</Text>
-            {specs.map(([k, v]) => (
-              <View style={styles.specRow} key={k}>
-                <Text style={styles.specKey}>{k}</Text>
-                <Text style={styles.specVal}>{v}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Vendedor</Text>
-          <Pressable
-            style={(st) => [styles.sellerCard, pressed(st)]}
-            onPress={() =>
-              router.push({ pathname: '/loja/[slug]', params: { slug: product.vendor.slug } })
-            }
-            accessibilityRole="link"
-            accessibilityLabel={`Ver a loja de ${product.vendor.displayName}`}
-          >
+        <View style={styles.block}>
+          <View style={styles.sellerRow}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
                 {product.vendor.displayName.trim().charAt(0).toUpperCase() || 'N'}
@@ -282,31 +270,39 @@ export default function ProductScreen() {
               </View>
               <Text style={styles.sellerSub}>{sellerLine}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={brand.muted} />
+            <Pressable
+              style={(st) => [styles.shopBtn, pressed(st)]}
+              onPress={() =>
+                router.push({ pathname: '/loja/[slug]', params: { slug: product.vendor.slug } })
+              }
+              accessibilityRole="link"
+              accessibilityLabel={`Ver a loja de ${product.vendor.displayName}`}
+            >
+              <Text style={styles.shopBtnText}>Ver loja</Text>
+            </Pressable>
+          </View>
+          <View style={styles.safeBox}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={brand.primary} />
+            <Text style={styles.safe}>
+              Encontre-se num local público e verifique o produto antes de pagar. Nunca envie
+              dinheiro adiantado nem partilhe códigos ou PIN.
+            </Text>
+          </View>
+          <Pressable
+            style={(st) => [styles.reportBtn, pressed(st)]}
+            onPress={() => askReport(product.slug)}
+            accessibilityRole="button"
+            accessibilityLabel="Denunciar este anúncio"
+          >
+            <Ionicons name="flag-outline" size={15} color={brand.muted} />
+            <Text style={styles.reportText}>Denunciar anúncio</Text>
           </Pressable>
         </View>
-
-        <View style={styles.safeBox}>
-          <Ionicons name="shield-checkmark-outline" size={18} color={brand.primary} />
-          <Text style={styles.safe}>
-            Encontre-se num local público e verifique o produto antes de pagar. Nunca envie dinheiro
-            adiantado nem partilhe códigos ou PIN.
-          </Text>
-        </View>
-        <Pressable
-          style={(st) => [styles.reportBtn, pressed(st)]}
-          onPress={() => askReport(product.slug)}
-          accessibilityRole="button"
-          accessibilityLabel="Denunciar este anúncio"
-        >
-          <Ionicons name="flag-outline" size={16} color={brand.muted} />
-          <Text style={styles.muted}>Denunciar anúncio</Text>
-        </Pressable>
 
         {similar.length > 0 ? (
           <View style={styles.similar}>
             <View style={styles.similarHead}>
-              <Text style={styles.similarTitle}>Anúncios semelhantes</Text>
+              <Text style={styles.similarTitle}>Também lhe pode interessar</Text>
               <Pressable
                 style={(s) => [styles.seeAll, pressed(s)]}
                 onPress={() =>
@@ -319,111 +315,110 @@ export default function ProductScreen() {
                 <Ionicons name="chevron-forward" size={14} color={brand.primary} />
               </Pressable>
             </View>
-            <FlatList
-              data={similar}
-              keyExtractor={(p) => p.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.similarRow}
-              renderItem={({ item }) => (
-                <SimilarCard
-                  item={item}
-                  onPress={() =>
-                    router.push({ pathname: '/produto/[slug]', params: { slug: item.slug } })
-                  }
-                />
-              )}
-            />
+            {/* The same two-column cards as the home feed. */}
+            <View style={styles.grid}>
+              {similar.slice(0, 6).map((item) => (
+                <View style={styles.gridCell} key={item.id}>
+                  <ProductGridCard
+                    item={item}
+                    onPress={() =>
+                      router.push({ pathname: '/produto/[slug]', params: { slug: item.slug } })
+                    }
+                  />
+                </View>
+              ))}
+            </View>
           </View>
         ) : null}
       </ScrollView>
 
       {/* Contact is always one tap away, whatever the scroll position. */}
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
-        {hasContact ? (
-          <View style={styles.barBtns}>
-            {channels?.whatsapp ? (
-              <Pressable
-                style={(st) => [styles.barBtn, styles.wa, pressed(st)]}
-                onPress={() => void openWhatsApp()}
-                accessibilityRole="button"
-                accessibilityLabel="Contactar pelo WhatsApp"
-              >
-                <Ionicons name="logo-whatsapp" size={20} color="#fff" />
-                <Text style={styles.barBtnText}>WhatsApp</Text>
-              </Pressable>
-            ) : null}
-            {channels?.phone ? (
-              <Pressable
-                style={(st) => [styles.barBtn, styles.call, pressed(st)]}
-                onPress={() => void call()}
-                accessibilityRole="button"
-                accessibilityLabel="Ligar ao vendedor"
-              >
-                <Ionicons name="call" size={18} color="#fff" />
-                <Text style={styles.barBtnText}>Ligar</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : (
-          <Text style={styles.barNone}>Este vendedor não deixou contacto.</Text>
-        )}
+        <View style={styles.barRow}>
+          <Pressable
+            style={(st) => [styles.barIcon, pressed(st)]}
+            onPress={() =>
+              router.push({ pathname: '/loja/[slug]', params: { slug: product.vendor.slug } })
+            }
+            accessibilityRole="link"
+            accessibilityLabel={`Ver a loja de ${product.vendor.displayName}`}
+          >
+            <Ionicons name="storefront-outline" size={22} color={brand.text} />
+            <Text style={styles.barIconText}>Loja</Text>
+          </Pressable>
+          {hasContact ? (
+            <View style={styles.barBtns}>
+              {channels?.whatsapp ? (
+                <Pressable
+                  style={(st) => [styles.barBtn, styles.wa, pressed(st)]}
+                  onPress={() => void openWhatsApp()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Contactar pelo WhatsApp"
+                >
+                  <Ionicons name="logo-whatsapp" size={19} color="#fff" />
+                  <Text style={styles.barBtnText}>WhatsApp</Text>
+                </Pressable>
+              ) : null}
+              {channels?.phone ? (
+                <Pressable
+                  style={(st) => [styles.barBtn, styles.call, pressed(st)]}
+                  onPress={() => void call()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ligar ao vendedor"
+                >
+                  <Ionicons name="call" size={17} color="#fff" />
+                  <Text style={styles.barBtnText}>Ligar</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : (
+            <Text style={styles.barNone}>Este vendedor não deixou contacto.</Text>
+          )}
+        </View>
       </View>
     </View>
   );
 }
 
-// A compact fixed-width card for the horizontal "similar listings" carousel.
-function SimilarCard({ item, onPress }: { item: ProductListItem; onPress: () => void }) {
+type IconName = keyof typeof Ionicons.glyphMap;
+
+/** One short fact under the title: where, when, how many views. */
+function Fact({ icon, text }: { icon: IconName; text: string }) {
   return (
-    <Pressable style={(s) => [styles.simCard, pressed(s)]} onPress={onPress}>
-      <View style={styles.simMedia}>
-        {item.image ? (
-          <Image
-            source={{ uri: imageUri(item.image.url) ?? undefined }}
-            style={styles.simImage}
-            resizeMode="cover"
-          />
-        ) : null}
-      </View>
-      <Text style={styles.simPrice}>{formatMZN(item.priceCents)}</Text>
-      <Text style={styles.simTitle} numberOfLines={2}>
-        {item.title}
-      </Text>
-    </Pressable>
+    <View style={styles.fact}>
+      <Ionicons name={icon} size={14} color={brand.muted} />
+      <Text style={styles.factText}>{text}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
   muted: { color: brand.muted },
-  skelGallery: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg },
+  skelGallery: { width: '100%', aspectRatio: 1, borderRadius: radius.lg },
   skelTitle: { marginTop: space.md, height: 22, width: '80%', borderRadius: radius.sm },
   skelPrice: { marginTop: space.sm, height: 24, width: '40%', borderRadius: radius.sm },
   skelSeller: { marginTop: space.sm, height: 16, width: '55%', borderRadius: radius.sm },
   skelBtn: { marginTop: space.sm, height: 50, width: '100%', borderRadius: radius.md },
   screen: { flex: 1, backgroundColor: brand.bg },
   scroll: { flex: 1 },
+  // Full-width white blocks on the grey page, 8px apart (UX-16).
   content: {
-    padding: space.lg,
-    paddingBottom: space.xl,
+    paddingBottom: space.lg,
     gap: space.sm,
     width: '100%',
     maxWidth: 760,
     alignSelf: 'center',
   },
-  headerActions: { flexDirection: 'row', alignItems: 'center' },
-  crumb: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    alignSelf: 'flex-start',
-    marginTop: space.sm,
-    minHeight: 32,
+  block: {
+    backgroundColor: brand.white,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    gap: space.sm,
   },
-  crumbText: { fontSize: 13, color: brand.muted, fontWeight: '600' },
+  headerActions: { flexDirection: 'row', alignItems: 'center' },
   priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
-  price: { fontSize: 28, fontWeight: '800', color: brand.text, letterSpacing: -0.6 },
+  price: { fontSize: 26, fontWeight: '800', color: brand.primary, letterSpacing: -0.6 },
   was: { fontSize: 15, color: brand.muted, textDecorationLine: 'line-through' },
   tag: {
     paddingHorizontal: 8,
@@ -432,29 +427,31 @@ const styles = StyleSheet.create({
     backgroundColor: brand.primaryTint,
   },
   tagText: { fontSize: 12, fontWeight: '700', color: brand.primaryDark },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '600', color: brand.text },
-  meta: { fontSize: 13, color: brand.muted },
-  section: {
-    marginTop: space.sm,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: brand.white,
-    gap: space.sm,
-  },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: brand.text },
-  sellerCard: {
+  title: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: brand.text },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: 4 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  factText: { fontSize: 13, color: brand.muted },
+  crumb: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: brand.border,
-    backgroundColor: brand.white,
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: brand.primaryTint,
   },
+  crumbText: { fontSize: 13, color: brand.primaryDark, fontWeight: '700' },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: brand.text },
+  specGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
+  spec: { width: '50%', paddingHorizontal: 4, paddingVertical: 6 },
+  specKey: { fontSize: 12, color: brand.muted },
+  specVal: { fontSize: 15, color: brand.text, fontWeight: '600', marginTop: 1 },
+  desc: { fontSize: 15, lineHeight: 22, color: brand.text },
+  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   avatar: {
-    width: 44,
-    height: 44,
+    width: 46,
+    height: 46,
     borderRadius: radius.pill,
     backgroundColor: brand.primary,
     alignItems: 'center',
@@ -472,86 +469,77 @@ const styles = StyleSheet.create({
     backgroundColor: brand.accent,
   },
   proTagText: { fontSize: 11, fontWeight: '800', color: brand.ink },
-  bar: {
+  shopBtn: {
+    minHeight: 36,
     paddingHorizontal: space.md,
-    paddingTop: space.sm,
-    backgroundColor: brand.white,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    ...shadow.md,
-  },
-  barBtns: {
-    flexDirection: 'row',
-    gap: space.sm,
-    width: '100%',
-    maxWidth: 760,
-    alignSelf: 'center',
-  },
-  barBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: space.sm,
-    height: 50,
     borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  barBtnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  barNone: { color: brand.muted, textAlign: 'center', paddingVertical: space.sm },
-  wa: { backgroundColor: '#25D366' },
-  call: { backgroundColor: brand.primary },
+  shopBtnText: { color: brand.primary, fontWeight: '700', fontSize: 14 },
+  safeBox: {
+    flexDirection: 'row',
+    gap: space.sm,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: brand.primaryTint,
+  },
+  safe: { flex: 1, fontSize: 12.5, color: brand.text, lineHeight: 18 },
   reportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
-    paddingVertical: 10,
-    minHeight: 44,
+    minHeight: 40,
   },
-  safeBox: {
-    marginTop: space.sm,
-    flexDirection: 'row',
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: brand.surface,
-    borderWidth: 1,
-    borderColor: brand.border,
-  },
-  safe: { flex: 1, fontSize: 12, color: brand.muted, lineHeight: 18 },
-  desc: { fontSize: 15, lineHeight: 22, color: brand.text },
-  specRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: space.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: brand.border,
-  },
-  specKey: { color: brand.muted },
-  specVal: { color: brand.text, fontWeight: '500' },
-  similar: { marginTop: space.lg },
+  reportText: { fontSize: 13, color: brand.muted },
+  similar: { paddingHorizontal: space.md, paddingTop: space.sm },
   similarHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: space.sm,
+    paddingHorizontal: 4,
   },
-  similarTitle: { fontSize: 16, fontWeight: '700', color: brand.text },
+  similarTitle: { fontSize: 16, fontWeight: '800', color: brand.text },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: space.xs },
   seeAllText: { color: brand.primary, fontWeight: '700', fontSize: 14 },
-  similarRow: { gap: space.md, paddingRight: space.md },
-  simCard: { width: 150 },
-  simMedia: {
-    width: 150,
-    aspectRatio: 1,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-    backgroundColor: brand.surfaceSunken,
-    marginBottom: space.xs,
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  gridCell: { width: '50%', paddingHorizontal: 4 },
+  bar: {
+    paddingHorizontal: space.md,
+    paddingTop: space.sm,
+    backgroundColor: brand.white,
+    borderTopWidth: 1,
+    borderTopColor: brand.border,
   },
-  simImage: { width: '100%', height: '100%' },
-  simTitle: { fontSize: 13, color: brand.text, lineHeight: 17 },
-  simPrice: { fontSize: 15, fontWeight: '800', color: brand.text },
+  barRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+  },
+  barIcon: { width: 52, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  barIconText: { fontSize: 11, color: brand.text, fontWeight: '600' },
+  barBtns: { flex: 1, flexDirection: 'row', gap: space.sm },
+  barBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 6,
+    height: 46,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  barBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  barNone: { flex: 1, color: brand.muted, textAlign: 'center', paddingVertical: space.sm },
+  // WhatsApp green, darkened so white text passes 4.5:1.
+  wa: { backgroundColor: '#15803D' },
+  call: { backgroundColor: brand.primary },
 });
 
 /** Report flow (P0-18): pick a reason, send, thank. */
