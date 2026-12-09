@@ -102,6 +102,20 @@ variable "lean_start" {
   description = "Run production at the lean size (1+1 tasks, db.t4g.small, no NAT). False for the full size."
 }
 
+# Paused (owner's decision, 9 Dec 2026, OPS-17): production exists but runs
+# nothing until the SMS and PawaPay production credentials are in place
+# (the API refuses to start without them anyway). No api, web or scheduled
+# job tasks, and the database is stopped every night by an AWS schedule
+# (AWS starts a stopped database again after seven days). What still costs:
+# the load balancer, WAF, secrets, logs and database storage, about US$45-50
+# a month. To publish: set false, apply, then start the database
+# (docs/runbooks/primeiro-apply-producao.md, "Produção em pausa").
+variable "paused" {
+  type        = bool
+  default     = true
+  description = "Run nothing in production (0 tasks, no scheduled jobs, database stopped nightly). False to publish."
+}
+
 variable "alarm_email" {
   type        = string
   default     = ""
@@ -273,8 +287,8 @@ module "api" {
   security_group_id = module.security_groups.tasks_sg_id
   target_group_arn  = module.alb.target_group_arn
 
-  desired_count = var.lean_start ? 1 : 2
-  min_count     = var.lean_start ? 1 : 2
+  desired_count = var.paused ? 0 : (var.lean_start ? 1 : 2)
+  min_count     = var.paused ? 0 : (var.lean_start ? 1 : 2)
   max_count     = 8
 
   # See the variable: on after the first deploy.
@@ -346,8 +360,8 @@ module "web" {
   security_group_id = module.security_groups.tasks_sg_id
   target_group_arn  = module.alb.web_target_group_arn
   health_check_path = "/api/health"
-  desired_count     = var.lean_start ? 1 : 2
-  min_count         = var.lean_start ? 1 : 2
+  desired_count     = var.paused ? 0 : (var.lean_start ? 1 : 2)
+  min_count         = var.paused ? 0 : (var.lean_start ? 1 : 2)
   max_count         = 6
   cpu_target        = 45 # next task sooner: one is full near 14 pages a second (PERF-03-B)
 
@@ -408,7 +422,9 @@ module "scheduled_jobs" {
   log_group          = module.api.log_group
   alarm_topic_arn    = module.alarms.topic_arn
 
-  schedules = {
+  # None while paused (OPS-17): they would start tasks against a stopped
+  # database.
+  schedules = var.paused ? {} : {
     # Payments the gateway never called back about: asked again, then settled,
     # failed or expired.
     payments = { rate = "rate(5 minutes)", jobs = ["checkout-sweep"] }
@@ -418,6 +434,53 @@ module "scheduled_jobs" {
 
     # Deletes what the privacy policy no longer keeps (PRIV-01).
     daily = { rate = "rate(1 day)", jobs = ["retention"] }
+  }
+}
+
+# While paused, stop the database every night: AWS starts a stopped instance
+# again after seven days, and this puts it back to sleep (OPS-17).
+resource "aws_iam_role" "db_sleep" {
+  count = var.paused ? 1 : 0
+  name  = "${local.project}-${local.env}-db-sleep"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "scheduler.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id } }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "db_sleep" {
+  count = var.paused ? 1 : 0
+  name  = "stop-production-database"
+  role  = aws_iam_role.db_sleep[0].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "rds:StopDBInstance"
+      Resource = "arn:aws:rds:${var.region}:${data.aws_caller_identity.current.account_id}:db:${module.database.identifier}"
+    }]
+  })
+}
+
+resource "aws_scheduler_schedule" "db_sleep" {
+  count                        = var.paused ? 1 : 0
+  name                         = "${local.project}-${local.env}-db-sleep"
+  schedule_expression          = "cron(0 3 * * ? *)"
+  schedule_expression_timezone = "Africa/Maputo"
+  flexible_time_window { mode = "OFF" }
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:rds:stopDBInstance"
+    role_arn = aws_iam_role.db_sleep[0].arn
+    input    = jsonencode({ DbInstanceIdentifier = module.database.identifier })
+    # A database that is already stopped answers with an error; nothing to retry.
+    retry_policy { maximum_retry_attempts = 0 }
   }
 }
 

@@ -137,6 +137,32 @@ No lançamento basta `site_indexable = true`. Passar `lean_start` a `false` e a
 base de dados para duas zonas decide-se com o tráfego real; com `lean_start`,
 `nat_per_az` não tem efeito.
 
+## Produção em pausa
+
+Produção foi criada a 9 de Dezembro de 2026, antes de haver credenciais reais de
+SMS e PawaPay (sem elas a API não arranca). Para não pagar servidores parados, a
+variável `paused` (por omissão `true`) deixa produção a correr nada: zero
+tarefas da API e do site, nenhuma tarefa agendada, e um agendamento AWS
+(`nhonga-production-db-sleep`) que pára a base de dados todas as noites às 3h
+(hora de Maputo), porque a AWS volta a ligar uma base de dados parada ao fim de
+sete dias. Fica a custar cerca de US$ 45–50 por mês (balanceador, WAF, segredos,
+registos e o disco da base de dados).
+
+Para publicar:
+
+1. Pôr as credenciais nos segredos (`nhonga-production/sms`, `.../pawapay`,
+   …).
+2. PR com `paused = false`, juntar, e Terraform → `production` com aprovação.
+   Isto apaga o agendamento que pára a base de dados e põe as tarefas a 1.
+3. Ligar a base de dados:
+   `aws rds start-db-instance --db-instance-identifier nhonga-production --region af-south-1`
+   (5 a 10 minutos).
+4. Deploy → `production` com aprovação, e seguir "Primeiro deploy" acima.
+
+Enquanto está em pausa, `https://nhonga.co.mz` responde 503 (o balanceador não
+tem para onde enviar) e o alarme de "sem servidores saudáveis" pode disparar uma
+vez; é esperado.
+
 ## Voltar atrás
 
 | Problema                     | O que fazer                                                                          |
