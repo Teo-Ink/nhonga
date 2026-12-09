@@ -90,15 +90,19 @@ resource "aws_cloudtrail" "this" {
   depends_on                    = [aws_s3_bucket_policy.trail]
 }
 
+# S3 protection is switched on when the detector is created. A separate
+# aws_guardduty_detector_feature would need guardduty:UpdateDetector, which the
+# deploy roles are denied on purpose: a compromised workflow must not be able
+# to weaken GuardDuty (bootstrap/deploy-policy.tf).
 resource "aws_guardduty_detector" "this" {
   enable                       = true
   finding_publishing_frequency = "FIFTEEN_MINUTES"
-}
 
-resource "aws_guardduty_detector_feature" "s3" {
-  detector_id = aws_guardduty_detector.this.id
-  name        = "S3_DATA_EVENTS"
-  status      = "ENABLED"
+  datasources {
+    s3_logs {
+      enable = true
+    }
+  }
 }
 
 resource "aws_cloudwatch_event_rule" "guardduty_high" {
