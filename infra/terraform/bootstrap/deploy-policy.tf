@@ -48,6 +48,34 @@ data "aws_iam_policy_document" "deploy" {
       "events:*",
       "dynamodb:*",
       "servicediscovery:*",
+      "scheduler:*", # EventBridge Scheduler (production's nightly database stop, OPS-17)
+    ]
+    resources = ["*"]
+  }
+
+  # The account-wide audit trail and GuardDuty (P2-05, modules/account-security),
+  # applied from production. Only creating, tagging and reading them: switching
+  # them off or weakening them stays denied below (DenyAccountLevelEscalation).
+  statement {
+    sid    = "CreateAccountSecurityBaseline"
+    effect = "Allow"
+    actions = [
+      "cloudtrail:CreateTrail",
+      "cloudtrail:StartLogging",
+      "cloudtrail:AddTags",
+      "cloudtrail:RemoveTags",
+      "cloudtrail:ListTags",
+      "cloudtrail:DescribeTrails",
+      "cloudtrail:GetTrail",
+      "cloudtrail:GetTrailStatus",
+      "cloudtrail:GetEventSelectors",
+      "cloudtrail:GetInsightSelectors",
+      "guardduty:CreateDetector",
+      "guardduty:GetDetector",
+      "guardduty:ListDetectors",
+      "guardduty:TagResource",
+      "guardduty:UntagResource",
+      "guardduty:ListTagsForResource",
     ]
     resources = ["*"]
   }
