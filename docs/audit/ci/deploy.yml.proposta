@@ -91,8 +91,7 @@ jobs:
           echo "Pushed $IMAGE"
 
       # NEXT_PUBLIC_* values are baked into the browser bundle, so the web
-      # image is built per environment and tagged <sha>-<environment>. Only
-      # staging runs the web app on AWS today.
+      # image is built per environment and tagged <sha>-<environment>.
       - name: Build and push web (staging)
         if: github.event_name == 'workflow_run' || github.event.inputs.environment == 'staging'
         env:
@@ -112,6 +111,30 @@ jobs:
             -t "$IMAGE" .
           # DSO-003: the same scan as the API image (clean on its first run,
           # 7 Dec 2026, so it blocks from here on).
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.1 \
+            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE"
+          docker push "$IMAGE"
+          echo "Pushed $IMAGE"
+
+      # Production's own web image: no demo banner, and the same scan. Whether
+      # search engines may index the site is a runtime setting
+      # (SITE_INDEXABLE in Terraform), not part of the image.
+      - name: Build and push web (production)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ steps.meta.outputs.tag }}-production
+          SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+          ADS_EMAIL: ${{ vars.NEXT_PUBLIC_ADS_EMAIL }}
+        run: |
+          IMAGE="$REGISTRY/$WEB_ECR_REPOSITORY:$TAG"
+          if aws ecr describe-images --repository-name "$WEB_ECR_REPOSITORY" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "Image $IMAGE already exists; skipping build and push"; exit 0
+          fi
+          docker build -f apps/web/Dockerfile \
+            --build-arg NEXT_PUBLIC_SUPPORT_EMAIL="$SUPPORT_EMAIL" \
+            --build-arg NEXT_PUBLIC_ADS_EMAIL="$ADS_EMAIL" \
+            -t "$IMAGE" .
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.1 \
             image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE"
           docker push "$IMAGE"
@@ -167,10 +190,18 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: gha-deploy-prod-${{ github.run_id }}
-      - name: Deploy to ECS (production)
+      - name: Deploy api to ECS (production)
         uses: ./.github/actions/ecs-deploy
         with:
           cluster: nhonga-production
           service: api
           image_tag: ${{ needs.build-and-push.outputs.image_tag }}
+          region: ${{ env.AWS_REGION }}
+      # After the api, as in staging.
+      - name: Deploy web to ECS (production)
+        uses: ./.github/actions/ecs-deploy
+        with:
+          cluster: nhonga-production
+          service: web
+          image_tag: ${{ needs.build-and-push.outputs.image_tag }}-production
           region: ${{ env.AWS_REGION }}

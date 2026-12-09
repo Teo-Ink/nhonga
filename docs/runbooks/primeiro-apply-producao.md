@@ -97,8 +97,30 @@ assinados ligados.
   `infra/terraform/envs/production/main.tf` (um PR): sem isso, uma mudança de
   Terraform na API deixa as tarefas agendadas sem arrancar até ao deploy
   seguinte (`tarefas-agendadas.md`).
-- Produção fica aberta aos motores de busca assim que responde (`robots.ts`).
-  Os Termos e a Política revistos pelo advogado têm de estar publicados antes.
+- Produção começa fechada aos motores de busca (`site_indexable = false`). Só
+  se abre no lançamento público, com os Termos e a Política revistos já
+  publicados (secção "Lançamento público").
+
+## Lançamento público
+
+Produção começa escondida e no tamanho mais barato (decisão do dono, 9 de
+Dezembro de 2026): o site responde em `nhonga.co.mz`, mas não aparece nos
+motores de busca enquanto os Termos estão com o advogado. Três variáveis em
+`infra/terraform/envs/production/main.tf`, todas `false` no arranque:
+
+| Variável            | `false` (agora)                                       | `true` (lançamento)                            |
+| ------------------- | ----------------------------------------------------- | ---------------------------------------------- |
+| `site_indexable`    | `robots.txt` bloqueia tudo e as páginas têm `noindex` | Google e outros podem indexar                  |
+| `multi_az_database` | Base de dados numa zona (cópias diárias mantêm-se)    | Cópia de reserva noutra zona, troca automática |
+| `nat_per_az`        | Um NAT para as duas zonas                             | Um NAT por zona                                |
+
+Antes do lançamento público: Termos e Política revistos e publicados, depois
+um PR que põe as três a `true`, e Terraform → `production` com aprovação. A
+passagem da base de dados para duas zonas faz-se sem parar o serviço, mas
+demora (20 a 40 minutos); faça-a fora de horas.
+
+Com tudo a `false`, o custo fica perto de US$ 250–300 por mês; com tudo a
+`true`, US$ 400–500.
 
 ## Voltar atrás
 
