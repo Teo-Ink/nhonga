@@ -6,6 +6,7 @@ describe('isUploadRoute', () => {
     expect(isUploadRoute('POST', '/catalog/products')).toBe(true);
     expect(isUploadRoute('PATCH', '/catalog/products/abc-123')).toBe(true);
     expect(isUploadRoute('POST', '/assistant/listing-photo')).toBe(true);
+    expect(isUploadRoute('POST', '/ads/admin')).toBe(true);
   });
 
   it('keeps every other route small', () => {
@@ -14,5 +15,6 @@ describe('isUploadRoute', () => {
     expect(isUploadRoute('PATCH', '/catalog/products/abc/status')).toBe(false);
     expect(isUploadRoute('GET', '/catalog/products')).toBe(false);
     expect(isUploadRoute('POST', '/checkout/webhooks/pawapay')).toBe(false);
+    expect(isUploadRoute('POST', '/ads')).toBe(false);
   });
 });

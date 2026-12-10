@@ -230,6 +230,18 @@ module "alb" {
 
   # Access logs for 5 years (INTIC regulation, Decreto 59/2023 art. 42).
   access_log_retention_days = 1825
+
+  # While paused, the site answers with a holding page instead of a 503
+  # (GTM-01): prospects open nhonga.co.mz from the sales proposals.
+  holding_page_html = var.paused ? local.holding_page_html : ""
+  holding_hosts     = [var.domain, "www.${var.domain}"]
+}
+
+locals {
+  # At most 1024 bytes (ALB fixed response); the module checks it.
+  holding_page_html = <<-HTML
+    <!doctype html><html lang=pt><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>Nhonga — brevemente</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;font:17px/1.5 system-ui,sans-serif;background:#fff6f1;color:#2b1a12"><div><p style="margin:0;font:800 46px system-ui,sans-serif;color:#ff4200">Nhonga</p><h1 style="font-size:26px;line-height:1.2;margin:14px auto;max-width:20ch">Compre e venda em Moçambique a partir de 1 de Janeiro de 2027.</h1><p>Publicar será grátis.</p><p>Empresas que querem anunciar: <a style="color:#c03800" href="mailto:ceo@tcconsultoria.co.mz">ceo@tcconsultoria.co.mz</a> · +258 84 287 2010</p></div>
+  HTML
 }
 
 # Public names. The hosted zone is created once by hand

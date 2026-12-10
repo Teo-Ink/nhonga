@@ -48,6 +48,22 @@ variable "api_host" {
   default     = ""
 }
 
+variable "holding_page_html" {
+  description = "While set, the site's hosts get this page (HTTP 200) from the load balancer instead of the web app: a holding page while production is paused (GTM-01). At most 1024 bytes. Empty: off."
+  type        = string
+  default     = ""
+  validation {
+    condition     = length(var.holding_page_html) <= 1024
+    error_message = "An ALB fixed response holds at most 1024 bytes."
+  }
+}
+
+variable "holding_hosts" {
+  description = "Host names that get the holding page (at most 5)."
+  type        = list(string)
+  default     = []
+}
+
 variable "access_log_retention_days" {
   description = "Keep ALB access logs in S3 for this many days (0 = off). The INTIC regulation (Decreto 59/2023, art. 42) asks for 5 years of access logs."
   type        = number
@@ -292,6 +308,31 @@ resource "aws_lb_listener_rule" "api_host" {
   action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.app.arn
+  }
+}
+
+# Holding page (GTM-01): while production is paused the web app has no tasks
+# and the load balancer would answer 503. The site's hosts get a short page
+# saying when Nhonga opens and how to reach the team, straight from the load
+# balancer (no task, no cost). The API host is not matched and keeps its 503.
+resource "aws_lb_listener_rule" "holding" {
+  count        = local.https_on && var.holding_page_html != "" && length(var.holding_hosts) > 0 ? 1 : 0
+  listener_arn = aws_lb_listener.https[0].arn
+  priority     = 5
+
+  condition {
+    host_header {
+      values = var.holding_hosts
+    }
+  }
+
+  action {
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/html"
+      message_body = var.holding_page_html
+      status_code  = "200"
+    }
   }
 }
 

@@ -227,6 +227,24 @@ export const AdBooking = z.object({
   paymentMethod,
 });
 
+/** GTM-07: a campaign the team sold (agreed price, its own dates). */
+export const AdCampaignCreate = z.object({
+  advertiserName: required(80),
+  advertiserContact: text(120).optional(),
+  /** An https address, or the picture itself as a data: URL (JPEG, PNG, WebP). */
+  imageUrl: required(4_100_000),
+  clickUrl: z.string().trim().url().max(2000),
+  headline: text(120).optional(),
+  placement: required(32),
+  categorySlug: slug.optional(),
+  /** ISO 8601 date-times, e.g. 2027-01-01T00:00:00+02:00. */
+  startsAt: required(40),
+  endsAt: required(40),
+  /** The agreed total for the whole campaign, in meticais (without VAT). */
+  priceMt: z.number().min(0).max(100_000_000),
+  invoiceRef: text(60).optional(),
+});
+
 // ── Banners ───────────────────────────────────────────────────────────────────
 export const BannerGenerate = z.object({
   productId: id,
@@ -303,6 +321,7 @@ export const API_BODIES = {
   WalletTopup,
   WalletPurchase,
   AdBooking,
+  AdCampaignCreate,
   BannerGenerate,
   BannerEdit,
   BannerApply,

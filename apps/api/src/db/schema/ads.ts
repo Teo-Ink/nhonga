@@ -33,6 +33,10 @@ export const adCampaign = pgTable(
     status: text('status').notNull().default('pending'),
     impressions: integer('impressions').notNull().default(0),
     clicks: integer('clicks').notNull().default(0),
+    /** Private link for the advertiser's report (GTM-07); random, 32 bytes. */
+    reportToken: text('report_token'),
+    /** The invoice this campaign was billed on, for the team (GTM-07). */
+    invoiceRef: text('invoice_ref'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
   },

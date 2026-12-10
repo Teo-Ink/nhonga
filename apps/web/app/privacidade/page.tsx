@@ -18,9 +18,9 @@ export default function PrivacyPage() {
       <p>
         Esta política explica que dados pessoais o Nhonga recolhe, para que os usa, com quem os
         partilha e que direitos tem. O responsável pelo tratamento é{' '}
-        <strong>[Nome legal da empresa]</strong>, NUIT <strong>[número]</strong>,{' '}
-        <strong>[morada, Maputo]</strong>. A pessoa responsável pelo cumprimento das regras de
-        proteção de dados é <strong>[nome e contacto]</strong>.
+        <strong>TC Consultoria e Soluções, SU, Lda.</strong>, NUIT <strong>[número]</strong>,{' '}
+        <strong>[morada], Tete</strong>. A pessoa responsável pelo cumprimento das regras de
+        proteção de dados é <strong>o sócio-gerente, através de ceo@tcconsultoria.co.mz</strong>.
       </p>
 
       <h2>1. Dados que recolhemos</h2>
@@ -150,7 +150,7 @@ export default function PrivacyPage() {
         retirar o consentimento e pedir uma cópia dos dados que nos forneceu. Sem esperar por nós,
         pode descarregar os seus dados e eliminar a conta em{' '}
         <a href="/conta/privacidade">Conta → Privacidade e conta</a> (e na app, em Conta). Para o
-        resto, escreva para <strong>[privacidade@…]</strong>; respondemos em até{' '}
+        resto, escreva para <strong>ceo@tcconsultoria.co.mz</strong>; respondemos em até{' '}
         <strong>[30]</strong> dias. Podemos pedir uma confirmação por SMS para garantir que o pedido
         é seu.
       </p>
@@ -270,7 +270,7 @@ export default function PrivacyPage() {
       <h2>19. Alterações e contactos</h2>
       <p>
         Avisaremos alterações importantes a esta política no Nhonga. Para qualquer questão sobre
-        privacidade: <strong>[privacidade@…]</strong> · <strong>[morada]</strong>.
+        privacidade: <strong>ceo@tcconsultoria.co.mz</strong> · <strong>[morada]</strong>.
       </p>
     </LegalPage>
   );

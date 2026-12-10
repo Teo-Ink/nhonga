@@ -32,6 +32,7 @@ export function staffRoute(
   }
   if (method === 'POST') {
     if (n === 1 && a === 'members') return '/staff';
+    if (n === 1 && a === 'campaigns') return '/ads/admin';
     if (n === 2 && a === 'diagnostics' && b === 'error-test') return '/health/admin/error-test';
     if (n === 3 && a === 'complaints' && c === 'resolve') return `/complaints/admin/${b}/resolve`;
     if (n === 3 && a === 'payments' && c === 'refund') return `/checkout/admin/${b}/refund`;

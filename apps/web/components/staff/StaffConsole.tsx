@@ -39,6 +39,15 @@ interface Campaign {
   priceCents: number;
   impressions: number;
   clicks: number;
+  invoiceRef?: string | null;
+  /** The advertiser's private report (GTM-07). */
+  reportPath?: string | null;
+}
+interface Overlap {
+  id: string;
+  advertiserName: string;
+  startsAt: string;
+  endsAt: string;
 }
 interface Promotion {
   id: string;
@@ -381,8 +390,238 @@ function useList<T>(path: string): { items: T[] | null; error: string | null } {
   return { items, error };
 }
 
+// Categories a campaign can be shown in (the site's own, lib/nav).
+const CAMPAIGN_CATEGORIES: Array<[string, string]> = [
+  ['', 'Todas as categorias'],
+  ['viaturas', 'Viaturas'],
+  ['imoveis', 'Imóveis'],
+  ['telemoveis', 'Telemóveis'],
+  ['electronica', 'Eletrónica'],
+  ['empregos', 'Empregos'],
+  ['servicos', 'Serviços'],
+  ['moda', 'Moda'],
+  ['casa', 'Casa e Cozinha'],
+  ['beleza', 'Beleza e Saúde'],
+  ['alimentacao', 'Alimentação'],
+  ['eventos', 'Eventos'],
+];
+
+/** The report's full address, for the team to send to the advertiser. */
+const reportUrl = (path: string): string =>
+  typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
+
+/** A date and time typed in Maputo time (no summer time) as an instant. */
+const maputo = (local: string): string => `${local}:00+02:00`;
+
+function readFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error('read'));
+    r.readAsDataURL(file);
+  });
+}
+
+/**
+ * GTM-07: put on the site a campaign the team sold. The site has no payment
+ * for advertising: the order is signed and invoiced outside, and this records
+ * it with the agreed price and its own dates. Tells the team if another
+ * campaign already holds the same space and dates (the exclusivity sold).
+ */
+function NewCampaign({ onCreated }: { onCreated: (c: Campaign) => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [overlaps, setOverlaps] = useState<Overlap[]>([]);
+  const [link, setLink] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const get = (k: string): string => String(f.get(k) ?? '').trim();
+    const file = f.get('image');
+    let imageUrl = get('imageUrl');
+    setNote(null);
+    setOverlaps([]);
+    setLink(null);
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 2_000_000) {
+        setNote({ ok: false, text: 'A imagem tem mais de 2 MB. Reduza-a e tente de novo.' });
+        return;
+      }
+      imageUrl = await readFile(file).catch(() => '');
+    }
+    if (imageUrl === '') {
+      setNote({ ok: false, text: 'Escolha a imagem ou indique o seu endereço.' });
+      return;
+    }
+    const body: Record<string, unknown> = {
+      advertiserName: get('advertiserName'),
+      imageUrl,
+      clickUrl: get('clickUrl'),
+      placement: get('placement'),
+      startsAt: maputo(get('startsAt')),
+      endsAt: maputo(get('endsAt')),
+      priceMt: Number(get('priceMt').replace(/\s/g, '').replace(',', '.')),
+    };
+    for (const k of ['advertiserContact', 'headline', 'categorySlug', 'invoiceRef']) {
+      if (get(k) !== '') body[k] = get(k);
+    }
+    setBusy(true);
+    const res = await call<{ campaign: Campaign; overlaps: Overlap[] }>('campaigns', {
+      method: 'POST',
+      body,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setNote({ ok: false, text: res.message });
+      return;
+    }
+    onCreated(res.data.campaign);
+    setOverlaps(res.data.overlaps);
+    setLink(res.data.campaign.reportPath ? reportUrl(res.data.campaign.reportPath) : null);
+    setNote({ ok: true, text: `A campanha de ${res.data.campaign.advertiserName} foi registada.` });
+    e.currentTarget.reset();
+  }
+
+  if (!open) {
+    return (
+      <div className="profile__actions">
+        <button type="button" className="btn btn--cta" onClick={() => setOpen(true)}>
+          Nova campanha vendida
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="card profile__card" onSubmit={(e) => void submit(e)}>
+      <h2 className="card__title">Nova campanha vendida</h2>
+      <p className="profile__hint">
+        Para uma ordem já assinada e facturada. A campanha só aparece no site entre o início e o fim
+        (hora de Maputo). O Nhonga escreve o nome do anunciante e a frase por cima da imagem.
+      </p>
+      <div className="profile__two">
+        <label className="field">
+          <span className="field__label">Anunciante</span>
+          <input className="field__input" name="advertiserName" maxLength={80} required />
+        </label>
+        <label className="field">
+          <span className="field__label">Contacto do anunciante (não é mostrado)</span>
+          <input className="field__input" name="advertiserContact" maxLength={120} />
+        </label>
+        <label className="field">
+          <span className="field__label">Espaço</span>
+          <select className="field__input" name="placement" defaultValue="homecard">
+            {Object.entries(PLACEMENT_LABEL).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">Categoria</span>
+          <select className="field__input" name="categorySlug" defaultValue="">
+            {CAMPAIGN_CATEGORIES.map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">Início</span>
+          <input
+            className="field__input"
+            name="startsAt"
+            type="datetime-local"
+            defaultValue="2027-01-01T00:00"
+            required
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">Fim</span>
+          <input
+            className="field__input"
+            name="endsAt"
+            type="datetime-local"
+            defaultValue="2027-04-01T00:00"
+            required
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">Preço acordado, total sem IVA (MT)</span>
+          <input
+            className="field__input"
+            name="priceMt"
+            inputMode="decimal"
+            placeholder="45000"
+            required
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">Referência da factura</span>
+          <input className="field__input" name="invoiceRef" maxLength={60} />
+        </label>
+      </div>
+      <label className="field">
+        <span className="field__label">Frase (aparece por baixo do nome)</span>
+        <input className="field__input" name="headline" maxLength={120} />
+      </label>
+      <label className="field">
+        <span className="field__label">Link de destino (https)</span>
+        <input className="field__input" name="clickUrl" type="url" required />
+      </label>
+      <div className="profile__two">
+        <label className="field">
+          <span className="field__label">Imagem (JPEG, PNG ou WebP, até 2 MB)</span>
+          <input
+            className="field__input"
+            name="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+          />
+          <span className="field__hint">Sem texto escrito: o Nhonga escreve-o por cima.</span>
+        </label>
+        <label className="field">
+          <span className="field__label">Ou o endereço da imagem (https)</span>
+          <input className="field__input" name="imageUrl" type="url" />
+          <span className="field__hint">Para um GIF ou WebP animado alojado pelo anunciante.</span>
+        </label>
+      </div>
+      <div className="profile__actions">
+        <button type="submit" className="btn btn--cta" disabled={busy}>
+          {busy ? 'A registar…' : 'Registar campanha'}
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={() => setOpen(false)}>
+          Fechar
+        </button>
+        <Note note={note} />
+      </div>
+      {overlaps.length > 0 ? (
+        <p className="profile__bad" role="alert">
+          Atenção: no mesmo espaço e datas já há{' '}
+          {overlaps
+            .map((o) => `${o.advertiserName} (${when(o.startsAt)} a ${when(o.endsAt)})`)
+            .join(', ')}
+          . As duas campanhas vão alternar. Se vendeu exclusividade, termine uma delas.
+        </p>
+      ) : null}
+      {link ? (
+        <p className="profile__hint">
+          Relatório para enviar ao anunciante: <a href={link}>{link}</a>
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 function Campaigns({ canEnd }: { canEnd: boolean }) {
-  const { items, error } = useList<Campaign>('campaigns');
+  const { items: loadedItems, error } = useList<Campaign>('campaigns');
+  // Campaigns registered here: shown first, over the list as it was loaded.
+  const [created, setCreated] = useState<Campaign[]>([]);
+  const items = loadedItems === null ? null : [...created, ...loadedItems];
   // Campaigns ended here, by id: shown over the list as it was loaded.
   const [ended, setEnded] = useState<Record<string, Campaign>>({});
   const [asking, setAsking] = useState<string | null>(null);
@@ -404,6 +643,7 @@ function Campaigns({ canEnd }: { canEnd: boolean }) {
 
   return (
     <div className="staff__panel">
+      {canEnd ? <NewCampaign onCreated={(c) => setCreated((all) => [c, ...all])} /> : null}
       <p className="profile__hint">
         As 200 campanhas mais recentes. Uma campanha activa só aparece no site entre o início e o
         fim.
@@ -436,6 +676,7 @@ function Campaigns({ canEnd }: { canEnd: boolean }) {
                 <th scope="col">Vistas</th>
                 <th scope="col">Cliques</th>
                 <th scope="col">Taxa</th>
+                <th scope="col">Relatório</th>
                 {canEnd ? <th scope="col">Acção</th> : null}
               </tr>
             </thead>
@@ -468,6 +709,15 @@ function Campaigns({ canEnd }: { canEnd: boolean }) {
                     <td className="staff__num">{c.impressions.toLocaleString('pt-MZ')}</td>
                     <td className="staff__num">{c.clicks.toLocaleString('pt-MZ')}</td>
                     <td className="staff__num">{clickRate(c.clicks, c.impressions)}</td>
+                    <td>
+                      {c.reportPath ? (
+                        <a href={c.reportPath} target="_blank" rel="noopener noreferrer">
+                          Abrir
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                     {canEnd ? (
                       <td>
                         {!canStop ? null : asking === c.id ? (
