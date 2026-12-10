@@ -34,7 +34,7 @@ describe('staffRoute (SEC-02)', () => {
 
   it('knows nothing else, and never lets a segment reshape the path', () => {
     expect(staffRoute('GET', ['wallet'], none)).toBeNull();
-    expect(staffRoute('POST', ['campaigns'], none)).toBeNull();
+    expect(staffRoute('POST', ['campaigns'], none)).toBe('/ads/admin');
     expect(staffRoute('POST', ['campaigns', 'abc'], none)).toBeNull();
     expect(staffRoute('GET', ['campaigns', 'abc', 'end'], none)).toBeNull();
     expect(staffRoute('DELETE', ['campaigns', 'abc'], none)).toBeNull();

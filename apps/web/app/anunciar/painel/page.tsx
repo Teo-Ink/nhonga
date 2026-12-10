@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { IS_DEMO } from '../../../lib/demo';
 import { getAdCampaigns } from '../../../lib/api';
 import { getDictionary } from '../../../lib/i18n/index';
 import { formatPrice } from '../../../lib/format';
@@ -13,6 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
 // Ads campaigns dashboard (ops view). Lists every campaign with impressions,
 // clicks and CTR. Demo: unauthenticated; a real deployment gates this to staff.
 export default async function CampaignsPanel() {
+  // GTM-08: a demonstration page. Outside the demo the team has the staff
+  // console and each advertiser has their own report link.
+  if (!IS_DEMO) notFound();
   const { t } = await getDictionary();
   const a = t.ads;
   const campaigns = await getAdCampaigns();

@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, desc, eq, gte, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
@@ -8,6 +8,7 @@ import type { AppConfig } from '../../config/config.schema.js';
 import { adCampaign } from '../../db/schema/ads.js';
 import { PaymentProvidersService } from '../payments/providers.service.js';
 import type { ProviderId } from '../payments/payment-provider.interface.js';
+import { MediaError, MediaService } from '../media/media.service.js';
 
 export class AdError extends Error {
   constructor(
@@ -42,6 +43,40 @@ export interface BookInput {
   categorySlug?: string;
   days: number;
 }
+/** GTM-07: a campaign the team sold, with its own dates and agreed price. */
+export interface StaffCampaignInput {
+  advertiserName: string;
+  advertiserContact?: string;
+  imageUrl: string;
+  clickUrl: string;
+  headline?: string;
+  placement: Placement;
+  categorySlug?: string;
+  startsAt: string;
+  endsAt: string;
+  /** Agreed total for the whole campaign, in meticais, without VAT. */
+  priceMt: number;
+  invoiceRef?: string;
+}
+/** Another live or booked campaign in the same slot and dates (exclusivity). */
+export interface CampaignOverlap {
+  id: string;
+  advertiserName: string;
+  startsAt: string;
+  endsAt: string;
+}
+/** What the advertiser's private report link shows (GTM-07). */
+export interface CampaignReport {
+  advertiserName: string;
+  placement: string;
+  categorySlug: string | null;
+  headline: string | null;
+  startsAt: string;
+  endsAt: string;
+  state: 'scheduled' | 'live' | 'ended';
+  impressions: number;
+  clicks: number;
+}
 export interface CampaignAdmin {
   id: string;
   advertiserName: string;
@@ -53,6 +88,9 @@ export interface CampaignAdmin {
   priceCents: number;
   impressions: number;
   clicks: number;
+  invoiceRef: string | null;
+  /** Path of the advertiser's private report, when the campaign has one. */
+  reportPath: string | null;
 }
 
 // Example rate card (demo), cents per day, by placement.
@@ -70,11 +108,12 @@ export class AdsService {
     @Inject(DB) private readonly db: Db,
     private readonly providers: PaymentProvidersService,
     private readonly config: ConfigService<AppConfig, true>,
+    @Optional() private readonly media: MediaService | null = null,
   ) {}
 
   /** Pick a live campaign for a slot (targeted to the category or untargeted),
    *  count an impression, and return the creative. Null → caller shows a house ad. */
-  async serve(placement: string, categorySlug?: string): Promise<ServedAd | null> {
+  async serve(placement: string, categorySlug?: string, count = true): Promise<ServedAd | null> {
     if (!isPlacement(placement)) return null;
     const nowTs = new Date();
     const catCond =
@@ -107,6 +146,9 @@ export class AdsService {
     const targeted = rows.filter((r) => r.categorySlug !== null);
     const pool = targeted.length > 0 ? targeted : rows;
     const chosen = pool[Math.floor(Math.random() * pool.length)]!;
+    // A robot or a monitor gets the creative but is not counted (GTM-09):
+    // advertisers are told how many people saw their campaign.
+    if (!count) return toServed(chosen);
     await this.db
       .update(adCampaign)
       .set({ impressions: sql`${adCampaign.impressions} + 1` })
@@ -120,8 +162,9 @@ export class AdsService {
     };
   }
 
-  /** Count a click and return the destination URL (or null if unknown). */
-  async recordClick(id: string): Promise<string | null> {
+  /** Count a click and return the destination URL (or null if unknown).
+   *  count=false (a robot) returns the URL without counting it. */
+  async recordClick(id: string, count = true): Promise<string | null> {
     const rows = await this.db
       .select({ clickUrl: adCampaign.clickUrl })
       .from(adCampaign)
@@ -129,6 +172,7 @@ export class AdsService {
       .limit(1);
     const row = rows[0];
     if (!row) return null;
+    if (!count) return row.clickUrl;
     await this.db
       .update(adCampaign)
       .set({ clicks: sql`${adCampaign.clicks} + 1` })
@@ -214,6 +258,149 @@ export class AdsService {
     if (res.length === 0) throw new AdError('Campanha não encontrada.', 'not_found');
   }
 
+  /**
+   * Staff (GTM-07): put on the site a campaign the team sold. Production has
+   * no self-serve payment for advertising, so this is how a signed order goes
+   * live: the agreed price, its own start (a campaign can wait for 1 January)
+   * and an invoice reference. It is active at once and the site shows it only
+   * between start and end. Returns the advertiser's private report path and
+   * any other campaign in the same slot and dates, so the team can keep the
+   * sector exclusivity it sold.
+   */
+  async createByStaff(
+    input: StaffCampaignInput,
+  ): Promise<{ campaign: CampaignAdmin; overlaps: CampaignOverlap[] }> {
+    const name = (input.advertiserName ?? '').trim();
+    let imageUrl = (input.imageUrl ?? '').trim();
+    const clickUrl = (input.clickUrl ?? '').trim();
+    const uploaded = imageUrl.startsWith('data:');
+    if (name === '' || (!uploaded && !isImageUrl(imageUrl)) || !isHttpUrl(clickUrl)) {
+      throw new AdError('Nome, imagem e link (URL) são obrigatórios.', 'invalid_input');
+    }
+    if (!isPlacement(input.placement)) throw new AdError('Espaço inválido.', 'invalid_input');
+    if (
+      isGamblingAd(name, input.headline ?? '', clickUrl) &&
+      process.env['ADS_ALLOW_GAMBLING'] !== '1'
+    ) {
+      throw new AdError(
+        'A Nhonga não aceita, por agora, publicidade de apostas ou jogos de fortuna.',
+        'invalid_input',
+      );
+    }
+    const startsAt = parseInstant(input.startsAt);
+    const endsAt = parseInstant(input.endsAt);
+    if (startsAt === null || endsAt === null) {
+      throw new AdError(
+        'Datas inválidas. Use, por exemplo, 2027-01-01T00:00+02:00.',
+        'invalid_input',
+      );
+    }
+    if (endsAt.getTime() <= startsAt.getTime()) {
+      throw new AdError('O fim tem de ser depois do início.', 'invalid_input');
+    }
+    if (endsAt.getTime() <= Date.now()) {
+      throw new AdError('Essa campanha já terminou.', 'invalid_input');
+    }
+    if (endsAt.getTime() - startsAt.getTime() > 366 * 86_400_000) {
+      throw new AdError('Uma campanha dura no máximo um ano.', 'invalid_input');
+    }
+    const price = Number(input.priceMt);
+    if (!Number.isFinite(price) || price < 0 || price > 100_000_000) {
+      throw new AdError('Preço inválido.', 'invalid_input');
+    }
+    const category = input.categorySlug?.trim() || null;
+    if (uploaded) {
+      // The picture the team chose, cleaned and stored like listing photos.
+      if (!this.media) throw new AdError('Não é possível guardar imagens.', 'unavailable');
+      try {
+        imageUrl = `/api/media/${await this.media.storeDataUrl(imageUrl)}`;
+      } catch (e) {
+        if (e instanceof MediaError) throw new AdError(e.message, 'invalid_input');
+        throw e;
+      }
+    }
+
+    const overlaps = await this.db
+      .select({
+        id: adCampaign.id,
+        advertiserName: adCampaign.advertiserName,
+        startsAt: adCampaign.startsAt,
+        endsAt: adCampaign.endsAt,
+      })
+      .from(adCampaign)
+      .where(
+        and(
+          eq(adCampaign.status, 'active'),
+          eq(adCampaign.placement, input.placement),
+          category === null
+            ? isNull(adCampaign.categorySlug)
+            : or(isNull(adCampaign.categorySlug), eq(adCampaign.categorySlug, category)),
+          lte(adCampaign.startsAt, endsAt),
+          gte(adCampaign.endsAt, startsAt),
+        ),
+      )
+      .limit(20);
+
+    const id = randomUUID();
+    const [row] = await this.db
+      .insert(adCampaign)
+      .values({
+        id,
+        advertiserName: name,
+        advertiserContact: input.advertiserContact?.trim() || null,
+        imageUrl,
+        clickUrl,
+        headline: input.headline?.trim() || null,
+        placement: input.placement,
+        categorySlug: category,
+        startsAt,
+        endsAt,
+        priceCents: Math.round(price * 100),
+        status: 'active',
+        reportToken: randomBytes(32).toString('base64url'),
+        invoiceRef: input.invoiceRef?.trim() || null,
+      })
+      .returning();
+    return {
+      campaign: toAdmin(row!),
+      overlaps: overlaps.map((o) => ({
+        id: o.id,
+        advertiserName: o.advertiserName,
+        startsAt: o.startsAt.toISOString(),
+        endsAt: o.endsAt.toISOString(),
+      })),
+    };
+  }
+
+  /** The advertiser's report, by the private token in its link (GTM-07). */
+  async report(token: string): Promise<CampaignReport | null> {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+    const [r] = await this.db
+      .select()
+      .from(adCampaign)
+      .where(eq(adCampaign.reportToken, token))
+      .limit(1);
+    if (!r) return null;
+    const now = Date.now();
+    const state: CampaignReport['state'] =
+      r.status === 'ended' || r.endsAt.getTime() <= now
+        ? 'ended'
+        : r.startsAt.getTime() > now
+          ? 'scheduled'
+          : 'live';
+    return {
+      advertiserName: r.advertiserName,
+      placement: r.placement,
+      categorySlug: r.categorySlug,
+      headline: r.headline,
+      startsAt: r.startsAt.toISOString(),
+      endsAt: r.endsAt.toISOString(),
+      state,
+      impressions: r.impressions,
+      clicks: r.clicks,
+    };
+  }
+
   /** Admin-lite: all campaigns with their stats. */
   async listAdmin(): Promise<CampaignAdmin[]> {
     const rows = await this.db
@@ -278,6 +465,31 @@ export function isGamblingAd(...texts: string[]): boolean {
   return texts.some((t) => GAMBLING.test(t.replace(/[._/-]+/g, ' ')));
 }
 
+function toServed(r: {
+  id: string;
+  imageUrl: string;
+  clickUrl: string;
+  headline: string | null;
+  advertiser: string;
+}): ServedAd {
+  return {
+    id: r.id,
+    imageUrl: r.imageUrl,
+    clickUrl: r.clickUrl,
+    headline: r.headline,
+    advertiser: r.advertiser,
+  };
+}
+
+/** An ISO 8601 date-time with a time zone (or a bare date, read as UTC). */
+function parseInstant(v: string): Date | null {
+  const s = (v ?? '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2}))?$/.test(s))
+    return null;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function toAdmin(r: typeof adCampaign.$inferSelect): CampaignAdmin {
   return {
     id: r.id,
@@ -290,5 +502,7 @@ function toAdmin(r: typeof adCampaign.$inferSelect): CampaignAdmin {
     priceCents: r.priceCents,
     impressions: r.impressions,
     clicks: r.clicks,
+    invoiceRef: r.invoiceRef ?? null,
+    reportPath: r.reportToken ? `/anunciar/relatorio/${r.reportToken}` : null,
   };
 }

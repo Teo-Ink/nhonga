@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiFetch, readJson, withApi } from '../../../../../lib/bff';
+import { isRobotUserAgent } from '../../../../../lib/robots-ua';
 
 // Promo click tracker: records the click on the API, then redirects to the
 // advertiser's URL. Only redirects to the campaign's stored http(s) URL (set by
@@ -11,7 +12,9 @@ async function handleGET(
 ): Promise<Response> {
   const { id } = await ctx.params;
   try {
-    const res = await apiFetch(`/ads/${encodeURIComponent(id)}/click`, {
+    // A robot following the link is sent on but not counted (GTM-09).
+    const robot = isRobotUserAgent(_req.headers.get('user-agent'));
+    const res = await apiFetch(`/ads/${encodeURIComponent(id)}/click${robot ? '?count=0' : ''}`, {
       method: 'POST',
       cache: 'no-store',
     });

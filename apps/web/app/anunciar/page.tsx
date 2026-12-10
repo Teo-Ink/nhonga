@@ -58,11 +58,13 @@ export default async function AdvertisePage() {
         {a.page_title}
       </h1>
       <p className="spotpage__lead">{a.page_subtitle}</p>
-      <p>
-        <a className="section__link" href="/anunciar/painel">
-          {a.panel_link} →
-        </a>
-      </p>
+      {IS_DEMO ? (
+        <p>
+          <a className="section__link" href="/anunciar/painel">
+            {a.panel_link} →
+          </a>
+        </p>
+      ) : null}
       {IS_DEMO ? (
         <p className="notice" role="note">
           {a.demo_note}
@@ -101,7 +103,28 @@ export default async function AdvertisePage() {
         ))}
       </div>
 
-      <AdBookingForm t={a} plans={plans} categories={cats} />
+      {IS_DEMO ? (
+        <AdBookingForm t={a} plans={plans} categories={cats} />
+      ) : (
+        // GTM-08: there is no online payment for advertising. Businesses ask
+        // for a proposal; the team signs the order and puts it live.
+        <div className="card profile__card" id="pedir-proposta">
+          <h2 className="spotpage__h2">Pedir uma proposta</h2>
+          <p>
+            Diga-nos que espaço e que datas lhe interessam e preparamos uma proposta com preço,
+            exclusividade e o relatório da campanha. Respondemos num dia útil.
+          </p>
+          <p>
+            <a
+              className="btn btn--cta"
+              href="mailto:ceo@tcconsultoria.co.mz?subject=Publicidade%20no%20Nhonga"
+            >
+              Escrever para ceo@tcconsultoria.co.mz
+            </a>
+          </p>
+          <p className="profile__hint">Ou ligue ou escreva por WhatsApp: +258 84 287 2010.</p>
+        </div>
+      )}
 
       <div className="spotboost">
         <div>

@@ -36,6 +36,11 @@ paths:
           required: false
           schema:
             type: string
+        - name: count
+          in: query
+          required: false
+          schema:
+            type: string
         - name: placement
           in: query
           required: false
@@ -100,6 +105,11 @@ paths:
           required: true
           schema:
             type: string
+        - name: count
+          in: query
+          required: false
+          schema:
+            type: string
       security: []
       responses:
         "200":
@@ -137,6 +147,41 @@ paths:
           content:
             application/json:
               schema: {}
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags:
+        - ads
+      operationId: Ads_create
+      summary: POST /ads/admin
+      parameters:
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdCampaignCreate"
+      responses:
+        "201":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
         "429":
@@ -191,6 +236,33 @@ paths:
           content:
             application/json:
               schema: {}
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /ads/report/{token}:
+    get:
+      tags:
+        - ads
+      operationId: Ads_report
+      summary: GET /ads/report/{token}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
         "429":
           $ref: "#/components/responses/Problem"
         default:
@@ -3652,6 +3724,58 @@ components:
         - placement
         - days
         - paymentMethod
+    AdCampaignCreate:
+      type: object
+      properties:
+        advertiserName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        advertiserContact:
+          type: string
+          maxLength: 120
+        imageUrl:
+          type: string
+          minLength: 1
+          maxLength: 4100000
+        clickUrl:
+          type: string
+          maxLength: 2000
+          format: uri
+        headline:
+          type: string
+          maxLength: 120
+        placement:
+          type: string
+          minLength: 1
+          maxLength: 32
+        categorySlug:
+          type: string
+          minLength: 1
+          maxLength: 160
+        startsAt:
+          type: string
+          minLength: 1
+          maxLength: 40
+        endsAt:
+          type: string
+          minLength: 1
+          maxLength: 40
+        priceMt:
+          type: number
+          minimum: 0
+          maximum: 100000000
+        invoiceRef:
+          type: string
+          maxLength: 60
+      required:
+        - advertiserName
+        - imageUrl
+        - clickUrl
+        - placement
+        - startsAt
+        - endsAt
+        - priceMt
     BannerGenerate:
       type: object
       properties:

@@ -2,6 +2,7 @@
 // so it talks to the API over the private network, never from the browser.
 
 import { forwardedFor } from './client-ip';
+import { isRobotRequest } from './robots-ua';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 
@@ -340,6 +341,27 @@ export async function getAdCampaigns(): Promise<AdCampaignAdmin[]> {
   }
 }
 
+/** The advertiser's private report (GTM-07), or null for an unknown link. */
+export interface AdReport {
+  advertiserName: string;
+  placement: string;
+  categorySlug: string | null;
+  headline: string | null;
+  startsAt: string;
+  endsAt: string;
+  state: 'scheduled' | 'live' | 'ended';
+  impressions: number;
+  clicks: number;
+}
+export async function getAdReport(token: string): Promise<AdReport | null> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  try {
+    return await get<AdReport>(`/ads/report/${token}`);
+  } catch {
+    return null;
+  }
+}
+
 /** Example rate card (cents/day) per placement, for the booking form. */
 export async function getAdPlans(): Promise<Record<string, number>> {
   try {
@@ -354,6 +376,8 @@ export async function getAd(placement: string, category?: string): Promise<Serve
   try {
     const qs = new URLSearchParams({ placement });
     if (category) qs.set('category', category);
+    // A robot sees the campaign but is not counted (GTM-09).
+    if (await isRobotRequest()) qs.set('count', '0');
     const data = await get<{ ad: ServedAd | null }>(`/ads?${qs.toString()}`);
     return data.ad;
   } catch {

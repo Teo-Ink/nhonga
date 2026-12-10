@@ -13,6 +13,8 @@ export function isUploadRoute(method: string | undefined, path: string): boolean
   if (method === 'POST' && p === '/catalog/products') return true;
   if (method === 'PATCH' && /^\/catalog\/products\/[^/]+$/.test(p)) return true;
   if (method === 'POST' && p === '/assistant/listing-photo') return true;
+  // GTM-07: the team uploads the advertiser's picture with the campaign.
+  if (method === 'POST' && p === '/ads/admin') return true;
   return false;
 }
 
