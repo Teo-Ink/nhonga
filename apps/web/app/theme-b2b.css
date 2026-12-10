@@ -589,16 +589,36 @@
   color: #002816;
 }
 
-/* Footer: quiet and dark, so the green stays for actions. */
+/* Footer: Accio ink, a dark green-black, so the bright green stays for
+   actions. Same in light and dark. Headings in vivid green, links light. */
 .wlftr,
 :root[data-theme='light'] .wlftr,
 :root[data-theme='dark'] .wlftr {
-  background: #1c1c1c;
+  background: linear-gradient(180deg, #0b1416 0%, #0f2a22 100%);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .wlftr {
-    background: #0e0e0e;
+    background: linear-gradient(180deg, #0b1416 0%, #0f2a22 100%);
   }
+}
+.wlftr__col-title {
+  color: #03f58f;
+}
+.wlftr__col a,
+.wlftr__tagline {
+  color: #b9c7c2;
+}
+.wlftr__col a:hover,
+.wlftr__top {
+  color: #03f58f;
+}
+.wlftr__pay li {
+  border-color: rgba(3, 245, 143, 0.22);
+  color: #d5e3de;
+}
+.wlftr__bar {
+  border-top-color: rgba(3, 245, 143, 0.14);
+  color: #93a59f;
 }
 
 /* Fields sit on white cards now, so they are white with a soft edge. */
