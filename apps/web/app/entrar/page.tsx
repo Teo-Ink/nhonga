@@ -2,9 +2,18 @@
 import { IS_DEMO } from '../../lib/demo';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { isValidMzMsisdn } from '@nhonga/shared';
+import { isValidMzMsisdn, operatorLabel, operatorOf } from '@nhonga/shared';
 import { pt } from '../../lib/i18n/pt';
-import { IconGoogle, IconFacebook, IconChevronLeft } from '../../components/icons';
+import {
+  IconGoogle,
+  IconFacebook,
+  IconChevronLeft,
+  IconCheck,
+  IconCamera,
+  IconHeart,
+  IconChat,
+  IconShield,
+} from '../../components/icons';
 import { useSession } from '../../components/auth/SessionProvider';
 import { Logo } from '../../components/Logo';
 
@@ -16,6 +25,20 @@ type Step = 'phone' | 'code';
 
 /** The API's minimum gap between two codes for one number. */
 const RESEND_SECONDS = 60;
+const CODE_LENGTH = 6;
+
+/**
+ * Keeps what a person types or pastes as the 9-digit national number and
+ * shows it spaced like a Mozambican number: "84 123 4567". A pasted
+ * +258 / 00258 / 258 prefix is dropped, since the field already shows +258.
+ */
+function formatPhone(raw: string): string {
+  let d = raw.replace(/\D/g, '');
+  if (d.startsWith('00258')) d = d.slice(5);
+  else if (d.startsWith('258') && d.length > 9) d = d.slice(3);
+  d = d.slice(0, 9);
+  return [d.slice(0, 2), d.slice(2, 5), d.slice(5)].filter(Boolean).join(' ');
+}
 
 export default function AuthPage() {
   const t = pt.auth;
@@ -73,6 +96,8 @@ export default function AuthPage() {
     `/api/auth/social/${provider}/start?next=${encodeURIComponent(next)}`;
 
   const phoneValid = isValidMzMsisdn(phone);
+  const operator = phoneValid ? operatorOf(phone) : null;
+  const phoneDigits = phone.replace(/\D/g, '');
 
   async function requestCode(e: React.SyntheticEvent, channel?: 'whatsapp' | 'sms') {
     e.preventDefault();
@@ -86,7 +111,7 @@ export default function AuthPage() {
       const res = await fetch('/api/auth/request', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ phone, ...(channel ? { channel } : {}) }),
+        body: JSON.stringify({ phone: phoneDigits, ...(channel ? { channel } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         challengeId?: string;
@@ -112,10 +137,12 @@ export default function AuthPage() {
     }
   }
 
-  async function verify(e: React.FormEvent) {
-    e.preventDefault();
+  async function verify(e?: React.FormEvent, typed?: string) {
+    e?.preventDefault();
+    if (busy) return;
     setError('');
-    if (code.trim().length !== 6) {
+    const value = (typed ?? code).trim();
+    if (value.length !== CODE_LENGTH) {
       setError(t.code_required);
       return;
     }
@@ -124,7 +151,7 @@ export default function AuthPage() {
       const res = await fetch('/api/auth/verify', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ challengeId, code: code.trim() }),
+        body: JSON.stringify({ challengeId, code: value }),
       });
       const data = (await res.json().catch(() => ({}))) as { user?: unknown; message?: string };
       if (!res.ok || !data.user) {
@@ -156,52 +183,62 @@ export default function AuthPage() {
         </ol>
         {/* DESIGN-03: what an account is for, beside the form. */}
         <ul className="onb__perks">
-          <li>Publique anúncios grátis, em minutos</li>
-          <li>Guarde favoritos e pesquisas</li>
-          <li>Fale com vendedores por mensagem</li>
+          <li>
+            <span className="onb__perkicon" aria-hidden="true">
+              <IconCamera />
+            </span>
+            {t.perk_sell}
+          </li>
+          <li>
+            <span className="onb__perkicon" aria-hidden="true">
+              <IconHeart />
+            </span>
+            {t.perk_save}
+          </li>
+          <li>
+            <span className="onb__perkicon" aria-hidden="true">
+              <IconChat />
+            </span>
+            {t.perk_chat}
+          </li>
         </ul>
+        <p className="onb__trust">
+          <IconShield /> {t.trust}
+        </p>
       </div>
       <div className="auth__card onb__card">
         {step === 'phone' ? (
           <>
-            {providers.length > 0 ? (
-              <>
-                <div className="auth__social">
-                  {providers.includes('google') ? (
-                    <a className="social-btn social-btn--google" href={socialHref('google')}>
-                      <IconGoogle />
-                      <span>{t.google}</span>
-                    </a>
-                  ) : null}
-                  {providers.includes('facebook') ? (
-                    <a className="social-btn social-btn--facebook" href={socialHref('facebook')}>
-                      <IconFacebook />
-                      <span>{t.facebook}</span>
-                    </a>
-                  ) : null}
-                </div>
-                <div className="auth__divider" role="separator">
-                  <span>{t.phone_or}</span>
-                </div>
-              </>
-            ) : null}
             <p className="auth__subtitle onb__lead">
               {hasWhatsApp ? t.otp_subtitle_wa : t.otp_subtitle}
             </p>
             <form onSubmit={requestCode} noValidate>
               <label className="field">
                 <span className="field__label">{t.phone_label}</span>
-                <input
-                  className="field__input"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder={t.phone_ph}
-                  inputMode="tel"
-                  autoComplete="tel"
-                  aria-invalid={error !== '' && !phoneValid}
-                  autoFocus
-                />
-                <span className="field__hint">{t.phone_hint}</span>
+                <span className={`phonefield${phoneValid ? ' is-valid' : ''}`}>
+                  <span className="phonefield__cc" aria-hidden="true">
+                    +258
+                  </span>
+                  <input
+                    className="field__input phonefield__input"
+                    value={phone}
+                    onChange={(e) => setPhone(formatPhone(e.target.value))}
+                    placeholder={t.phone_ph}
+                    inputMode="tel"
+                    autoComplete="tel-national"
+                    aria-invalid={error !== '' && !phoneValid}
+                    aria-describedby="phone-hint"
+                    autoFocus
+                  />
+                  {phoneValid ? (
+                    <span className="phonefield__ok" aria-hidden="true">
+                      <IconCheck />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="field__hint" id="phone-hint" aria-live="polite">
+                  {operator ? t.phone_ok.replace('{op}', operatorLabel(operator)) : t.phone_hint}
+                </span>
               </label>
               {error ? (
                 <p className="field__error" role="alert">
@@ -221,12 +258,33 @@ export default function AuthPage() {
                   {t.send_code_sms}
                 </button>
               ) : null}
-              {providers.length > 0 ? <p className="auth__legal">{t.social_note}</p> : null}
-              <p className="auth__legal">
-                {t.legal_before} <a href="/termos">{t.legal_terms}</a> {t.legal_and}{' '}
-                <a href="/privacidade">{t.legal_privacy}</a>.
-              </p>
             </form>
+            {providers.length > 0 ? (
+              <>
+                <div className="auth__divider" role="separator">
+                  <span>{t.social_or}</span>
+                </div>
+                <div className="auth__social auth__social--row">
+                  {providers.includes('google') ? (
+                    <a className="social-btn social-btn--google" href={socialHref('google')}>
+                      <IconGoogle />
+                      <span>{t.google_short}</span>
+                    </a>
+                  ) : null}
+                  {providers.includes('facebook') ? (
+                    <a className="social-btn social-btn--facebook" href={socialHref('facebook')}>
+                      <IconFacebook />
+                      <span>{t.facebook_short}</span>
+                    </a>
+                  ) : null}
+                </div>
+                <p className="auth__legal">{t.social_note}</p>
+              </>
+            ) : null}
+            <p className="auth__legal">
+              {t.legal_before} <a href="/termos">{t.legal_terms}</a> {t.legal_and}{' '}
+              <a href="/privacidade">{t.legal_privacy}</a>.
+            </p>
           </>
         ) : (
           <>
@@ -245,7 +303,10 @@ export default function AuthPage() {
               {t.code_title}
             </h2>
             <p className="auth__subtitle" style={{ marginTop: 0 }}>
-              {(sentBy === 'whatsapp' ? t.code_sent_wa : t.code_sent_to).replace('{phone}', phone)}
+              {(sentBy === 'whatsapp' ? t.code_sent_wa : t.code_sent_to).replace(
+                '{phone}',
+                `+258 ${phone}`,
+              )}
             </p>
             {devCode ? (
               <p className="auth__notice" role="status">
@@ -255,16 +316,36 @@ export default function AuthPage() {
             <form onSubmit={verify} noValidate>
               <label className="field">
                 <span className="field__label">{t.code_label}</span>
-                <input
-                  className="field__input auth__code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder={t.code_ph}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  aria-invalid={error !== ''}
-                  autoFocus
-                />
+                {/* One real input (so paste and the phone's code suggestion
+                    work), drawn as six boxes. The sixth digit signs in. */}
+                <span className="codefield">
+                  <input
+                    className="codefield__input"
+                    value={code}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+                      setCode(v);
+                      if (v.length === CODE_LENGTH) void verify(undefined, v);
+                    }}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={CODE_LENGTH}
+                    aria-invalid={error !== ''}
+                    autoFocus
+                  />
+                  <span className="codefield__boxes" aria-hidden="true">
+                    {Array.from({ length: CODE_LENGTH }, (_, i) => (
+                      <span
+                        key={i}
+                        className={`codefield__box${
+                          i === Math.min(code.length, CODE_LENGTH - 1) ? ' is-next' : ''
+                        }${code[i] ? ' is-filled' : ''}`}
+                      >
+                        {code[i] ?? ''}
+                      </span>
+                    ))}
+                  </span>
+                </span>
               </label>
               {error ? (
                 <p className="field__error" role="alert">
