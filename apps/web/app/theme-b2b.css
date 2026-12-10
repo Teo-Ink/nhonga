@@ -36,7 +36,7 @@
   background-image: linear-gradient(90deg, #13d0aa 0%, #0aa557 100%);
 }
 
-/* Strip above the hero: the 'topstrip' ad slot. Deep colour on the left with
+/* Strip above the hero: the 'topstrip' ad slot. Deep ink on the left with
    the line of text, a lighter slanted end with the button. */
 .promostrip {
   position: relative;
@@ -48,7 +48,7 @@
   min-height: 40px;
   margin-left: calc(50% - 50vw);
   padding: 6px clamp(120px, 30vw, 420px) 6px var(--space-4);
-  background: #992800;
+  background: linear-gradient(90deg, #0b1416 0%, #0f2a22 100%);
   color: #fff;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -56,7 +56,7 @@
   overflow: hidden;
 }
 .promostrip__text strong {
-  color: #ffc04d;
+  color: #03f58f;
 }
 .promostrip__label {
   flex: 0 0 auto;
@@ -75,8 +75,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  color: #1f1f1f;
-  background: linear-gradient(90deg, #4fe6c3 0%, #1be9b6 100%);
+  color: #002816;
+  background: linear-gradient(90deg, #1be9b6 0%, #03f58f 100%);
   clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%);
 }
 .promostrip__cta {
@@ -84,7 +84,7 @@
   text-underline-offset: 3px;
 }
 .promostrip:hover .promostrip__end {
-  background: linear-gradient(90deg, #ffd27a 0%, #ffb52e 100%);
+  background: linear-gradient(90deg, #4fe6c3 0%, #1be9b6 100%);
 }
 
 /* Search band. */
@@ -127,7 +127,7 @@
   padding: 10px 10px 10px var(--space-5);
   border: 2px solid var(--primary-500);
   border-radius: 20px;
-  box-shadow: 0 8px 28px rgba(255, 66, 0, 0.12);
+  box-shadow: 0 8px 28px rgba(13, 204, 108, 0.14);
   background: var(--surface);
 }
 .srchero__box .herofind__search input {
@@ -305,7 +305,7 @@
 .deckbanner__slide--brand::before {
   right: -170px;
   top: -190px;
-  border-color: rgba(255, 106, 0, 0.35);
+  border-color: rgba(13, 204, 108, 0.35);
 }
 .deckbanner__words {
   position: relative;
