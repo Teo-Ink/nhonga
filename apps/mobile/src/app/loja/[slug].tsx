@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { getShop, listProducts, revealContact, type ProductListItem, type Shop } from '@/lib/api';
@@ -20,6 +21,8 @@ import { brand, radius, shadow, space } from '@/lib/theme';
 // since, contact) plus a grid of their active listings (?vendor=slug). The
 // header is built only from what the catalogue knows — no invented bio or banner.
 export default function ShopScreen() {
+  // Room for Android's navigation bar at the end of the page.
+  const insets = useSafeAreaInsets();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -180,7 +183,7 @@ export default function ShopScreen() {
       keyExtractor={(p) => p.id}
       numColumns={numColumns}
       style={styles.list}
-      contentContainerStyle={styles.listContent}
+      contentContainerStyle={[styles.listContent, { paddingBottom: space.xl + insets.bottom }]}
       columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
       ListHeaderComponent={
         <>

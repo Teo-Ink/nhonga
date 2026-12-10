@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   formatMZN,
   getProPlans,
@@ -38,6 +39,8 @@ function benefits(p: ProPlan): string[] {
 // Nhonga Pro plans (PRO-05). Paid from the wallet balance, like on the website:
 // the app never takes a card or a mobile-money PIN here.
 export default function PlansScreen() {
+  // Room for Android's navigation bar at the end of the page.
+  const insets = useSafeAreaInsets();
   const keys = useRef(new ActionKeys());
   const [plans, setPlans] = useState<ProPlan[] | null>(null);
   const [wallet, setWallet] = useState<WalletView | null>(null);
@@ -99,7 +102,7 @@ export default function PlansScreen() {
     : null;
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView contentContainerStyle={[styles.page, { paddingBottom: space.xl + insets.bottom }]}>
       <Text style={styles.lead}>
         Mais anúncios, mais fotos e destaques incluídos. Paga com o saldo da carteira.
       </Text>
