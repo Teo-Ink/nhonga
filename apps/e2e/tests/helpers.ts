@@ -44,8 +44,9 @@ export async function signIn(page: Page, phone = freshPhone(), next = '/conta'):
   ]);
   const { devCode } = (await res.json()) as { devCode?: string };
   expect(devCode, 'the test API must run with SMS_MODE=mock').toMatch(/^\d{6}$/);
+  // The sixth digit signs in by itself; the Entrar button stays for anyone who
+  // types slowly or edits the code.
   await page.getByRole('textbox', { name: /Código de 6 dígitos/ }).fill(devCode!);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.waitForURL((u) => u.pathname === next.split('?')[0]);
   return phone;
 }

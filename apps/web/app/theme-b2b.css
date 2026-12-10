@@ -496,6 +496,145 @@
 .onb__card input {
   border-radius: var(--radius-md);
 }
+
+/* Benefits with an icon each, and one line on how signing in works. */
+.onb__perks li::before {
+  content: none;
+}
+.onb__perkicon {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+  color: var(--brand);
+}
+.onb__perkicon svg {
+  width: 18px;
+  height: 18px;
+}
+.onb__trust {
+  display: none;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  max-width: 36ch;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.onb__trust svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--brand);
+}
+
+/* Phone number: +258 fixed in front, the number spaced as typed, a tick
+   when it is a valid Mozambican mobile number. */
+.phonefield {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+.phonefield__cc {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-right: 0;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.onb__card .phonefield__input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding-right: 40px;
+  font-size: 1.125rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.phonefield__ok {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--brand-solid);
+  color: var(--on-brand);
+}
+.phonefield__ok svg {
+  width: 14px;
+  height: 14px;
+}
+.phonefield.is-valid + .field__hint {
+  color: var(--brand);
+  font-weight: var(--weight-medium);
+}
+
+/* The code: one real input laid over six boxes. */
+.codefield {
+  position: relative;
+  display: block;
+}
+.codefield__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+  z-index: 1;
+}
+.codefield__boxes {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-2);
+}
+.codefield__box {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 1.5rem;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.codefield__box.is-filled {
+  border-color: var(--brand);
+}
+.codefield__input:focus-visible + .codefield__boxes .codefield__box.is-next {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 25%, transparent);
+}
+.codefield__input[aria-invalid='true'] + .codefield__boxes .codefield__box {
+  border-color: var(--danger);
+}
+
+/* Google and Facebook side by side, below the phone form. */
+.auth__social--row {
+  flex-direction: row;
+}
+.auth__social--row .social-btn {
+  flex: 1;
+  min-height: 46px;
+}
+.onb__card .auth__divider {
+  margin-top: var(--space-2);
+}
 @media (min-width: 960px) {
   .onb {
     flex-direction: row;
@@ -513,6 +652,9 @@
   }
   .onb__perks {
     display: grid;
+  }
+  .onb__trust {
+    display: flex;
   }
   .onb__help {
     position: absolute;
@@ -589,16 +731,36 @@
   color: #002816;
 }
 
-/* Footer: quiet and dark, so the green stays for actions. */
+/* Footer: Accio ink, a dark green-black, so the bright green stays for
+   actions. Same in light and dark. Headings in vivid green, links light. */
 .wlftr,
 :root[data-theme='light'] .wlftr,
 :root[data-theme='dark'] .wlftr {
-  background: #1c1c1c;
+  background: linear-gradient(180deg, #0b1416 0%, #0f2a22 100%);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .wlftr {
-    background: #0e0e0e;
+    background: linear-gradient(180deg, #0b1416 0%, #0f2a22 100%);
   }
+}
+.wlftr__col-title {
+  color: #03f58f;
+}
+.wlftr__col a,
+.wlftr__tagline {
+  color: #b9c7c2;
+}
+.wlftr__col a:hover,
+.wlftr__top {
+  color: #03f58f;
+}
+.wlftr__pay li {
+  border-color: rgba(3, 245, 143, 0.22);
+  color: #d5e3de;
+}
+.wlftr__bar {
+  border-top-color: rgba(3, 245, 143, 0.14);
+  color: #93a59f;
 }
 
 /* Fields sit on white cards now, so they are white with a soft edge. */
@@ -1203,4 +1365,27 @@ button.srchero__tab {
 .staff__confirm {
   display: inline-flex;
   gap: var(--space-2);
+}
+
+/* Sign-in, code step: the way back is a plain link, the title and the
+   sentence under it sit together. */
+.onb__card .pdp__back {
+  align-self: flex-start;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: var(--tap-min);
+  color: var(--brand);
+  font-weight: var(--weight-semibold);
+}
+.onb__card .pdp__back:hover {
+  text-decoration: underline;
+}
+.onb__card .card__title {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.onb__card .card__title + .auth__subtitle {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  text-align: left;
 }

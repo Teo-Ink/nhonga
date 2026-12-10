@@ -16,12 +16,12 @@ import splashIcon from '@/assets/images/splash-icon.png';
 // The opening of the app (BRAND-03). The system splash shows the Nhonga
 // symbol on green; this view starts as the very same picture, at the same
 // size and place, so the hand-over is invisible. Then the symbol springs, a
-// mint ring spreads from it, the name and the line come up beneath, and the
+// deep-green ring spreads from it, the name and the line come up beneath, and the
 // whole screen opens onto the app. About 1.6 seconds; for people who ask for
 // less motion it only fades. It never waits on the network.
 
 const GREEN = '#0AA557';
-const MINT = '#1BE9B6';
+const RING = '#065C33';
 /** Same width as the system splash (app.json, expo-splash-screen imageWidth). */
 const ICON = 76;
 const HOLD_MS = 1250;
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     height: ICON,
     borderRadius: ICON / 2,
     borderWidth: 3,
-    borderColor: MINT,
+    borderColor: RING,
   },
   // Below the symbol, so the symbol itself stays where the system put it.
   words: { position: 'absolute', top: '50%', marginTop: ICON / 2 + 28, alignItems: 'center' },
