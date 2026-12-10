@@ -1,4 +1,6 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { StatusBar } from 'expo-status-bar';
 import { FavoritesProvider } from '@/lib/favorites';
 import { PlaceProvider } from '@/lib/place';
@@ -7,6 +9,11 @@ import { sendCrashReport } from '@/lib/api';
 import { createCrashReporter, installCrashHandler } from '@/lib/crash-report';
 import { brand } from '@/lib/theme';
 import appConfig from '../../app.json';
+
+// The system splash stays up until the animated opening has drawn the same
+// picture over it (components/AnimatedSplash), then goes without a fade.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 0, fade: false });
 
 // Unhandled JavaScript errors are reported to the Nhonga API (OPS-06).
 // Installed once, when the app starts; skipped in development, where the red
@@ -39,6 +46,7 @@ export default function RootLayout() {
           <Stack.Screen name="planos" options={{ title: 'Nhonga Pro' }} />
           <Stack.Screen name="publicar" options={{ title: 'Publicar anúncio' }} />
         </Stack>
+        <AnimatedSplash />
       </PlaceProvider>
     </FavoritesProvider>
   );

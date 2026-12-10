@@ -50,13 +50,21 @@ export async function AdSlot({
         // The creative is a CSS background image, not an <img>: it has no load-
         // state management, lazy-unload or next/image involvement, so it renders
         // immediately and never "disappears".
+        // The picture is its own layer so it can drift slowly (a gentle zoom
+        // and pan) without moving the words; the words come in once on load.
         <a
-          className="spotbox__media"
+          className="spotbox__media spotbox__media--live"
           href={`/api/spot/${ad.id}/click`}
           target="_blank"
           rel="noopener noreferrer sponsored"
-          style={{ backgroundImage: `url("${ad.imageUrl.replace(/["\\]/g, encodeURIComponent)}")` }}
         >
+          <span
+            className="spotbox__bg"
+            aria-hidden="true"
+            style={{
+              backgroundImage: `url("${ad.imageUrl.replace(/["\\]/g, encodeURIComponent)}")`,
+            }}
+          />
           <span className="spotbox__adscrim" aria-hidden="true" />
           <span className="spotbox__adtext">
             <strong className="spotbox__adname">{ad.advertiser}</strong>
