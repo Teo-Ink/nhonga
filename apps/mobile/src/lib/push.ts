@@ -43,7 +43,7 @@ export async function registerForPush(): Promise<string | null> {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Alertas Nhonga',
       importance: Notifications.AndroidImportance.DEFAULT,
-      lightColor: '#FF4200',
+      lightColor: '#0DCC6C',
     });
   }
 

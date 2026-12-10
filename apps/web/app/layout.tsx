@@ -70,7 +70,7 @@ export const viewport = {
   // Browser/status bar = the header colour (tokens.css --header-bg).
   // The site opens in the light theme whatever the device setting (UX-16), so
   // there is one colour here.
-  themeColor: '#db3900',
+  themeColor: '#0aa557',
 };
 
 // Before first paint, restore the theme and the "poupar dados" preference so
