@@ -5281,8 +5281,8 @@ a.seller:focus-visible {
   padding: var(--space-6) var(--space-5);
   border-radius: var(--radius-lg);
   background:
-    radial-gradient(120% 140% at 90% -10%, rgba(242, 183, 5, 0.18), transparent 55%),
-    linear-gradient(135deg, var(--primary-700) 0%, var(--primary-600) 100%);
+    radial-gradient(120% 140% at 90% -10%, rgba(27, 233, 182, 0.18), transparent 55%),
+    linear-gradient(135deg, var(--primary-800) 0%, var(--primary-700) 100%);
   color: #ffffff;
   overflow: hidden;
 }
@@ -5480,7 +5480,7 @@ a.seller:focus-visible {
   align-items: center;
   gap: 10px;
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(135deg, var(--primary-700) 0%, var(--primary-600) 100%);
+  background: linear-gradient(135deg, var(--primary-800) 0%, var(--primary-700) 100%);
   color: #ffffff;
 }
 .chatpanel__avatar {

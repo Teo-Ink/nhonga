@@ -10,10 +10,13 @@ OUT = ROOT / 'app' / 'tokens.css'
 # Ramps. The brand is orange (BRAND-02, Dec 2026): primary-500 = #FF4200 is the pure
 # brand colour, for marks, borders and large shapes. White text needs 4.5:1, which the pure
 # colour does not give (3.5:1), so fills behind text use primary-600 and text uses primary-700.
-PRIMARY = {50:'#fff1eb',100:'#ffe0d4',200:'#ffc2ac',300:'#ff9a78',400:'#ff6d3d',500:'#ff4200',600:'#db3900',700:'#c23200',800:'#992800',900:'#661b00',950:'#3d1000'}
-ACCENT = {50:'#fff7ea',100:'#ffeccc',200:'#ffd88f',300:'#ffc04d',400:'#ffa500',500:'#f09600',600:'#c77c00',700:'#8f5900',800:'#684100',900:'#4a2e00'}
+# BRAND-03 (Dec 2026): the green of accio.com replaces the orange. The bright
+# green (#0DCC6C) is too light for white text, so, as on accio.com, fills carry
+# dark ink (#002816) and green text uses primary-700.
+PRIMARY = {50:'#eafff3',100:'#c8f7dc',200:'#8eedb9',300:'#4de094',400:'#1fd97f',500:'#0dcc6c',600:'#0aa557',700:'#087a43',800:'#065c33',900:'#043d22',950:'#002816'}
+ACCENT = {50:'#e8fdf8',100:'#c6f8ec',200:'#8ff0d8',300:'#4fe6c3',400:'#1be9b6',500:'#13d0aa',600:'#0fa98a',700:'#0b7d66',800:'#08594a',900:'#053d33'}
 NEUTRAL = {0:'#ffffff',25:'#fbfbfb',50:'#f7f7f7',100:'#eeeeee',200:'#dddddd',300:'#c4c4c4',400:'#a3a3a3',500:'#838382',600:'#666666',700:'#454545',800:'#333333',900:'#1f1f1f',950:'#111111'}
-# Green is no longer the brand: it only says "success".
+# Success stays a darker teal-green, always with an icon or words.
 GREEN = {50:'#e8fbf3',200:'#aae7d0',600:'#007a5e',700:'#015e48'}
 RED = {50:'#fff2f1',100:'#ffe2e0',300:'#f28885',500:'#d02a3a',600:'#b51c2f',700:'#921926'}
 AMBER = {50:'#fff5ea',300:'#fec076',500:'#e19000',600:'#c27e00',700:'#915c05'}
@@ -28,22 +31,22 @@ LIGHT = {
   # brand (30%): one orange, three roles
   'brand':'var(--primary-700)',                # brand TEXT / icons / links
   'brand-500':'var(--primary-500)',            # the pure brand colour: marks, toggles, large shapes
-  'brand-solid':'var(--primary-600)',          # brand FILL behind --on-brand
-  'brand-solid-hover':'var(--primary-700)',
-  'on-brand':'#ffffff',
+  'brand-solid':'var(--primary-600)',          # brand FILL behind --on-brand (3:1 edge on white)
+  'brand-solid-hover':'var(--primary-500)',
+  'on-brand':'var(--primary-950)',
   'brand-subtle':'var(--primary-50)','brand-subtle-strong':'var(--primary-100)',
-  'header-bg':'var(--primary-600)','header-text':'#ffffff',
+  'header-bg':'var(--primary-500)','header-text':'var(--primary-950)',
   'link':'var(--primary-700)',
-  'text-on-primary':'#ffffff',
+  'text-on-primary':'var(--primary-950)',
   # action (10%): the second orange, only for the main call to action
-  'cta':'var(--accent-400)','cta-hover':'var(--accent-500)','cta-text':'#1a1712','text-on-accent':'#1a1712',
+  'cta':'var(--accent-400)','cta-hover':'var(--accent-500)','cta-text':'#0b1416','text-on-accent':'#0b1416',
   'rating':'var(--amber-600)','rating-text':'var(--amber-700)',
   # feedback — never colour alone: always paired with an icon or text
   'success':'var(--green-700)','success-bg':'var(--green-50)','success-border':'var(--green-200)',
   'warning':'var(--amber-700)','warning-bg':'var(--amber-50)','warning-border':'var(--amber-300)',
   'danger':'var(--red-600)','danger-bg':'var(--red-50)','danger-border':'var(--red-300)','danger-solid':'var(--red-600)','on-danger':'#ffffff',
   'info':'var(--blue-700)','info-bg':'var(--blue-50)','info-border':'var(--blue-300)',
-  'focus-ring':'var(--primary-600)',
+  'focus-ring':'var(--primary-700)',
   'overlay':'rgba(17, 17, 17, 0.55)',
   # legacy names kept so existing components keep working
   'logo-green':'var(--brand-solid)','logo-green-hover':'var(--brand-solid-hover)',
@@ -52,17 +55,17 @@ DARK = {
   'bg':'#141414','bg-subtle':'#191919','surface':'#1e1e1e','surface-raised':'#262626','surface-sunken':'#171717',
   'border':'#363636','border-strong':'#4d4d4d','border-input':'#767676',
   'text':'#ededed','text-muted':'#b3b3b3',
-  'brand':'#ff8f66','brand-500':'var(--primary-400)',
-  'brand-solid':'var(--primary-600)','brand-solid-hover':'var(--primary-700)','on-brand':'#ffffff',
-  'brand-subtle':'#3a1a0e','brand-subtle-strong':'#4a2112',
-  'header-bg':'var(--primary-900)','header-text':'#ffffff','link':'#ff8f66','text-on-primary':'#ffffff',
-  'cta':'var(--accent-400)','cta-hover':'var(--accent-300)','cta-text':'#1a1712','text-on-accent':'#1a1712',
+  'brand':'#4de094','brand-500':'var(--primary-400)',
+  'brand-solid':'var(--primary-500)','brand-solid-hover':'var(--primary-400)','on-brand':'var(--primary-950)',
+  'brand-subtle':'#0d2a1c','brand-subtle-strong':'#123825',
+  'header-bg':'var(--primary-900)','header-text':'#ffffff','link':'#4de094','text-on-primary':'var(--primary-950)',
+  'cta':'var(--accent-400)','cta-hover':'var(--accent-300)','cta-text':'#0b1416','text-on-accent':'#0b1416',
   'rating':'#f0b135','rating-text':'#f0b135',
   'success':'#6bcf9d','success-bg':'#153223','success-border':'#22573b',
   'warning':'#f3ae58','warning-bg':'#3b260c','warning-border':'#6b4612',
   'danger':'#f28885','danger-bg':'#421b1b','danger-border':'#7a2a2a','danger-solid':'var(--red-600)','on-danger':'#ffffff',
   'info':'#76bbe2','info-bg':'#132c3a','info-border':'#22506a',
-  'focus-ring':'#ff8f66','overlay':'rgba(0, 0, 0, 0.65)',
+  'focus-ring':'#4de094','overlay':'rgba(0, 0, 0, 0.65)',
   'logo-green':'var(--brand-solid)','logo-green-hover':'var(--brand-solid-hover)',
 }
 DARK_SHADOWS = """  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.35);
@@ -98,13 +101,13 @@ css = f"""/**
  * Nhonga design tokens. GENERATED by scripts/build-tokens.py — edit there.
  * Verified by scripts/check-contrast.mjs (WCAG 2.2 AA: 4.5:1 text, 3:1 UI).
  *
- * Palette (BRAND-02, December 2026):
- *  · Orange is the brand: #FF4200 (primary-500) for marks, borders and large
- *    shapes; a deeper step (primary-600) behind white text and primary-700 for
- *    orange text, because the pure colour gives only 3.5:1 against white.
- *  · A second, lighter orange (#FFA500) only for the one main action.
+ * Palette (BRAND-03, December 2026, after accio.com):
+ *  · Green is the brand: #0DCC6C (primary-500) for marks, fills and large
+ *    shapes, always with dark ink (#002816) on it; primary-700 for green text,
+ *    because the bright green gives white text far less than 4.5:1.
+ *  · Mint (#1BE9B6) only for the one main action, also with dark ink.
  *  · Neutral greys for surfaces and text.
- *  · Green only for success, red only for errors, blue only for info.
+ *  · Success in a darker teal with an icon, red only for errors, blue for info.
  *  · High contrast by default for outdoor, in-sunlight use on budget phones.
  *
  * Use SEMANTIC tokens in components (--brand, --brand-solid, --danger, …),

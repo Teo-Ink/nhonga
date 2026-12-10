@@ -1,21 +1,21 @@
 // Nhonga brand palette (matches the web design tokens).
-// Colours (BRAND-02, same roles as the website's tokens). `primary` gives
-// 4.5:1 with white, so it serves both as a fill behind white text and as
-// orange text on white. `primaryBright` (#FF4200) is the pure brand colour:
-// only for marks and large shapes, never behind small text.
+// Colours (BRAND-03, after accio.com; same roles as the website's tokens).
+// `primary` gives 5:1 with white, so it serves both as a fill behind white
+// text and as green text on white. `primaryBright` (#0DCC6C) is the bright
+// brand green: for marks and large shapes, never behind small white text.
 export const brand = {
-  primary: '#DB3900',
-  primaryDark: '#C23200',
-  primaryDeep: '#992800',
-  primaryBright: '#FF4200',
-  primaryTint: '#FFF1EB',
-  primaryTintStrong: '#FFE0D4',
-  accent: '#FFA500',
+  primary: '#087A43',
+  primaryDark: '#065C33',
+  primaryDeep: '#043D22',
+  primaryBright: '#0DCC6C',
+  primaryTint: '#EAFFF3',
+  primaryTintStrong: '#C8F7DC',
+  accent: '#1BE9B6',
   ink: '#1F1F1F',
   white: '#ffffff',
   bg: '#f4f4f4',
   page: '#f4f4f4',
-  soft: '#fff1eb',
+  soft: '#eafff3',
   surface: '#ffffff',
   surfaceSunken: '#eeeeee',
   border: '#dddddd',
