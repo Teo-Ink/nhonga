@@ -158,10 +158,16 @@ export default function HomeScreen() {
     setMaxPrice(dMax);
     setFilterOpen(false);
   }
+  // Limpar removes the filters that are in use, not only the choices in the
+  // sheet, and closes it so the full list shows straight away.
   function clearFilters() {
     setDSort('relevance');
     setDMin('');
     setDMax('');
+    setSort('relevance');
+    setMinPrice('');
+    setMaxPrice('');
+    setFilterOpen(false);
   }
 
   const loadProvinces = useCallback(() => {
