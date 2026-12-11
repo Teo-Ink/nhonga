@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aiSearch,
@@ -34,7 +34,7 @@ import { ProductGridSkeleton } from '@/components/Skeleton';
 import { HomeOutro } from '@/components/HomeSections';
 import { CategoryShortcuts, PopularPicks, TrustStrip } from '@/components/HomeModules';
 import { brand, radius, space } from '@/lib/theme';
-import symbol from '@/assets/images/simbolo-branco.png';
+import symbol from '@/assets/images/simbolo-cor.png';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 const SORTS: { key: SortKey; label: string }[] = [
@@ -126,6 +126,25 @@ export default function HomeScreen() {
       setQuery('');
     }
   }, [params.category]);
+
+  const listRef = useRef<FlatList<ProductListItem>>(null);
+  // "Início" and the logo take you back to the home page: no search, no
+  // category (also one that came from a product's "Ver mais"), no filters,
+  // top of the list. The chosen place stays, as on the website.
+  const resetHome = useCallback(() => {
+    setQuery('');
+    setCategory('');
+    setAiMode(false);
+    setAiText('');
+    setSort('relevance');
+    setMinPrice('');
+    setMaxPrice('');
+    setFilterOpen(false);
+    if (params.category) router.setParams({ category: undefined });
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [params.category, router]);
+  const navigation = useNavigation();
+  useEffect(() => navigation.addListener('tabPress' as never, resetHome), [navigation, resetHome]);
 
   function openFilters() {
     setDSort(sort);
@@ -301,7 +320,6 @@ export default function HomeScreen() {
       </Pressable>
     </View>
   );
-  const listRef = useRef<FlatList<ProductListItem>>(null);
 
   let body: React.ReactNode;
   if (error) {
@@ -384,12 +402,14 @@ export default function HomeScreen() {
           search is always one tap away and the feed starts right below. */}
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <View style={styles.topRow}>
-          <Image
-            source={symbol}
-            style={styles.logo}
-            tintColor={brand.primaryBright}
-            accessibilityLabel="Nhonga"
-          />
+          <Pressable
+            onPress={resetHome}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Nhonga, voltar ao início"
+          >
+            <Image source={symbol} style={styles.logo} />
+          </Pressable>
           <View style={styles.searchBar}>
             <Ionicons name="search" size={18} color={brand.muted} />
             <TextInput
