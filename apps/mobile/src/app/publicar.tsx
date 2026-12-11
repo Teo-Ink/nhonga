@@ -14,6 +14,7 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ExpoLinking from 'expo-linking';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -108,6 +109,9 @@ export default function PublishScreen() {
   const router = useRouter();
   const { place } = usePlace();
   const scroll = useRef<ScrollViewInstance>(null);
+  // Room for Android's navigation bar below the last button.
+  const insets = useSafeAreaInsets();
+  const bottomPad = { paddingBottom: space.xl * 2 + insets.bottom };
 
   const [draft, setDraft] = useState<ListingDraft>(EMPTY_DRAFT);
   const [photos, setPhotos] = useState<string[]>([]);
@@ -354,7 +358,7 @@ export default function PublishScreen() {
 
   if (published) {
     return (
-      <ScrollView ref={scroll} contentContainerStyle={styles.done}>
+      <ScrollView ref={scroll} contentContainerStyle={[styles.done, bottomPad]}>
         <Stack.Screen options={{ title: 'Anúncio publicado' }} />
         <Ionicons name="checkmark-circle" size={56} color={brand.primary} />
         <Text style={styles.doneTitle} accessibilityRole="header">
@@ -389,7 +393,7 @@ export default function PublishScreen() {
       <Stack.Screen options={{ title: 'Publicar anúncio' }} />
       <ScrollView
         ref={scroll}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, bottomPad]}
         keyboardShouldPersistTaps="handled"
       >
         <View

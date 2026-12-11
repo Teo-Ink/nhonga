@@ -78,6 +78,9 @@ export default function HomeScreen() {
   const numColumns = gridColumns(width);
 
   const insets = useSafeAreaInsets();
+  // Android draws the app behind its navigation bar, so a bottom sheet keeps
+  // its buttons above the bar.
+  const sheetBottom = space.xl + insets.bottom;
   const { place, setPlace } = usePlace();
   const [items, setItems] = useState<ProductListItem[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
@@ -536,7 +539,10 @@ export default function HomeScreen() {
         onRequestClose={() => setPlaceOpen(false)}
       >
         <Pressable style={styles.backdrop} onPress={() => setPlaceOpen(false)}>
-          <Pressable style={[styles.sheet, styles.placeSheet]} onPress={() => {}}>
+          <Pressable
+            style={[styles.sheet, styles.placeSheet, { paddingBottom: sheetBottom }]}
+            onPress={() => {}}
+          >
             <View style={styles.handle} />
             <Text style={styles.sheetTitle}>Onde procura?</Text>
             <ScrollView>
@@ -582,7 +588,7 @@ export default function HomeScreen() {
         onRequestClose={() => setFilterOpen(false)}
       >
         <Pressable style={styles.backdrop} onPress={() => setFilterOpen(false)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+          <Pressable style={[styles.sheet, { paddingBottom: sheetBottom }]} onPress={() => {}}>
             <View style={styles.handle} />
             <Text style={styles.sheetTitle}>Filtros</Text>
 

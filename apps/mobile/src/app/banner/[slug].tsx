@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import {
@@ -40,6 +41,8 @@ const PRESETS: { key: string; label: string }[] = [
 // tab. Generates template-composited banners server-side and applies one to the
 // listing; previews render the SVG via expo-image.
 export default function BannerScreen() {
+  // Room for Android's navigation bar at the end of the page.
+  const insets = useSafeAreaInsets();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [productId, setProductId] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -110,7 +113,10 @@ export default function BannerScreen() {
       : '';
 
   return (
-    <ScrollView style={{ backgroundColor: brand.bg }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ backgroundColor: brand.bg }}
+      contentContainerStyle={[styles.content, { paddingBottom: space.xl + insets.bottom }]}
+    >
       <Stack.Screen options={{ title: 'Banner com IA', headerBackTitle: 'Voltar' }} />
 
       {!loaded ? (
