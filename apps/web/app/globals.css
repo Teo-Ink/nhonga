@@ -8383,3 +8383,37 @@ a.seller:focus-visible {
     color: var(--text-muted);
   }
 }
+
+/* GROW-03: scam warnings in conversations. */
+.msgthread__safe {
+  margin: 0 0 var(--space-2);
+  padding: 8px 12px;
+  border-radius: var(--radius-md, 4px);
+  background: var(--amber-50);
+  color: var(--amber-700);
+  font-size: var(--text-sm);
+}
+.bubble__warn {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--red-500);
+  border-radius: 2px;
+  background: var(--red-50);
+  color: var(--red-700);
+  font-size: var(--text-xs, 12px);
+  line-height: 1.35;
+}
+
+/* GROW-05: "Perto de mim" in the location picker. */
+.locpick__row--near {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand);
+  font-weight: 600;
+}
+.locpick__note {
+  margin: 4px 12px 8px;
+  font-size: var(--text-xs, 12px);
+  color: var(--text-muted);
+}

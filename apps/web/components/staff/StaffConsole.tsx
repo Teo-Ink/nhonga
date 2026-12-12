@@ -7,7 +7,14 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 type Role = 'admin' | 'support' | 'finance';
 type Tab =
-  'complaints' | 'payments' | 'campaigns' | 'promotions' | 'members' | 'audit' | 'verification';
+  | 'complaints'
+  | 'payments'
+  | 'campaigns'
+  | 'promotions'
+  | 'members'
+  | 'audit'
+  | 'verification'
+  | 'alerts';
 type Gate = 'loading' | 'signin' | 'absent' | 'failed' | Role;
 
 interface Complaint {
@@ -97,6 +104,7 @@ const SUBJECT_LABEL: Record<string, string> = {
 };
 const TABS: Array<{ id: Tab; label: string; roles: Role[] }> = [
   { id: 'complaints', label: 'Reclamações', roles: ['admin', 'support'] },
+  { id: 'alerts', label: 'Alertas', roles: ['admin', 'support'] },
   { id: 'verification', label: 'Verificações', roles: ['admin', 'support'] },
   { id: 'payments', label: 'Pagamentos', roles: ['admin', 'finance', 'support'] },
   { id: 'campaigns', label: 'Publicidade', roles: ['admin', 'support', 'finance'] },
@@ -247,6 +255,7 @@ export function StaffConsole() {
       </div>
       <div id="staff-panel" role="tabpanel" aria-labelledby={`staff-tab-${tab}`}>
         {tab === 'complaints' ? <Complaints /> : null}
+        {tab === 'alerts' ? <Alerts /> : null}
         {tab === 'verification' ? <Verifications /> : null}
         {tab === 'payments' ? <Payments canRefund={role !== 'support'} /> : null}
         {tab === 'campaigns' ? <Campaigns canEnd={role !== 'finance'} /> : null}
@@ -373,6 +382,110 @@ function Complaints() {
               <strong>Resposta:</strong> {c.resolution}
             </p>
           )}
+        </article>
+      ))}
+    </div>
+  );
+}
+
+interface Alert {
+  kind: 'reported' | 'cheap' | 'shared_number';
+  slug: string;
+  title: string;
+  shop: string;
+  shopSlug: string;
+  priceCents: number;
+  why: string;
+  at: string;
+}
+const ALERT_LABEL: Record<Alert['kind'], string> = {
+  reported: 'Denunciado',
+  cheap: 'Preço suspeito',
+  shared_number: 'Número partilhado',
+};
+
+/** GROW-03: listings to look at; suspend one, or clear the alert. */
+function Alerts() {
+  const [items, setItems] = useState<Alert[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setItems(null);
+    setError(null);
+    const res = await call<{ items: Alert[] }>('alerts');
+    if (res.ok) setItems(res.data.items);
+    else setError(res.message);
+  }, []);
+  useEffect(() => void load(), [load]);
+
+  async function act(a: Alert, action: 'suspend' | 'dismiss') {
+    setBusy(a.slug);
+    const res = await call(`alerts/${a.slug}/${action}`, { method: 'POST' });
+    setBusy(null);
+    if (res.ok) {
+      setNote({
+        ok: true,
+        text:
+          action === 'suspend' ? `«${a.title}» foi retirado.` : `Alerta de «${a.title}» arquivado.`,
+      });
+      await load();
+    } else setNote({ ok: false, text: res.message });
+  }
+
+  return (
+    <div className="staff__panel">
+      <div className="staff__bar">
+        <p className="profile__hint">
+          Anúncios denunciados, com preço muito abaixo do normal, ou de lojas que usam o mesmo
+          número. Abra o anúncio antes de decidir.
+        </p>
+        <Note note={note} />
+      </div>
+      {error ? (
+        <p className="profile__bad" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {items === null && !error ? <p role="status">A carregar…</p> : null}
+      {items?.length === 0 ? <p>Não há alertas.</p> : null}
+      {items?.map((a) => (
+        <article key={`${a.kind}-${a.slug}`} className="card profile__card staff__item">
+          <header className="staff__itemhead">
+            <strong>
+              <a href={`/produto/${a.slug}`} target="_blank" rel="noreferrer">
+                {a.title}
+              </a>
+            </strong>
+            <span>{ALERT_LABEL[a.kind]}</span>
+            <time dateTime={a.at}>{when(a.at)}</time>
+          </header>
+          <p className="staff__who">
+            <a href={`/loja/${a.shopSlug}`} target="_blank" rel="noreferrer">
+              {a.shop}
+            </a>{' '}
+            · {mt(a.priceCents)}
+          </p>
+          <p className="staff__body">{a.why}</p>
+          <div className="profile__actions">
+            <button
+              type="button"
+              className="btn btn--cta"
+              disabled={busy !== null}
+              onClick={() => void act(a, 'suspend')}
+            >
+              Retirar anúncio
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={busy !== null}
+              onClick={() => void act(a, 'dismiss')}
+            >
+              Está bem, arquivar
+            </button>
+          </div>
         </article>
       ))}
     </div>

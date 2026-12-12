@@ -1,3 +1,4 @@
+import { MESSAGE_RISK_TEXT, messageRisk } from '@/lib/message-risk';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -158,11 +159,18 @@ export default function ConversationScreen() {
         {thread.messages.map((m) => (
           <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
             <Text style={[styles.text, m.mine && styles.textMine]}>{m.body}</Text>
+            {!m.mine && messageRisk(m.body) ? (
+              // GROW-03: a warning beside messages that look like a scam.
+              <Text style={styles.warn} accessibilityRole="alert">
+                {MESSAGE_RISK_TEXT[messageRisk(m.body)!]}
+              </Text>
+            ) : null}
             <Text style={[styles.time, m.mine && styles.timeMine]}>{whenLabel(m.createdAt)}</Text>
           </View>
         ))}
         <Text style={styles.safety}>
-          Nunca pague antes de ver o produto. Combine a entrega num lugar público.
+          Pague só depois de ver o produto, num lugar público. Nunca partilhe códigos, PIN ou
+          senhas.
         </Text>
       </ScrollView>
       {note ? (
@@ -224,6 +232,16 @@ const styles = StyleSheet.create({
   textMine: { color: '#fff' },
   time: { fontSize: 11, color: brand.muted, marginTop: 2, alignSelf: 'flex-end' },
   timeMine: { color: 'rgba(255,255,255,0.8)' },
+  warn: {
+    marginTop: 6,
+    padding: 6,
+    borderLeftWidth: 3,
+    borderLeftColor: brand.danger,
+    backgroundColor: '#fff2f1',
+    color: '#921926',
+    fontSize: 12,
+    lineHeight: 16,
+  },
   safety: { textAlign: 'center', color: brand.muted, fontSize: 12, marginTop: space.md },
   note: { color: brand.danger, fontSize: 14, fontWeight: '600', paddingHorizontal: space.md },
   composer: {

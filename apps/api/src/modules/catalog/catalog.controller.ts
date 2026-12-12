@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
+import { ModerationService, type ListingAlert } from './moderation.service.js';
 import type {
   AttributeFilter,
   CategoryAttributeDto,
@@ -32,7 +33,7 @@ import {
 import { ZodBody } from '../../common/zod-body.js';
 import { ContactOut, ListingCreatedOut, ListingImportOut, ProductListOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
-import { RequireSession } from '../../common/access.guard.js';
+import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
 const SORTS: readonly SortKey[] = ['relevance', 'price_asc', 'price_desc', 'rating', 'newest'];
 
@@ -51,7 +52,34 @@ interface CreateListingBody {
 /** Public catalogue browse. No auth (security: [] in the contract). */
 @Controller('catalog')
 export class CatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(
+    private readonly catalog: CatalogService,
+    private readonly moderation: ModerationService,
+  ) {}
+
+  /** Team: listings to look at — reported, suspiciously cheap, or from a
+   *  shop sharing its number with others (GROW-03). */
+  @AdminOnly('support')
+  @Get('admin/alerts')
+  async alerts(): Promise<{ items: ListingAlert[] }> {
+    return { items: await this.moderation.alerts() };
+  }
+
+  /** Team: take a listing off the site. */
+  @AdminOnly('support')
+  @Post('admin/products/:slug/suspend')
+  @HttpCode(200)
+  suspend(@Param('slug') slug: string): Promise<{ slug: string; status: 'suspended' }> {
+    return this.moderation.suspend(slug);
+  }
+
+  /** Team: nothing wrong with this listing; clear its alerts. */
+  @AdminOnly('support')
+  @Post('admin/products/:slug/dismiss')
+  @HttpCode(200)
+  dismiss(@Param('slug') slug: string): Promise<{ slug: string }> {
+    return this.moderation.dismiss(slug);
+  }
 
   @Returns(ProductListOut)
   @Get('products')

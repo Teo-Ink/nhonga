@@ -1045,6 +1045,104 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /catalog/admin/alerts:
+    get:
+      tags:
+        - catalog
+      operationId: Catalog_alerts
+      summary: GET /catalog/admin/alerts
+      parameters:
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /catalog/admin/products/{slug}/dismiss:
+    post:
+      tags:
+        - catalog
+      operationId: Catalog_dismiss
+      summary: POST /catalog/admin/products/{slug}/dismiss
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /catalog/admin/products/{slug}/suspend:
+    post:
+      tags:
+        - catalog
+      operationId: Catalog_suspend
+      summary: POST /catalog/admin/products/{slug}/suspend
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /catalog/categories/{slug}/attributes:
     get:
       tags:

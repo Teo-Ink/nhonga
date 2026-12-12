@@ -1197,6 +1197,8 @@ const enBase: Dictionary = {
     loading: 'Loading…',
     send_error: 'Could not send. Please try again.',
     thread_empty: 'No messages yet.',
+    safety_note:
+      'Pay only after seeing the item, in a public place. Never share codes, PINs or passwords.',
   },
   phoneConfirm: {
     title: 'Confirm your phone number',

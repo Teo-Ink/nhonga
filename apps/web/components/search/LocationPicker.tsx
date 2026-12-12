@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconMapPin, IconChevronDown } from '../icons';
 import type { Province, District } from '../../lib/api';
+import { nearestProvince } from '../../lib/nearby';
 
 export interface LocationLabels {
   all: string; // "Todo o país"
   whole_region: string; // "Toda a província"
   choose_district: string; // "Escolher distrito"
   back: string; // "Voltar"
+  near?: string; // "Perto de mim"
 }
 
 // OLX-style hierarchical location picker: province → district drill-down, with a
@@ -37,6 +39,8 @@ export function LocationPicker({
   const [province, setProvince] = useState(initialProvince);
   const [district, setDistrict] = useState(initialDistrict);
   const boxRef = useRef<HTMLDivElement>(null);
+  const [locating, setLocating] = useState(false);
+  const [nearNote, setNearNote] = useState<string | null>(null);
 
   // Remembered place: read once on mount (unless the page gave one), written
   // on every change. On the home page the feed is for that place, so reload.
@@ -90,6 +94,28 @@ export function LocationPicker({
     setOpen(false);
     save(code, id);
   }
+  // GROW-05: "Perto de mim" — the province the phone is in, from its location.
+  function nearMe() {
+    if (!('geolocation' in navigator)) {
+      setNearNote('Este navegador não indica a localização. Escolha a província.');
+      return;
+    }
+    setLocating(true);
+    setNearNote(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const code = nearestProvince(pos.coords.latitude, pos.coords.longitude);
+        if (code && provinces.some((p) => p.code === code)) pickWholeProvince(code);
+        else setNearNote('Não encontrámos a sua província. Escolha-a na lista.');
+      },
+      () => {
+        setLocating(false);
+        setNearNote('Sem acesso à localização. Escolha a província na lista.');
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 600_000 },
+    );
+  }
   function clear(e: React.MouseEvent) {
     e.stopPropagation();
     setProvince('');
@@ -142,6 +168,22 @@ export function LocationPicker({
                 >
                   {labels.all}
                 </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="locpick__row locpick__row--near"
+                  onClick={nearMe}
+                  disabled={locating}
+                >
+                  <IconMapPin width={16} height={16} aria-hidden />{' '}
+                  {locating ? 'A localizar…' : (labels.near ?? 'Perto de mim')}
+                </button>
+                {nearNote ? (
+                  <p className="locpick__note" role="status">
+                    {nearNote}
+                  </p>
+                ) : null}
               </li>
               {provinces.map((p) => (
                 <li key={p.code} className="locpick__regionrow">

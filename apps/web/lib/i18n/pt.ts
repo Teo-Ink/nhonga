@@ -1228,6 +1228,8 @@ const ptBase = {
     loading: 'A carregar…',
     send_error: 'Não foi possível enviar. Tente novamente.',
     thread_empty: 'Sem mensagens ainda.',
+    safety_note:
+      'Pague só depois de ver o produto, num lugar público. Nunca partilhe códigos, PIN ou senhas.',
   },
   phoneConfirm: {
     title: 'Confirme o seu número de telefone',

@@ -672,7 +672,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const vendorIds = await this.userVendorIds(sessionToken);
     const prod = (
       await this.db
-        .select({ vendorId: product.vendorId })
+        .select({ vendorId: product.vendorId, status: product.status })
         .from(product)
         .where(eq(product.id, id))
         .limit(1)
@@ -680,6 +680,13 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     if (!prod) throw new NotFoundException({ message: 'Anúncio não encontrado.' });
     if (!vendorIds.includes(prod.vendorId)) {
       throw new ForbiddenException({ message: 'Este anúncio não é seu.' });
+    }
+    // GROW-03: a listing the team took down stays down.
+    if (prod.status === 'suspended') {
+      throw new ForbiddenException({
+        message: 'Este anúncio foi retirado pela equipa do Nhonga. Fale com o apoio.',
+        code: 'suspended',
+      });
     }
     await this.db.update(product).set({ status, updatedAt: new Date() }).where(eq(product.id, id));
     return { ok: true, status };

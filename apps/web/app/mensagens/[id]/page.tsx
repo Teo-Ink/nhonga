@@ -1,4 +1,5 @@
 'use client';
+import { MESSAGE_RISK_TEXT, messageRisk } from '@nhonga/shared';
 import { use, useEffect, useRef, useState } from 'react';
 import { pt } from '../../../lib/i18n/pt';
 import { IconChevronLeft } from '../../../components/icons';
@@ -117,6 +118,9 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
             </p>
           ) : null}
 
+          <p className="msgthread__safe" role="note">
+            {t.safety_note}
+          </p>
           <div className="msgthread__scroll">
             {thread.messages.length === 0 ? (
               <p className="account__muted">{t.thread_empty}</p>
@@ -124,6 +128,12 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
               thread.messages.map((m) => (
                 <div key={m.id} className={`bubble ${m.mine ? 'bubble--mine' : 'bubble--them'}`}>
                   <FormattedMessage text={m.body} />
+                  {!m.mine && messageRisk(m.body) ? (
+                    // GROW-03: a warning beside messages that look like a scam.
+                    <p className="bubble__warn" role="note">
+                      {MESSAGE_RISK_TEXT[messageRisk(m.body)!]}
+                    </p>
+                  ) : null}
                 </div>
               ))
             )}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_ADMIN_TOKEN } from '../playwright.config';
-import { freshPhone, signIn } from './helpers';
+import { contactControls, freshPhone, signIn } from './helpers';
 
 // GROW-01, GROW-02, GROW-04: features that bring people in from the start.
 const API = 'http://localhost:3100';
@@ -160,4 +160,69 @@ test('a new shop becomes a Loja fundadora and loads its catalogue from a spreads
   await page.getByRole('link', { name: 'Ir para os meus anúncios' }).click();
   await expect(page.getByText('Micro-ondas Samsung 23 L')).toBeVisible();
   await expect(page.getByText('Auriculares Bluetooth')).toBeVisible();
+});
+
+test('a scam message gets a warning on the other side, and the team can take a listing down', async ({
+  page,
+  browser,
+  request,
+}) => {
+  // The seller publishes; a "buyer" writes asking for a code (GROW-03).
+  const { slug } = await publish(page, `Geleira pequena ${Date.now() % 100000}`);
+  const other = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'pt-MZ' });
+  const buyer = await other.newPage();
+  await signIn(buyer);
+  await buyer.goto(`/produto/${slug}`);
+  await contactControls(buyer).message.click();
+  await buyer.waitForLoadState('networkidle');
+  const box = buyer.getByPlaceholder(/Escreva a sua pergunta/);
+  await box.fill('Me manda o código que chegou no seu telemóvel para confirmar');
+  await buyer.getByRole('button', { name: 'Enviar mensagem' }).click();
+  await buyer.waitForURL(/\/mensagens\/[0-9a-f-]{36}/);
+  const thread = buyer.url();
+  // The writer sees no warning on their own message.
+  await expect(buyer.getByText(/Nunca partilhe códigos, PIN ou senhas, nem/)).toHaveCount(0);
+  await other.close();
+
+  await page.goto(new URL(thread).pathname);
+  await expect(
+    page
+      .getByRole('note')
+      .filter({ hasText: /Nunca partilhe códigos/ })
+      .last(),
+  ).toBeVisible();
+  await expect(page.getByText('nem que digam ser do Nhonga ou da M-Pesa')).toBeVisible();
+
+  // The team: a buyer reports the listing; it shows in Alertas and is taken down.
+  await request.post(`${API}/catalog/products/${slug}/reports`, { data: { reason: 'fraud' } });
+  const team = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'pt-MZ' });
+  const admin = await team.newPage();
+  await signIn(admin, ADMIN_PHONE);
+  await request.post(`${API}/staff`, {
+    headers: { 'x-admin-token': E2E_ADMIN_TOKEN },
+    data: { phone: ADMIN_PHONE, role: 'admin' },
+  });
+  await admin.goto('/equipa');
+  await admin.getByRole('tab', { name: 'Alertas' }).click();
+  const item = admin.locator('article', { hasText: 'Geleira pequena' }).first();
+  await expect(item).toContainText('Denunciado');
+  await item.getByRole('button', { name: 'Retirar anúncio' }).click();
+  await expect(admin.getByText(/foi retirado/)).toBeVisible();
+  await team.close();
+  expect((await request.get(`${API}/catalog/products/${slug}`)).status()).toBe(404);
+});
+
+test('Perto de mim picks the province the phone is in', async ({ browser }) => {
+  const ctx = await browser.newContext({
+    baseURL: 'http://localhost:3101',
+    locale: 'pt-MZ',
+    geolocation: { latitude: -16.16, longitude: 33.6 },
+    permissions: ['geolocation'],
+  });
+  const page = await ctx.newPage();
+  await page.goto('/pesquisa?q=');
+  await page.getByRole('button', { name: 'Todo o país' }).first().click();
+  await page.getByRole('button', { name: 'Perto de mim' }).click();
+  await expect(page.getByRole('button', { name: 'Tete' }).first()).toBeVisible();
+  await ctx.close();
 });

@@ -51,6 +51,7 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await expect(page.getByText('Sessão de equipa: Administrador.')).toBeVisible();
   await expect(page.getByRole('tab')).toHaveText([
     'Reclamações',
+    'Alertas',
     'Verificações',
     'Pagamentos',
     'Publicidade',
@@ -85,6 +86,7 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await expect(theirPage.getByText('Sessão de equipa: Apoio.')).toBeVisible();
   await expect(theirPage.getByRole('tab')).toHaveText([
     'Reclamações',
+    'Alertas',
     'Verificações',
     'Pagamentos',
     'Publicidade',
