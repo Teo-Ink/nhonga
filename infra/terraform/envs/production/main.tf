@@ -512,6 +512,16 @@ module "media" {
   task_role_name = module.api.task_role_name
 }
 
+# Company website of TC Consultoria e Soluções, on CloudFront (sites/tcconsultoria).
+module "company_site" {
+  source      = "../../modules/company-site"
+  project     = local.project
+  environment = local.env
+  site_dir    = "${path.root}/../../../../sites/tcconsultoria"
+}
+
+output "company_site_url" { value = module.company_site.url }
+
 # Web application firewall on the load balancer (P2-05).
 module "waf" {
   source      = "../../modules/waf"
