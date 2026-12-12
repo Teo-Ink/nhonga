@@ -21,7 +21,10 @@ export function ListingRow({ p, t }: { p: ProductListItem; t: Dictionary }) {
         <div className="lrow__media">
           {p.featured ? <span className="lcard__featured">{t.listing.featured}</span> : null}
           {p.bannerUrl ? (
-            <img className="lcard__bannerimg" src={p.bannerUrl} alt={p.title} loading="lazy" />
+            <>
+              <img className="fitbg" src={p.bannerUrl} alt="" aria-hidden="true" loading="lazy" />
+              <img className="lcard__bannerimg" src={p.bannerUrl} alt={p.title} loading="lazy" />
+            </>
           ) : (
             (() => {
               const src = p.image?.url ?? `/ph?t=${encodeURIComponent(p.title)}`;

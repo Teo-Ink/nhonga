@@ -33,7 +33,10 @@ export function ProductCard({ p, t }: { p: ProductListItem; t: Dictionary }) {
           {p.bannerUrl ? (
             // A designed banner replaces the plain photo on the card — it already
             // carries the photo, price and a hook, so it stands out in the grid.
-            <img className="lcard__bannerimg" src={p.bannerUrl} alt={p.title} loading="lazy" />
+            <>
+              <img className="fitbg" src={p.bannerUrl} alt="" aria-hidden="true" loading="lazy" />
+              <img className="lcard__bannerimg" src={p.bannerUrl} alt={p.title} loading="lazy" />
+            </>
           ) : (
             (() => {
               const src = p.image?.url ?? `/ph?t=${encodeURIComponent(p.title)}`;
