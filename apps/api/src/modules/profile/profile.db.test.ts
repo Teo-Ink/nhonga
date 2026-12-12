@@ -162,4 +162,34 @@ describe.skipIf(!hasTestDb)('ProfileService (Postgres)', () => {
       status: 403,
     });
   });
+
+  it('runs the verified-selo flow: ask, decline with a reason, ask again, approve', async () => {
+    const owner = await mkUser();
+    const shopId = await mkShop(owner);
+    await db.update(vendor).set({ status: 'pending_kyc' }).where(eq(vendor.id, shopId));
+    const slug = (await db.select().from(vendor).where(eq(vendor.id, shopId)))[0]!.slug;
+
+    expect((await service.get(owner)).shop?.verification.state).toBe('none');
+    expect((await service.requestVerification(owner)).verification.state).toBe('requested');
+    expect((await service.verificationRequests()).some((r) => r.slug === slug)).toBe(true);
+
+    const declined = await service.decideVerification(null, slug, false, 'Envie foto do BI.');
+    expect(declined.verification).toEqual({ state: 'declined', reason: 'Envie foto do BI.' });
+    expect((await service.verificationRequests()).some((r) => r.slug === slug)).toBe(false);
+
+    expect((await service.requestVerification(owner)).verification.state).toBe('requested');
+    const approved = await service.decideVerification(owner, slug, true);
+    expect(approved.verification.state).toBe('verified');
+    const row = (await db.select().from(vendor).where(eq(vendor.id, shopId)))[0]!;
+    expect(row.status).toBe('active');
+    expect(row.kycReviewedBy).toBe(owner);
+    expect(row.verificationRequestedAt).toBeNull();
+  });
+
+  it('does not let a suspended shop ask for the selo', async () => {
+    const owner = await mkUser();
+    const shopId = await mkShop(owner);
+    await db.update(vendor).set({ status: 'suspended' }).where(eq(vendor.id, shopId));
+    await expect(service.requestVerification(owner)).rejects.toMatchObject({ status: 409 });
+  });
 });

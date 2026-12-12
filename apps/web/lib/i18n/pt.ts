@@ -574,6 +574,7 @@ const ptBase = {
     dash_title: 'Painel do vendedor',
     my_listings: 'Os meus anúncios',
     m_edit: 'Editar',
+    m_share: 'Partilhar',
     m_remove: 'Remover',
     m_view: 'Ver',
     m_remove_confirm: 'Remover este anúncio? Deixa de aparecer na plataforma.',
@@ -682,6 +683,7 @@ const ptBase = {
     done_title: 'O seu anúncio está publicado',
     done_body: 'Partilhe-o para receber os primeiros contactos.',
     done_share: 'Partilhar no WhatsApp',
+    done_status: 'Imagem para o Estado',
     done_view: 'Ver anúncio',
     done_boost: 'Quer mais visibilidade? Destaque a partir de 150 MT.',
     done_boost_link: 'Ver planos',
@@ -876,6 +878,7 @@ const ptBase = {
     call_short: 'Ligar',
     seller_all: 'Ver todos os anúncios',
     share_label: 'Partilhar anúncio',
+    share_status: 'Imagem para o Estado',
   },
 
   // Display-ad slots (house ads) + the "advertise with us" page. The revenue
@@ -1315,6 +1318,19 @@ const ptBase = {
     no_shop_title: 'Ainda não tem loja',
     no_shop_body: 'A loja é criada quando publica o primeiro anúncio. Depois pode editá-la aqui.',
     no_shop_btn: 'Publicar um anúncio',
+    verify_title: 'Vendedor verificado',
+    verify_body:
+      'O selo verde mostra aos compradores que a equipa do Nhonga confirmou quem é. Depois de pedir, contactamo-lo por WhatsApp para ver o seu BI ou, numa loja, o registo comercial. Não guardamos cópia dos documentos.',
+    verify_btn: 'Pedir verificação',
+    verify_requested:
+      'Pedido recebido. A equipa do Nhonga vai contactá-lo por WhatsApp nos próximos dias úteis.',
+    verify_done: 'A sua loja tem o selo de vendedor verificado.',
+    verify_declined: 'A verificação não foi aprovada:',
+    verify_again: 'Pedir de novo',
+    verify_failed: 'Não foi possível enviar o pedido. Tente de novo.',
+    data_title: 'Poupar dados',
+    data_body:
+      'Mostra as fotos mais pequenas e mais leves e não carrega o vídeo da página inicial. Útil com saldo de dados limitado. Vale para este telemóvel ou computador.',
   },
   account: {
     privacy_link: 'Privacidade e conta',
@@ -1361,6 +1377,7 @@ const ptBase = {
     m_my_ads: 'Os meus anúncios',
     m_new_ad: 'Criar anúncio',
     m_promote: 'Promover anúncio',
+    m_verify: 'Vendedor verificado',
     m_profile: 'Editar perfil',
     m_plans: 'Planos e pagamentos',
     buyer_overview_title: 'A minha atividade',

@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { SAVER_COOKIE } from '../../lib/data-saver';
 
 // "Poupar dados" — a per-device preference for 3G / capped data. When on, it
 // sets data-save-data="on" on <html>; CSS then drops the heaviest decorative
-// media (the hero video). Content images are kept — only decoration is cut.
+// media (the hero video), and a cookie tells the server to send every photo
+// smaller and lighter (GROW-04, lib/data-saver).
 // The pre-hydration script in layout applies the saved value before paint, so
 // there is no flash; this control just flips and persists it.
 const KEY = 'nhonga:save-data';
@@ -19,6 +21,7 @@ export function DataSaverToggle({ label }: { label: string }) {
     const next = !on;
     setOn(next);
     document.documentElement.dataset.saveData = next ? 'on' : '';
+    document.cookie = `${SAVER_COOKIE}=${next ? '1' : '0'}; path=/; max-age=31536000; samesite=lax`;
     try {
       localStorage.setItem(KEY, next ? '1' : '0');
     } catch {

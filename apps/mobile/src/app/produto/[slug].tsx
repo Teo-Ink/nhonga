@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as ExpoLinking from 'expo-linking';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  API_URL,
   getProduct,
   listProducts,
   recordEvent,
@@ -17,11 +17,14 @@ import {
   type ProductListItem,
 } from '@/lib/api';
 import { ImageGallery } from '@/components/ImageGallery';
+import { listingUrl, shareCardUrl, shareMessage, webUrlFor, whatsappShareUrl } from '@/lib/share';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { Skeleton } from '@/components/Skeleton';
 import { useFavorites } from '@/lib/favorites';
 import { postedLabel } from '@/lib/posted';
 import { brand, radius, space } from '@/lib/theme';
+
+const WEB_URL = webUrlFor(API_URL, process.env.EXPO_PUBLIC_WEB_URL);
 
 // Shrinks a button slightly while pressed for tactile feedback.
 const pressed = ({ pressed: p }: { pressed: boolean }) =>
@@ -139,21 +142,27 @@ export default function ProductScreen() {
     if (!n?.phone) return;
     void Linking.openURL(`tel:+${n.phone}`);
   }
-  async function share() {
+  // GROW-01: the link is the website's, so people without the app see the
+  // listing; WhatsApp comes first, and the share picture can be saved for a
+  // WhatsApp Status.
+  function share() {
     if (!product) return;
     recordEvent(product.slug, 'share');
-    // Deep link that reopens this exact listing (nhonga://produto/slug on a
-    // device, the web URL on Expo web).
-    const url = ExpoLinking.createURL(`/produto/${product.slug}`);
-    try {
-      await Share.share({
-        message: `${product.title} — ${price} · Nhonga\n${url}`,
-        url,
-        title: product.title,
-      });
-    } catch {
-      /* cancelled */
-    }
+    const url = listingUrl(WEB_URL, product.slug);
+    const text = shareMessage(product.title, price, url);
+    Alert.alert('Partilhar anúncio', undefined, [
+      { text: 'WhatsApp', onPress: () => void Linking.openURL(whatsappShareUrl(text)) },
+      {
+        text: 'Imagem para o Estado',
+        onPress: () => void Linking.openURL(shareCardUrl(WEB_URL, product.slug)),
+      },
+      {
+        text: 'Outras apps',
+        onPress: () =>
+          void Share.share({ message: text, url, title: product.title }).catch(() => {}),
+      },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
   }
 
   const hasContact = Boolean(channels?.whatsapp || channels?.phone);

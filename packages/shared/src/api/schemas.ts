@@ -205,6 +205,14 @@ export const StaffGrant = z.object({
   phone: required(20),
   role: z.enum(['admin', 'support', 'finance']),
 });
+/** Staff decision on a seller's verification request (GROW-02). A decline
+ *  carries the reason the seller will read. */
+export const VerificationDecision = z
+  .object({ approve: z.boolean(), reason: z.string().trim().max(500).optional() })
+  .refine((v) => v.approve || (v.reason ?? '').length >= 5, {
+    message: 'Diga ao vendedor porque não foi aprovado.',
+    path: ['reason'],
+  });
 export const WalletBoost = z.object({ productId: id, planCode: required(32) });
 /** Subscribe to a Nhonga Pro plan; an empty body means one month of Pro Loja. */
 export const WalletPro = z

@@ -15,6 +15,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { MediaService } from '../media/media.service.js';
 import { AnthropicProvider } from '../assistant/anthropic.provider.js';
 import { rasterizeBanner } from './banner-png.js';
+import { renderShareCard, shortPrice } from './share-card.js';
 import {
   PRESETS,
   PRESET_PALETTE,
@@ -311,6 +312,45 @@ export class BannersService {
     if (cached) return cached;
     const buf = await rasterizeBanner(svg);
     // Keep the cache small (banners are large); drop the oldest when it grows.
+    if (this.pngCache.size > 64) this.pngCache.delete(this.pngCache.keys().next().value!);
+    this.pngCache.set(key, buf);
+    return buf;
+  }
+
+  /** Public: the picture a listing shows when shared (GROW-01), 1200 × 630.
+   *  Null for a listing that does not exist or is not public. Cached per
+   *  listing version, so a new price or photo gives a new picture. */
+  async shareCard(slug: string): Promise<Buffer | null> {
+    if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
+    const row = (
+      await this.db
+        .select({
+          id: product.id,
+          title: product.titlePt,
+          price: product.displayPriceCents,
+          status: product.status,
+          updatedAt: product.updatedAt,
+          place: district.name,
+          vendorStatus: vendor.status,
+        })
+        .from(product)
+        .innerJoin(vendor, eq(vendor.id, product.vendorId))
+        .leftJoin(district, eq(district.id, product.districtId))
+        .where(eq(product.slug, slug))
+        .limit(1)
+    )[0];
+    if (!row || (row.status !== 'active' && row.status !== 'sold')) return null;
+    const key = `share|${row.id}|${row.updatedAt.getTime()}|${row.price}`;
+    const cached = this.pngCache.get(key);
+    if (cached) return cached;
+    const svg = renderShareCard({
+      title: row.title,
+      price: row.price > 0 ? shortPrice(formatMZN(cents(row.price))) : 'Preço a combinar',
+      location: row.place,
+      verified: row.vendorStatus === 'active',
+      photoDataUri: await this.photoDataUri(row.id),
+    });
+    const buf = await rasterizeBanner(svg, 1200);
     if (this.pngCache.size > 64) this.pngCache.delete(this.pngCache.keys().next().value!);
     this.pngCache.set(key, buf);
     return buf;

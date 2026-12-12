@@ -553,6 +553,7 @@ const enBase: Dictionary = {
     dash_title: 'Seller dashboard',
     my_listings: 'My listings',
     m_edit: 'Edit',
+    m_share: 'Share',
     m_remove: 'Remove',
     m_view: 'View',
     m_remove_confirm: 'Remove this listing? It will no longer appear on the platform.',
@@ -658,6 +659,7 @@ const enBase: Dictionary = {
     done_title: 'Your listing is live',
     done_body: 'Share it to get your first contacts.',
     done_share: 'Share on WhatsApp',
+    done_status: 'Image for your Status',
     done_view: 'View listing',
     done_boost: 'Want more visibility? Boosts start at 150 MT.',
     done_boost_link: 'See plans',
@@ -851,6 +853,7 @@ const enBase: Dictionary = {
     call_short: 'Call',
     seller_all: 'See all their listings',
     share_label: 'Share listing',
+    share_status: 'Image for your Status',
   },
 
   ads: {
@@ -1285,6 +1288,19 @@ const enBase: Dictionary = {
     no_shop_body:
       'The shop is created when you publish your first listing. You can edit it here afterwards.',
     no_shop_btn: 'Publish a listing',
+    verify_title: 'Verified seller',
+    verify_body:
+      'The green badge tells buyers the Nhonga team has confirmed who you are. After you ask, we contact you on WhatsApp to see your ID or, for a shop, its business registration. We keep no copy of the documents.',
+    verify_btn: 'Ask to be verified',
+    verify_requested:
+      'Request received. The Nhonga team will contact you on WhatsApp in the next working days.',
+    verify_done: 'Your shop has the verified seller badge.',
+    verify_declined: 'Verification was not approved:',
+    verify_again: 'Ask again',
+    verify_failed: 'The request could not be sent. Please try again.',
+    data_title: 'Save data',
+    data_body:
+      'Shows smaller, lighter photos and skips the home page video. Useful with limited mobile data. Applies to this phone or computer.',
   },
   account: {
     privacy_link: 'Privacy and account',
@@ -1331,6 +1347,7 @@ const enBase: Dictionary = {
     m_my_ads: 'My listings',
     m_new_ad: 'Create listing',
     m_promote: 'Promote listing',
+    m_verify: 'Verified seller',
     m_profile: 'Edit profile',
     m_plans: 'Plans & payments',
     buyer_overview_title: 'My activity',

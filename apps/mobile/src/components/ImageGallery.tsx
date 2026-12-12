@@ -11,7 +11,7 @@ import {
   type NativeSyntheticEvent,
   type ScrollViewInstance,
 } from 'react-native';
-import { imageUri } from '@/lib/api';
+import { photoUri, useDataSaver } from '@/lib/data-saver';
 import { brand, radius, shadow, space } from '@/lib/theme';
 
 export interface GalleryImage {
@@ -31,6 +31,7 @@ export function ImageGallery({
   images: GalleryImage[];
   flush?: boolean;
 }) {
+  const saver = useDataSaver();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -63,7 +64,7 @@ export function ImageGallery({
             {images.map((img, i) => (
               <Image
                 key={i}
-                source={{ uri: imageUri(img.url) ?? undefined }}
+                source={{ uri: photoUri(img.url, 'full', saver) ?? undefined }}
                 style={{ width, height: '100%' }}
                 resizeMode="cover"
                 accessibilityLabel={img.alt ?? undefined}
@@ -94,7 +95,7 @@ export function ImageGallery({
               accessibilityLabel={`Ver imagem ${i + 1}`}
             >
               <Image
-                source={{ uri: imageUri(img.url) ?? undefined }}
+                source={{ uri: photoUri(img.url, 'full', saver) ?? undefined }}
                 style={styles.thumbImg}
                 resizeMode="cover"
               />

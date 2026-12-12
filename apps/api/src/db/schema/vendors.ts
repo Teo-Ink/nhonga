@@ -39,6 +39,9 @@ export const vendor = pgTable(
      *  answerable. Enforced in the service layer, not by a constraint, because the column is
      *  also used for information requests. */
     kycReason: text('kyc_reason'),
+    /** When the seller asked for the verified selo (GROW-02); cleared when the
+     *  team approves or declines. */
+    verificationRequestedAt: timestamp('verification_requested_at', { withTimezone: true }),
 
     /** Paid "Loja Pro" subscription: the shop carries the verified selo and Pro
      *  benefits while this is in the future. Set by the subscriptions module. */

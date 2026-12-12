@@ -1735,3 +1735,13 @@ body:has(.onb) main.container {
 .prosub__msg--ok {
   color: var(--brand);
 }
+
+/* GROW-01: three share links on a phone wrap as whole links, never mid-label. */
+.contactbox__share {
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  row-gap: 0;
+}
+.contactbox__share .sharelink {
+  white-space: nowrap;
+}

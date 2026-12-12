@@ -4,6 +4,7 @@ import {
   imageHostsFromEnv,
   isCrossSiteWrite,
 } from './lib/security-headers.mjs';
+import { SAVER_COOKIE, lighterImageQuery, saverWanted } from './lib/data-saver';
 
 // Per-request Content-Security-Policy with a nonce (SEC-10 / P2-07), and HSTS
 // when the request reached us over HTTPS (SEC-03; the ALB sets
@@ -20,6 +21,20 @@ const imageHosts = imageHostsFromEnv({
 const dev = process.env.NODE_ENV !== 'production';
 
 export function middleware(req: NextRequest) {
+  // "Poupar dados" (GROW-04): lighter photos from the image optimiser.
+  if (req.nextUrl.pathname === '/_next/image') {
+    if (!saverWanted(req.cookies.get(SAVER_COOKIE)?.value, req.headers.get('save-data'))) {
+      return NextResponse.next();
+    }
+    const lighter = lighterImageQuery(req.nextUrl.searchParams);
+    if (!lighter) return NextResponse.next();
+    const url = req.nextUrl.clone();
+    url.search = lighter.toString();
+    const res = NextResponse.rewrite(url);
+    res.headers.set('Vary', 'Cookie, Save-Data');
+    return res;
+  }
+
   // A write to our API from another site's page is refused (PRE-03).
   if (
     isCrossSiteWrite({
@@ -53,6 +68,8 @@ export function middleware(req: NextRequest) {
 export const config = {
   // Pages and route handlers; static files and prefetches need no nonce.
   matcher: [
+    // Photos, only to make them lighter in "Poupar dados" (GROW-04).
+    '/_next/image',
     {
       source: '/((?!_next/static|_next/image|favicon.ico|icons/|fonts/).*)',
       missing: [

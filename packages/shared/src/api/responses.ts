@@ -204,6 +204,12 @@ export const ShopProfileOut = z.object({
   contactPhone: z.string().nullable(),
   showWhatsapp: z.boolean(),
   showPhone: z.boolean(),
+  /** The "Vendedor verificado" selo (GROW-02): none, asked for, given, or
+   *  declined with the team's reason. */
+  verification: z.object({
+    state: z.enum(['none', 'requested', 'verified', 'declined']),
+    reason: z.string().nullable(),
+  }),
 });
 export const ProfileOut = z.object({ user: AuthUserOut, shop: ShopProfileOut.nullable() });
 
@@ -217,6 +223,17 @@ export const StaffMemberOut = z.object({
   disabledAt: iso.nullable(),
 });
 export const StaffListOut = z.object({ items: z.array(StaffMemberOut) });
+export const VerificationRequestOut = z.object({
+  slug: z.string(),
+  displayName: z.string(),
+  districtName: z.string().nullable(),
+  ownerName: z.string().nullable(),
+  ownerPhone: z.string().nullable(),
+  activeListings: z.number(),
+  requestedAt: iso,
+  createdAt: iso,
+});
+export const VerificationListOut = z.object({ items: z.array(VerificationRequestOut) });
 export const StaffMeOut = z.object({ role: staffRole });
 export const StaffAuditOut = z.object({
   items: z.array(

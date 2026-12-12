@@ -989,6 +989,33 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /banners/share/{slug}.png:
+    get:
+      tags:
+        - banners
+      operationId: Banners_share
+      summary: GET /banners/share/{slug}.png
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /banners/unapply:
     post:
       tags:
@@ -2432,6 +2459,76 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /profile/admin/verification:
+    get:
+      tags:
+        - profile
+      operationId: Profile_verificationRequests
+      summary: GET /profile/admin/verification
+      parameters:
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnonymousBody"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /profile/admin/verification/{slug}:
+    post:
+      tags:
+        - profile
+      operationId: Profile_decideVerification
+      summary: POST /profile/admin/verification/{slug}
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnonymousBody"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /profile/me:
     patch:
       tags:
@@ -2486,6 +2583,28 @@ paths:
                 $ref: "#/components/schemas/ShopProfileOut"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /profile/shop/verification:
+    post:
+      tags:
+        - profile
+      operationId: Profile_requestVerification
+      summary: POST /profile/shop/verification
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopProfileOut"
         "401":
           $ref: "#/components/responses/Problem"
         "429":
@@ -4621,6 +4740,24 @@ components:
           type: boolean
         showPhone:
           type: boolean
+        verification:
+          type: object
+          properties:
+            state:
+              type: string
+              enum:
+                - none
+                - requested
+                - verified
+                - declined
+            reason:
+              type:
+                - string
+                - "null"
+          required:
+            - state
+            - reason
+          additionalProperties: false
       required:
         - slug
         - displayName
@@ -4630,6 +4767,7 @@ components:
         - contactPhone
         - showWhatsapp
         - showPhone
+        - verification
       additionalProperties: false
     ProfileOut:
       type: object
@@ -4691,6 +4829,24 @@ components:
                   type: boolean
                 showPhone:
                   type: boolean
+                verification:
+                  type: object
+                  properties:
+                    state:
+                      type: string
+                      enum:
+                        - none
+                        - requested
+                        - verified
+                        - declined
+                    reason:
+                      type:
+                        - string
+                        - "null"
+                  required:
+                    - state
+                    - reason
+                  additionalProperties: false
               required:
                 - slug
                 - displayName
@@ -4700,6 +4856,7 @@ components:
                 - contactPhone
                 - showWhatsapp
                 - showPhone
+                - verification
               additionalProperties: false
             - type: "null"
       required:

@@ -7,11 +7,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { VerificationCard } from '@/components/VerificationCard';
+import { setDataSaver, useDataSaver } from '@/lib/data-saver';
 import * as WebBrowser from 'expo-web-browser';
 import {
   API_URL,
@@ -24,6 +27,8 @@ import {
   getWalletPlans,
   listConversations,
   listSavedSearches,
+  myVerification,
+  type Verification,
   me,
   myListings,
   removeListing,
@@ -80,6 +85,8 @@ export default function AccountScreen() {
   const [step, setStep] = useState<Step>('phone');
   const [user, setUser] = useState<AuthUser | null>(null);
   const [mine, setMine] = useState<MineResponse | null>(null);
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const saver = useDataSaver();
   const [phone, setPhone] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [devCode, setDevCode] = useState('');
@@ -139,6 +146,9 @@ export default function AccountScreen() {
     myListings()
       .then(setMine)
       .catch(() => setMine(null));
+    myVerification()
+      .then(setVerification)
+      .catch(() => setVerification(null));
     listConversations()
       .then((r) => setUnread(r.unread))
       .catch(() => setUnread(0));
@@ -314,6 +324,7 @@ export default function AccountScreen() {
     await clearToken();
     setUser(null);
     setMine(null);
+    setVerification(null);
     setPhone('');
     setCode('');
     setStep('phone');
@@ -408,6 +419,12 @@ export default function AccountScreen() {
           </View>
         </View>
 
+        {isSeller && verification ? (
+          <View style={styles.block}>
+            <VerificationCard key={verification.state} initial={verification} />
+          </View>
+        ) : null}
+
         {/* Notifications */}
         <View style={[styles.block, styles.notifyBlock]}>
           <Ionicons
@@ -436,6 +453,23 @@ export default function AccountScreen() {
               <Text style={styles.notifyBtnText}>Ativar</Text>
             </Pressable>
           ) : null}
+        </View>
+
+        {/* "Poupar dados" (GROW-04) */}
+        <View style={[styles.block, styles.notifyBlock]}>
+          <Ionicons name="cellular-outline" size={20} color={saver ? brand.primary : brand.muted} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.notifyTitle}>Poupar dados</Text>
+            <Text style={styles.notifyHint}>
+              Fotos mais pequenas e leves. Útil com saldo de dados limitado.
+            </Text>
+          </View>
+          <Switch
+            value={saver}
+            onValueChange={setDataSaver}
+            accessibilityLabel="Poupar dados"
+            trackColor={{ true: brand.primary, false: brand.border }}
+          />
         </View>
 
         {saved.length > 0 ? (

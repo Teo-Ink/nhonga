@@ -8263,3 +8263,26 @@ a.seller:focus-visible {
   padding: 2px 7px;
   border-radius: var(--radius-md);
 }
+
+/* GROW-02: the seller's "Vendedor verificado" card on the profile page. */
+.verifycard__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.verifycard__title svg {
+  color: var(--brand);
+}
+
+/* GROW-02: verified seller tick on listing cards. */
+.lcard__verified {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--brand-solid);
+  color: #fff;
+}

@@ -7,6 +7,11 @@ describe('isUploadRoute', () => {
     expect(isUploadRoute('PATCH', '/catalog/products/abc-123')).toBe(true);
     expect(isUploadRoute('POST', '/assistant/listing-photo')).toBe(true);
     expect(isUploadRoute('POST', '/ads/admin')).toBe(true);
+    // The canonical /v1 address the website and the app call.
+    expect(isUploadRoute('POST', '/v1/catalog/products')).toBe(true);
+    expect(isUploadRoute('PATCH', '/v1/catalog/products/abc-123')).toBe(true);
+    expect(isUploadRoute('POST', '/v1/auth/otp/request')).toBe(false);
+    expect(isUploadRoute('POST', '/v1catalog/products')).toBe(false);
   });
 
   it('keeps every other route small', () => {

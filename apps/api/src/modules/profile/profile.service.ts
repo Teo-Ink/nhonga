@@ -7,12 +7,14 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import { appUser, district } from '../../db/schema/identity.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import type { Db } from '../../db/types.js';
 import { AuthError, AuthService, type AuthUser } from '../auth/auth.service.js';
+import { product } from '../../db/schema/catalog.js';
+import { canRequest, verificationOf, type VerificationView } from './verification.js';
 
 export interface ShopProfile {
   slug: string;
@@ -23,6 +25,18 @@ export interface ShopProfile {
   contactPhone: string | null;
   showWhatsapp: boolean;
   showPhone: boolean;
+  verification: VerificationView;
+}
+
+export interface VerificationRequest {
+  slug: string;
+  displayName: string;
+  districtName: string | null;
+  ownerName: string | null;
+  ownerPhone: string | null;
+  activeListings: number;
+  requestedAt: Date;
+  createdAt: Date;
 }
 
 export interface UserPatch {
@@ -108,13 +122,136 @@ export class ProfileService {
           contactPhone: vendor.contactPhone,
           showWhatsapp: vendor.showWhatsapp,
           showPhone: vendor.showPhone,
+          status: vendor.status,
+          verificationRequestedAt: vendor.verificationRequestedAt,
+          kycReason: vendor.kycReason,
         })
         .from(vendor)
         .leftJoin(district, eq(district.id, vendor.districtId))
         .where(eq(vendor.id, vendorId))
         .limit(1)
     )[0];
-    return row ?? null;
+    if (!row) return null;
+    const { status, verificationRequestedAt, kycReason, ...shop } = row;
+    return {
+      ...shop,
+      verification: verificationOf({ status, verificationRequestedAt, kycReason }),
+    };
+  }
+
+  /** The seller asks for the verified selo (GROW-02). Asking again while a
+   *  request is open changes nothing. */
+  async requestVerification(token: string | null): Promise<ShopProfile> {
+    const user = await this.user(token);
+    const link = await this.shopOf(user.id);
+    if (!link) {
+      throw new NotFoundException({
+        message: 'Ainda não tem loja. Ela é criada quando publica o primeiro anúncio.',
+      });
+    }
+    if (link.role !== 'owner' && link.role !== 'manager') {
+      throw new ForbiddenException({ message: 'Só o dono da loja pode pedir a verificação.' });
+    }
+    const v = (
+      await this.db
+        .select({ status: vendor.status, requested: vendor.verificationRequestedAt })
+        .from(vendor)
+        .where(eq(vendor.id, link.vendorId))
+        .limit(1)
+    )[0];
+    if (v && canRequest(v.status) && !v.requested) {
+      await this.db
+        .update(vendor)
+        .set({ verificationRequestedAt: new Date(), kycReason: null, updatedAt: new Date() })
+        .where(eq(vendor.id, link.vendorId));
+    } else if (v && !canRequest(v.status) && v.status !== 'active') {
+      throw new ConflictException({
+        message: 'Esta loja não pode pedir a verificação. Fale com o apoio do Nhonga.',
+      });
+    }
+    return (await this.shopProfile(link.vendorId))!;
+  }
+
+  /** Team: open verification requests, oldest first. */
+  async verificationRequests(): Promise<VerificationRequest[]> {
+    const rows = await this.db
+      .select({
+        id: vendor.id,
+        slug: vendor.slug,
+        displayName: vendor.displayName,
+        districtName: district.name,
+        requestedAt: vendor.verificationRequestedAt,
+        createdAt: vendor.createdAt,
+        ownerName: appUser.displayName,
+        ownerPhone: appUser.phoneE164,
+        activeListings: sql<number>`(select count(*)::int from ${product} p where p.vendor_id = ${vendor.id} and p.status = 'active')`,
+      })
+      .from(vendor)
+      .leftJoin(district, eq(district.id, vendor.districtId))
+      .leftJoin(vendorUser, and(eq(vendorUser.vendorId, vendor.id), eq(vendorUser.role, 'owner')))
+      .leftJoin(appUser, eq(appUser.id, vendorUser.userId))
+      .where(isNotNull(vendor.verificationRequestedAt))
+      .orderBy(vendor.verificationRequestedAt)
+      .limit(200);
+    return rows.map(({ id: _id, requestedAt, ...r }) => ({ ...r, requestedAt: requestedAt! }));
+  }
+
+  /** Team: approve or decline a shop's request. A decline keeps the reason
+   *  for the seller to read; the shop can ask again after fixing it. */
+  async decideVerification(
+    staffUserId: string | null,
+    slug: string,
+    approve: boolean,
+    reason?: string,
+  ): Promise<{ slug: string; verification: VerificationView }> {
+    const v = (
+      await this.db
+        .select({ id: vendor.id, status: vendor.status })
+        .from(vendor)
+        .where(eq(vendor.slug, slug))
+        .limit(1)
+    )[0];
+    if (!v) throw new NotFoundException({ message: 'Loja não encontrada.' });
+    if (!canRequest(v.status) && v.status !== 'active') {
+      throw new ConflictException({
+        message: `Esta loja está ${v.status}; não pode ser verificada.`,
+      });
+    }
+    const now = new Date();
+    await this.db
+      .update(vendor)
+      .set(
+        approve
+          ? {
+              status: 'active',
+              kycReason: null,
+              verificationRequestedAt: null,
+              kycReviewedBy: staffUserId,
+              kycReviewedAt: now,
+              updatedAt: now,
+            }
+          : {
+              status: 'pending_kyc',
+              kycReason: (reason ?? '').trim().slice(0, 500),
+              verificationRequestedAt: null,
+              kycReviewedBy: staffUserId,
+              kycReviewedAt: now,
+              updatedAt: now,
+            },
+      )
+      .where(eq(vendor.id, v.id));
+    const after = (
+      await this.db
+        .select({
+          status: vendor.status,
+          verificationRequestedAt: vendor.verificationRequestedAt,
+          kycReason: vendor.kycReason,
+        })
+        .from(vendor)
+        .where(eq(vendor.id, v.id))
+        .limit(1)
+    )[0]!;
+    return { slug, verification: verificationOf(after) };
   }
 
   async get(token: string | null): Promise<{ user: AuthUser; shop: ShopProfile | null }> {

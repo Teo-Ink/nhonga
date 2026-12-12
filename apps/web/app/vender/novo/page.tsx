@@ -438,6 +438,15 @@ export default function NewListingPage() {
         <a className="btn contactbtn contactbtn--wa newlisting__share" href={share}>
           {t.done_share}
         </a>
+        <a
+          className="btn btn--ghost"
+          href={`/api/share/${published.slug}.png`}
+          download={`nhonga-${published.slug}.png`}
+          target="_blank"
+          rel="noopener"
+        >
+          {t.done_status}
+        </a>
         <a className="btn btn--ghost" href={`/produto/${published.slug}`}>
           {t.done_view}
         </a>

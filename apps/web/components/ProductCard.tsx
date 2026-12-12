@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { IconMapPin } from './icons';
+import { IconCheck, IconMapPin } from './icons';
 import { FavoriteButton } from './FavoriteButton';
 import type { ProductListItem } from '../lib/api';
 import type { Dictionary } from '../lib/i18n/index';
@@ -79,6 +79,13 @@ export function ProductCard({ p, t }: { p: ProductListItem; t: Dictionary }) {
             <span className="lcard__loc">
               <IconMapPin width={13} height={13} aria-hidden />
               {p.location ?? p.vendor.displayName}
+              {p.vendor.isVerified ? (
+                // GROW-02: the verified selo, small, where buyers scan.
+                <span className="lcard__verified" title={t.common.verified}>
+                  <IconCheck width={11} height={11} aria-hidden />
+                  <span className="sr-only">{t.common.verified}</span>
+                </span>
+              ) : null}
             </span>
             {posted ? <span className="lcard__date">{posted}</span> : null}
           </div>

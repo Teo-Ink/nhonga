@@ -56,9 +56,11 @@ export async function generateMetadata({
     const host = h.get('x-forwarded-host') ?? h.get('host');
     const proto = h.get('x-forwarded-proto') ?? 'http';
     const origin = host ? `${proto}://${host}` : '';
+    // Otherwise the Nhonga share picture (GROW-01): photo, price, place and
+    // the mark, drawn by the API, so every shared link previews well.
     const rawImage = p.bannerUrl
       ? p.bannerUrl.replace(/\.svg$/i, '.png')
-      : (p.images[0]?.url ?? p.image?.url);
+      : `/api/share/${encodeURIComponent(p.slug)}.png`;
     const image =
       rawImage && rawImage.startsWith('/') && origin ? `${origin}${rawImage}` : rawImage;
     return {
@@ -70,7 +72,9 @@ export async function generateMetadata({
         description,
         type: 'website',
         url: `/produto/${encodeURIComponent(p.slug)}`,
-        ...(image ? { images: [{ url: image }] } : {}),
+        ...(image
+          ? { images: [p.bannerUrl ? { url: image } : { url: image, width: 1200, height: 630 }] }
+          : {}),
       },
       twitter: { card: image ? 'summary_large_image' : 'summary', title, description },
     };

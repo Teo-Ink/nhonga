@@ -4,6 +4,8 @@ import { IconChevronLeft } from '../../../components/icons';
 import { useSession } from '../../../components/auth/SessionProvider';
 import { useDict } from '../../../components/i18n/DictProvider';
 import { PhoneConfirm } from '../../../components/auth/PhoneConfirm';
+import { DataSaverToggle } from '../../../components/pwa/DataSaverToggle';
+import { VerificationCard, type Verification } from '../../../components/account/VerificationCard';
 
 interface Me {
   displayName: string;
@@ -18,6 +20,7 @@ interface Shop {
   contactPhone: string | null;
   showWhatsapp: boolean;
   showPhone: boolean;
+  verification: Verification;
 }
 interface District {
   id: string;
@@ -395,7 +398,14 @@ export default function ProfilePage() {
                 ) : null}
               </div>
             </form>
-          ) : (
+          ) : null}
+          {shop ? <VerificationCard initial={shop.verification} t={t} /> : null}
+          <div className="card profile__card">
+            <h2 className="card__title">{t.data_title}</h2>
+            <p className="profile__hint">{t.data_body}</p>
+            <DataSaverToggle label={t.data_title} />
+          </div>
+          {!shop ? (
             <div className="card profile__card">
               <h2 className="card__title">{t.no_shop_title}</h2>
               <p className="profile__hint">{t.no_shop_body}</p>
@@ -403,7 +413,7 @@ export default function ProfilePage() {
                 {t.no_shop_btn}
               </a>
             </div>
-          )}
+          ) : null}
         </>
       ) : null}
     </section>

@@ -1,6 +1,7 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { imageUri, type ProductListItem } from '@/lib/api';
+import { type ProductListItem } from '@/lib/api';
+import { photoUri, useDataSaver } from '@/lib/data-saver';
 import { pickCovers } from '@/lib/home-modules';
 import { brand, radius, shadow, space } from '@/lib/theme';
 
@@ -58,6 +59,7 @@ export function PopularPicks({
   items: ProductListItem[];
   onPick: (slug: string) => void;
 }) {
+  const saver = useDataSaver();
   const covers = pickCovers(
     items,
     picks.map((p) => p.slug),
@@ -69,7 +71,7 @@ export function PopularPicks({
       </Text>
       <View style={styles.picks}>
         {picks.map((p) => {
-          const cover = imageUri(covers[p.slug]);
+          const cover = photoUri(covers[p.slug], 'card', saver);
           return (
             <Pressable
               key={p.slug}

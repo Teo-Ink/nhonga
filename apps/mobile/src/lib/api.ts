@@ -783,3 +783,20 @@ export async function updateListing(id: string, edit: ListingEdit): Promise<{ sl
   }
   return { slug: data.slug };
 }
+
+// ---- "Vendedor verificado" (GROW-02) ------------------------------------------
+
+export interface Verification {
+  state: 'none' | 'requested' | 'verified' | 'declined';
+  reason: string | null;
+}
+/** The selo state of the signed-in seller's shop, or null with no shop. */
+export async function myVerification(): Promise<Verification | null> {
+  const p = await get<{ shop: { verification: Verification } | null }>('/profile', true);
+  return p.shop?.verification ?? null;
+}
+/** Ask the team to verify the shop; answers with the new state. */
+export async function requestVerification(): Promise<Verification> {
+  const shop = await post<{ verification: Verification }>('/profile/shop/verification', {}, true);
+  return shop.verification;
+}

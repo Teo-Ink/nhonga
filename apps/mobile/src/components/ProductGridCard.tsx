@@ -1,6 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { formatMZN, imageUri, type ProductListItem } from '@/lib/api';
+import { formatMZN, type ProductListItem } from '@/lib/api';
+import { photoUri, useDataSaver } from '@/lib/data-saver';
 import { FavoriteButton } from './FavoriteButton';
 import { postedLabel } from '@/lib/posted';
 import { brand, radius, space, shadow } from '@/lib/theme';
@@ -9,6 +10,7 @@ import { brand, radius, space, shadow } from '@/lib/theme';
 // fills its column, with a max width so a lone card on a wide screen stays tidy.
 export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPress: () => void }) {
   const meta = [item.location, postedLabel(item.postedAt)].filter(Boolean).join(' · ');
+  const photo = photoUri(item.image?.url, 'card', useDataSaver());
   return (
     <Pressable
       // A link (it opens the listing), so the heart button inside it is not a
@@ -22,13 +24,7 @@ export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPr
       onPress={onPress}
     >
       <View style={styles.media}>
-        {imageUri(item.image?.url) ? (
-          <Image
-            source={{ uri: imageUri(item.image?.url) ?? undefined }}
-            style={styles.image}
-            resizeMode="cover"
-          />
-        ) : null}
+        {photo ? <Image source={{ uri: photo }} style={styles.image} resizeMode="cover" /> : null}
         {item.featured ? (
           <View style={styles.featured}>
             <Ionicons name="star" size={10} color="#fff" />

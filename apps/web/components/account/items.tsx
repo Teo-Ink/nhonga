@@ -35,6 +35,7 @@ export function accountGroups(t: Dictionary['account'], isSeller: boolean): Acco
         { href: '/vender/novo', label: t.m_new_ad, icon: <IconPlus {...sz} /> },
         { href: '/vender/promover', label: t.m_promote, icon: <IconStar {...sz} /> },
         { href: '/vender/planos', label: t.m_plans, icon: <IconWallet {...sz} /> },
+        { href: '/conta/perfil#verificacao', label: t.m_verify, icon: <IconShield {...sz} /> },
         { href: '/mensagens', label: t.link_messages, icon: <IconChat {...sz} /> },
       ]
     : [

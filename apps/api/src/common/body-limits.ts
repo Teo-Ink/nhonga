@@ -9,7 +9,9 @@ export const UPLOAD_JSON_LIMIT = '12mb';
 
 /** Routes whose body may contain photos (data URLs). */
 export function isUploadRoute(method: string | undefined, path: string): boolean {
-  const p = path.split('?')[0] ?? '';
+  // The parser sees the address as it arrived (req.originalUrl), with the
+  // /v1 prefix the website and the app use (FIX-PHOTO-413).
+  const p = (path.split('?')[0] ?? '').replace(/^\/v1(?=\/)/, '');
   if (method === 'POST' && p === '/catalog/products') return true;
   if (method === 'PATCH' && /^\/catalog\/products\/[^/]+$/.test(p)) return true;
   if (method === 'POST' && p === '/assistant/listing-photo') return true;
