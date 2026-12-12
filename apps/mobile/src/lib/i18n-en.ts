@@ -23,6 +23,7 @@ export const EN: Readonly<Record<string, string>> = {
   'A enviar as fotos. Com rede fraca pode levar um minuto; não feche a aplicação.':
     'Sending the photos. On a weak network this can take a minute; do not close the app.',
   'A equipa Nhonga vai rever este anúncio.': 'The Nhonga team will review this listing.',
+  'A localizar…': 'Finding you…',
   'A minha carteira': 'My wallet',
   'A minha loja': 'My shop',
   'A pesquisa por IA ainda não está ligada nesta demonstração.':
@@ -303,6 +304,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Novos em {place}': 'New in {place}',
   'Nunca partilhe códigos, PIN ou senhas, nem que digam ser do Nhonga ou da M-Pesa.':
     'Never share codes, PINs or passwords, even if they say they are from Nhonga or M-Pesa.',
+  'Não encontrámos a sua província. Escolha-a na lista.':
+    'We could not find your province. Choose it from the list.',
   'Não foi aprovada:': 'It was not approved:',
   'Não foi possível abrir a conversa.': 'Could not open the conversation.',
   'Não foi possível abrir o anúncio.': 'Could not open the listing.',
@@ -342,6 +345,8 @@ export const EN: Readonly<Record<string, string>> = {
     'Could not search right now. Please try again.',
   'Não foi possível publicar agora. Tente outra vez.':
     'Could not publish right now. Please try again.',
+  'Não foi possível saber onde está. Escolha a província na lista.':
+    'Could not tell where you are. Choose the province from the list.',
   'Não foi possível usar uma das fotos. Tente outra.':
     'One of the photos could not be used. Try another.',
   'Número {op} válido': 'Valid {op} number',
@@ -417,6 +422,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Pedir verificação': 'Ask to be verified',
   'Perguntar ao assistente': 'Ask the assistant',
   'Perguntas frequentes': 'Frequently asked questions',
+  'Perto de mim': 'Near me',
   'Pesquisa guardada': 'Search saved',
   'Pesquisa por imagem': 'Image search',
   'Pesquisar no Nhonga': 'Search Nhonga',
@@ -465,6 +471,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Retomar a rotação dos destaques': 'Start the highlights rotating again',
   'Saldo em conta': 'Account balance',
   'Saldo:': 'Balance:',
+  'Sem acesso à localização. Escolha a província na lista.':
+    'No access to your location. Choose the province from the list.',
   'Sem destaques incluídos': 'No highlights included',
   'Sem gerador seguro': 'No secure generator',
   'Sem ligação para confirmar o pagamento. Toque em "Verificar pagamento".':

@@ -31,6 +31,7 @@ import {
   type SortKey,
 } from '@/lib/api';
 import { usePlace } from '@/lib/place';
+import { canLocate, locateProvince } from '@/lib/locate';
 import { savedSearchFor } from '@/lib/saved-search';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { ProductGridSkeleton } from '@/components/Skeleton';
@@ -255,6 +256,26 @@ export default function HomeScreen() {
   function choosePlace(p: Province | null) {
     setPlace(p);
     setPlaceOpen(false);
+  }
+  // GROW-05: "Perto de mim" — the province the phone is in.
+  const [locating, setLocating] = useState(false);
+  async function nearMe() {
+    setLocating(true);
+    const r = await locateProvince();
+    setLocating(false);
+    const found = r.ok ? provinces?.find((x) => x.code === r.province) : undefined;
+    if (found) {
+      choosePlace(found);
+      return;
+    }
+    Alert.alert(
+      t('Perto de mim'),
+      r.ok || r.reason === 'far'
+        ? t('Não encontrámos a sua província. Escolha-a na lista.')
+        : r.reason === 'denied'
+          ? t('Sem acesso à localização. Escolha a província na lista.')
+          : t('Não foi possível saber onde está. Escolha a província na lista.'),
+    );
   }
 
   const searchByImage = useCallback(async () => {
@@ -638,6 +659,23 @@ export default function HomeScreen() {
             <View style={styles.handle} />
             <Text style={styles.sheetTitle}>{t('Onde procura?')}</Text>
             <ScrollView>
+              {canLocate && provinces ? (
+                <Pressable
+                  style={styles.sortRow}
+                  onPress={() => void nearMe()}
+                  disabled={locating}
+                  accessibilityRole="button"
+                >
+                  {locating ? (
+                    <ActivityIndicator color={brand.primary} />
+                  ) : (
+                    <Ionicons name="navigate" size={20} color={brand.primary} />
+                  )}
+                  <Text style={[styles.sortLabel, { color: brand.primary, fontWeight: '700' }]}>
+                    {locating ? t('A localizar…') : t('Perto de mim')}
+                  </Text>
+                </Pressable>
+              ) : null}
               {[null, ...(provinces ?? [])].map((p) => {
                 const on = (p?.code ?? '') === (place?.code ?? '');
                 return (
