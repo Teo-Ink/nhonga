@@ -169,6 +169,10 @@ module "secrets" {
     # Sign-in code by WhatsApp (AUTH-12); off until real values are put.
     "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_ACCESS_TOKEN",
+    # App Store / Google Play reviewers sign in with one test number and a
+    # fixed code, "841234567:123456" (runbooks/lojas-de-apps.md); off while
+    # the placeholder is there.
+    "STORE_REVIEW_LOGIN",
     # Real payments and SMS (OPS-13); used only when payments_live / sms_live.
     "PAWAPAY_API_TOKEN",
     "SMS_GATEWAY_URL",

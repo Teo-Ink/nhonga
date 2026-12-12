@@ -47,6 +47,20 @@
       "android": {
         "buildType": "app-bundle"
       }
+    },
+    "store": {
+      "channel": "store",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-staging.nhonga.co.mz",
+        "EXPO_PUBLIC_WEB_URL": "https://staging.nhonga.co.mz"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "resourceClass": "default"
+      }
     }
   },
   "submit": {
@@ -60,6 +74,13 @@
       "android": {
         "track": "internal",
         "releaseStatus": "draft"
+      },
+      "ios": {}
+    },
+    "store": {
+      "android": {
+        "track": "alpha",
+        "releaseStatus": "completed"
       },
       "ios": {}
     }

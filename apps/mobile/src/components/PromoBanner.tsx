@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { EVERY_MS, SLIDES, nextIndex, shouldMove } from '@/lib/banner';
+import { EVERY_MS, nextIndex, shouldMove, slidesFor } from '@/lib/banner';
+import { sellsDigitalServices } from '@/lib/store-rules';
 import { brand, radius, space } from '@/lib/theme';
 
 // The banner at the top of the home feed: three slides that take turns, as on
@@ -13,6 +14,8 @@ const TONE = {
   pro: { bg: brand.primaryDark, accent: brand.primaryDeep },
   ask: { bg: '#1f1f1f', accent: brand.primaryBright },
 } as const;
+
+const SLIDES = slidesFor(sellsDigitalServices(Platform.OS));
 
 export function PromoBanner() {
   const [index, setIndex] = useState(0);

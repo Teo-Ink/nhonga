@@ -1,5 +1,15 @@
+import { Redirect } from 'expo-router';
+import { sellsDigitalServices } from '@/lib/store-rules';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   formatMZN,
@@ -39,6 +49,13 @@ function benefits(p: ProPlan): string[] {
 // Nhonga Pro plans (PRO-05). Paid from the wallet balance, like on the website:
 // the app never takes a card or a mobile-money PIN here.
 export default function PlansScreen() {
+  // The iPhone app sells no digital services (lib/store-rules): a link here
+  // from elsewhere goes back to the start.
+  if (!sellsDigitalServices(Platform.OS)) return <Redirect href="/" />;
+  return <Plans />;
+}
+
+function Plans() {
   // Room for Android's navigation bar at the end of the page.
   const insets = useSafeAreaInsets();
   const keys = useRef(new ActionKeys());

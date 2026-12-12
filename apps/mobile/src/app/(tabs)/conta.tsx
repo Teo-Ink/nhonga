@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
   API_URL,
@@ -23,9 +23,12 @@ import {
   exchangeAppCode,
   formatMZN,
   getWalletPlans,
+  listConversations,
+  listSavedSearches,
   me,
   myListings,
   removeListing,
+  removeSavedSearch,
   requestOtp,
   setListingStatus,
   setToken,
@@ -34,7 +37,9 @@ import {
   type AuthUser,
   type BoostPlan,
   type MineResponse,
+  type SavedSearch,
 } from '@/lib/api';
+import { searchFromHref } from '@/lib/saved-search';
 import { ActionKeys } from '@/lib/action-key';
 import {
   SOCIAL_RETURN,
@@ -48,6 +53,7 @@ import {
 import { registerForPush, unregisterForPush } from '@/lib/push';
 import { useFavorites } from '@/lib/favorites';
 import { WalletCard } from '@/components/WalletCard';
+import { sellsDigitalServices } from '@/lib/store-rules';
 import { brand, radius, space, shadow } from '@/lib/theme';
 
 type Step = 'phone' | 'code' | 'done';
@@ -59,6 +65,9 @@ const PROVIDER_LABEL: Record<SocialProvider, string> = {
   facebook: 'Continuar com Facebook',
 };
 type PushState = 'unknown' | 'on' | 'off' | 'unavailable';
+
+// The iPhone app sells no digital services (App Store rules, lib/store-rules).
+const SELLS = sellsDigitalServices(Platform.OS);
 
 export default function AccountScreen() {
   const payKeys = useRef(new ActionKeys());
@@ -80,6 +89,8 @@ export default function AccountScreen() {
   const [plans, setPlans] = useState<BoostPlan[]>([]);
   const [boostFor, setBoostFor] = useState<string | null>(null);
   const [boostBusy, setBoostBusy] = useState<string | null>(null);
+  const [unread, setUnread] = useState(0);
+  const [saved, setSaved] = useState<SavedSearch[]>([]);
 
   function openBoost(id: string) {
     setBoostFor((cur) => (cur === id ? null : id));
@@ -124,6 +135,24 @@ export default function AccountScreen() {
     myListings()
       .then(setMine)
       .catch(() => setMine(null));
+    listConversations()
+      .then((r) => setUnread(r.unread))
+      .catch(() => setUnread(0));
+    listSavedSearches()
+      .then((l) => setSaved(Array.isArray(l) ? l : []))
+      .catch(() => setSaved([]));
+  }
+
+  // Coming back to the tab (after reading messages or editing a listing).
+  useFocusEffect(
+    useCallback(() => {
+      if (user) loadMine();
+    }, [user]),
+  );
+
+  async function forgetSearch(id: string) {
+    setSaved((l) => l.filter((x) => x.id !== id));
+    await removeSavedSearch(id);
   }
 
   function onSignedIn(u: AuthUser) {
@@ -338,15 +367,23 @@ export default function AccountScreen() {
               onPress={() => router.push('/favoritos')}
             />
             <Tool
+              icon="chatbubbles-outline"
+              label="Mensagens"
+              badge={unread}
+              onPress={() => router.push('/mensagens')}
+            />
+            <Tool
               icon="add-circle-outline"
               label="Publicar"
               onPress={() => router.push('/publicar')}
             />
-            <Tool
-              icon="diamond-outline"
-              label="Planos Pro"
-              onPress={() => router.push('/planos')}
-            />
+            {SELLS ? (
+              <Tool
+                icon="diamond-outline"
+                label="Planos Pro"
+                onPress={() => router.push('/planos')}
+              />
+            ) : null}
             {isSeller && mine?.shop ? (
               <Tool
                 icon="storefront-outline"
@@ -395,10 +432,46 @@ export default function AccountScreen() {
           ) : null}
         </View>
 
+        {saved.length > 0 ? (
+          <View style={styles.block}>
+            <Text style={styles.sectionTitle}>Pesquisas guardadas</Text>
+            <Text style={styles.muted}>Avisamos quando aparecer um anúncio novo.</Text>
+            {saved.map((sv) => (
+              <View key={sv.id} style={styles.savedRow}>
+                <Pressable
+                  style={styles.savedOpen}
+                  onPress={() =>
+                    router.navigate({ pathname: '/', params: searchFromHref(sv.href) })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`Abrir a pesquisa ${sv.label}`}
+                >
+                  <Ionicons name="search" size={16} color={brand.primary} />
+                  <Text style={styles.savedLabel} numberOfLines={1}>
+                    {sv.label}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void forgetSearch(sv.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Deixar de avisar sobre ${sv.label}`}
+                >
+                  <Ionicons name="trash-outline" size={18} color={brand.muted} />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         {isSeller ? (
           <View style={styles.sellerArea}>
-            <Text style={styles.sectionTitle}>A minha carteira</Text>
-            <WalletCard reloadSignal={walletSignal} />
+            {SELLS ? (
+              <>
+                <Text style={styles.sectionTitle}>A minha carteira</Text>
+                <WalletCard reloadSignal={walletSignal} />
+              </>
+            ) : null}
             <Text style={styles.sectionTitle}>Os meus anúncios</Text>
             {items.length === 0 ? (
               <Text style={styles.muted}>Ainda não tem anúncios.</Text>
@@ -448,22 +521,34 @@ export default function AccountScreen() {
                           <Pressable
                             style={styles.act}
                             onPress={() =>
+                              router.push({ pathname: '/editar/[slug]', params: { slug: it.slug } })
+                            }
+                            accessibilityLabel={`Editar ${it.title}`}
+                          >
+                            <Ionicons name="create-outline" size={16} color={brand.primary} />
+                            <Text style={[styles.actText, { color: brand.primary }]}>Editar</Text>
+                          </Pressable>
+                          <Pressable
+                            style={styles.act}
+                            onPress={() =>
                               router.push({ pathname: '/banner/[slug]', params: { slug: it.slug } })
                             }
                           >
                             <Ionicons name="sparkles-outline" size={16} color={brand.primary} />
                             <Text style={[styles.actText, { color: brand.primary }]}>Banner</Text>
                           </Pressable>
-                          <Pressable
-                            style={styles.act}
-                            disabled={boostBusy === it.id}
-                            onPress={() => openBoost(it.id)}
-                          >
-                            <Ionicons name="star-outline" size={16} color={brand.primary} />
-                            <Text style={[styles.actText, { color: brand.primary }]}>
-                              {it.featured ? 'Renovar' : 'Destacar'}
-                            </Text>
-                          </Pressable>
+                          {SELLS ? (
+                            <Pressable
+                              style={styles.act}
+                              disabled={boostBusy === it.id}
+                              onPress={() => openBoost(it.id)}
+                            >
+                              <Ionicons name="star-outline" size={16} color={brand.primary} />
+                              <Text style={[styles.actText, { color: brand.primary }]}>
+                                {it.featured ? 'Renovar' : 'Destacar'}
+                              </Text>
+                            </Pressable>
+                          ) : null}
                           <Pressable
                             style={styles.act}
                             onPress={() => void changeStatus(it.id, 'sold')}
@@ -680,16 +765,31 @@ export default function AccountScreen() {
 type ToolIcon = keyof typeof Ionicons.glyphMap;
 
 /** A round shortcut with a label, four to a row. */
-function Tool({ icon, label, onPress }: { icon: ToolIcon; label: string; onPress: () => void }) {
+function Tool({
+  icon,
+  label,
+  onPress,
+  badge = 0,
+}: {
+  icon: ToolIcon;
+  label: string;
+  onPress: () => void;
+  badge?: number;
+}) {
   return (
     <Pressable
       style={({ pressed }) => [styles.tool, pressed && { opacity: 0.7 }]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={badge > 0 ? `${label}, ${badge} por ler` : label}
     >
       <View style={styles.toolIcon}>
         <Ionicons name={icon} size={22} color={brand.primary} />
+        {badge > 0 ? (
+          <View style={styles.toolBadge}>
+            <Text style={styles.toolBadgeText}>{badge > 99 ? '99+' : badge}</Text>
+          </View>
+        ) : null}
       </View>
       <Text style={styles.toolText} numberOfLines={1}>
         {label}
@@ -725,6 +825,29 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: '800', color: brand.muted },
   badgeTextSeller: { color: brand.primaryDark },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: brand.text, marginTop: space.sm },
+  toolBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -6,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: brand.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toolBadgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  savedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingVertical: space.sm,
+    borderTopWidth: 1,
+    borderTopColor: brand.border,
+  },
+  savedOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
+  savedLabel: { flex: 1, fontSize: 15, color: brand.text, fontWeight: '600' },
   stat: { flex: 1, alignItems: 'center', paddingVertical: space.sm },
   statN: { fontSize: 20, fontWeight: '800', color: brand.text },
   statLabel: { fontSize: 11, color: brand.muted, marginTop: 2 },

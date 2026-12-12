@@ -45,6 +45,10 @@ export default function RootLayout() {
           <Stack.Screen name="produto/[slug]" options={{ title: 'Produto' }} />
           <Stack.Screen name="planos" options={{ title: 'Nhonga Pro' }} />
           <Stack.Screen name="publicar" options={{ title: 'Publicar anúncio' }} />
+          <Stack.Screen name="editar/[slug]" options={{ title: 'Editar anúncio' }} />
+          <Stack.Screen name="mensagens/index" options={{ title: 'Mensagens' }} />
+          <Stack.Screen name="mensagens/[id]" options={{ title: 'Conversa' }} />
+          <Stack.Screen name="mensagens/novo" options={{ title: 'Nova mensagem' }} />
         </Stack>
         <AnimatedSplash />
       </PlaceProvider>

@@ -704,3 +704,82 @@ export function formatMZN(cents: number): string {
   const dec = (n % 100).toString().padStart(2, '0');
   return `${neg ? '-' : ''}${int},${dec} MT`;
 }
+
+// ── Messages between buyers and sellers ───────────────────────────
+export interface Conversation {
+  id: string;
+  /** The other person's name (the shop for a buyer, the buyer for a seller). */
+  counterpart: string;
+  productTitle: string | null;
+  productSlug: string | null;
+  lastMessage: string | null;
+  lastMessageAt: string;
+  unread: number;
+  role: 'buyer' | 'seller';
+}
+export interface ThreadMessage {
+  id: string;
+  mine: boolean;
+  body: string;
+  createdAt: string;
+}
+export interface Thread {
+  counterpart: string;
+  productTitle: string | null;
+  messages: ThreadMessage[];
+}
+export function listConversations(): Promise<{ items: Conversation[]; unread: number }> {
+  return get('/conversations', true);
+}
+export function startConversation(input: {
+  vendorSlug: string;
+  productSlug?: string;
+  body: string;
+}): Promise<{ id: string }> {
+  return post('/conversations', input, true);
+}
+export function getThread(id: string): Promise<Thread> {
+  return get(`/conversations/${encodeURIComponent(id)}`, true);
+}
+export function sendMessage(id: string, body: string): Promise<{ ok: true }> {
+  return post(`/conversations/${encodeURIComponent(id)}/messages`, { body }, true);
+}
+/** Block the other side of a conversation: no new messages either way. */
+export function blockConversation(id: string): Promise<{ ok: true }> {
+  return post(`/conversations/${encodeURIComponent(id)}/block`, {}, true);
+}
+export async function unblockConversation(id: string): Promise<void> {
+  const token = await getToken();
+  const res = await fetch(`${API}/conversations/${encodeURIComponent(id)}/block`, {
+    method: 'DELETE',
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('Não foi possível desbloquear agora.');
+}
+
+// ── Editing one of my listings ────────────────────────────────────
+export interface ListingEdit {
+  title: string;
+  category: string;
+  description: string;
+  priceCents: number;
+  /** Kept photos as their stored URLs, new ones as data URLs. */
+  photos: string[];
+}
+export async function updateListing(id: string, edit: ListingEdit): Promise<{ slug: string }> {
+  const token = await getToken();
+  const res = await fetch(`${API}/catalog/products/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      'accept-language': 'pt',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(edit),
+  });
+  const data = (await res.json().catch(() => ({}))) as { slug?: string; message?: string };
+  if (!res.ok || !data.slug) {
+    throw new Error(data.message ?? 'Não foi possível guardar as alterações. Tente de novo.');
+  }
+  return { slug: data.slug };
+}

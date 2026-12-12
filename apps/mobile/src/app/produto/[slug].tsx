@@ -346,6 +346,25 @@ export default function ProductScreen() {
             <Ionicons name="storefront-outline" size={22} color={brand.text} />
             <Text style={styles.barIconText}>Loja</Text>
           </Pressable>
+          <Pressable
+            style={(st) => [styles.barIcon, pressed(st)]}
+            onPress={() =>
+              router.push({
+                pathname: '/mensagens/novo',
+                params: {
+                  vendor: product.vendor.slug,
+                  product: product.slug,
+                  title: product.title,
+                  seller: product.vendor.displayName,
+                },
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`Enviar mensagem a ${product.vendor.displayName}`}
+          >
+            <Ionicons name="chatbubble-outline" size={22} color={brand.text} />
+            <Text style={styles.barIconText}>Mensagem</Text>
+          </Pressable>
           {hasContact ? (
             <View style={styles.barBtns}>
               {channels?.whatsapp ? (
@@ -523,7 +542,7 @@ const styles = StyleSheet.create({
     maxWidth: 760,
     alignSelf: 'center',
   },
-  barIcon: { width: 52, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  barIcon: { width: 62, alignItems: 'center', justifyContent: 'center', gap: 1 },
   barIconText: { fontSize: 11, color: brand.text, fontWeight: '600' },
   barBtns: { flex: 1, flexDirection: 'row', gap: space.sm },
   barBtn: {
