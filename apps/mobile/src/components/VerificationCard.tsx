@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { requestVerification, type Verification } from '@/lib/api';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // The seller's side of the "Vendedor verificado" selo (GROW-02), as on the
 // website's profile page: what it means, how the team checks, and the button.
@@ -31,22 +32,26 @@ export function VerificationCard({ initial }: { initial: Verification }) {
           size={22}
           color={brand.primary}
         />
-        <Text style={styles.title}>Vendedor verificado</Text>
+        <Text style={styles.title}>{t('Vendedor verificado')}</Text>
       </View>
       {v.state === 'verified' ? (
-        <Text style={styles.ok}>A sua loja tem o selo de vendedor verificado.</Text>
+        <Text style={styles.ok}>{t('A sua loja tem o selo de vendedor verificado.')}</Text>
       ) : (
         <>
           <Text style={styles.body}>
-            O selo mostra aos compradores que a equipa do Nhonga confirmou quem é. Depois de pedir,
-            contactamo-lo por WhatsApp para ver o seu BI ou o registo da loja. Não guardamos cópia
-            dos documentos.
+            {t(
+              t(
+                'O selo mostra aos compradores que a equipa do Nhonga confirmou quem é. Depois de pedir, contactamo-lo por WhatsApp para ver o seu BI ou o registo da loja. Não guardamos cópia dos documentos.',
+              ),
+            )}
           </Text>
           {v.state === 'requested' ? (
-            <Text style={styles.ok}>Pedido recebido. Vamos contactá-lo por WhatsApp.</Text>
+            <Text style={styles.ok}>{t('Pedido recebido. Vamos contactá-lo por WhatsApp.')}</Text>
           ) : null}
           {v.state === 'declined' ? (
-            <Text style={styles.bad}>Não foi aprovada: {v.reason}</Text>
+            <Text style={styles.bad}>
+              {t('Não foi aprovada:')} {v.reason}
+            </Text>
           ) : null}
           {v.state === 'none' || v.state === 'declined' ? (
             <Pressable
@@ -59,12 +64,14 @@ export function VerificationCard({ initial }: { initial: Verification }) {
                 <ActivityIndicator color="#fff" />
               ) : (
                 <Text style={styles.btnText}>
-                  {v.state === 'declined' ? 'Pedir de novo' : 'Pedir verificação'}
+                  {v.state === 'declined' ? t('Pedir de novo') : t('Pedir verificação')}
                 </Text>
               )}
             </Pressable>
           ) : null}
-          {failed ? <Text style={styles.bad}>Não foi possível enviar. Tente de novo.</Text> : null}
+          {failed ? (
+            <Text style={styles.bad}>{t('Não foi possível enviar. Tente de novo.')}</Text>
+          ) : null}
         </>
       )}
     </View>

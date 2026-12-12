@@ -23,6 +23,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { useFavorites } from '@/lib/favorites';
 import { postedLabel } from '@/lib/posted';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 const WEB_URL = webUrlFor(API_URL, process.env.EXPO_PUBLIC_WEB_URL);
 
@@ -38,7 +39,7 @@ function HeaderHeart({ productId }: { productId: string }) {
     <Pressable
       onPress={() => toggle(productId)}
       hitSlop={10}
-      accessibilityLabel={on ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
+      accessibilityLabel={on ? t('Remover dos favoritos') : t('Guardar nos favoritos')}
       style={(s) => [{ paddingHorizontal: space.sm }, pressed(s)]}
     >
       <Ionicons
@@ -80,7 +81,7 @@ export default function ProductScreen() {
   if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Anúncio não encontrado.</Text>
+        <Text style={styles.muted}>{t('Anúncio não encontrado.')}</Text>
       </View>
     );
   }
@@ -116,8 +117,8 @@ export default function ProductScreen() {
     : null;
   const sellerLine =
     since && Number.isFinite(since) && since < new Date().getFullYear()
-      ? `No Nhonga desde ${since}`
-      : 'Novo no Nhonga';
+      ? t('No Nhonga desde {year}', { year: since })
+      : t('Novo no Nhonga');
   const channels = product.vendor.contact;
 
   // The number is not part of the listing data (PRIV-01): ask for it on tap.
@@ -126,15 +127,18 @@ export default function ProductScreen() {
     const n = await revealContact({ productSlug: product.slug });
     if (!n)
       Alert.alert(
-        'Contacto',
-        'Não foi possível mostrar o contacto agora. Tente mais tarde ou envie uma mensagem.',
+        t('Contacto'),
+        t('Não foi possível mostrar o contacto agora. Tente mais tarde ou envie uma mensagem.'),
       );
     return n;
   }
   async function openWhatsApp() {
     const n = await numbers();
     if (!n?.whatsapp || !product) return;
-    const msg = `Olá, vi o seu anúncio no Nhonga: ${product.title}, ${price}. Ainda está disponível?`;
+    const msg = t('Olá, vi o seu anúncio no Nhonga: {title}, {price}. Ainda está disponível?', {
+      title: product.title,
+      price,
+    });
     void Linking.openURL(`https://wa.me/${n.whatsapp}?text=${encodeURIComponent(msg)}`);
   }
   async function call() {
@@ -150,18 +154,18 @@ export default function ProductScreen() {
     recordEvent(product.slug, 'share');
     const url = listingUrl(WEB_URL, product.slug);
     const text = shareMessage(product.title, price, url);
-    Alert.alert('Partilhar anúncio', undefined, [
-      { text: 'WhatsApp', onPress: () => void Linking.openURL(whatsappShareUrl(text)) },
+    Alert.alert(t('Partilhar anúncio'), undefined, [
+      { text: t('WhatsApp'), onPress: () => void Linking.openURL(whatsappShareUrl(text)) },
       {
-        text: 'Imagem para o Estado',
+        text: t('Imagem para o Estado'),
         onPress: () => void Linking.openURL(shareCardUrl(WEB_URL, product.slug)),
       },
       {
-        text: 'Outras apps',
+        text: t('Outras apps'),
         onPress: () =>
           void Share.share({ message: text, url, title: product.title }).catch(() => {}),
       },
-      { text: 'Cancelar', style: 'cancel' },
+      { text: t('Cancelar'), style: 'cancel' },
     ]);
   }
 
@@ -171,13 +175,13 @@ export default function ProductScreen() {
     <View style={styles.screen}>
       <Stack.Screen
         options={{
-          title: 'Anúncio',
+          title: t('Anúncio'),
           headerRight: () => (
             <View style={styles.headerActions}>
               <Pressable
                 onPress={() => void share()}
                 hitSlop={10}
-                accessibilityLabel="Partilhar anúncio"
+                accessibilityLabel={t('Partilhar anúncio')}
                 style={(st) => [{ paddingHorizontal: space.sm }, pressed(st)]}
               >
                 <Ionicons name="share-social-outline" size={22} color={brand.text} />
@@ -199,7 +203,7 @@ export default function ProductScreen() {
             ) : null}
             {negotiable ? (
               <View style={styles.tag}>
-                <Text style={styles.tagText}>Negociável</Text>
+                <Text style={styles.tagText}>{t('Negociável')}</Text>
               </View>
             ) : null}
           </View>
@@ -212,7 +216,7 @@ export default function ProductScreen() {
             {views > 0 ? (
               <Fact
                 icon="eye-outline"
-                text={`${views} ${views === 1 ? 'visualização' : 'visualizações'}`}
+                text={views === 1 ? t('1 visualização') : t('{n} visualizações', { n: views })}
               />
             ) : null}
           </View>
@@ -221,7 +225,7 @@ export default function ProductScreen() {
               router.navigate({ pathname: '/', params: { category: product.category.slug } })
             }
             accessibilityRole="link"
-            accessibilityLabel={`Ver mais em ${product.category.name}`}
+            accessibilityLabel={t('Ver mais em {name}', { name: product.category.name })}
             style={styles.crumb}
           >
             <Ionicons name="pricetag-outline" size={13} color={brand.primary} />
@@ -232,7 +236,7 @@ export default function ProductScreen() {
 
         {specs.length > 0 ? (
           <View style={styles.block}>
-            <Text style={styles.sectionTitle}>Detalhes</Text>
+            <Text style={styles.sectionTitle}>{t('Detalhes')}</Text>
             <View style={styles.specGrid}>
               {specs.map(([k, v]) => (
                 <View style={styles.spec} key={k}>
@@ -246,7 +250,7 @@ export default function ProductScreen() {
 
         {product.description ? (
           <View style={styles.block}>
-            <Text style={styles.sectionTitle}>Descrição</Text>
+            <Text style={styles.sectionTitle}>{t('Descrição')}</Text>
             <Text style={styles.desc}>{product.description}</Text>
           </View>
         ) : null}
@@ -268,12 +272,12 @@ export default function ProductScreen() {
                     name="shield-checkmark"
                     size={16}
                     color={brand.primary}
-                    accessibilityLabel="Vendedor verificado"
+                    accessibilityLabel={t('Vendedor verificado')}
                   />
                 ) : null}
                 {product.vendor.isPro ? (
                   <View style={styles.proTag}>
-                    <Text style={styles.proTagText}>Pro</Text>
+                    <Text style={styles.proTagText}>{t('Pro')}</Text>
                   </View>
                 ) : null}
               </View>
@@ -285,42 +289,45 @@ export default function ProductScreen() {
                 router.push({ pathname: '/loja/[slug]', params: { slug: product.vendor.slug } })
               }
               accessibilityRole="link"
-              accessibilityLabel={`Ver a loja de ${product.vendor.displayName}`}
+              accessibilityLabel={t('Ver a loja de {name}', { name: product.vendor.displayName })}
             >
-              <Text style={styles.shopBtnText}>Ver loja</Text>
+              <Text style={styles.shopBtnText}>{t('Ver loja')}</Text>
             </Pressable>
           </View>
           <View style={styles.safeBox}>
             <Ionicons name="shield-checkmark-outline" size={18} color={brand.primary} />
             <Text style={styles.safe}>
-              Encontre-se num local público e verifique o produto antes de pagar. Nunca envie
-              dinheiro adiantado nem partilhe códigos ou PIN.
+              {t(
+                t(
+                  'Encontre-se num local público e verifique o produto antes de pagar. Nunca envie dinheiro adiantado nem partilhe códigos ou PIN.',
+                ),
+              )}
             </Text>
           </View>
           <Pressable
             style={(st) => [styles.reportBtn, pressed(st)]}
             onPress={() => askReport(product.slug)}
             accessibilityRole="button"
-            accessibilityLabel="Denunciar este anúncio"
+            accessibilityLabel={t('Denunciar este anúncio')}
           >
             <Ionicons name="flag-outline" size={15} color={brand.muted} />
-            <Text style={styles.reportText}>Denunciar anúncio</Text>
+            <Text style={styles.reportText}>{t('Denunciar anúncio')}</Text>
           </Pressable>
         </View>
 
         {similar.length > 0 ? (
           <View style={styles.similar}>
             <View style={styles.similarHead}>
-              <Text style={styles.similarTitle}>Também lhe pode interessar</Text>
+              <Text style={styles.similarTitle}>{t('Também lhe pode interessar')}</Text>
               <Pressable
                 style={(s) => [styles.seeAll, pressed(s)]}
                 onPress={() =>
                   router.navigate({ pathname: '/', params: { category: product.category.slug } })
                 }
                 accessibilityRole="link"
-                accessibilityLabel={`Ver mais em ${product.category.name}`}
+                accessibilityLabel={t('Ver mais em {name}', { name: product.category.name })}
               >
-                <Text style={styles.seeAllText}>Ver mais</Text>
+                <Text style={styles.seeAllText}>{t('Ver mais')}</Text>
                 <Ionicons name="chevron-forward" size={14} color={brand.primary} />
               </Pressable>
             </View>
@@ -350,10 +357,10 @@ export default function ProductScreen() {
               router.push({ pathname: '/loja/[slug]', params: { slug: product.vendor.slug } })
             }
             accessibilityRole="link"
-            accessibilityLabel={`Ver a loja de ${product.vendor.displayName}`}
+            accessibilityLabel={t('Ver a loja de {name}', { name: product.vendor.displayName })}
           >
             <Ionicons name="storefront-outline" size={22} color={brand.text} />
-            <Text style={styles.barIconText}>Loja</Text>
+            <Text style={styles.barIconText}>{t('Loja')}</Text>
           </Pressable>
           <Pressable
             style={(st) => [styles.barIcon, pressed(st)]}
@@ -369,10 +376,10 @@ export default function ProductScreen() {
               })
             }
             accessibilityRole="button"
-            accessibilityLabel={`Enviar mensagem a ${product.vendor.displayName}`}
+            accessibilityLabel={t('Enviar mensagem a {name}', { name: product.vendor.displayName })}
           >
             <Ionicons name="chatbubble-outline" size={22} color={brand.text} />
-            <Text style={styles.barIconText}>Mensagem</Text>
+            <Text style={styles.barIconText}>{t('Mensagem')}</Text>
           </Pressable>
           {hasContact ? (
             <View style={styles.barBtns}>
@@ -381,10 +388,10 @@ export default function ProductScreen() {
                   style={(st) => [styles.barBtn, styles.wa, pressed(st)]}
                   onPress={() => void openWhatsApp()}
                   accessibilityRole="button"
-                  accessibilityLabel="Contactar pelo WhatsApp"
+                  accessibilityLabel={t('Contactar pelo WhatsApp')}
                 >
                   <Ionicons name="logo-whatsapp" size={19} color="#fff" />
-                  <Text style={styles.barBtnText}>WhatsApp</Text>
+                  <Text style={styles.barBtnText}>{t('WhatsApp')}</Text>
                 </Pressable>
               ) : null}
               {channels?.phone ? (
@@ -392,15 +399,15 @@ export default function ProductScreen() {
                   style={(st) => [styles.barBtn, styles.call, pressed(st)]}
                   onPress={() => void call()}
                   accessibilityRole="button"
-                  accessibilityLabel="Ligar ao vendedor"
+                  accessibilityLabel={t('Ligar ao vendedor')}
                 >
                   <Ionicons name="call" size={17} color="#fff" />
-                  <Text style={styles.barBtnText}>Ligar</Text>
+                  <Text style={styles.barBtnText}>{t('Ligar')}</Text>
                 </Pressable>
               ) : null}
             </View>
           ) : (
-            <Text style={styles.barNone}>Este vendedor não deixou contacto.</Text>
+            <Text style={styles.barNone}>{t('Este vendedor não deixou contacto.')}</Text>
           )}
         </View>
       </View>
@@ -574,14 +581,14 @@ const styles = StyleSheet.create({
 function askReport(slug: string): void {
   const send = (reason: ReportReason) => {
     reportListing(slug, reason)
-      .then(() => Alert.alert('Obrigado', 'A equipa Nhonga vai rever este anúncio.'))
-      .catch(() => Alert.alert('Denúncia', 'Não foi possível enviar. Tente de novo.'));
+      .then(() => Alert.alert(t('Obrigado'), t('A equipa Nhonga vai rever este anúncio.')))
+      .catch(() => Alert.alert(t('Denúncia'), t('Não foi possível enviar. Tente de novo.')));
   };
-  Alert.alert('Denunciar anúncio', 'Qual é o problema?', [
-    { text: 'Burla ou fraude', onPress: () => send('fraud') },
-    { text: 'Produto proibido', onPress: () => send('prohibited') },
-    { text: 'Spam ou repetido', onPress: () => send('spam') },
-    { text: 'Ofensivo', onPress: () => send('offensive') },
-    { text: 'Cancelar', style: 'cancel' },
+  Alert.alert(t('Denunciar anúncio'), t('Qual é o problema?'), [
+    { text: t('Burla ou fraude'), onPress: () => send('fraud') },
+    { text: t('Produto proibido'), onPress: () => send('prohibited') },
+    { text: t('Spam ou repetido'), onPress: () => send('spam') },
+    { text: t('Ofensivo'), onPress: () => send('offensive') },
+    { text: t('Cancelar'), style: 'cancel' },
   ]);
 }

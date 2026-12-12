@@ -22,19 +22,20 @@ import {
   type BannerVariant,
 } from '@/lib/api';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
-const RATIOS: { key: string; label: string }[] = [
-  { key: 'square', label: 'Quadrado' },
-  { key: 'landscape', label: 'Horizontal' },
-  { key: 'portrait', label: 'Vertical' },
+const RATIOS = (): { key: string; label: string }[] => [
+  { key: 'square', label: t('Quadrado') },
+  { key: 'landscape', label: t('Horizontal') },
+  { key: 'portrait', label: t('Vertical') },
 ];
-const PRESETS: { key: string; label: string }[] = [
-  { key: 'moderno', label: 'Moderno' },
-  { key: 'minimal', label: 'Minimal' },
-  { key: 'promocao', label: 'Promoção' },
-  { key: 'luxo', label: 'Luxo' },
-  { key: 'alegre', label: 'Alegre' },
-  { key: 'mercado', label: 'Mercado Local' },
+const PRESETS = (): { key: string; label: string }[] => [
+  { key: 'moderno', label: t('Moderno') },
+  { key: 'minimal', label: t('Minimal') },
+  { key: 'promocao', label: t('Promoção') },
+  { key: 'luxo', label: t('Luxo') },
+  { key: 'alegre', label: t('Alegre') },
+  { key: 'mercado', label: t('Mercado Local') },
 ];
 
 // AI Banner Studio (mobile). Reached from a seller's listing in the account
@@ -84,7 +85,10 @@ export default function BannerScreen() {
       setQuota(r.quota);
       setApplied(null);
     } catch (e) {
-      Alert.alert('Banner', e instanceof Error ? e.message : 'Não foi possível gerar o banner.');
+      Alert.alert(
+        t('Banner'),
+        e instanceof Error ? e.message : t('Não foi possível gerar o banner.'),
+      );
     } finally {
       setBusy(false);
     }
@@ -96,20 +100,20 @@ export default function BannerScreen() {
     try {
       await applyBanner(selected);
       setApplied(selected);
-      Alert.alert('Banner aplicado', 'O banner foi aplicado ao anúncio.');
+      Alert.alert(t('Banner aplicado'), t('O banner foi aplicado ao anúncio.'));
     } catch (e) {
-      Alert.alert('Banner', e instanceof Error ? e.message : 'Não foi possível aplicar.');
+      Alert.alert(t('Banner'), e instanceof Error ? e.message : t('Não foi possível aplicar.'));
     } finally {
       setApplying(false);
     }
   }
 
   const quotaLabel = quota?.isPro
-    ? 'Loja Pro — sem limites'
+    ? t('Loja Pro — sem limites')
     : quota
       ? quota.remaining > 0
-        ? `${quota.remaining} grátis este mês`
-        : `Grátis esgotados — ${quota.pointCost} pontos por banner`
+        ? t('{n} grátis este mês', { n: quota.remaining })
+        : t('Grátis esgotados — {n} pontos por banner', { n: quota.pointCost })
       : '';
 
   return (
@@ -117,22 +121,22 @@ export default function BannerScreen() {
       style={{ backgroundColor: brand.bg }}
       contentContainerStyle={[styles.content, { paddingBottom: space.xl + insets.bottom }]}
     >
-      <Stack.Screen options={{ title: 'Banner com IA', headerBackTitle: 'Voltar' }} />
+      <Stack.Screen options={{ title: t('Banner com IA'), headerBackTitle: t('Voltar') }} />
 
       {!loaded ? (
         <ActivityIndicator color={brand.primary} style={{ marginTop: space.xl }} />
       ) : !productId ? (
-        <Text style={styles.muted}>Inicie sessão como vendedor para criar banners.</Text>
+        <Text style={styles.muted}>{t('Inicie sessão como vendedor para criar banners.')}</Text>
       ) : (
         <>
           <Text style={styles.lead}>
-            Crie um banner profissional para este anúncio em segundos.
+            {t('Crie um banner profissional para este anúncio em segundos.')}
           </Text>
           {quotaLabel ? <Text style={styles.quota}>{quotaLabel}</Text> : null}
 
-          <Text style={styles.label}>Formato</Text>
+          <Text style={styles.label}>{t('Formato')}</Text>
           <View style={styles.chips}>
-            {RATIOS.map((r) => (
+            {RATIOS().map((r) => (
               <Chip
                 key={r.key}
                 on={ratio === r.key}
@@ -142,9 +146,9 @@ export default function BannerScreen() {
             ))}
           </View>
 
-          <Text style={styles.label}>Estilo</Text>
+          <Text style={styles.label}>{t('Estilo')}</Text>
           <View style={styles.chips}>
-            {PRESETS.map((pr) => (
+            {PRESETS().map((pr) => (
               <Chip
                 key={pr.key}
                 on={preset === pr.key}
@@ -154,19 +158,19 @@ export default function BannerScreen() {
             ))}
           </View>
 
-          <Text style={styles.label}>Pedido (opcional)</Text>
+          <Text style={styles.label}>{t('Pedido (opcional)')}</Text>
           <TextInput
             style={styles.input}
             value={prompt}
             onChangeText={setPrompt}
-            placeholder="ex.: estilo festivo, cores vivas…"
+            placeholder={t('ex.: estilo festivo, cores vivas…')}
             placeholderTextColor={brand.muted}
             maxLength={120}
           />
 
           <Pressable style={styles.primary} onPress={generate} disabled={busy}>
             <Text style={styles.primaryText}>
-              {busy ? 'A gerar…' : variants.length ? 'Gerar outra vez' : 'Gerar banner'}
+              {busy ? 'A gerar…' : variants.length ? t('Gerar outra vez') : t('Gerar banner')}
             </Text>
           </Pressable>
 
@@ -174,11 +178,14 @@ export default function BannerScreen() {
             <>
               {aiUsed === false ? (
                 <Text style={styles.note}>
-                  Sugestão de IA indisponível de momento — o texto foi criado a partir do seu
-                  anúncio.
+                  {t(
+                    t(
+                      'Sugestão de IA indisponível de momento — o texto foi criado a partir do seu anúncio.',
+                    ),
+                  )}
                 </Text>
               ) : null}
-              <Text style={styles.label}>Escolha o seu preferido</Text>
+              <Text style={styles.label}>{t('Escolha o seu preferido')}</Text>
               {variants.map((v) => (
                 <Pressable
                   key={v.id}
@@ -200,16 +207,16 @@ export default function BannerScreen() {
               >
                 <Text style={styles.primaryText}>
                   {applied === selected
-                    ? 'Banner aplicado ✓'
+                    ? t('Banner aplicado ✓')
                     : applying
                       ? 'A aplicar…'
-                      : 'Aplicar ao anúncio'}
+                      : t('Aplicar ao anúncio')}
                 </Text>
               </Pressable>
               <Text style={styles.muted}>
                 {quota?.isPro
-                  ? 'Banner gerado pela plataforma (sem custos de imagem externos).'
-                  : 'Os banners grátis trazem a marca Nhonga. Loja Pro remove-a.'}
+                  ? t('Banner gerado pela plataforma (sem custos de imagem externos).')
+                  : t('Os banners grátis trazem a marca Nhonga. Loja Pro remove-a.')}
               </Text>
             </>
           ) : null}

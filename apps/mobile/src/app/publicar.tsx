@@ -69,6 +69,7 @@ import {
 } from '@/lib/listing-photos';
 import { usePlace } from '@/lib/place';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // "Publicar anúncio" on the phone (APP-01): the website's four steps (UX-16)
 // with the phone's camera and gallery. Photos, what it is, price and place,
@@ -76,10 +77,10 @@ import { brand, radius, space } from '@/lib/theme';
 // sign-in is asked only at the end, inside the form. The rules live in
 // lib/listing-form.ts; this file holds the state and draws the steps.
 
-const PRICE_MODES: readonly { mode: PriceMode; label: string }[] = [
-  { mode: 'price', label: 'Indicar preço' },
-  { mode: 'agree', label: 'A combinar' },
-  { mode: 'free', label: 'Grátis' },
+const PRICE_MODES = (): readonly { mode: PriceMode; label: string }[] => [
+  { mode: 'price', label: t('Indicar preço') },
+  { mode: 'agree', label: t('A combinar') },
+  { mode: 'free', label: t('Grátis') },
 ];
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
@@ -281,7 +282,8 @@ export default function PublishScreen() {
       else left = true;
     }
     if (nextPhotos.length !== photos.length) setPhotos(nextPhotos);
-    if (left) setPhotoNote(`Nem todas as fotos couberam. Um anúncio leva até ${MAX_PHOTOS}.`);
+    if (left)
+      setPhotoNote(t('Nem todas as fotos couberam. Um anúncio leva até {n}.', { n: MAX_PHOTOS }));
     else if (r.problem) setPhotoNote(photoProblemText(r.problem));
   }
   const removePhoto = (i: number) => setPhotos((all) => all.filter((_, n) => n !== i));
@@ -338,19 +340,19 @@ export default function PublishScreen() {
 
   const priceLabel =
     draft.priceMode === 'free'
-      ? 'Grátis'
+      ? t('Grátis')
       : draft.priceMode === 'agree'
         ? 'A combinar'
         : Number.isFinite(parsePrice(draft.price)) && parsePrice(draft.price) > 0
           ? formatMZN(Math.round(parsePrice(draft.price) * 100))
           : '';
-  const categoryLabel = SELL_CATEGORIES.find((c) => c.slug === category)?.label ?? '';
+  const categoryLabel = t(SELL_CATEGORIES.find((c) => c.slug === category)?.label ?? '');
   const stepError = tried ? stepProblem(step, draft, needsShopName) : '';
 
   if (!loaded) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Publicar anúncio' }} />
+        <Stack.Screen options={{ title: t('Publicar anúncio') }} />
         <ActivityIndicator color={brand.primary} />
       </View>
     );
@@ -359,14 +361,14 @@ export default function PublishScreen() {
   if (published) {
     return (
       <ScrollView ref={scroll} contentContainerStyle={[styles.done, bottomPad]}>
-        <Stack.Screen options={{ title: 'Anúncio publicado' }} />
+        <Stack.Screen options={{ title: t('Anúncio publicado') }} />
         <Ionicons name="checkmark-circle" size={56} color={brand.primary} />
         <Text style={styles.doneTitle} accessibilityRole="header">
-          O seu anúncio está publicado
+          {t('O seu anúncio está publicado')}
         </Text>
-        <Text style={styles.doneBody}>Partilhe-o para receber os primeiros contactos.</Text>
+        <Text style={styles.doneBody}>{t('Partilhe-o para receber os primeiros contactos.')}</Text>
         <Pressable style={styles.cta} onPress={sharePublished} accessibilityRole="button">
-          <Text style={styles.ctaText}>Partilhar</Text>
+          <Text style={styles.ctaText}>{t('Partilhar')}</Text>
         </Pressable>
         <Pressable
           style={styles.ghost}
@@ -375,10 +377,10 @@ export default function PublishScreen() {
             router.replace({ pathname: '/produto/[slug]', params: { slug: published.slug } })
           }
         >
-          <Text style={styles.ghostText}>Ver anúncio</Text>
+          <Text style={styles.ghostText}>{t('Ver anúncio')}</Text>
         </Pressable>
         <Pressable style={styles.ghost} onPress={startAnother} accessibilityRole="button">
-          <Text style={styles.ghostText}>Publicar outro</Text>
+          <Text style={styles.ghostText}>{t('Publicar outro')}</Text>
         </Pressable>
       </ScrollView>
     );
@@ -390,7 +392,7 @@ export default function PublishScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
     >
-      <Stack.Screen options={{ title: 'Publicar anúncio' }} />
+      <Stack.Screen options={{ title: t('Publicar anúncio') }} />
       <ScrollView
         ref={scroll}
         contentContainerStyle={[styles.page, bottomPad]}
@@ -399,12 +401,16 @@ export default function PublishScreen() {
         <View
           accessible
           accessibilityRole="header"
-          accessibilityLabel={`Passo ${step} de ${LAST_STEP}: ${STEP_NAMES[step - 1]}`}
+          accessibilityLabel={t('Passo {step} de {total}: {name}', {
+            step,
+            total: LAST_STEP,
+            name: t(STEP_NAMES[step - 1] ?? ''),
+          })}
         >
           <Text style={styles.stepCount}>
-            Passo {step} de {LAST_STEP}
+            {t('Passo {step} de {total}', { step, total: LAST_STEP })}
           </Text>
-          <Text style={styles.stepName}>{STEP_NAMES[step - 1]}</Text>
+          <Text style={styles.stepName}>{t(STEP_NAMES[step - 1] ?? '')}</Text>
           <View style={styles.bar}>
             {STEP_NAMES.map((name, i) => (
               <View key={name} style={[styles.barPart, i < step && styles.barPartOn]} />
@@ -415,8 +421,10 @@ export default function PublishScreen() {
         {step === 1 ? (
           <>
             <Text style={styles.lead}>
-              Anúncios com fotos recebem mais contactos. Pode adicionar até {MAX_PHOTOS}; a primeira
-              é a capa.
+              {t(
+                'Anúncios com fotos recebem mais contactos. Pode adicionar até {n}; a primeira é a capa.',
+                { n: MAX_PHOTOS },
+              )}
             </Text>
             <View style={styles.photoActions}>
               <Pressable
@@ -426,7 +434,7 @@ export default function PublishScreen() {
                 accessibilityRole="button"
               >
                 <Ionicons name="camera-outline" size={24} color={brand.primary} />
-                <Text style={styles.photoBtnText}>Tirar foto</Text>
+                <Text style={styles.photoBtnText}>{t('Tirar foto')}</Text>
               </Pressable>
               <Pressable
                 style={[styles.photoBtn, (photoBusy || photos.length >= MAX_PHOTOS) && styles.dim]}
@@ -435,13 +443,13 @@ export default function PublishScreen() {
                 accessibilityRole="button"
               >
                 <Ionicons name="images-outline" size={24} color={brand.primary} />
-                <Text style={styles.photoBtnText}>Escolher da galeria</Text>
+                <Text style={styles.photoBtnText}>{t('Escolher da galeria')}</Text>
               </Pressable>
             </View>
             {photoBusy ? (
               <View style={styles.row}>
                 <ActivityIndicator color={brand.primary} />
-                <Text style={styles.hint}>A preparar as fotos…</Text>
+                <Text style={styles.hint}>{t('A preparar as fotos…')}</Text>
               </View>
             ) : null}
             {photoNote ? (
@@ -450,7 +458,7 @@ export default function PublishScreen() {
               </Text>
             ) : null}
             <Text style={styles.hint}>
-              {photos.length} de {MAX_PHOTOS} fotos
+              {t('{n} de {max} fotos', { n: photos.length, max: MAX_PHOTOS })}
             </Text>
             <View style={styles.photoGrid}>
               {photos.map((uri, i) => (
@@ -458,18 +466,18 @@ export default function PublishScreen() {
                   <Image
                     source={{ uri }}
                     style={styles.photo}
-                    accessibilityLabel={i === 0 ? 'Foto de capa' : `Foto ${i + 1}`}
+                    accessibilityLabel={i === 0 ? t('Foto de capa') : t('Foto {n}', { n: i + 1 })}
                   />
                   {i === 0 ? (
-                    <Text style={styles.coverTag}>Capa</Text>
+                    <Text style={styles.coverTag}>{t('Capa')}</Text>
                   ) : (
                     <Pressable
                       style={styles.coverBtn}
                       onPress={() => makeCover(i)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Usar a foto ${i + 1} como capa`}
+                      accessibilityLabel={t('Usar a foto {n} como capa', { n: i + 1 })}
                     >
-                      <Text style={styles.coverBtnText}>Tornar capa</Text>
+                      <Text style={styles.coverBtnText}>{t('Tornar capa')}</Text>
                     </Pressable>
                   )}
                   <Pressable
@@ -477,36 +485,36 @@ export default function PublishScreen() {
                     onPress={() => removePhoto(i)}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remover a foto ${i + 1}`}
+                    accessibilityLabel={t('Remover a foto {n}', { n: i + 1 })}
                   >
                     <Ionicons name="close" size={18} color={brand.white} />
                   </Pressable>
                 </View>
               ))}
             </View>
-            <Text style={styles.hint}>Para empregos e serviços as fotos são opcionais.</Text>
+            <Text style={styles.hint}>{t('Para empregos e serviços as fotos são opcionais.')}</Text>
           </>
         ) : null}
 
         {step === 2 ? (
           <>
-            <Field label="Título do anúncio">
+            <Field label={t('Título do anúncio')}>
               <TextInput
                 style={styles.input}
                 value={draft.title}
                 onChangeText={(title) => set({ title })}
-                placeholder="Ex.: Toyota Corolla 2016, bom estado"
+                placeholder={t('Ex.: Toyota Corolla 2016, bom estado')}
                 placeholderTextColor={brand.muted}
                 maxLength={140}
-                accessibilityLabel="Título do anúncio"
+                accessibilityLabel={t('Título do anúncio')}
               />
             </Field>
-            <Field label="Categoria">
+            <Field label={t('Categoria')}>
               <View style={styles.chips}>
                 {SELL_CATEGORIES.map((c) => (
                   <Chip
                     key={c.slug}
-                    label={c.label}
+                    label={t(c.label)}
                     on={category === c.slug}
                     onPress={() =>
                       set({
@@ -565,12 +573,12 @@ export default function PublishScreen() {
               </Field>
             ))}
             {hasCondition(category) ? (
-              <Field label="Estado">
+              <Field label={t('Estado')}>
                 <View style={styles.chips}>
                   {CONDITIONS.map((c) => (
                     <Chip
                       key={c}
-                      label={c}
+                      label={t(c)}
                       on={draft.condition === c}
                       onPress={() => set({ condition: draft.condition === c ? '' : c })}
                     />
@@ -578,22 +586,22 @@ export default function PublishScreen() {
                 </View>
               </Field>
             ) : null}
-            <Field label="Descrição">
+            <Field label={t('Descrição')}>
               <TextInput
                 style={[styles.input, styles.textarea]}
                 value={draft.description}
                 onChangeText={(description) => set({ description })}
-                placeholder="Estado, medidas, o que inclui, motivo da venda…"
+                placeholder={t('Estado, medidas, o que inclui, motivo da venda…')}
                 placeholderTextColor={brand.muted}
                 multiline
                 maxLength={4000}
                 textAlignVertical="top"
-                accessibilityLabel="Descrição"
+                accessibilityLabel={t('Descrição')}
               />
             </Field>
             {category && needsPhotos(category) && photos.length === 0 ? (
               <Text style={styles.hint}>
-                Ainda não adicionou fotos. Pode voltar ao primeiro passo para as juntar.
+                {t('Ainda não adicionou fotos. Pode voltar ao primeiro passo para as juntar.')}
               </Text>
             ) : null}
           </>
@@ -601,9 +609,9 @@ export default function PublishScreen() {
 
         {step === 3 ? (
           <>
-            <Field label="Preço">
+            <Field label={t('Preço')}>
               <View style={styles.chips}>
-                {PRICE_MODES.map((m) => (
+                {PRICE_MODES().map((m) => (
                   <Chip
                     key={m.mode}
                     label={m.label}
@@ -623,17 +631,17 @@ export default function PublishScreen() {
                     placeholder="0"
                     placeholderTextColor={brand.muted}
                     keyboardType="number-pad"
-                    accessibilityLabel="Preço em meticais"
+                    accessibilityLabel={t('Preço em meticais')}
                   />
-                  <Text style={styles.currency}>MT</Text>
+                  <Text style={styles.currency}>{t('MT')}</Text>
                 </View>
                 <View style={styles.switchRow}>
-                  <Text style={styles.label}>Preço negociável</Text>
+                  <Text style={styles.label}>{t('Preço negociável')}</Text>
                   <Switch
                     value={draft.negotiable}
                     onValueChange={(negotiable) => set({ negotiable })}
                     trackColor={{ true: brand.primary, false: brand.border }}
-                    accessibilityLabel="Preço negociável"
+                    accessibilityLabel={t('Preço negociável')}
                   />
                 </View>
               </>
@@ -642,21 +650,21 @@ export default function PublishScreen() {
             {placesFailed ? (
               <View style={styles.field}>
                 <Text style={styles.error} accessibilityRole="alert">
-                  Não foi possível carregar as províncias. Verifique a ligação.
+                  {t('Não foi possível carregar as províncias. Verifique a ligação.')}
                 </Text>
                 <Pressable
                   style={styles.ghost}
                   onPress={() => void fetchPlaces()}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.ghostText}>Tentar novamente</Text>
+                  <Text style={styles.ghostText}>{t('Tentar novamente')}</Text>
                 </Pressable>
               </View>
             ) : provinces.length === 0 ? (
               <ActivityIndicator color={brand.primary} />
             ) : (
               <>
-                <Field label="Província">
+                <Field label={t('Província')}>
                   <View style={styles.chips}>
                     {provinces.map((p) => (
                       <Chip
@@ -674,7 +682,7 @@ export default function PublishScreen() {
                   </View>
                 </Field>
                 {province ? (
-                  <Field label="Distrito ou cidade">
+                  <Field label={t('Distrito ou cidade')}>
                     <View style={styles.chips}>
                       {inProvince.map((d) => (
                         <Chip
@@ -688,15 +696,15 @@ export default function PublishScreen() {
                   </Field>
                 ) : null}
                 {draft.districtId ? (
-                  <Field label="Bairro (opcional)">
+                  <Field label={t('Bairro (opcional)')}>
                     <TextInput
                       style={styles.input}
                       value={draft.attrs['Bairro'] ?? ''}
                       onChangeText={(v) => set({ attrs: withAttr(draft.attrs, 'Bairro', v) })}
-                      placeholder="Ex.: Polana, perto do Shoprite"
+                      placeholder={t('Ex.: Polana, perto do Shoprite')}
                       placeholderTextColor={brand.muted}
                       maxLength={120}
-                      accessibilityLabel="Bairro"
+                      accessibilityLabel={t('Bairro')}
                     />
                   </Field>
                 ) : null}
@@ -717,14 +725,14 @@ export default function PublishScreen() {
               )}
               <View style={styles.flex}>
                 <Text style={styles.summaryTitle} numberOfLines={2}>
-                  {draft.title.trim() || 'Sem título'}
+                  {draft.title.trim() || t('Sem título')}
                 </Text>
                 {priceLabel ? <Text style={styles.summaryPrice}>{priceLabel}</Text> : null}
                 <Text style={styles.hint}>
                   {[
                     categoryLabel,
                     district?.name,
-                    photos.length === 1 ? '1 foto' : `${photos.length} fotos`,
+                    photos.length === 1 ? t('1 foto') : t('{n} fotos', { n: photos.length }),
                   ]
                     .filter(Boolean)
                     .join(', ')}
@@ -734,17 +742,17 @@ export default function PublishScreen() {
 
             {needsShopName ? (
               <Field
-                label="Nome da sua loja"
-                hint="É o nome que os compradores vêem nos seus anúncios. Pode ser o seu."
+                label={t('Nome da sua loja')}
+                hint={t('É o nome que os compradores vêem nos seus anúncios. Pode ser o seu.')}
               >
                 <TextInput
                   style={styles.input}
                   value={draft.shopName}
                   onChangeText={(shopName) => set({ shopName })}
-                  placeholder="Ex.: Loja da Ana"
+                  placeholder={t('Ex.: Loja da Ana')}
                   placeholderTextColor={brand.muted}
                   maxLength={80}
-                  accessibilityLabel="Nome da sua loja"
+                  accessibilityLabel={t('Nome da sua loja')}
                 />
               </Field>
             ) : null}
@@ -753,8 +761,11 @@ export default function PublishScreen() {
               <ActivityIndicator color={brand.primary} />
             ) : user ? (
               <Text style={styles.lead}>
-                Os compradores contactam-no pelo número confirmado na sua conta, por WhatsApp ou
-                chamada.
+                {t(
+                  t(
+                    'Os compradores contactam-no pelo número confirmado na sua conta, por WhatsApp ou chamada.',
+                  ),
+                )}
               </Text>
             ) : (
               <SignInInline onSignedIn={setUser} />
@@ -781,13 +792,13 @@ export default function PublishScreen() {
               disabled={publishing}
               accessibilityRole="button"
             >
-              <Text style={styles.ghostText}>Voltar</Text>
+              <Text style={styles.ghostText}>{t('Voltar')}</Text>
             </Pressable>
           ) : null}
           {step < LAST_STEP ? (
             <Pressable style={[styles.cta, styles.flex]} onPress={next} accessibilityRole="button">
               <Text style={styles.ctaText}>
-                {step === 1 && photos.length === 0 ? 'Continuar sem fotos' : 'Continuar'}
+                {step === 1 && photos.length === 0 ? t('Continuar sem fotos') : t('Continuar')}
               </Text>
             </Pressable>
           ) : user ? (
@@ -797,13 +808,15 @@ export default function PublishScreen() {
               disabled={publishing}
               accessibilityRole="button"
             >
-              <Text style={styles.ctaText}>{publishing ? 'A publicar…' : 'Publicar anúncio'}</Text>
+              <Text style={styles.ctaText}>
+                {publishing ? 'A publicar…' : t('Publicar anúncio')}
+              </Text>
             </Pressable>
           ) : null}
         </View>
         {publishing && photos.length > 0 ? (
           <Text style={styles.hint}>
-            A enviar as fotos. Com rede fraca pode levar um minuto; não feche a aplicação.
+            {t('A enviar as fotos. Com rede fraca pode levar um minuto; não feche a aplicação.')}
           </Text>
         ) : null}
       </ScrollView>

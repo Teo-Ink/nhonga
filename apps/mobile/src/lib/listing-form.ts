@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // The rules of the "Publicar anúncio" form, free of React and Expo imports so
 // they can be unit-tested with Node alone. The screen (app/publicar.tsx) holds
 // the state and draws the four steps; everything it decides is decided here.
@@ -115,9 +116,9 @@ export function firstInvalidStep(d: ListingDraft, needsShopName: boolean): numbe
 /** What a step is missing, in words, for the line under the button. */
 export function stepProblem(step: number, d: ListingDraft, needsShopName: boolean): string {
   if (stepValid(step, d, needsShopName)) return '';
-  if (step === 2) return 'Indique o título (3 letras ou mais) e a categoria.';
-  if (step === 3) return 'Indique o preço, a província e o distrito.';
-  return 'Dê um nome à sua loja (2 letras ou mais).';
+  if (step === 2) return t('Indique o título (3 letras ou mais) e a categoria.');
+  if (step === 3) return t('Indique o preço, a província e o distrito.');
+  return t('Dê um nome à sua loja (2 letras ou mais).');
 }
 
 export interface ListingPayload {
@@ -304,30 +305,30 @@ export function publishProblem(
   if (status === 0) {
     return {
       kind: 'offline',
-      text: 'Sem ligação à internet. O anúncio está guardado neste telemóvel; tente outra vez.',
+      text: t('Sem ligação à internet. O anúncio está guardado neste telemóvel; tente outra vez.'),
     };
   }
-  if (status === 401) return { kind: 'signin', text: 'Entre na sua conta para publicar.' };
+  if (status === 401) return { kind: 'signin', text: t('Entre na sua conta para publicar.') };
   if (status === 413) {
     return {
       kind: 'photos',
-      text: 'As fotos são demasiado pesadas. Retire uma e tente outra vez.',
+      text: t('As fotos são demasiado pesadas. Retire uma e tente outra vez.'),
     };
   }
   if (status === 429) {
     return {
       kind: 'daily',
-      text: said || 'Chegou ao limite de anúncios por dia. Tente amanhã.',
+      text: said || t('Chegou ao limite de anúncios por dia. Tente amanhã.'),
     };
   }
   if (status === 403 && code === 'phone_required') {
-    return { kind: 'phone', text: said || 'Confirme o seu número de telefone para publicar.' };
+    return { kind: 'phone', text: said || t('Confirme o seu número de telefone para publicar.') };
   }
   if (status === 403) {
-    return { kind: 'plan', text: said || 'O seu plano não permite publicar este anúncio.' };
+    return { kind: 'plan', text: said || t('O seu plano não permite publicar este anúncio.') };
   }
   if (status === 400 || status === 422) {
-    return { kind: 'invalid', text: said || 'Há um campo por corrigir. Reveja o anúncio.' };
+    return { kind: 'invalid', text: said || t('Há um campo por corrigir. Reveja o anúncio.') };
   }
-  return { kind: 'offline', text: 'Não foi possível publicar agora. Tente outra vez.' };
+  return { kind: 'offline', text: t('Não foi possível publicar agora. Tente outra vez.') };
 }

@@ -14,6 +14,7 @@ import { listProducts, type ProductListItem } from '@/lib/api';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { useFavorites } from '@/lib/favorites';
 import { brand, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // Favourites: the listings the user has hearted (per-device + server-synced).
 // Resolves them against the catalogue so they can be browsed and re-opened.
@@ -56,8 +57,8 @@ export default function FavoritesScreen() {
     return (
       <View style={styles.center}>
         <Ionicons name="heart-outline" size={40} color={brand.muted} />
-        <Text style={styles.emptyTitle}>Ainda não guardaste favoritos</Text>
-        <Text style={styles.muted}>Toque no coração de um anúncio para o guardar aqui.</Text>
+        <Text style={styles.emptyTitle}>{t('Ainda não guardaste favoritos')}</Text>
+        <Text style={styles.muted}>{t('Toque no coração de um anúncio para o guardar aqui.')}</Text>
       </View>
     );
   }
@@ -79,7 +80,12 @@ export default function FavoritesScreen() {
           colors={[brand.primary]}
         />
       }
-      ListHeaderComponent={<Text style={styles.header}>Os meus favoritos ({items.length})</Text>}
+      ListHeaderComponent={
+        <Text style={styles.header}>
+          {t('Os meus favoritos (')}
+          {items.length})
+        </Text>
+      }
       renderItem={({ item }) => (
         <ProductGridCard
           item={item}

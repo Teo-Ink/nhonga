@@ -22,11 +22,12 @@ import {
 } from '@/lib/api';
 import { ActionKeys } from '@/lib/action-key';
 import { brand, radius, space } from '@/lib/theme';
+import { locale, t } from '@/lib/i18n';
 
-const PERIODS: { months: ProMonths; label: string }[] = [
-  { months: 1, label: '1 mês' },
-  { months: 3, label: '3 meses' },
-  { months: 12, label: '12 meses' },
+const PERIODS = (): { months: ProMonths; label: string }[] => [
+  { months: 1, label: t('1 mês') },
+  { months: 3, label: t('3 meses') },
+  { months: 12, label: t('12 meses') },
 ];
 
 function priceFor(p: ProPlan, months: ProMonths): number {
@@ -35,14 +36,16 @@ function priceFor(p: ProPlan, months: ProMonths): number {
 
 function benefits(p: ProPlan): string[] {
   return [
-    p.listingLimit === null ? 'Anúncios sem limite' : `Até ${p.listingLimit} anúncios activos`,
+    p.listingLimit === null
+      ? t('Anúncios sem limite')
+      : t('Até {n} anúncios activos', { n: p.listingLimit }),
     p.restrictedLimit === null
-      ? 'Viaturas e imóveis sem limite'
-      : `Até ${p.restrictedLimit} em viaturas e imóveis`,
-    `${p.photoLimit} fotos por anúncio`,
+      ? t('Viaturas e imóveis sem limite')
+      : t('Até {n} em viaturas e imóveis', { n: p.restrictedLimit }),
+    t('{n} fotos por anúncio', { n: p.photoLimit }),
     p.monthlyBoosts > 0
-      ? `${p.monthlyBoosts} destaques de 7 dias por mês`
-      : 'Sem destaques incluídos',
+      ? t('{n} destaques de 7 dias por mês', { n: p.monthlyBoosts })
+      : t('Sem destaques incluídos'),
   ];
 }
 
@@ -84,11 +87,11 @@ function Plans() {
       const w = await subscribePro(keys.current.keyFor(`pro:${p.code}:${months}`), p.code, months);
       keys.current.done();
       setWallet(w);
-      setMsg({ ok: true, text: `${p.name} activo.` });
+      setMsg({ ok: true, text: t('{name} activo.', { name: p.name }) });
     } catch (e) {
       setMsg({
         ok: false,
-        text: e instanceof Error ? e.message : 'Não foi possível activar o plano.',
+        text: e instanceof Error ? e.message : t('Não foi possível activar o plano.'),
       });
     } finally {
       setBusy(null);
@@ -98,9 +101,9 @@ function Plans() {
   if (failed) {
     return (
       <View style={styles.center}>
-        <Text style={styles.lead}>Não foi possível carregar os planos.</Text>
+        <Text style={styles.lead}>{t('Não foi possível carregar os planos.')}</Text>
         <Pressable style={styles.buy} onPress={load} accessibilityRole="button">
-          <Text style={styles.buyText}>Tentar outra vez</Text>
+          <Text style={styles.buyText}>{t('Tentar outra vez')}</Text>
         </Pressable>
       </View>
     );
@@ -115,26 +118,32 @@ function Plans() {
 
   const balance = wallet?.balanceCents ?? 0;
   const until = wallet?.proUntil
-    ? new Date(wallet.proUntil).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })
+    ? new Date(wallet.proUntil).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })
     : null;
 
   return (
     <ScrollView contentContainerStyle={[styles.page, { paddingBottom: space.xl + insets.bottom }]}>
       <Text style={styles.lead}>
-        Mais anúncios, mais fotos e destaques incluídos. Paga com o saldo da carteira.
+        {t('Mais anúncios, mais fotos e destaques incluídos. Paga com o saldo da carteira.')}
       </Text>
 
       <View style={styles.status}>
-        <Text style={styles.statusLine}>Saldo: {formatMZN(balance)}</Text>
+        <Text style={styles.statusLine}>
+          {t('Saldo:')} {formatMZN(balance)}
+        </Text>
         {wallet?.isPro && until ? (
-          <Text style={styles.statusPro}>Plano activo até {until}</Text>
+          <Text style={styles.statusPro}>
+            {t('Plano activo até')} {until}
+          </Text>
         ) : (
-          <Text style={styles.statusMuted}>Conta gratuita: 10 anúncios, 8 fotos por anúncio</Text>
+          <Text style={styles.statusMuted}>
+            {t('Conta gratuita: 10 anúncios, 8 fotos por anúncio')}
+          </Text>
         )}
       </View>
 
       <View style={styles.periods} accessibilityRole="radiogroup">
-        {PERIODS.map((p) => (
+        {PERIODS().map((p) => (
           <Pressable
             key={p.months}
             onPress={() => setMonths(p.months)}
@@ -163,10 +172,12 @@ function Plans() {
           <View key={p.code} style={[styles.card, current && styles.cardOn]}>
             <View style={styles.cardHead}>
               <Text style={styles.name}>{p.name}</Text>
-              {current ? <Text style={styles.tag}>O seu plano</Text> : null}
+              {current ? <Text style={styles.tag}>{t('O seu plano')}</Text> : null}
             </View>
             <Text style={styles.price}>{formatMZN(price)}</Text>
-            <Text style={styles.per}>{months === 1 ? 'por 30 dias' : `por ${months} meses`}</Text>
+            <Text style={styles.per}>
+              {months === 1 ? t('por 30 dias') : t('por {n} meses', { n: months })}
+            </Text>
             {benefits(p).map((b) => (
               <Text key={b} style={styles.benefit}>
                 {b}
@@ -186,14 +197,18 @@ function Plans() {
               {busy === p.code ? (
                 <ActivityIndicator color={brand.white} />
               ) : (
-                <Text style={styles.buyText}>{current ? 'Renovar' : `Activar ${p.name}`}</Text>
+                <Text style={styles.buyText}>
+                  {current ? t('Renovar') : t('Activar {name}', { name: p.name })}
+                </Text>
               )}
             </Pressable>
             {short ? (
               <Text style={styles.hint}>
                 {wallet?.hasShop
-                  ? `Faltam ${formatMZN(price - balance)} na carteira. Carregue em Conta.`
-                  : 'Entre na conta e publique um anúncio para ter carteira.'}
+                  ? t('Faltam {amount} na carteira. Carregue em Conta.', {
+                      amount: formatMZN(price - balance),
+                    })
+                  : t('Entre na conta e publique um anúncio para ter carteira.')}
               </Text>
             ) : null}
           </View>
@@ -201,7 +216,7 @@ function Plans() {
       })}
 
       <Text style={styles.foot}>
-        O plano não renova sozinho. Avisamos três dias antes de terminar.
+        {t('O plano não renova sozinho. Avisamos três dias antes de terminar.')}
       </Text>
     </ScrollView>
   );

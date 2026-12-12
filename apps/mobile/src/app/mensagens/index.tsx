@@ -15,6 +15,7 @@ import { SignInInline } from '@/components/SignInInline';
 import { getToken, listConversations, type Conversation } from '@/lib/api';
 import { whenLabel } from '@/lib/messages';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 /** My conversations with sellers and buyers, newest first. */
 export default function MessagesScreen() {
@@ -48,7 +49,7 @@ export default function MessagesScreen() {
   if (signedIn === false) {
     return (
       <View style={styles.page}>
-        <Text style={styles.lead}>Entre para ver as suas mensagens.</Text>
+        <Text style={styles.lead}>{t('Entre para ver as suas mensagens.')}</Text>
         <SignInInline onSignedIn={() => void load()} />
       </View>
     );
@@ -81,8 +82,10 @@ export default function MessagesScreen() {
           <Ionicons name="chatbubbles-outline" size={40} color={brand.muted} />
           <Text style={styles.lead}>
             {failed
-              ? 'Não foi possível carregar as mensagens. Puxe para tentar de novo.'
-              : 'Ainda não tem mensagens. Abra um anúncio e toque em «Mensagem» para falar com o vendedor.'}
+              ? t('Não foi possível carregar as mensagens. Puxe para tentar de novo.')
+              : t(
+                  'Ainda não tem mensagens. Abra um anúncio e toque em «Mensagem» para falar com o vendedor.',
+                )}
           </Text>
         </View>
       }
@@ -91,9 +94,10 @@ export default function MessagesScreen() {
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           onPress={() => router.push({ pathname: '/mensagens/[id]', params: { id: item.id } })}
           accessibilityRole="button"
-          accessibilityLabel={`Conversa com ${item.counterpart}${
-            item.unread > 0 ? `, ${item.unread} por ler` : ''
-          }`}
+          accessibilityLabel={
+            t('Conversa com {name}', { name: item.counterpart }) +
+            (item.unread > 0 ? t(', {n} por ler', { n: item.unread }) : '')
+          }
         >
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{item.counterpart.slice(0, 1).toUpperCase()}</Text>
@@ -107,7 +111,7 @@ export default function MessagesScreen() {
             </View>
             {item.productTitle ? (
               <Text style={styles.product} numberOfLines={1}>
-                {item.role === 'seller' ? 'Sobre o seu anúncio: ' : ''}
+                {item.role === 'seller' ? t('Sobre o seu anúncio: ') : ''}
                 {item.productTitle}
               </Text>
             ) : null}

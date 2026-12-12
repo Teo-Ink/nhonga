@@ -5,6 +5,7 @@ import { photoUri, useDataSaver } from '@/lib/data-saver';
 import { FavoriteButton } from './FavoriteButton';
 import { postedLabel } from '@/lib/posted';
 import { brand, radius, space, shadow } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // A single listing card for the grids (home + favourites). Keeps `flex: 1` so it
 // fills its column, with a max width so a lone card on a wide screen stays tidy.
@@ -28,7 +29,7 @@ export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPr
         {item.featured ? (
           <View style={styles.featured}>
             <Ionicons name="star" size={10} color="#fff" />
-            <Text style={styles.featuredText}>Destaque</Text>
+            <Text style={styles.featuredText}>{t('Destaque')}</Text>
           </View>
         ) : null}
         {item.discountPercent ? (

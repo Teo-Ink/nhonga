@@ -2,6 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFavorites } from '@/lib/favorites';
 import { shadow } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // Heart toggle that floats over a listing's image, matching the web favourite
 // button. Tapping it never triggers the card's own press (it stops there).
@@ -11,7 +12,7 @@ export function FavoriteButton({ productId, size = 34 }: { productId: string; si
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={on ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
+      accessibilityLabel={on ? t('Remover dos favoritos') : t('Guardar nos favoritos')}
       hitSlop={8}
       onPress={() => toggle(productId)}
       style={({ pressed }) => [

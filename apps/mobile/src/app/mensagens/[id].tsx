@@ -25,6 +25,7 @@ import {
 } from '@/lib/api';
 import { canSend, whenLabel } from '@/lib/messages';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 /** How often an open conversation looks for new messages. */
 const REFRESH_MS = 8000;
@@ -73,7 +74,7 @@ export default function ConversationScreen() {
       setText('');
       await load();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : 'Não foi possível enviar. Tente de novo.');
+      setNote(e instanceof Error ? e.message : t('Não foi possível enviar. Tente de novo.'));
     } finally {
       setSending(false);
     }
@@ -87,25 +88,25 @@ export default function ConversationScreen() {
           setBlocked(false);
           setNote('');
         })
-        .catch((e: unknown) => setNote(e instanceof Error ? e.message : 'Tente de novo.'));
+        .catch((e: unknown) => setNote(e instanceof Error ? e.message : t('Tente de novo.')));
       return;
     }
     Alert.alert(
-      `Bloquear ${thread.counterpart}?`,
-      'Deixam de poder trocar mensagens. Pode desbloquear mais tarde nesta conversa.',
+      t('Bloquear {name}?', { name: thread.counterpart }),
+      t('Deixam de poder trocar mensagens. Pode desbloquear mais tarde nesta conversa.'),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('Cancelar'), style: 'cancel' },
         {
-          text: 'Bloquear',
+          text: t('Bloquear'),
           style: 'destructive',
           onPress: () => {
             blockConversation(id)
               .then(() => {
                 setBlocked(true);
-                setNote('Bloqueado. Nenhum dos dois pode enviar mensagens nesta conversa.');
+                setNote(t('Bloqueado. Nenhum dos dois pode enviar mensagens nesta conversa.'));
               })
               .catch((e: unknown) =>
-                setNote(e instanceof Error ? e.message : 'Não foi possível bloquear agora.'),
+                setNote(e instanceof Error ? e.message : t('Não foi possível bloquear agora.')),
               );
           },
         },
@@ -116,16 +117,16 @@ export default function ConversationScreen() {
   const header = (
     <Stack.Screen
       options={{
-        title: thread?.counterpart ?? 'Conversa',
+        title: thread?.counterpart ?? t('Conversa'),
         headerRight: () =>
           thread ? (
             <Pressable
               onPress={askBlock}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel={blocked ? 'Desbloquear' : `Bloquear ${thread.counterpart}`}
+              accessibilityLabel={blocked ? t('Desbloquear') : `Bloquear ${thread.counterpart}`}
             >
-              <Text style={styles.block}>{blocked ? 'Desbloquear' : 'Bloquear'}</Text>
+              <Text style={styles.block}>{blocked ? t('Desbloquear') : t('Bloquear')}</Text>
             </Pressable>
           ) : null,
       }}
@@ -137,7 +138,7 @@ export default function ConversationScreen() {
       <View style={styles.center}>
         {header}
         {failed ? (
-          <Text style={styles.muted}>Não foi possível abrir a conversa.</Text>
+          <Text style={styles.muted}>{t('Não foi possível abrir a conversa.')}</Text>
         ) : (
           <ActivityIndicator color={brand.primary} />
         )}
@@ -154,7 +155,9 @@ export default function ConversationScreen() {
       {header}
       <ScrollView ref={scroll} contentContainerStyle={styles.messages}>
         {thread.productTitle ? (
-          <Text style={styles.about}>Sobre: {thread.productTitle}</Text>
+          <Text style={styles.about}>
+            {t('Sobre:')} {thread.productTitle}
+          </Text>
         ) : null}
         {thread.messages.map((m) => (
           <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
@@ -162,15 +165,18 @@ export default function ConversationScreen() {
             {!m.mine && messageRisk(m.body) ? (
               // GROW-03: a warning beside messages that look like a scam.
               <Text style={styles.warn} accessibilityRole="alert">
-                {MESSAGE_RISK_TEXT[messageRisk(m.body)!]}
+                {t(MESSAGE_RISK_TEXT[messageRisk(m.body)!])}
               </Text>
             ) : null}
             <Text style={[styles.time, m.mine && styles.timeMine]}>{whenLabel(m.createdAt)}</Text>
           </View>
         ))}
         <Text style={styles.safety}>
-          Pague só depois de ver o produto, num lugar público. Nunca partilhe códigos, PIN ou
-          senhas.
+          {t(
+            t(
+              'Pague só depois de ver o produto, num lugar público. Nunca partilhe códigos, PIN ou senhas.',
+            ),
+          )}
         </Text>
       </ScrollView>
       {note ? (
@@ -183,18 +189,18 @@ export default function ConversationScreen() {
           style={styles.input}
           value={text}
           onChangeText={setText}
-          placeholder="Escreva uma mensagem"
+          placeholder={t('Escreva uma mensagem')}
           multiline
           maxLength={2000}
           editable={!blocked}
-          accessibilityLabel="Mensagem"
+          accessibilityLabel={t('Mensagem')}
         />
         <Pressable
           style={[styles.send, (!canSend(text) || sending || blocked) && styles.sendOff]}
           onPress={() => void send()}
           disabled={!canSend(text) || sending || blocked}
           accessibilityRole="button"
-          accessibilityLabel="Enviar"
+          accessibilityLabel={t('Enviar')}
         >
           {sending ? (
             <ActivityIndicator color="#fff" />

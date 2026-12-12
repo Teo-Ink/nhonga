@@ -25,6 +25,7 @@ import {
   type PayMethod,
 } from '@/lib/checkout';
 import { brand, radius, shadow, space } from '@/lib/theme';
+import { locale, t } from '@/lib/i18n';
 
 // Seller wallet: balance (MZN) + loyalty points, with top-ups paid by M-Pesa or
 // e-Mola on the payment provider's page (R1), and prepaid packages. Mirrors the web "Saldo em conta / Comprar pacote" strip. Shown only
@@ -72,7 +73,7 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
           setMethods(offered);
           setMethod((cur) => chooseMethod(offered, cur));
         })
-        .catch(() => setMsg('Não foi possível carregar as formas de pagamento. Tente de novo.'));
+        .catch(() => setMsg(t('Não foi possível carregar as formas de pagamento. Tente de novo.')));
     }
   }
   function openPackages() {
@@ -90,7 +91,7 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
     const c = await waitForCheckout(() => getCheckout(id));
     if (!c) {
       setWaiting(id);
-      setMsg('Sem ligação para confirmar o pagamento. Toque em "Verificar pagamento".');
+      setMsg(t('Sem ligação para confirmar o pagamento. Toque em "Verificar pagamento".'));
       return;
     }
     setMsg(checkoutMessage(c));
@@ -110,11 +111,11 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
   async function submitTopup() {
     const mt = parseTopup(amount);
     if (!mt) {
-      setMsg('Indique um montante entre 10 MT e 100 000 MT.');
+      setMsg(t('Indique um montante entre 10 MT e 100 000 MT.'));
       return;
     }
     if (!method) {
-      setMsg('Escolha como quer pagar.');
+      setMsg(t('Escolha como quer pagar.'));
       return;
     }
     setBusy(true);
@@ -131,7 +132,7 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
       }
       await settle(c.id);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Não foi possível iniciar o pagamento.');
+      setMsg(e instanceof Error ? e.message : t('Não foi possível iniciar o pagamento.'));
     } finally {
       setBusy(false);
     }
@@ -155,16 +156,16 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
       payKeys.current.done();
       setW(d);
       setPanel('none');
-      setMsg('Pacote adicionado à sua conta.');
+      setMsg(t('Pacote adicionado à sua conta.'));
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Não foi possível comprar.');
+      setMsg(e instanceof Error ? e.message : t('Não foi possível comprar.'));
     } finally {
       setBusy(false);
     }
   }
 
   const proUntilLabel = w?.proUntil
-    ? new Date(w.proUntil).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })
+    ? new Date(w.proUntil).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })
     : null;
 
   if (!w) {
@@ -179,9 +180,9 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
     <View style={styles.card}>
       <View style={styles.row}>
         <View style={styles.figures}>
-          <Text style={styles.label}>Saldo em conta</Text>
+          <Text style={styles.label}>{t('Saldo em conta')}</Text>
           <Text style={styles.balance}>{formatMZN(w.balanceCents)}</Text>
-          <Text style={styles.points}>{w.points} pontos</Text>
+          <Text style={styles.points}>{t('{n} pontos', { n: w.points })}</Text>
         </View>
         <Ionicons name="wallet-outline" size={26} color={brand.primary} />
       </View>
@@ -191,28 +192,28 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
           style={({ pressed }) => [styles.btn, styles.btnGhost, pressed && styles.pressed]}
           onPress={openTopup}
         >
-          <Text style={styles.btnGhostText}>Carregar</Text>
+          <Text style={styles.btnGhostText}>{t('Carregar')}</Text>
         </Pressable>
         <Pressable
           style={({ pressed }) => [styles.btn, styles.btnCta, pressed && styles.pressed]}
           onPress={openPackages}
         >
-          <Text style={styles.btnCtaText}>Comprar pacote</Text>
+          <Text style={styles.btnCtaText}>{t('Comprar pacote')}</Text>
         </Pressable>
       </View>
 
       <View style={styles.proRow}>
         <Text style={[styles.proLabel, w.isPro && styles.proLabelOn]}>
           {w.isPro
-            ? `★ Nhonga Pro activo até ${proUntilLabel}`
-            : 'Nhonga Pro: mais anúncios e fotos'}
+            ? t('★ Nhonga Pro activo até {date}', { date: proUntilLabel ?? '' })
+            : t('Nhonga Pro: mais anúncios e fotos')}
         </Text>
         <Pressable
           style={({ pressed }) => [styles.proBtn, pressed && styles.pressed]}
           onPress={() => router.push('/planos')}
           accessibilityRole="button"
         >
-          <Text style={styles.proBtnText}>{w.isPro ? 'Renovar' : 'Ver planos'}</Text>
+          <Text style={styles.proBtnText}>{w.isPro ? t('Renovar') : t('Ver planos')}</Text>
         </Pressable>
       </View>
 
@@ -220,13 +221,13 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
 
       {panel === 'topup' ? (
         <View style={styles.panel}>
-          <Text style={styles.panelLabel}>Montante a carregar (MT)</Text>
+          <Text style={styles.panelLabel}>{t('Montante a carregar (MT)')}</Text>
           <TextInput
             style={styles.input}
             value={amount}
             onChangeText={setAmount}
             keyboardType="number-pad"
-            placeholder="Ex.: 500"
+            placeholder={t('Ex.: 500')}
             placeholderTextColor={brand.muted}
           />
           <View style={styles.quick}>
@@ -240,7 +241,7 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
               </Pressable>
             ))}
           </View>
-          <Text style={styles.panelLabel}>Pagar com</Text>
+          <Text style={styles.panelLabel}>{t('Pagar com')}</Text>
           <View style={styles.quick} accessibilityRole="radiogroup">
             {methods.map((m) => (
               <Pressable
@@ -266,7 +267,7 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
             disabled={busy}
           >
             <Text style={styles.btnCtaText}>
-              {busy ? 'A aguardar o pagamento…' : 'Continuar para pagamento'}
+              {busy ? t('A aguardar o pagamento…') : t('Continuar para pagamento')}
             </Text>
           </Pressable>
           {waiting && !busy ? (
@@ -274,24 +275,29 @@ export function WalletCard({ reloadSignal = 0 }: { reloadSignal?: number }) {
               style={({ pressed }) => [styles.btn, styles.btnGhost, pressed && styles.pressed]}
               onPress={() => void checkAgain()}
             >
-              <Text style={styles.btnGhostText}>Verificar pagamento</Text>
+              <Text style={styles.btnGhostText}>{t('Verificar pagamento')}</Text>
             </Pressable>
           ) : null}
-          <Text style={styles.muted}>Confirma no seu telemóvel; o Nhonga nunca vê o seu PIN.</Text>
+          <Text style={styles.muted}>
+            {t('Confirma no seu telemóvel; o Nhonga nunca vê o seu PIN.')}
+          </Text>
         </View>
       ) : null}
 
       {panel === 'packages' ? (
         <View style={styles.panel}>
           {pkgs.length === 0 ? (
-            <Text style={styles.muted}>A carregar pacotes…</Text>
+            <Text style={styles.muted}>{t('A carregar pacotes…')}</Text>
           ) : (
             pkgs.map((p) => (
               <View style={styles.pkg} key={p.id}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pkgName}>{p.name}</Text>
                   <Text style={styles.pkgMeta}>
-                    {formatMZN(p.balanceCents)} de saldo · {p.points} pts
+                    {t('{balance} de saldo · {points} pts', {
+                      balance: formatMZN(p.balanceCents),
+                      points: p.points,
+                    })}
                   </Text>
                 </View>
                 <Pressable

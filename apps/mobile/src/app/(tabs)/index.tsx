@@ -38,39 +38,40 @@ import { HomeOutro } from '@/components/HomeSections';
 import { CategoryShortcuts, PopularPicks, TrustStrip } from '@/components/HomeModules';
 import { brand, radius, space } from '@/lib/theme';
 import symbol from '@/assets/images/simbolo-cor.png';
+import { locale, t } from '@/lib/i18n';
 
 type IconName = keyof typeof Ionicons.glyphMap;
-const SORTS: { key: SortKey; label: string }[] = [
-  { key: 'relevance', label: 'Mais relevantes' },
-  { key: 'newest', label: 'Mais recentes' },
-  { key: 'price_asc', label: 'Preço: mais baixo' },
-  { key: 'price_desc', label: 'Preço: mais alto' },
+const SORTS = (): { key: SortKey; label: string }[] => [
+  { key: 'relevance', label: t('Mais relevantes') },
+  { key: 'newest', label: t('Mais recentes') },
+  { key: 'price_asc', label: t('Preço: mais baixo') },
+  { key: 'price_desc', label: t('Preço: mais alto') },
 ];
-const CATEGORIES: { slug: string; label: string; icon: IconName }[] = [
-  { slug: '', label: 'Todos', icon: 'apps-outline' },
-  { slug: 'viaturas', label: 'Viaturas', icon: 'car-sport-outline' },
-  { slug: 'imoveis', label: 'Imóveis', icon: 'home-outline' },
-  { slug: 'empregos', label: 'Empregos', icon: 'briefcase-outline' },
-  { slug: 'servicos', label: 'Serviços', icon: 'construct-outline' },
-  { slug: 'eventos', label: 'Eventos', icon: 'ticket-outline' },
-  { slug: 'moda', label: 'Moda', icon: 'shirt-outline' },
-  { slug: 'electronica', label: 'Eletrónica', icon: 'tv-outline' },
-  { slug: 'telemoveis', label: 'Telemóveis', icon: 'phone-portrait-outline' },
+const CATEGORIES = (): { slug: string; label: string; icon: IconName }[] => [
+  { slug: '', label: t('Todos'), icon: 'apps-outline' },
+  { slug: 'viaturas', label: t('Viaturas'), icon: 'car-sport-outline' },
+  { slug: 'imoveis', label: t('Imóveis'), icon: 'home-outline' },
+  { slug: 'empregos', label: t('Empregos'), icon: 'briefcase-outline' },
+  { slug: 'servicos', label: t('Serviços'), icon: 'construct-outline' },
+  { slug: 'eventos', label: t('Eventos'), icon: 'ticket-outline' },
+  { slug: 'moda', label: t('Moda'), icon: 'shirt-outline' },
+  { slug: 'electronica', label: t('Eletrónica'), icon: 'tv-outline' },
+  { slug: 'telemoveis', label: t('Telemóveis'), icon: 'phone-portrait-outline' },
 ];
 
-const AI_EXAMPLES = [
-  'Toyota até 500 mil em Maputo',
-  'Casa T3 para arrendar na Matola',
-  'O telemóvel mais barato na Beira',
+const AI_EXAMPLES = () => [
+  t('Toyota até 500 mil em Maputo'),
+  t('Casa T3 para arrendar na Matola'),
+  t('O telemóvel mais barato na Beira'),
 ];
 
 // The categories people look for most, shown with a photo under the banner.
 const POPULAR = ['viaturas', 'telemoveis', 'imoveis'];
 
-const TRUST: { title: string; icon: IconName }[] = [
-  { title: 'Vendedores verificados', icon: 'shield-checkmark-outline' },
-  { title: 'Veja antes de pagar', icon: 'eye-outline' },
-  { title: 'Publicar é grátis', icon: 'pricetag-outline' },
+const TRUST = (): { title: string; icon: IconName }[] => [
+  { title: t('Vendedores verificados'), icon: 'shield-checkmark-outline' },
+  { title: t('Veja antes de pagar'), icon: 'eye-outline' },
+  { title: t('Publicar é grátis'), icon: 'pricetag-outline' },
 ];
 
 export default function HomeScreen() {
@@ -155,7 +156,7 @@ export default function HomeScreen() {
   const toSave = savedSearchFor({
     q: query,
     category,
-    categoryLabel: CATEGORIES.find((c) => c.slug === category)?.label,
+    categoryLabel: CATEGORIES().find((c) => c.slug === category)?.label,
     minCents,
     maxCents,
     sort,
@@ -163,9 +164,9 @@ export default function HomeScreen() {
   async function saveSearch() {
     if (!toSave || saving) return;
     if (!(await getToken())) {
-      Alert.alert('Avisar-me', 'Entre na sua conta para receber avisos de anúncios novos.', [
-        { text: 'Agora não', style: 'cancel' },
-        { text: 'Entrar', onPress: () => router.push('/conta') },
+      Alert.alert(t('Avisar-me'), t('Entre na sua conta para receber avisos de anúncios novos.'), [
+        { text: t('Agora não'), style: 'cancel' },
+        { text: t('Entrar'), onPress: () => router.push('/conta') },
       ]);
       return;
     }
@@ -173,11 +174,14 @@ export default function HomeScreen() {
     try {
       await createSavedSearch(toSave);
       Alert.alert(
-        'Pesquisa guardada',
-        'Avisamos quando aparecer um anúncio novo. Veja as suas pesquisas em Conta.',
+        t('Pesquisa guardada'),
+        t('Avisamos quando aparecer um anúncio novo. Veja as suas pesquisas em Conta.'),
       );
     } catch (e) {
-      Alert.alert('Avisar-me', e instanceof Error ? e.message : 'Não foi possível guardar agora.');
+      Alert.alert(
+        t('Avisar-me'),
+        e instanceof Error ? e.message : t('Não foi possível guardar agora.'),
+      );
     } finally {
       setSaving(false);
     }
@@ -230,7 +234,7 @@ export default function HomeScreen() {
       } else {
         setQuery(r.query ?? '');
         setCategory(r.category ?? '');
-        setSort(SORTS.some((x) => x.key === r.sort) ? (r.sort as SortKey) : 'relevance');
+        setSort(SORTS().some((x) => x.key === r.sort) ? (r.sort as SortKey) : 'relevance');
         setMinPrice(r.minPriceCents ? String(Math.round(r.minPriceCents / 100)) : '');
         setMaxPrice(r.maxPriceCents ? String(Math.round(r.maxPriceCents / 100)) : '');
         if (r.province) {
@@ -243,7 +247,7 @@ export default function HomeScreen() {
       setAiMode(false);
       setAiText('');
     } catch {
-      Alert.alert('Modo IA', 'Não foi possível pesquisar agora. Tente novamente.');
+      Alert.alert(t('Modo IA'), t('Não foi possível pesquisar agora. Tente novamente.'));
     } finally {
       setAiBusy(false);
     }
@@ -269,8 +273,8 @@ export default function HomeScreen() {
       const r = await aiSearch({ image });
       if (!r.configured) {
         Alert.alert(
-          'Pesquisa por imagem',
-          'A pesquisa por IA ainda não está ligada nesta demonstração.',
+          t('Pesquisa por imagem'),
+          t('A pesquisa por IA ainda não está ligada nesta demonstração.'),
         );
         return;
       }
@@ -279,7 +283,10 @@ export default function HomeScreen() {
         setQuery(r.query);
       }
     } catch {
-      Alert.alert('Pesquisa por imagem', 'Não foi possível pesquisar agora. Tente novamente.');
+      Alert.alert(
+        t('Pesquisa por imagem'),
+        t('Não foi possível pesquisar agora. Tente novamente.'),
+      );
     } finally {
       setImgBusy(false);
     }
@@ -329,13 +336,13 @@ export default function HomeScreen() {
   // listings in the chosen place. As soon as the person narrows down, it is a
   // results list with a count and the sort order.
   const browsing = !query.trim() && !category && !filtersActive;
-  const placeName = place?.name ?? 'Todo o país';
-  const sortLabel = SORTS.find((x) => x.key === sort)?.label ?? '';
+  const placeName = place?.name ?? t('Todo o país');
+  const sortLabel = SORTS().find((x) => x.key === sort)?.label ?? '';
   const count = total ?? items?.length ?? 0;
   // The home, top to bottom, after the large marketplace apps: one tap into a
   // category, the banner, the most searched categories with a photo, a line
   // on trust, then the feed of white cards.
-  const shortcuts = CATEGORIES.filter((c) => c.slug);
+  const shortcuts = CATEGORIES().filter((c) => c.slug);
   const listHeader = browsing ? (
     <View>
       <CategoryShortcuts items={shortcuts} onPick={setCategory} />
@@ -345,17 +352,17 @@ export default function HomeScreen() {
         items={items ?? []}
         onPick={setCategory}
       />
-      <TrustStrip items={TRUST} />
+      <TrustStrip items={TRUST()} />
       <View style={styles.feedHead}>
         <Text style={styles.feedTitle} accessibilityRole="header">
-          {place ? `Novos em ${place.name}` : 'Novos anúncios'}
+          {place ? t('Novos em {place}', { place: place.name }) : t('Novos anúncios')}
         </Text>
       </View>
     </View>
   ) : (
     <View style={styles.feedHead}>
       <Text style={styles.resultCount}>
-        {count === 1 ? '1 anúncio' : `${count.toLocaleString('pt-PT')} anúncios`}
+        {count === 1 ? t('1 anúncio') : t('{n} anúncios', { n: count.toLocaleString(locale()) })}
       </Text>
       <Pressable onPress={openFilters} hitSlop={8} style={styles.sortBtn}>
         <Ionicons name="swap-vertical" size={16} color={brand.primary} />
@@ -368,9 +375,9 @@ export default function HomeScreen() {
   if (error) {
     body = (
       <View style={styles.center}>
-        <Text style={styles.muted}>Não foi possível carregar os produtos.</Text>
+        <Text style={styles.muted}>{t('Não foi possível carregar os produtos.')}</Text>
         <Pressable style={styles.retry} onPress={() => void fetchList()}>
-          <Text style={styles.retryText}>Tentar de novo</Text>
+          <Text style={styles.retryText}>{t('Tentar de novo')}</Text>
         </Pressable>
       </View>
     );
@@ -415,14 +422,19 @@ export default function HomeScreen() {
             <Ionicons name="search-outline" size={32} color={brand.muted} />
             <Text style={styles.muted}>
               {query.trim()
-                ? `Sem resultados para “${query.trim()}”${place ? ` em ${place.name}` : ''}.`
+                ? place
+                  ? t('Sem resultados para “{q}” em {place}.', {
+                      q: query.trim(),
+                      place: place.name,
+                    })
+                  : t('Sem resultados para “{q}”.', { q: query.trim() })
                 : place
-                  ? `Ainda não há anúncios em ${place.name}.`
-                  : 'Ainda não há anúncios.'}
+                  ? t('Ainda não há anúncios em {place}.', { place: place.name })
+                  : t('Ainda não há anúncios.')}
             </Text>
             {place ? (
               <Pressable style={styles.retry} onPress={() => choosePlace(null)}>
-                <Text style={styles.retryText}>Ver todo o país</Text>
+                <Text style={styles.retryText}>{t('Ver todo o país')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -449,7 +461,7 @@ export default function HomeScreen() {
             onPress={resetHome}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Nhonga, voltar ao início"
+            accessibilityLabel={t('Nhonga, voltar ao início')}
           >
             <Image source={symbol} style={styles.logo} />
           </Pressable>
@@ -460,13 +472,13 @@ export default function HomeScreen() {
               value={aiMode ? aiText : query}
               onChangeText={aiMode ? setAiText : setQuery}
               onSubmitEditing={aiMode ? () => void runAi() : undefined}
-              placeholder={aiMode ? 'Descreva o que procura…' : 'O que procura?'}
+              placeholder={aiMode ? t('Descreva o que procura…') : t('O que procura?')}
               placeholderTextColor={brand.muted}
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize="none"
               clearButtonMode="never"
-              accessibilityLabel={aiMode ? 'Descreva o que procura' : 'Pesquisar no Nhonga'}
+              accessibilityLabel={aiMode ? t('Descreva o que procura') : t('Pesquisar no Nhonga')}
             />
             {searching || aiBusy ? (
               <ActivityIndicator size="small" color={brand.muted} />
@@ -474,7 +486,7 @@ export default function HomeScreen() {
               <Pressable
                 onPress={() => setQuery('')}
                 hitSlop={8}
-                accessibilityLabel="Limpar pesquisa"
+                accessibilityLabel={t('Limpar pesquisa')}
               >
                 <Ionicons name="close-circle" size={18} color={brand.muted} />
               </Pressable>
@@ -483,7 +495,7 @@ export default function HomeScreen() {
               onPress={() => void searchByImage()}
               hitSlop={8}
               disabled={imgBusy}
-              accessibilityLabel="Pesquisar por imagem"
+              accessibilityLabel={t('Pesquisar por imagem')}
               style={styles.camBtn}
             >
               {imgBusy ? (
@@ -509,15 +521,15 @@ export default function HomeScreen() {
             style={[styles.chip, aiMode && styles.chipOn]}
             accessibilityRole="tab"
             accessibilityState={{ selected: aiMode }}
-            accessibilityLabel="Modo IA"
+            accessibilityLabel={t('Modo IA')}
           >
             <View style={styles.aiTab}>
-              <Text style={[styles.chipText, aiMode && styles.chipTextOn]}>Modo IA</Text>
+              <Text style={[styles.chipText, aiMode && styles.chipTextOn]}>{t('Modo IA')}</Text>
               <Ionicons name="sparkles" size={14} color={brand.primaryBright} />
             </View>
           </Pressable>
           <View style={styles.tabSep} />
-          {CATEGORIES.map((c) => {
+          {CATEGORIES().map((c) => {
             const on = !aiMode && category === c.slug;
             return (
               <Pressable
@@ -542,7 +554,7 @@ export default function HomeScreen() {
             onPress={openPlace}
             style={styles.placeBtn}
             accessibilityRole="button"
-            accessibilityLabel={`Local: ${placeName}. Mudar`}
+            accessibilityLabel={t('Local: {place}. Mudar', { place: placeName })}
           >
             <Ionicons name="location" size={16} color={brand.primary} />
             <Text style={styles.placeText} numberOfLines={1}>
@@ -557,17 +569,17 @@ export default function HomeScreen() {
                 style={styles.filterBtn}
                 disabled={saving}
                 accessibilityRole="button"
-                accessibilityLabel="Avisar-me de anúncios novos nesta pesquisa"
+                accessibilityLabel={t('Avisar-me de anúncios novos nesta pesquisa')}
               >
                 <Ionicons name="notifications-outline" size={18} color={brand.primary} />
-                <Text style={[styles.filterText, { color: brand.primary }]}>Avisar-me</Text>
+                <Text style={[styles.filterText, { color: brand.primary }]}>{t('Avisar-me')}</Text>
               </Pressable>
             ) : null}
             <Pressable
               onPress={openFilters}
               style={styles.filterBtn}
               accessibilityRole="button"
-              accessibilityLabel="Filtros"
+              accessibilityLabel={t('Filtros')}
             >
               <Ionicons
                 name="options-outline"
@@ -575,7 +587,7 @@ export default function HomeScreen() {
                 color={filtersActive ? brand.primary : brand.text}
               />
               <Text style={[styles.filterText, filtersActive && { color: brand.primary }]}>
-                Filtros
+                {t('Filtros')}
               </Text>
               {filtersActive ? <View style={styles.filterDot} /> : null}
             </Pressable>
@@ -585,10 +597,13 @@ export default function HomeScreen() {
         {aiMode ? (
           <View style={styles.aiPanel}>
             <Text style={styles.aiHint}>
-              Escreva uma frase com o que procura, o local e o preço. A IA escolhe os filtros; pode
-              enganar-se, por isso confira-os nos resultados.
+              {t(
+                t(
+                  'Escreva uma frase com o que procura, o local e o preço. A IA escolhe os filtros; pode enganar-se, por isso confira-os nos resultados.',
+                ),
+              )}
             </Text>
-            {AI_EXAMPLES.map((x) => (
+            {AI_EXAMPLES().map((x) => (
               <Pressable
                 key={x}
                 style={styles.aiExample}
@@ -621,7 +636,7 @@ export default function HomeScreen() {
             onPress={() => {}}
           >
             <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>Onde procura?</Text>
+            <Text style={styles.sheetTitle}>{t('Onde procura?')}</Text>
             <ScrollView>
               {[null, ...(provinces ?? [])].map((p) => {
                 const on = (p?.code ?? '') === (place?.code ?? '');
@@ -638,7 +653,7 @@ export default function HomeScreen() {
                       size={20}
                       color={on ? brand.primary : brand.muted}
                     />
-                    <Text style={styles.sortLabel}>{p?.name ?? 'Todo o país'}</Text>
+                    <Text style={styles.sortLabel}>{p?.name ?? t('Todo o país')}</Text>
                   </Pressable>
                 );
               })}
@@ -649,7 +664,7 @@ export default function HomeScreen() {
                 <Pressable style={styles.sortRow} onPress={loadProvinces}>
                   <Ionicons name="refresh" size={20} color={brand.primary} />
                   <Text style={styles.sortLabel}>
-                    Não foi possível carregar as províncias. Tentar de novo
+                    {t('Não foi possível carregar as províncias. Tentar de novo')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -667,10 +682,10 @@ export default function HomeScreen() {
         <Pressable style={styles.backdrop} onPress={() => setFilterOpen(false)}>
           <Pressable style={[styles.sheet, { paddingBottom: sheetBottom }]} onPress={() => {}}>
             <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>Filtros</Text>
+            <Text style={styles.sheetTitle}>{t('Filtros')}</Text>
 
-            <Text style={styles.sheetLabel}>Ordenar</Text>
-            {SORTS.map((s) => (
+            <Text style={styles.sheetLabel}>{t('Ordenar')}</Text>
+            {SORTS().map((s) => (
               <Pressable key={s.key} style={styles.sortRow} onPress={() => setDSort(s.key)}>
                 <Ionicons
                   name={dSort === s.key ? 'radio-button-on' : 'radio-button-off'}
@@ -681,13 +696,13 @@ export default function HomeScreen() {
               </Pressable>
             ))}
 
-            <Text style={styles.sheetLabel}>Preço (MT)</Text>
+            <Text style={styles.sheetLabel}>{t('Preço (MT)')}</Text>
             <View style={styles.priceRow}>
               <TextInput
                 style={styles.priceInput}
                 value={dMin}
                 onChangeText={setDMin}
-                placeholder="Mín"
+                placeholder={t('Mín')}
                 placeholderTextColor={brand.muted}
                 keyboardType="numeric"
               />
@@ -696,7 +711,7 @@ export default function HomeScreen() {
                 style={styles.priceInput}
                 value={dMax}
                 onChangeText={setDMax}
-                placeholder="Máx"
+                placeholder={t('Máx')}
                 placeholderTextColor={brand.muted}
                 keyboardType="numeric"
               />
@@ -704,10 +719,10 @@ export default function HomeScreen() {
 
             <View style={styles.sheetActions}>
               <Pressable style={styles.sheetClear} onPress={clearFilters}>
-                <Text style={styles.sheetClearText}>Limpar</Text>
+                <Text style={styles.sheetClearText}>{t('Limpar')}</Text>
               </Pressable>
               <Pressable style={styles.sheetApply} onPress={applyFilters}>
-                <Text style={styles.sheetApplyText}>Ver resultados</Text>
+                <Text style={styles.sheetApplyText}>{t('Ver resultados')}</Text>
               </Pressable>
             </View>
           </Pressable>

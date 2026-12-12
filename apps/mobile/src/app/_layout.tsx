@@ -9,6 +9,8 @@ import { sendCrashReport } from '@/lib/api';
 import { createCrashReporter, installCrashHandler } from '@/lib/crash-report';
 import { brand } from '@/lib/theme';
 import appConfig from '../../app.json';
+import { t, useLang } from '@/lib/i18n';
+import '@/lib/i18n-store';
 
 // The system splash stays up until the animated opening has drawn the same
 // picture over it (components/AnimatedSplash), then goes without a fade.
@@ -29,11 +31,14 @@ if (!__DEV__) {
 
 // Root navigator: the tab group plus a pushed product-detail screen.
 export default function RootLayout() {
+  // Changing the language redraws every screen in the new one (APP-I18N).
+  const lang = useLang();
   return (
     <FavoritesProvider>
       <PlaceProvider>
         <StatusBar style="dark" />
         <Stack
+          key={lang}
           screenOptions={{
             headerStyle: { backgroundColor: brand.soft },
             headerTintColor: brand.text,
@@ -42,13 +47,13 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="produto/[slug]" options={{ title: 'Produto' }} />
-          <Stack.Screen name="planos" options={{ title: 'Nhonga Pro' }} />
-          <Stack.Screen name="publicar" options={{ title: 'Publicar anúncio' }} />
-          <Stack.Screen name="editar/[slug]" options={{ title: 'Editar anúncio' }} />
-          <Stack.Screen name="mensagens/index" options={{ title: 'Mensagens' }} />
-          <Stack.Screen name="mensagens/[id]" options={{ title: 'Conversa' }} />
-          <Stack.Screen name="mensagens/novo" options={{ title: 'Nova mensagem' }} />
+          <Stack.Screen name="produto/[slug]" options={{ title: t('Produto') }} />
+          <Stack.Screen name="planos" options={{ title: t('Nhonga Pro') }} />
+          <Stack.Screen name="publicar" options={{ title: t('Publicar anúncio') }} />
+          <Stack.Screen name="editar/[slug]" options={{ title: t('Editar anúncio') }} />
+          <Stack.Screen name="mensagens/index" options={{ title: t('Mensagens') }} />
+          <Stack.Screen name="mensagens/[id]" options={{ title: t('Conversa') }} />
+          <Stack.Screen name="mensagens/novo" options={{ title: t('Nova mensagem') }} />
         </Stack>
         <AnimatedSplash />
       </PlaceProvider>

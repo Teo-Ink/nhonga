@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Paying from the app (R1): the rules, kept apart from the screen so they can
 // be tested without a phone.
 //
@@ -61,13 +62,17 @@ export function checkoutMessage(c: Pick<CheckoutState, 'status' | 'amountCents'>
     case 'paid':
       return `Saldo carregado: +${mzn(c.amountCents)}.`;
     case 'failed':
-      return 'O pagamento não foi concluído. Não foi cobrado nada; pode tentar de novo.';
+      return t('O pagamento não foi concluído. Não foi cobrado nada; pode tentar de novo.');
     case 'expired':
-      return 'O pagamento expirou antes de ser confirmado. Não foi cobrado nada.';
+      return t('O pagamento expirou antes de ser confirmado. Não foi cobrado nada.');
     case 'review':
-      return 'Recebemos o pagamento e estamos a confirmá-lo. O saldo aparece assim que estiver confirmado.';
+      return t(
+        'Recebemos o pagamento e estamos a confirmá-lo. O saldo aparece assim que estiver confirmado.',
+      );
     case 'pending':
-      return 'Ainda à espera da confirmação. Se já aprovou no telemóvel, toque em "Verificar pagamento".';
+      return t(
+        'Ainda à espera da confirmação. Se já aprovou no telemóvel, toque em "Verificar pagamento".',
+      );
   }
 }
 

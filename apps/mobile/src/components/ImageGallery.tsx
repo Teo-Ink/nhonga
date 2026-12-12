@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { photoUri, useDataSaver } from '@/lib/data-saver';
 import { brand, radius, shadow, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 export interface GalleryImage {
   url: string;
@@ -92,7 +93,7 @@ export function ImageGallery({
               onPress={() => goTo(i)}
               style={[styles.thumb, i === index && styles.thumbOn]}
               accessibilityRole="button"
-              accessibilityLabel={`Ver imagem ${i + 1}`}
+              accessibilityLabel={t('Ver imagem {n}', { n: i + 1 })}
             >
               <Image
                 source={{ uri: photoUri(img.url, 'full', saver) ?? undefined }}

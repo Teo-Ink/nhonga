@@ -2,6 +2,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatPhone, phoneOperator } from '@/lib/phone-input';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 /**
  * The phone number on the sign-in screens: +258 fixed in front, the number
@@ -22,7 +23,7 @@ export function PhoneField({
   const operator = phoneOperator(value);
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Telemóvel</Text>
+      <Text style={styles.label}>{t('Telemóvel')}</Text>
       <View style={[styles.field, operator !== null && styles.fieldOk]}>
         <Text style={styles.cc} accessibilityElementsHidden importantForAccessibility="no">
           +258
@@ -40,7 +41,7 @@ export function PhoneField({
           returnKeyType="send"
           autoFocus={autoFocus}
           maxLength={11}
-          accessibilityLabel="Telemóvel, sem o 258"
+          accessibilityLabel={t('Telemóvel, sem o 258')}
         />
         {operator !== null ? (
           <View style={styles.tick} accessibilityElementsHidden importantForAccessibility="no">
@@ -52,7 +53,9 @@ export function PhoneField({
         style={[styles.hint, operator !== null && styles.hintOk]}
         accessibilityLiveRegion="polite"
       >
-        {operator !== null ? `Número ${operator} válido` : '9 dígitos, começa por 82 a 87'}
+        {operator !== null
+          ? t('Número {op} válido', { op: operator })
+          : t('9 dígitos, começa por 82 a 87')}
       </Text>
     </View>
   );

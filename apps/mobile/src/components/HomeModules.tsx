@@ -4,6 +4,7 @@ import { type ProductListItem } from '@/lib/api';
 import { photoUri, useDataSaver } from '@/lib/data-saver';
 import { pickCovers } from '@/lib/home-modules';
 import { brand, radius, shadow, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 export interface Shortcut {
@@ -67,7 +68,7 @@ export function PopularPicks({
   return (
     <View style={styles.module}>
       <Text style={styles.moduleTitle} accessibilityRole="header">
-        Mais procurados
+        {t('Mais procurados')}
       </Text>
       <View style={styles.picks}>
         {picks.map((p) => {
@@ -78,7 +79,7 @@ export function PopularPicks({
               onPress={() => onPick(p.slug)}
               style={({ pressed }) => [styles.pick, pressed && styles.pressed]}
               accessibilityRole="button"
-              accessibilityLabel={`Mais procurados: ${p.label}`}
+              accessibilityLabel={t('Mais procurados: {name}', { name: p.label })}
             >
               <View style={styles.pickMedia}>
                 {cover ? (

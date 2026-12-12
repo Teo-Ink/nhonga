@@ -16,6 +16,7 @@ import { SignInInline } from '@/components/SignInInline';
 import { getToken, startConversation } from '@/lib/api';
 import { canSend, firstMessage } from '@/lib/messages';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 /** The first message to a seller, from a listing. Asks to sign in first. */
 export default function NewMessageScreen() {
@@ -48,7 +49,7 @@ export default function NewMessageScreen() {
       });
       router.replace({ pathname: '/mensagens/[id]', params: { id } });
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : 'Não foi possível enviar. Tente de novo.');
+      setProblem(e instanceof Error ? e.message : t('Não foi possível enviar. Tente de novo.'));
       setBusy(false);
     }
   }
@@ -71,8 +72,14 @@ export default function NewMessageScreen() {
         contentContainerStyle={[styles.page, { paddingBottom: space.xl + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.to}>Para: {seller ?? 'o vendedor'}</Text>
-        {title ? <Text style={styles.about}>Sobre: {title}</Text> : null}
+        <Text style={styles.to}>
+          {t('Para:')} {seller ?? 'o vendedor'}
+        </Text>
+        {title ? (
+          <Text style={styles.about}>
+            {t('Sobre:')} {title}
+          </Text>
+        ) : null}
         {signedIn ? (
           <>
             <TextInput
@@ -82,7 +89,7 @@ export default function NewMessageScreen() {
               multiline
               maxLength={2000}
               textAlignVertical="top"
-              accessibilityLabel="Mensagem"
+              accessibilityLabel={t('Mensagem')}
               autoFocus
             />
             {problem ? (
@@ -99,14 +106,18 @@ export default function NewMessageScreen() {
               {busy ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={styles.sendText}>Enviar mensagem</Text>
+                <Text style={styles.sendText}>{t('Enviar mensagem')}</Text>
               )}
             </Pressable>
-            <Text style={styles.hint}>A resposta chega a Conta → Mensagens e por notificação.</Text>
+            <Text style={styles.hint}>
+              {t('A resposta chega a Conta → Mensagens e por notificação.')}
+            </Text>
           </>
         ) : (
           <>
-            <Text style={styles.hint}>Para enviar uma mensagem, entre com o seu número.</Text>
+            <Text style={styles.hint}>
+              {t('Para enviar uma mensagem, entre com o seu número.')}
+            </Text>
             <SignInInline onSignedIn={() => setSignedIn(true)} />
           </>
         )}
