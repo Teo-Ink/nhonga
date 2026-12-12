@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CodeField } from '@/components/auth/CodeField';
+import { PhoneField } from '@/components/auth/PhoneField';
 import { requestOtp, setToken, verifyOtp, type AuthUser } from '@/lib/api';
+import { phoneDigits, phoneOperator } from '@/lib/phone-input';
 import { brand, radius, space } from '@/lib/theme';
 
 // Sign-in in two short steps (number, then the code), small enough to sit
@@ -20,9 +23,10 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
     setError('');
     setBusy(true);
     try {
-      const r = await requestOtp(phone.trim());
+      const r = await requestOtp(phoneDigits(phone));
       setChallengeId(r.challengeId);
       setDevCode(r.devCode ?? '');
+      setCode('');
       setStep('code');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível enviar o código.');
@@ -31,11 +35,12 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
     }
   }
 
-  async function confirm() {
+  async function confirm(typed?: string) {
+    if (busy) return;
     setError('');
     setBusy(true);
     try {
-      const r = await verifyOtp(challengeId, code.trim());
+      const r = await verifyOtp(challengeId, (typed ?? code).trim());
       await setToken(r.sessionToken);
       onSignedIn(r.user);
     } catch (e) {
@@ -53,20 +58,15 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
           <Text style={styles.lead}>
             Os compradores contactam-no por este número. Enviamos um código por SMS.
           </Text>
-          <Text style={styles.label}>Telemóvel</Text>
-          <TextInput
-            style={styles.input}
+          <PhoneField
             value={phone}
-            onChangeText={setPhone}
-            placeholder="84 123 4567"
-            placeholderTextColor={brand.muted}
-            keyboardType="phone-pad"
-            accessibilityLabel="Telemóvel"
+            onChange={setPhone}
+            onSubmit={() => phoneOperator(phone) !== null && void sendCode()}
           />
           <Pressable
-            style={[styles.cta, busy && styles.ctaBusy]}
+            style={[styles.cta, (busy || phoneOperator(phone) === null) && styles.ctaBusy]}
             onPress={sendCode}
-            disabled={busy}
+            disabled={busy || phoneOperator(phone) === null}
             accessibilityRole="button"
           >
             <Text style={styles.ctaText}>{busy ? 'A enviar…' : 'Enviar código'}</Text>
@@ -74,25 +74,21 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
         </>
       ) : (
         <>
-          <Text style={styles.lead}>Enviámos um código para {phone}.</Text>
+          <Text style={styles.lead}>Enviámos um código por SMS para +258 {phone}.</Text>
           {devCode ? <Text style={styles.dev}>Código de teste: {devCode}</Text> : null}
-          <Text style={styles.label}>Código</Text>
-          <TextInput
-            style={[styles.input, styles.code]}
+          <CodeField
             value={code}
-            onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
-            placeholder="000000"
-            placeholderTextColor={brand.muted}
-            keyboardType="number-pad"
-            accessibilityLabel="Código"
+            onChange={setCode}
+            onComplete={(c) => void confirm(c)}
+            invalid={error !== ''}
           />
           <Pressable
-            style={[styles.cta, busy && styles.ctaBusy]}
-            onPress={confirm}
-            disabled={busy}
+            style={[styles.cta, (busy || code.length !== 6) && styles.ctaBusy]}
+            onPress={() => void confirm()}
+            disabled={busy || code.length !== 6}
             accessibilityRole="button"
           >
-            <Text style={styles.ctaText}>{busy ? 'A verificar…' : 'Confirmar'}</Text>
+            <Text style={styles.ctaText}>{busy ? 'A verificar…' : 'Entrar'}</Text>
           </Pressable>
           <Pressable onPress={() => setStep('phone')} accessibilityRole="button" hitSlop={8}>
             <Text style={styles.link}>Usar outro número</Text>

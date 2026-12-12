@@ -23,11 +23,17 @@ if (!api) {
   process.exit(2);
 }
 const isHttps = web.startsWith('https://');
+// Staging runs in demonstration mode on purpose (simulated payments, the demo
+// advertiser panel), so the checks that only production must pass are
+// reported there for information, not as failures.
+const isStaging = first === 'staging' || /\/\/staging\./.test(web);
+const prodOnly = (name, detail) => (isStaging ? info(name, detail) : fail(name, detail));
 
 const results = [];
 const pass = (name, detail = '') => results.push({ level: 'PASS', name, detail });
 const fail = (name, detail = '') => results.push({ level: 'FAIL', name, detail });
 const warn = (name, detail = '') => results.push({ level: 'WARN', name, detail });
+const info = (name, detail = '') => results.push({ level: 'INFO', name, detail });
 
 async function get(url, init = {}) {
   const res = await fetch(url, {
@@ -121,11 +127,12 @@ await check('Ads are served and robots are not counted', async () => {
 await check('Advertising page is the real one', async () => {
   const { res, text } = await get(`${web}/anunciar`);
   if (res.status !== 200) return fail('/anunciar', `HTTP ${res.status}`);
-  if (/nada é cobrado/i.test(text)) fail('/anunciar', 'still shows the demo payment form');
-  else pass('/anunciar shows "Pedir uma proposta"');
+  if (/nada é cobrado/i.test(text)) {
+    prodOnly('/anunciar', 'shows the demo payment form (right on staging, wrong in production)');
+  } else pass('/anunciar shows "Pedir uma proposta"');
   const painel = await get(`${web}/anunciar/painel`);
   if (painel.res.status === 404) pass('/anunciar/painel (demo) is hidden');
-  else fail('/anunciar/painel (demo) is hidden', `HTTP ${painel.res.status}`);
+  else prodOnly('/anunciar/painel (demo) is hidden', `HTTP ${painel.res.status} (demo mode)`);
 });
 
 await check('Legal pages', async () => {
@@ -152,13 +159,15 @@ await check('Search engines', async () => {
   else warn('sitemap.xml', `HTTP ${sitemap.res.status}`);
 });
 
-const icon = { PASS: 'ok  ', WARN: 'warn', FAIL: 'FAIL' };
+const icon = { PASS: 'ok  ', INFO: 'info', WARN: 'warn', FAIL: 'FAIL' };
 console.log(`\nNhonga smoke test: ${web}  ·  ${api}\n`);
 for (const r of results)
   console.log(`${icon[r.level]}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
 const failed = results.filter((r) => r.level === 'FAIL').length;
 const warned = results.filter((r) => r.level === 'WARN').length;
+const noted = results.filter((r) => r.level === 'INFO').length;
 console.log(
-  `\n${results.length - failed - warned} passed, ${warned} to look at, ${failed} failed.`,
+  `\n${results.length - failed - warned - noted} passed, ${warned} to look at, ${failed} failed` +
+    (noted ? `, ${noted} for information (staging demo mode).` : '.'),
 );
 process.exit(failed > 0 ? 1 : 0);

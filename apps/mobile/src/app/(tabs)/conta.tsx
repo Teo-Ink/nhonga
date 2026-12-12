@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -53,7 +52,10 @@ import {
 import { registerForPush, unregisterForPush } from '@/lib/push';
 import { useFavorites } from '@/lib/favorites';
 import { WalletCard } from '@/components/WalletCard';
-import { sellsDigitalServices } from '@/lib/store-rules';
+import { offersSocialSignIn, sellsDigitalServices } from '@/lib/store-rules';
+import { PhoneField } from '@/components/auth/PhoneField';
+import { CodeField } from '@/components/auth/CodeField';
+import { phoneDigits, phoneOperator } from '@/lib/phone-input';
 import { brand, radius, space, shadow } from '@/lib/theme';
 
 type Step = 'phone' | 'code' | 'done';
@@ -68,6 +70,8 @@ type PushState = 'unknown' | 'on' | 'off' | 'unavailable';
 
 // The iPhone app sells no digital services (App Store rules, lib/store-rules).
 const SELLS = sellsDigitalServices(Platform.OS);
+// No Google/Facebook on the iPhone without Sign in with Apple (lib/store-rules).
+const SOCIAL = offersSocialSignIn(Platform.OS);
 
 export default function AccountScreen() {
   const payKeys = useRef(new ActionKeys());
@@ -221,26 +225,28 @@ export default function AccountScreen() {
     setError('');
     setBusy(true);
     try {
-      const r = await requestOtp(phone.trim());
+      const r = await requestOtp(phoneDigits(phone));
       setChallengeId(r.challengeId);
       setDevCode(r.devCode ?? '');
+      setCode('');
       setStep('code');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro');
+      setError(e instanceof Error ? e.message : 'Não foi possível enviar o código.');
     } finally {
       setBusy(false);
     }
   }
 
-  async function onVerify() {
+  async function onVerify(typed?: string) {
+    if (busy) return;
     setError('');
     setBusy(true);
     try {
-      const r = await verifyOtp(challengeId, code.trim());
+      const r = await verifyOtp(challengeId, (typed ?? code).trim());
       await setToken(r.sessionToken);
       onSignedIn(r.user);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro');
+      setError(e instanceof Error ? e.message : 'O código não está certo.');
     } finally {
       setBusy(false);
     }
@@ -681,21 +687,20 @@ export default function AccountScreen() {
         {step === 'phone' ? (
           <>
             <Text style={styles.onbLead}>Introduza o seu número e enviamos um código por SMS.</Text>
-            <Text style={styles.onbLabel}>Telemóvel</Text>
-            <TextInput
-              style={styles.input}
+            <PhoneField
               value={phone}
-              onChangeText={setPhone}
-              placeholder="84 123 4567"
-              placeholderTextColor={brand.muted}
-              keyboardType="phone-pad"
-              accessibilityLabel="Telemóvel"
+              onChange={setPhone}
+              onSubmit={() => phoneOperator(phone) !== null && void onRequest()}
             />
-            <Text style={styles.onbHint}>9 dígitos, começa por 8</Text>
-            <Pressable style={styles.onbCta} onPress={onRequest} disabled={busy}>
+            <Pressable
+              style={[styles.onbCta, (busy || phoneOperator(phone) === null) && styles.onbCtaOff]}
+              onPress={onRequest}
+              disabled={busy || phoneOperator(phone) === null}
+              accessibilityRole="button"
+            >
               <Text style={styles.onbCtaText}>{busy ? 'A enviar…' : 'Enviar código'}</Text>
             </Pressable>
-            {providers.length > 0 ? (
+            {SOCIAL && providers.length > 0 ? (
               <>
                 <View style={styles.orRow}>
                   <View style={styles.orLine} />
@@ -723,40 +728,62 @@ export default function AccountScreen() {
           </>
         ) : (
           <>
-            <Text style={styles.onbLead}>Enviámos um código para {phone}.</Text>
+            <Text style={styles.onbLead}>Enviámos um código por SMS para +258 {phone}.</Text>
             {devCode ? <Text style={styles.dev}>Código de teste: {devCode}</Text> : null}
-            <Text style={styles.onbLabel}>Código</Text>
-            <TextInput
-              style={[styles.input, styles.onbCode]}
+            <CodeField
               value={code}
-              onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
-              placeholder="000000"
-              placeholderTextColor={brand.muted}
-              keyboardType="number-pad"
-              accessibilityLabel="Código"
+              onChange={setCode}
+              onComplete={(c) => void onVerify(c)}
+              invalid={error !== ''}
             />
-            <Pressable style={styles.onbCta} onPress={onVerify} disabled={busy}>
-              <Text style={styles.onbCtaText}>{busy ? 'A verificar…' : 'Confirmar'}</Text>
+            <Pressable
+              style={[styles.onbCta, (busy || code.length !== 6) && styles.onbCtaOff]}
+              onPress={() => void onVerify()}
+              disabled={busy || code.length !== 6}
+              accessibilityRole="button"
+            >
+              <Text style={styles.onbCtaText}>{busy ? 'A verificar…' : 'Entrar'}</Text>
             </Pressable>
-            <Pressable onPress={() => setStep('phone')}>
+            <Pressable
+              onPress={() => {
+                setStep('phone');
+                setError('');
+              }}
+              accessibilityRole="button"
+              hitSlop={8}
+            >
               <Text style={styles.link}>Usar outro número</Text>
             </Pressable>
           </>
         )}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? (
+          <Text style={styles.error} accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
       </View>
       <View style={styles.onbPerks}>
-        {[
-          'Publique anúncios grátis, em minutos',
-          'Guarde favoritos e pesquisas',
-          'Fale com vendedores por mensagem',
-        ].map((x) => (
+        {(
+          [
+            ['pricetag-outline', 'Publique anúncios grátis, em minutos'],
+            ['heart-outline', 'Guarde favoritos e pesquisas'],
+            ['chatbubbles-outline', 'Fale com vendedores por mensagem'],
+          ] as const
+        ).map(([icon, x]) => (
           <View key={x} style={styles.onbPerk}>
-            <Ionicons name="checkmark-circle" size={20} color={brand.primaryBright} />
+            <View style={styles.onbPerkIcon}>
+              <Ionicons name={icon} size={18} color={brand.primary} />
+            </View>
             <Text style={styles.onbPerkText}>{x}</Text>
           </View>
         ))}
+        <View style={styles.onbTrust}>
+          <Ionicons name="shield-checkmark-outline" size={16} color={brand.muted} />
+          <Text style={styles.onbTrustText}>
+            Sem palavra-passe: entra com um código enviado para o seu telemóvel.
+          </Text>
+        </View>
       </View>
     </ScrollView>
   );
@@ -1070,6 +1097,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   onbCtaText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  onbCtaOff: { opacity: 0.5 },
+  onbPerkIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: brand.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  onbTrust: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginTop: space.sm },
+  onbTrustText: { flex: 1, color: brand.muted, fontSize: 13, lineHeight: 18 },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: space.xs },
   orLine: { flex: 1, height: 1, backgroundColor: brand.border },
   orText: { color: brand.muted, fontSize: 13 },
