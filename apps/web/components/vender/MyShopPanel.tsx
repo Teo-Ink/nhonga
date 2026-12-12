@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useDict } from '../i18n/DictProvider';
-import { IconSearch } from '../icons';
+import { IconBox, IconCheck, IconChat, IconEye, IconSearch, IconStar } from '../icons';
+import { contactRate, ratingText, statNumber } from '../../lib/seller-stats';
 import { useSession } from '../auth/SessionProvider';
 import { WalletBar } from './WalletBar';
 import { formatPrice } from '../../lib/format';
@@ -305,30 +306,61 @@ export function MyShopPanel() {
           </div>
 
           {showStats ? (
-            <div className="myshop__stats">
-              <div className="dash__stat">
-                <strong>{stats?.active ?? 0}</strong>
-                <span>{t.m_stat_active}</span>
-              </div>
-              <div className="dash__stat">
-                <strong>{stats?.sold ?? 0}</strong>
-                <span>{t.st_sold}</span>
-              </div>
-              <div className="dash__stat">
-                <strong>{stats?.views ?? 0}</strong>
-                <span>{t.m_stat_views}</span>
-              </div>
-              <div className="dash__stat">
-                <strong>{stats?.contacts ?? 0}</strong>
-                <span>{t.m_stat_contacts}</span>
-              </div>
-              <div className="dash__stat">
-                <strong>
-                  {stats && stats.ratingAvg !== null ? stats.ratingAvg.toFixed(1) : '—'}
+            <ul className="sstats" aria-label={dash.stats}>
+              <li className="sstat">
+                <span className="sstat__icon" aria-hidden="true">
+                  <IconBox />
+                </span>
+                <strong className="sstat__num">{statNumber(stats?.active ?? 0)}</strong>
+                <span className="sstat__label">{t.m_stat_active}</span>
+                <span className="sstat__hint">{t.m_stat_active_hint}</span>
+              </li>
+              <li className="sstat">
+                <span className="sstat__icon" aria-hidden="true">
+                  <IconCheck />
+                </span>
+                <strong className="sstat__num">{statNumber(stats?.sold ?? 0)}</strong>
+                <span className="sstat__label">{t.m_stat_sold}</span>
+                <span className="sstat__hint">{t.m_stat_sold_hint}</span>
+              </li>
+              <li className="sstat">
+                <span className="sstat__icon" aria-hidden="true">
+                  <IconEye />
+                </span>
+                <strong className="sstat__num">{statNumber(stats?.views ?? 0)}</strong>
+                <span className="sstat__label">{t.m_stat_views}</span>
+                <span className="sstat__hint">{t.m_stat_views_hint}</span>
+              </li>
+              <li className="sstat sstat--key">
+                <span className="sstat__icon" aria-hidden="true">
+                  <IconChat />
+                </span>
+                <strong className="sstat__num">{statNumber(stats?.contacts ?? 0)}</strong>
+                <span className="sstat__label">{t.m_stat_contacts}</span>
+                <span className="sstat__hint">
+                  {(() => {
+                    const rate = contactRate(stats?.views ?? 0, stats?.contacts ?? 0);
+                    return rate
+                      ? t.m_stat_contacts_rate.replace('{rate}', rate)
+                      : t.m_stat_contacts_hint;
+                  })()}
+                </span>
+              </li>
+              <li className="sstat">
+                <span className="sstat__icon sstat__icon--star" aria-hidden="true">
+                  <IconStar />
+                </span>
+                <strong className="sstat__num">
+                  {ratingText(stats?.ratingAvg ?? null, stats?.ratingCount ?? 0) ?? '—'}
                 </strong>
-                <span>{t.m_stat_rating}</span>
-              </div>
-            </div>
+                <span className="sstat__label">{t.m_stat_rating}</span>
+                <span className="sstat__hint">
+                  {(stats?.ratingCount ?? 0) > 0
+                    ? t.m_stat_rating_count.replace('{n}', statNumber(stats?.ratingCount ?? 0))
+                    : t.m_stat_rating_none}
+                </span>
+              </li>
+            </ul>
           ) : null}
 
           <div className="myshop__toolbar">

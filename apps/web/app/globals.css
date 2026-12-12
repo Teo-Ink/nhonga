@@ -7341,10 +7341,78 @@ a.seller:focus-visible {
   font-size: var(--text-sm);
   width: auto;
 }
-.myshop__stats {
-  display: flex;
+/* Statistics: one card per number, the icon, the figure, what it counts and
+   one line of context (the contact rate, the number of reviews). */
+.sstats {
+  list-style: none;
+  margin: var(--space-3) 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-3);
-  margin: var(--space-3) 0;
+}
+.sstat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'icon num'
+    'label label'
+    'hint hint';
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.sstat--key {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
+  background: color-mix(in srgb, var(--brand) 6%, var(--surface));
+}
+.sstat__icon {
+  grid-area: icon;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+  color: var(--brand);
+}
+.sstat__icon svg {
+  width: 19px;
+  height: 19px;
+}
+.sstat__icon--star {
+  background: color-mix(in srgb, #f5b400 20%, transparent);
+  color: #a86f00;
+}
+:root[data-theme='dark'] .sstat__icon--star {
+  color: #ffc93d;
+}
+.sstat__num {
+  grid-area: num;
+  justify-self: end;
+  font-size: 1.75rem;
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.sstat__label {
+  grid-area: label;
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+.sstat__hint {
+  grid-area: hint;
+  font-size: var(--text-xs, 0.75rem);
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 .myshop__empty {
   text-align: center;
