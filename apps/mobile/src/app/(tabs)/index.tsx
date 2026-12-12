@@ -22,6 +22,8 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aiSearch,
+  createSavedSearch,
+  getToken,
   listProducts,
   listProvinces,
   type ProductListItem,
@@ -29,6 +31,7 @@ import {
   type SortKey,
 } from '@/lib/api';
 import { usePlace } from '@/lib/place';
+import { savedSearchFor } from '@/lib/saved-search';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { ProductGridSkeleton } from '@/components/Skeleton';
 import { HomeOutro } from '@/components/HomeSections';
@@ -72,7 +75,7 @@ const TRUST: { title: string; icon: IconName }[] = [
 
 export default function HomeScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ category?: string }>();
+  const params = useLocalSearchParams<{ category?: string; q?: string }>();
   const { width } = useWindowDimensions();
   // Responsive grid: 2 columns on a phone, more on tablets / wide (web) screens.
   const numColumns = gridColumns(width);
@@ -119,13 +122,14 @@ export default function HomeScreen() {
   const filtersActive = sort !== 'relevance' || minCents !== undefined || maxCents !== undefined;
 
   // Preselect a category when arriving from a "Ver mais" link (e.g. the
-  // similar-listings carousel on a product). Clears any active text search.
+  // similar-listings carousel on a product), or a saved search (category and
+  // text). A category alone clears any text search.
   useEffect(() => {
-    if (typeof params.category === 'string') {
-      setCategory(params.category);
-      setQuery('');
+    if (typeof params.category === 'string' || typeof params.q === 'string') {
+      setCategory(typeof params.category === 'string' ? params.category : '');
+      setQuery(typeof params.q === 'string' ? params.q : '');
     }
-  }, [params.category]);
+  }, [params.category, params.q]);
 
   const listRef = useRef<FlatList<ProductListItem>>(null);
   // "Início" and the logo take you back to the home page: no search, no
@@ -140,11 +144,44 @@ export default function HomeScreen() {
     setMinPrice('');
     setMaxPrice('');
     setFilterOpen(false);
-    if (params.category) router.setParams({ category: undefined });
+    if (params.category || params.q) router.setParams({ category: undefined, q: undefined });
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
-  }, [params.category, router]);
+  }, [params.category, params.q, router]);
   const navigation = useNavigation();
   useEffect(() => navigation.addListener('tabPress' as never, resetHome), [navigation, resetHome]);
+
+  // "Avisar-me": save this search so new matching listings are announced.
+  const [saving, setSaving] = useState(false);
+  const toSave = savedSearchFor({
+    q: query,
+    category,
+    categoryLabel: CATEGORIES.find((c) => c.slug === category)?.label,
+    minCents,
+    maxCents,
+    sort,
+  });
+  async function saveSearch() {
+    if (!toSave || saving) return;
+    if (!(await getToken())) {
+      Alert.alert('Avisar-me', 'Entre na sua conta para receber avisos de anúncios novos.', [
+        { text: 'Agora não', style: 'cancel' },
+        { text: 'Entrar', onPress: () => router.push('/conta') },
+      ]);
+      return;
+    }
+    setSaving(true);
+    try {
+      await createSavedSearch(toSave);
+      Alert.alert(
+        'Pesquisa guardada',
+        'Avisamos quando aparecer um anúncio novo. Veja as suas pesquisas em Conta.',
+      );
+    } catch (e) {
+      Alert.alert('Avisar-me', e instanceof Error ? e.message : 'Não foi possível guardar agora.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function openFilters() {
     setDSort(sort);
@@ -513,22 +550,36 @@ export default function HomeScreen() {
             </Text>
             <Ionicons name="chevron-down" size={14} color={brand.muted} />
           </Pressable>
-          <Pressable
-            onPress={openFilters}
-            style={styles.filterBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Filtros"
-          >
-            <Ionicons
-              name="options-outline"
-              size={18}
-              color={filtersActive ? brand.primary : brand.text}
-            />
-            <Text style={[styles.filterText, filtersActive && { color: brand.primary }]}>
-              Filtros
-            </Text>
-            {filtersActive ? <View style={styles.filterDot} /> : null}
-          </Pressable>
+          <View style={styles.toolBtns}>
+            {toSave ? (
+              <Pressable
+                onPress={() => void saveSearch()}
+                style={styles.filterBtn}
+                disabled={saving}
+                accessibilityRole="button"
+                accessibilityLabel="Avisar-me de anúncios novos nesta pesquisa"
+              >
+                <Ionicons name="notifications-outline" size={18} color={brand.primary} />
+                <Text style={[styles.filterText, { color: brand.primary }]}>Avisar-me</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={openFilters}
+              style={styles.filterBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Filtros"
+            >
+              <Ionicons
+                name="options-outline"
+                size={18}
+                color={filtersActive ? brand.primary : brand.text}
+              />
+              <Text style={[styles.filterText, filtersActive && { color: brand.primary }]}>
+                Filtros
+              </Text>
+              {filtersActive ? <View style={styles.filterDot} /> : null}
+            </Pressable>
+          </View>
         </View>
 
         {aiMode ? (
@@ -717,6 +768,7 @@ const styles = StyleSheet.create({
     borderColor: brand.border,
   },
   filterText: { fontSize: 14, fontWeight: '600', color: brand.text },
+  toolBtns: { flexDirection: 'row', gap: space.sm },
   filterDot: {
     width: 7,
     height: 7,

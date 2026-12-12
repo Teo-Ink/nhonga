@@ -1,0 +1,261 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  blockConversation,
+  getThread,
+  sendMessage,
+  unblockConversation,
+  type Thread,
+} from '@/lib/api';
+import { canSend, whenLabel } from '@/lib/messages';
+import { brand, radius, space } from '@/lib/theme';
+
+/** How often an open conversation looks for new messages. */
+const REFRESH_MS = 8000;
+
+/** One conversation: the messages, a box to answer, and a way to block. */
+export default function ConversationScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [thread, setThread] = useState<Thread | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState('');
+  const [blocked, setBlocked] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    try {
+      setThread(await getThread(id));
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, [id]);
+
+  // Load on open and keep looking for answers while the screen is in front.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+      const t = setInterval(() => void load(), REFRESH_MS);
+      return () => clearInterval(t);
+    }, [load]),
+  );
+
+  useEffect(() => {
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 50);
+  }, [thread?.messages.length]);
+
+  async function send() {
+    if (!id || sending || !canSend(text)) return;
+    setSending(true);
+    setNote('');
+    try {
+      await sendMessage(id, text.trim());
+      setText('');
+      await load();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Não foi possível enviar. Tente de novo.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function askBlock() {
+    if (!id || !thread) return;
+    if (blocked) {
+      unblockConversation(id)
+        .then(() => {
+          setBlocked(false);
+          setNote('');
+        })
+        .catch((e: unknown) => setNote(e instanceof Error ? e.message : 'Tente de novo.'));
+      return;
+    }
+    Alert.alert(
+      `Bloquear ${thread.counterpart}?`,
+      'Deixam de poder trocar mensagens. Pode desbloquear mais tarde nesta conversa.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Bloquear',
+          style: 'destructive',
+          onPress: () => {
+            blockConversation(id)
+              .then(() => {
+                setBlocked(true);
+                setNote('Bloqueado. Nenhum dos dois pode enviar mensagens nesta conversa.');
+              })
+              .catch((e: unknown) =>
+                setNote(e instanceof Error ? e.message : 'Não foi possível bloquear agora.'),
+              );
+          },
+        },
+      ],
+    );
+  }
+
+  const header = (
+    <Stack.Screen
+      options={{
+        title: thread?.counterpart ?? 'Conversa',
+        headerRight: () =>
+          thread ? (
+            <Pressable
+              onPress={askBlock}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={blocked ? 'Desbloquear' : `Bloquear ${thread.counterpart}`}
+            >
+              <Text style={styles.block}>{blocked ? 'Desbloquear' : 'Bloquear'}</Text>
+            </Pressable>
+          ) : null,
+      }}
+    />
+  );
+
+  if (!thread) {
+    return (
+      <View style={styles.center}>
+        {header}
+        {failed ? (
+          <Text style={styles.muted}>Não foi possível abrir a conversa.</Text>
+        ) : (
+          <ActivityIndicator color={brand.primary} />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+    >
+      {header}
+      <ScrollView ref={scroll} contentContainerStyle={styles.messages}>
+        {thread.productTitle ? (
+          <Text style={styles.about}>Sobre: {thread.productTitle}</Text>
+        ) : null}
+        {thread.messages.map((m) => (
+          <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
+            <Text style={[styles.text, m.mine && styles.textMine]}>{m.body}</Text>
+            <Text style={[styles.time, m.mine && styles.timeMine]}>{whenLabel(m.createdAt)}</Text>
+          </View>
+        ))}
+        <Text style={styles.safety}>
+          Nunca pague antes de ver o produto. Combine a entrega num lugar público.
+        </Text>
+      </ScrollView>
+      {note ? (
+        <Text style={styles.note} accessibilityRole="alert">
+          {note}
+        </Text>
+      ) : null}
+      <View style={[styles.composer, { paddingBottom: space.sm + insets.bottom }]}>
+        <TextInput
+          style={styles.input}
+          value={text}
+          onChangeText={setText}
+          placeholder="Escreva uma mensagem"
+          multiline
+          maxLength={2000}
+          editable={!blocked}
+          accessibilityLabel="Mensagem"
+        />
+        <Pressable
+          style={[styles.send, (!canSend(text) || sending || blocked) && styles.sendOff]}
+          onPress={() => void send()}
+          disabled={!canSend(text) || sending || blocked}
+          accessibilityRole="button"
+          accessibilityLabel="Enviar"
+        >
+          {sending ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Ionicons name="send" size={18} color="#fff" />
+          )}
+        </Pressable>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: brand.page },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  muted: { color: brand.muted, fontSize: 15 },
+  block: { color: brand.danger, fontSize: 15, fontWeight: '700' },
+  messages: { padding: space.md, gap: space.sm },
+  about: { textAlign: 'center', color: brand.muted, fontSize: 13, marginBottom: space.sm },
+  bubble: {
+    maxWidth: '82%',
+    borderRadius: radius.lg,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  mine: { alignSelf: 'flex-end', backgroundColor: brand.primary, borderBottomRightRadius: 4 },
+  theirs: {
+    alignSelf: 'flex-start',
+    backgroundColor: brand.surface,
+    borderWidth: 1,
+    borderColor: brand.border,
+    borderBottomLeftRadius: 4,
+  },
+  text: { fontSize: 15, color: brand.text, lineHeight: 20 },
+  textMine: { color: '#fff' },
+  time: { fontSize: 11, color: brand.muted, marginTop: 2, alignSelf: 'flex-end' },
+  timeMine: { color: 'rgba(255,255,255,0.8)' },
+  safety: { textAlign: 'center', color: brand.muted, fontSize: 12, marginTop: space.md },
+  note: { color: brand.danger, fontSize: 14, fontWeight: '600', paddingHorizontal: space.md },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingTop: space.sm,
+    backgroundColor: brand.surface,
+    borderTopWidth: 1,
+    borderTopColor: brand.border,
+  },
+  input: {
+    flex: 1,
+    maxHeight: 120,
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: brand.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    fontSize: 15,
+    color: brand.text,
+    backgroundColor: brand.page,
+  },
+  send: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: brand.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendOff: { opacity: 0.45 },
+});
