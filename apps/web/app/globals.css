@@ -7268,8 +7268,21 @@ a.seller:focus-visible {
   display: none !important;
 }
 
-/* ── Saved-search SMS alert opt-in ────────────────────────────────────────── */
+/* ── Saved-search alert opt-in (WhatsApp, SMS fallback) ───────────────────── */
+/* The button stays in the toolbar row; the open box takes a row of its own
+   below it, so on a phone it is not squeezed beside "Filtros". */
+.savesearch-wrap {
+  display: contents;
+}
+.results__head {
+  flex-wrap: wrap;
+}
+.results__meta:has(.savealert) {
+  flex: 1 1 100%;
+}
 .savealert {
+  flex: 1 1 100%;
+  order: 99;
   margin-top: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--border);

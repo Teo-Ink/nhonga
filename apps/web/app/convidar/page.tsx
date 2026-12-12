@@ -42,6 +42,12 @@ export default function InvitePage() {
         <div className="section__head">
           <h1 className="section__title">{t.title}</h1>
         </div>
+        <p className="spotpage__lead">{t.subtitle}</p>
+        <ol className="refer__steps">
+          <li>{t.step1}</li>
+          <li>{t.step2}</li>
+          <li>{t.step3}</li>
+        </ol>
         <div className="reviews__signin">
           <span>{t.signin_prompt}</span>
           <a className="btn btn--ghost" href="/entrar?next=/convidar">

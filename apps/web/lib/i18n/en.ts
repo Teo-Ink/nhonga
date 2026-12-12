@@ -343,7 +343,7 @@ const enBase: Dictionary = {
     alert_phone_ph: 'e.g. 84 123 4567',
     alert_cta: 'Turn on alerts',
     alert_sending: 'Turning on…',
-    alert_demo: 'Demo: the SMS is simulated — nothing is sent.',
+    alert_demo: 'Demo: the message is simulated — nothing is sent.',
     alert_done: 'Alerts on!',
     alert_sms_preview: 'Example message:',
     alert_none: 'Alerts on. We will message you when new listings appear.',
@@ -353,7 +353,7 @@ const enBase: Dictionary = {
   safety: {
     title: 'Buying and selling safely',
     subtitle:
-      'Invite people who sell. For every friend who publishes their first listing, you get 1 free 7-day highlight.',
+      'Nhonga connects buyers and sellers. Deals are arranged between the parties, so follow these tips.',
     buyers_title: 'For buyers',
     b1: 'Meet in a public, busy place during the day.',
     b2: 'See and test the item before handing over money.',
@@ -372,7 +372,8 @@ const enBase: Dictionary = {
   },
   refer: {
     title: 'Invite friends',
-    subtitle: 'Share Nhonga and help your community buy and sell.',
+    subtitle:
+      'Invite people who sell. For every friend who publishes their first listing, you get 1 free 7-day highlight.',
     your_link: 'Your invite link',
     copy: 'Copy',
     copied: 'Copied!',

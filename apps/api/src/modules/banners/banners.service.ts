@@ -335,7 +335,10 @@ export class BannersService {
         })
         .from(product)
         .innerJoin(vendor, eq(vendor.id, product.vendorId))
-        .leftJoin(district, eq(district.id, product.districtId))
+        .leftJoin(
+          district,
+          sql`${district.id} = coalesce(${product.districtId}, ${vendor.districtId})`,
+        )
         .where(eq(product.slug, slug))
         .limit(1)
     )[0];
@@ -463,7 +466,10 @@ export class BannersService {
         .from(product)
         .innerJoin(category, eq(category.id, product.categoryId))
         .innerJoin(vendor, eq(vendor.id, product.vendorId))
-        .leftJoin(district, eq(district.id, vendor.districtId))
+        .leftJoin(
+          district,
+          sql`${district.id} = coalesce(${product.districtId}, ${vendor.districtId})`,
+        )
         .where(eq(product.id, asUuid(productId)))
         .limit(1)
     )[0];

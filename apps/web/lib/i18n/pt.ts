@@ -360,7 +360,7 @@ const ptBase = {
     alert_phone_ph: 'Ex.: 84 123 4567',
     alert_cta: 'Activar alertas',
     alert_sending: 'A activar…',
-    alert_demo: 'Demonstração: o SMS é simulado — nada é enviado.',
+    alert_demo: 'Demonstração: a mensagem é simulada — nada é enviado.',
     alert_done: 'Alertas activados!',
     alert_sms_preview: 'Exemplo da mensagem:',
     alert_none: 'Alertas activados. Avisamos quando surgirem novos anúncios.',
@@ -370,7 +370,7 @@ const ptBase = {
   safety: {
     title: 'Comprar e vender em segurança',
     subtitle:
-      'Convide quem vende. Por cada amigo que publica o primeiro anúncio, ganha 1 destaque grátis de 7 dias.',
+      'O Nhonga liga compradores e vendedores. O negócio é combinado entre as partes, por isso siga estas dicas.',
     buyers_title: 'Para quem compra',
     b1: 'Encontre-se num local público e movimentado, de dia.',
     b2: 'Veja e teste o produto antes de entregar o dinheiro.',
@@ -390,7 +390,8 @@ const ptBase = {
   // Referral (H).
   refer: {
     title: 'Convide amigos',
-    subtitle: 'Partilhe o Nhonga e ajude a sua comunidade a comprar e vender.',
+    subtitle:
+      'Convide quem vende. Por cada amigo que publica o primeiro anúncio, ganha 1 destaque grátis de 7 dias.',
     your_link: 'O seu link de convite',
     copy: 'Copiar',
     copied: 'Copiado!',
