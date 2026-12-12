@@ -1331,6 +1331,11 @@ body:has(.onb) main.container {
     white-space: nowrap;
     cursor: pointer;
   }
+  /* While the alert box is open it takes its own line under the row. */
+  .results__meta:has(.savealert) {
+    flex-wrap: wrap;
+    padding-bottom: var(--space-3);
+  }
   .results__meta .ctrls__sort {
     order: -1;
     flex: 1 1 0;
