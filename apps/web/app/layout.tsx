@@ -95,7 +95,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // choice before hydration, so the server markup can differ from the client.
     <html lang={locale} data-theme="light" className={inter.variable} suppressHydrationWarning>
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootScript }} />
+        {/* Browsers hide a nonce after the page loads (nonce="" in the DOM), so
+            React would report a mismatch on every page; the value is right. */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: bootScript }}
+        />
       </head>
       {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) mutate body
           before hydration; suppress the resulting attribute mismatch. */}

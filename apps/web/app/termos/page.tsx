@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '../../components/legal/LegalPage';
+import { Fill } from '../../components/legal/Fill';
+import { COMPANY } from '../../lib/company';
 
 export const metadata: Metadata = {
   title: 'Termos de Uso · Nhonga',
@@ -14,10 +16,10 @@ export default function TermsPage() {
       <p>
         Bem-vindo ao Nhonga, um mercado online de anúncios classificados em Moçambique. Estes Termos
         regulam o uso do site nhonga.co.mz, das aplicações móveis e dos serviços associados (o
-        «Nhonga»), explorados por <strong>TC Consultoria e Soluções, SU, Lda.</strong>, NUIT{' '}
-        <strong>[número]</strong>, com sede em <strong>[morada], Tete</strong>. Ao criar uma conta
-        ou usar o Nhonga, aceita estes Termos e a nossa{' '}
-        <a href="/privacidade">Política de Privacidade</a>.
+        «Nhonga»), explorados por <strong>{COMPANY.legalName}</strong>, NUIT{' '}
+        <Fill value={COMPANY.nuit} blank="número" />, com sede em{' '}
+        <Fill value={COMPANY.address} blank="morada" />, {COMPANY.city}. Ao criar uma conta ou usar
+        o Nhonga, aceita estes Termos e a nossa <a href="/privacidade">Política de Privacidade</a>.
       </p>
 
       <h2>1. Quem pode usar o Nhonga</h2>
@@ -113,7 +115,7 @@ export default function TermsPage() {
         licença gratuita e não exclusiva para alojar, mostrar, adaptar (por exemplo, redimensionar
         fotografias) e divulgar esse conteúdo no Nhonga e na sua promoção, enquanto o anúncio
         estiver publicado. A marca, o design e o software do Nhonga pertencem a{' '}
-        <strong>TC Consultoria e Soluções, SU, Lda.</strong>.
+        <strong>{COMPANY.legalName}</strong>.
       </p>
 
       <h2>7. Responsabilidade</h2>
@@ -160,10 +162,11 @@ export default function TermsPage() {
 
       <h2>12. Contactos e identificação</h2>
       <p>
-        <strong>TC Consultoria e Soluções, SU, Lda.</strong> · NUIT <strong>[número]</strong> ·
-        registo comercial <strong>[número]</strong> · registo/licença INTIC{' '}
-        <strong>[número]</strong> · <strong>[morada]</strong> · email{' '}
-        <strong>ceo@tcconsultoria.co.mz</strong> · WhatsApp <strong>+258 84 287 2010</strong>
+        <strong>{COMPANY.legalName}</strong> · NUIT <Fill value={COMPANY.nuit} blank="número" /> ·
+        registo comercial <Fill value={COMPANY.commercialRegistry} blank="número" /> ·
+        registo/licença INTIC <Fill value={COMPANY.intic} blank="número" /> ·{' '}
+        <Fill value={COMPANY.address} blank="morada" />, {COMPANY.city} · email{' '}
+        <strong>{COMPANY.email}</strong> · WhatsApp <strong>{COMPANY.phone}</strong>
       </p>
     </LegalPage>
   );

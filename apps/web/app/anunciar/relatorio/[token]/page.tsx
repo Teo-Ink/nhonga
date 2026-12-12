@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getAdReport } from '../../../../lib/api';
+import { COMPANY } from '../../../../lib/company';
 import { getDictionary } from '../../../../lib/i18n/index';
 
 export const dynamic = 'force-dynamic';
@@ -85,7 +86,7 @@ export default async function CampaignReport({ params }: { params: Promise<{ tok
         actualizam-se a cada visita; volte a esta página quando quiser.
       </p>
       <p className="profile__hint">
-        Dúvidas sobre a campanha: ceo@tcconsultoria.co.mz · +258 84 287 2010
+        Dúvidas sobre a campanha: {COMPANY.email} · {COMPANY.phone}
       </p>
     </section>
   );
