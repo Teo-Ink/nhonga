@@ -233,6 +233,16 @@ export const VerificationRequestOut = z.object({
   requestedAt: iso,
   createdAt: iso,
 });
+export const PriceHintOut = z.object({
+  hint: z
+    .object({
+      count: z.number(),
+      lowCents: z.number(),
+      midCents: z.number(),
+      highCents: z.number(),
+    })
+    .nullable(),
+});
 export const ListingImportOut = z.object({
   created: z.number(),
   results: z.array(

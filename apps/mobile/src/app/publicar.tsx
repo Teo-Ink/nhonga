@@ -70,6 +70,7 @@ import {
 import { usePlace } from '@/lib/place';
 import { brand, radius, space } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+import { PriceHintNote } from '@/components/PriceHintNote';
 
 // "Publicar anúncio" on the phone (APP-01): the website's four steps (UX-16)
 // with the phone's camera and gallery. Photos, what it is, price and place,
@@ -635,6 +636,11 @@ export default function PublishScreen() {
                   />
                   <Text style={styles.currency}>{t('MT')}</Text>
                 </View>
+                <PriceHintNote
+                  category={draft.category}
+                  title={draft.title}
+                  onUse={(cents) => set({ price: groupThousands(String(Math.round(cents / 100))) })}
+                />
                 <View style={styles.switchRow}>
                   <Text style={styles.label}>{t('Preço negociável')}</Text>
                   <Switch

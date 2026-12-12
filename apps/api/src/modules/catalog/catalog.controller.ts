@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Headers,
   HttpCode,
   Param,
@@ -12,6 +13,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
+import type { PriceHint } from './price-hint.js';
 import { ModerationService, type ListingAlert } from './moderation.service.js';
 import type {
   AttributeFilter,
@@ -31,7 +33,13 @@ import {
   ListingStatus,
 } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
-import { ContactOut, ListingCreatedOut, ListingImportOut, ProductListOut } from '@nhonga/shared';
+import {
+  ContactOut,
+  ListingCreatedOut,
+  ListingImportOut,
+  PriceHintOut,
+  ProductListOut,
+} from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
 import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
@@ -124,6 +132,20 @@ export class CatalogController {
   @Get('stats')
   stats(): Promise<{ listings: number; vendors: number; verifiedVendors: number }> {
     return this.catalog.homeStatsCached();
+  }
+
+  /** What similar listings ask, for the publish form (GROW-06). */
+  @Returns(PriceHintOut)
+  @Get('price-hint')
+  @Header('cache-control', 'public, max-age=300')
+  async priceHint(
+    @Query('category') category?: string,
+    @Query('title') title?: string,
+  ): Promise<{ hint: PriceHint | null }> {
+    const cat = (category ?? '').trim().slice(0, 64);
+    const words = (title ?? '').trim().slice(0, 140);
+    if (!/^[a-z0-9-]+$/.test(cat) || words.length < 3) return { hint: null };
+    return { hint: await this.catalog.priceHint(cat, words) };
   }
 
   /** Provinces for the location search picker. */

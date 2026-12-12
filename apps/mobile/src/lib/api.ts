@@ -803,3 +803,18 @@ export async function requestVerification(): Promise<Verification> {
   const shop = await post<{ verification: Verification }>('/profile/shop/verification', {}, true);
   return shop.verification;
 }
+
+// ---- Help with the price (GROW-06) --------------------------------------------
+
+export interface PriceHint {
+  count: number;
+  lowCents: number;
+  midCents: number;
+  highCents: number;
+}
+/** What similar listings ask, or null when there are too few to say. */
+export async function priceHint(category: string, title: string): Promise<PriceHint | null> {
+  const qs = new URLSearchParams({ category, title });
+  const r = await get<{ hint: PriceHint | null }>(`/catalog/price-hint?${qs.toString()}`);
+  return r.hint;
+}

@@ -168,6 +168,7 @@ export class WalletService {
           proUntil: vendor.proUntil,
           proPlan: vendor.proPlan,
           boostCredits: vendor.boostCredits,
+          giftBoosts: vendor.giftBoosts,
         })
         .from(vendor)
         .where(eq(vendor.id, vendorId))
@@ -188,7 +189,7 @@ export class WalletService {
       isPro: proActive,
       proUntil: proActive ? v!.proUntil!.toISOString() : null,
       proPlan: proActive ? (planByCode(v!.proPlan ?? 'pro_loja')?.code ?? null) : null,
-      boostCredits: proActive ? (v!.boostCredits ?? 0) : 0,
+      boostCredits: (proActive ? (v!.boostCredits ?? 0) : 0) + (v?.giftBoosts ?? 0),
       listingLimit: limits.listingLimit,
       restrictedLimit: limits.restrictedLimit,
       photoLimit: limits.photoLimit,
@@ -306,7 +307,7 @@ export class WalletService {
         kind: 'spend',
         amountCents: 0,
         points: 0,
-        description: `Destaque incluído no plano: ${plan.name}`,
+        description: `Destaque incluído (plano ou convite): ${plan.name}`,
       });
     } else {
       // "Destaque"/"Turbo" are paid with balance.
@@ -334,6 +335,13 @@ export class WalletService {
    * UPDATE, so two requests can never spend the same credit.
    */
   private async spendBoostCredit(vendorId: string): Promise<boolean> {
+    // GROW-08: a highlight earned by inviting a friend goes first, Pro or not.
+    const gift = await this.db
+      .update(vendor)
+      .set({ giftBoosts: sql`${vendor.giftBoosts} - 1` })
+      .where(and(eq(vendor.id, vendorId), sql`${vendor.giftBoosts} > 0`))
+      .returning({ id: vendor.id });
+    if (gift.length > 0) return true;
     const rows = await this.db
       .update(vendor)
       .set({ boostCredits: sql`${vendor.boostCredits} - 1` })

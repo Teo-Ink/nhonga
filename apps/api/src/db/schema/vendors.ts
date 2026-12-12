@@ -52,6 +52,9 @@ export const vendor = pgTable(
     /** "Loja fundadora" number (GROW-09): 1 for the first shop to join the
      *  launch offer; null for every other shop. */
     founderNumber: integer('founder_number'),
+    /** Free 7-day highlights earned by inviting friends (GROW-08). Unlike the
+     *  plan's, they work without an active Pro plan. */
+    giftBoosts: integer('gift_boosts').notNull().default(0),
     /** 7-day highlights included in the plan and not yet used. */
     boostCredits: integer('boost_credits').notNull().default(0),
     /** The pro_until value the "ends in 3 days" notice was sent for (PRO-04). */

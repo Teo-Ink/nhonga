@@ -4,12 +4,15 @@ import { useSession } from '../../components/auth/SessionProvider';
 import { IconGift, IconWhatsApp } from '../../components/icons';
 import { pt } from '../../lib/i18n/pt';
 
-// Invite friends (H). A signed-in user gets a shareable invite link built from
-// their account (a short code from their id). Sharing and copying work; reward
-// tracking is intentionally not wired and that is stated on the page.
+// Invite friends (H, GROW-08). A signed-in user gets a shareable invite link
+// built from their account (a short code from their id). A friend who signs up
+// through it and publishes a first listing earns the inviter's shop one free
+// 7-day highlight (apps/api/src/modules/auth/referral-rewards.ts).
 interface Summary {
   code: string;
   friends: number;
+  sellers?: number;
+  highlights?: number;
   rewarded: number;
   pointsEarned: number;
 }
@@ -103,7 +106,11 @@ export default function InvitePage() {
             <span className="refer__statlabel">{t.stat_friends}</span>
           </div>
           <div className="refer__stat">
-            <span className="refer__statn">{summary.pointsEarned}</span>
+            <span className="refer__statn">{summary.sellers ?? 0}</span>
+            <span className="refer__statlabel">{t.stat_sellers}</span>
+          </div>
+          <div className="refer__stat">
+            <span className="refer__statn">{summary.highlights ?? 0}</span>
             <span className="refer__statlabel">{t.stat_points}</span>
           </div>
         </div>

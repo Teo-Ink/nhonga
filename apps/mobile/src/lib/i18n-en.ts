@@ -79,8 +79,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Até {n} anúncios activos': 'Up to {n} active listings',
   'Até {n} em viaturas e imóveis': 'Up to {n} in vehicles and property',
   Avaliação: 'Rating',
-  'Avisamos por notificação e SMS quando surgir algo nas suas pesquisas guardadas.':
-    'We let you know by notification and SMS when something new matches your saved searches.',
+  'Avisamos por notificação e WhatsApp (ou SMS) quando surgir algo nas suas pesquisas guardadas.':
+    'We let you know by notification and WhatsApp (or SMS) when something new matches your saved searches.',
   'Avisamos quando aparecer um anúncio novo.': 'We let you know when a new listing appears.',
   'Avisamos quando aparecer um anúncio novo. Veja as suas pesquisas em Conta.':
     'We let you know when a new listing appears. See your searches in Account.',
@@ -519,6 +519,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Usado como novo': 'Used, like new',
   'Usar a foto {n} como capa': 'Use photo {n} as the cover',
   'Usar outro número': 'Use another number',
+  'Usar {mid}': 'Use {mid}',
   'Veja antes de pagar': 'See before you pay',
   'Veja este anúncio no Nhonga: «{title}» — {price}.':
     'Check out this listing on Nhonga: “{title}” — {price}.',
@@ -561,6 +562,8 @@ export const EN: Readonly<Record<string, string>> = {
   '{label}, {n} por ler': '{label}, {n} unread',
   '{name} activo.': '{name} active.',
   '{n} anúncios': '{n} listings',
+  '{n} anúncios parecidos pedem entre {low} e {high}.':
+    '{n} similar listings ask between {low} and {high}.',
   '{n} de {max} fotos': '{n} of {max} photos',
   '{n} destaques de 7 dias por mês': '{n} 7-day highlights a month',
   '{n} fotos': '{n} photos',

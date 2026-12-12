@@ -226,3 +226,55 @@ test('Perto de mim picks the province the phone is in', async ({ browser }) => {
   await expect(page.getByRole('button', { name: 'Tete' }).first()).toBeVisible();
   await ctx.close();
 });
+
+test('a friend who publishes earns the inviter a free highlight; the price gets a suggestion', async ({
+  page,
+  browser,
+}) => {
+  // The inviter has a shop and a few fans on sale (GROW-06 needs ≥5 similar).
+  const tag = Date.now() % 100000;
+  await publish(page, `Ventoinha de pé ${tag}`);
+  await page.goto('/vender/importar');
+  const rows = ['Título\tCategoria\tPreço\tEstado'];
+  for (const p of [2000, 2500, 3000, 3500, 4000])
+    rows.push(`Ventoinha de mesa ${p}\tCasa\t${p}\tNovo`);
+  await page
+    .getByRole('textbox', { name: 'Cole aqui as linhas da sua folha' })
+    .fill(rows.join('\n'));
+  await page.getByRole('button', { name: 'Publicar 5 anúncios' }).click();
+  await expect(page.getByRole('heading', { name: '5 anúncios publicados' })).toBeVisible();
+
+  await page.goto('/convidar');
+  const link = await page.getByRole('textbox', { name: 'O seu link de convite' }).inputValue();
+  const code = link.split('/convite/')[1]!;
+  expect(code).toMatch(/^[A-Z0-9]{8}$/);
+
+  // GROW-08: the friend opens the link, signs up and publishes.
+  const ctx = await browser.newContext();
+  const friend = await ctx.newPage();
+  await friend.goto(`/convite/${code}`);
+  await expect(friend.getByRole('heading', { name: 'Foi convidado para o Nhonga' })).toBeVisible();
+  await publish(friend, `Mesa de cabeceira ${tag}`);
+
+  // GROW-06: on a new listing, the price field shows what similar fans ask.
+  await friend.goto('/vender/novo');
+  await friend.getByRole('button', { name: 'Continuar' }).click();
+  await friend.getByRole('textbox', { name: 'Título do anúncio' }).fill('Ventoinha nova');
+  await friend
+    .getByRole('combobox', { name: 'Categoria' })
+    .selectOption({ label: 'Casa e Cozinha' });
+  await friend.getByRole('combobox', { name: 'Estado' }).selectOption({ label: 'Novo' });
+  await friend.getByRole('textbox', { name: 'Descrição' }).fill('Nova, na caixa.');
+  await friend.getByRole('button', { name: 'Continuar' }).click();
+  const hint = friend.locator('.pricehint');
+  await expect(hint).toContainText(/anúncios parecidos pedem entre/);
+  await hint.getByRole('button', { name: /^Usar / }).click();
+  await expect(friend.getByRole('textbox', { name: 'Preço (MT)' })).not.toHaveValue('');
+  await ctx.close();
+
+  await page.goto('/convidar');
+  const stats = page.locator('.refer__stats');
+  await expect(stats.getByText('já publicaram')).toBeVisible();
+  await expect(stats.getByText('destaques ganhos')).toBeVisible();
+  await expect(stats.locator('.refer__statn').nth(2)).toHaveText('1');
+});

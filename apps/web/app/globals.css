@@ -8417,3 +8417,23 @@ a.seller:focus-visible {
   font-size: var(--text-xs, 12px);
   color: var(--text-muted);
 }
+
+/* GROW-06: what similar listings ask, under the price field. */
+.pricehint {
+  margin: -4px 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md, 4px);
+  background: var(--brand-subtle);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.pricehint__use {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--link);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

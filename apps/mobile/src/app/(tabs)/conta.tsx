@@ -450,7 +450,7 @@ export default function AccountScreen() {
             <Text style={styles.notifyHint}>
               {push === 'on'
                 ? t(
-                    'Avisamos por notificação e SMS quando surgir algo nas suas pesquisas guardadas.',
+                    'Avisamos por notificação e WhatsApp (ou SMS) quando surgir algo nas suas pesquisas guardadas.',
                   )
                 : push === 'unavailable'
                   ? t('As notificações push funcionam na app instalada; aqui usamos SMS.')

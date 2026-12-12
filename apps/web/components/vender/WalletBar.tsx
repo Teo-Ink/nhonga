@@ -228,6 +228,9 @@ export function WalletBar({ reloadSignal = 0 }: { reloadSignal?: number }) {
             ) : (
               <>
                 <strong>{dash.pro_name}</strong> — {dash.pro_offer}
+                {w.boostCredits
+                  ? ` · ${dash.pro_credits.replace('{n}', String(w.boostCredits))}`
+                  : ''}
               </>
             )}
           </span>

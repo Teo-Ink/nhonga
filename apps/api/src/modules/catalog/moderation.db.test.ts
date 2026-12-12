@@ -94,4 +94,11 @@ describe.skipIf(!hasTestDb)('moderation alerts (Postgres)', () => {
     await moderation.dismiss(ok.slug);
     expect((await moderation.alerts()).some((a) => a.slug === ok.slug)).toBe(false);
   });
+
+  it('suggests a price from similar listings (GROW-06)', async () => {
+    const hint = await catalog.priceHint(cat, 'Telemóvel Samsung novo');
+    expect(hint).toMatchObject({ midCents: 10_000_00, lowCents: 10_000_00 });
+    expect(hint!.count).toBeGreaterThanOrEqual(5);
+    expect(await catalog.priceHint(cat, 'Bicicleta de montanha')).toBeNull();
+  });
 });

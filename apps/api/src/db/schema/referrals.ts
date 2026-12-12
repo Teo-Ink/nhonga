@@ -25,8 +25,14 @@ export const referral = pgTable(
     /** The invite code used (the referrer's short code). */
     code: text('code').notNull(),
     rewardPoints: integer('reward_points').notNull().default(0),
-    /** 'pending' (recorded, not yet rewarded) | 'rewarded' (points credited). */
+    /**
+     * 'joined': the friend has an account (GROW-08).
+     * 'earned': the friend published, but the inviter has no shop yet.
+     * 'rewarded': the inviter's shop got its free highlight.
+     * 'pending': before GROW-08, a friend whose inviter had no shop.
+     */
     status: text('status').notNull().default('pending'),
+    rewardedAt: timestamp('rewarded_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
   (t) => [index('referral_referrer_idx').on(t.referrerUserId)],

@@ -51,6 +51,8 @@ import {
   termRegex,
   tokenize,
 } from './search-text.js';
+import { hintFrom, wordSets, type PriceHint } from './price-hint.js';
+import { grantEarned, rewardFirstListing } from '../auth/referral-rewards.js';
 import {
   buildOptions,
   headlineVariant,
@@ -128,6 +130,15 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
    * session (P0-02); the listing goes under the seller's own shop, created on
    * their first listing, with a daily ceiling per shop.
    */
+  /** Listings this shop has ever created (any status). */
+  private async listingsEver(vendorId: string): Promise<number> {
+    const rows = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(product)
+      .where(eq(product.vendorId, vendorId));
+    return rows[0]?.n ?? 0;
+  }
+
   /** Listings this shop created in the last 24 hours (any status). */
   private async listingsCreatedToday(vendorId: string): Promise<number> {
     const rows = await this.db
@@ -140,6 +151,42 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         ),
       );
     return rows[0]?.n ?? 0;
+  }
+
+  /**
+   * What similar listings ask (GROW-06): the middle half of the prices of
+   * active listings in this category (and below it) whose text has the
+   * title's words. Null when there are too few to say.
+   */
+  async priceHint(categorySlug: string, title: string): Promise<PriceHint | null> {
+    const tokens = tokenize(title);
+    for (const words of wordSets(tokens)) {
+      const conds = words.map(
+        (w) =>
+          sql`(${sql.join(
+            expandToken(w).map((a) => sql`p.search_doc ~ ${termRegex(a)}`),
+            sql` or `,
+          )})`,
+      );
+      const rows = (await this.db.execute(sql`
+        with recursive tree as (
+          select id from category where slug = ${categorySlug}
+          union all
+          select c.id from category c join tree t on c.parent_id = t.id
+        )
+        select p.display_price_cents as price
+        from product p
+        where p.status in ('active', 'sold')
+          and p.display_price_cents > 0
+          and p.category_id in (select id from tree)
+          and p.created_at > now() - interval '365 days'
+          and ${sql.join(conds, sql` and `)}
+        limit 500
+      `)) as unknown as Array<{ price: number }>;
+      const hint = hintFrom(rows.map((r) => Number(r.price)));
+      if (hint) return hint;
+    }
+    return null;
   }
 
   /** New listings this shop may create in 24 hours: more on a paid plan (GROW-07). */
@@ -367,6 +414,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     await this.assertWithinPlan(vendorId, cat.id, input.photos?.length ?? 0);
     const slug = await this.uniqueSlug(title);
     const productId = randomUUID();
+    const firstListing = (await this.listingsEver(vendorId)) === 0;
 
     await this.db.insert(product).values({
       id: productId,
@@ -423,6 +471,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
+    // GROW-08: a friend's first listing earns whoever invited them a highlight.
+    if (firstListing) await rewardFirstListing(this.db, user.id).catch(() => {});
     return { id: productId, slug };
   }
 
@@ -907,6 +957,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       userId: user.id,
       role: 'owner',
     });
+    // GROW-08: rewards for friends this person invited, waiting for a shop.
+    await grantEarned(this.db, user.id, vendorId).catch(() => {});
     return vendorId;
   }
 

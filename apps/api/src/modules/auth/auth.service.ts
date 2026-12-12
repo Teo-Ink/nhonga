@@ -6,8 +6,6 @@ import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
 import { appUser, otpChallenge, refreshToken, userIdentity } from '../../db/schema/identity.js';
 import { referral } from '../../db/schema/referrals.js';
-import { vendor, vendorUser } from '../../db/schema/vendors.js';
-import { wallet, walletTransaction } from '../../db/schema/wallet.js';
 import {
   generateOtpCode,
   hashOtpCode,
@@ -552,15 +550,13 @@ export class AuthService {
     );
   }
 
-  private static readonly REFERRAL_POINTS = 20;
-
   /** The short invite code for a user id: the first UUID block, uppercased. */
   private static codeForUser(id: string): string {
     return id.replace(/-/g, '').slice(0, 8).toUpperCase();
   }
 
-  /** Attribute a new signup to the referrer the code resolves to, and reward
-   *  the referrer with loyalty points if they have a seller wallet. */
+  /** Attribute a new signup to the referrer the code resolves to. The reward
+   *  comes later, when the friend publishes (GROW-08, referral-rewards.ts). */
   private async recordReferral(referredUserId: string, rawCode: string): Promise<void> {
     const code = rawCode
       .replace(/[^A-Za-z0-9]/g, '')
@@ -576,19 +572,6 @@ export class AuthService {
         .limit(1)
     )[0];
     if (!referrer || referrer.id === referredUserId) return;
-
-    // Reward only if the referrer is a seller (points live in the seller wallet).
-    const sellerVendor = (
-      await this.db
-        .select({ vendorId: vendorUser.vendorId })
-        .from(vendorUser)
-        .innerJoin(vendor, eq(vendor.id, vendorUser.vendorId))
-        .where(eq(vendorUser.userId, referrer.id))
-        .limit(1)
-    )[0];
-    const rewarded = sellerVendor != null;
-    const points = rewarded ? AuthService.REFERRAL_POINTS : 0;
-
     await this.db
       .insert(referral)
       .values({
@@ -596,47 +579,35 @@ export class AuthService {
         referrerUserId: referrer.id,
         referredUserId,
         code: code.toUpperCase(),
-        rewardPoints: points,
-        status: rewarded ? 'rewarded' : 'pending',
+        rewardPoints: 0,
+        status: 'joined',
       })
       .onConflictDoNothing({ target: referral.referredUserId });
-
-    if (rewarded && sellerVendor) {
-      await this.db
-        .insert(wallet)
-        .values({ vendorId: sellerVendor.vendorId })
-        .onConflictDoNothing();
-      await this.db
-        .update(wallet)
-        .set({ points: sql`${wallet.points} + ${points}`, updatedAt: sql`now()` })
-        .where(eq(wallet.vendorId, sellerVendor.vendorId));
-      await this.db.insert(walletTransaction).values({
-        id: randomUUID(),
-        vendorId: sellerVendor.vendorId,
-        kind: 'purchase',
-        amountCents: 0,
-        points,
-        description: 'Recompensa de convite',
-      });
-    }
   }
 
   /** A signed-in user's referral stats (as a referrer). */
   async referralSummary(rawToken: string | null): Promise<{
     code: string;
     friends: number;
+    sellers: number;
+    highlights: number;
     rewarded: number;
     pointsEarned: number;
   }> {
     const userId = await this.userIdForToken(rawToken);
     const rows = await this.db
-      .select({ status: referral.status, points: referral.rewardPoints })
+      .select({ status: referral.status, points: referral.rewardPoints, at: referral.rewardedAt })
       .from(referral)
       .where(eq(referral.referrerUserId, userId));
+    const highlights = rows.filter((r) => r.status === 'rewarded' && r.at !== null).length;
     return {
       code: AuthService.codeForUser(userId),
       friends: rows.length,
+      sellers: rows.filter((r) => r.status === 'earned' || (r.status === 'rewarded' && r.at))
+        .length,
+      highlights,
       rewarded: rows.filter((r) => r.status === 'rewarded').length,
+      // Points given to sign-ups before GROW-08.
       pointsEarned: rows.reduce((n, r) => n + (r.points ?? 0), 0),
     };
   }
