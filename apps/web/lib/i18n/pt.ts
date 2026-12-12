@@ -354,14 +354,15 @@ const ptBase = {
     crumb: 'Pesquisa',
     save_search: 'Guardar pesquisa',
     search_saved: 'Pesquisa guardada',
-    alert_title: 'Receber alertas por SMS',
-    alert_sub: 'Avisamos quando houver novos anúncios para esta pesquisa.',
+    alert_title: 'Receber alertas no WhatsApp',
+    alert_sub:
+      'Avisamos no WhatsApp quando houver novos anúncios para esta pesquisa. Se o número não tiver WhatsApp, vai por SMS.',
     alert_phone_ph: 'Ex.: 84 123 4567',
     alert_cta: 'Activar alertas',
     alert_sending: 'A activar…',
     alert_demo: 'Demonstração: o SMS é simulado — nada é enviado.',
     alert_done: 'Alertas activados!',
-    alert_sms_preview: 'Exemplo de SMS:',
+    alert_sms_preview: 'Exemplo da mensagem:',
     alert_none: 'Alertas activados. Avisamos quando surgirem novos anúncios.',
     alert_error: 'Não foi possível activar. Verifique o número.',
   },
@@ -369,7 +370,7 @@ const ptBase = {
   safety: {
     title: 'Comprar e vender em segurança',
     subtitle:
-      'O Nhonga liga compradores e vendedores. O negócio é combinado entre as partes, por isso siga estas dicas.',
+      'Convide quem vende. Por cada amigo que publica o primeiro anúncio, ganha 1 destaque grátis de 7 dias.',
     buyers_title: 'Para quem compra',
     b1: 'Encontre-se num local público e movimentado, de dia.',
     b2: 'Veja e teste o produto antes de entregar o dinheiro.',
@@ -397,21 +398,23 @@ const ptBase = {
     wa_text: 'Estou a usar o Nhonga para comprar e vender em Moçambique. Junte-se por aqui:',
     how_title: 'Como funciona',
     step1: 'Partilhe o seu link com amigos.',
-    step2: 'Eles criam conta no Nhonga pelo seu link.',
-    step3: 'Ganhe 20 pontos por cada amigo que se junta (creditados se tiver loja).',
+    step2: 'O amigo cria conta pelo seu link e publica o primeiro anúncio.',
+    step3: 'A sua loja ganha 1 destaque grátis de 7 dias. Use-o em «Os meus anúncios».',
     stat_friends: 'amigos juntaram-se',
-    stat_points: 'pontos ganhos',
+    stat_sellers: 'já publicaram',
+    stat_points: 'destaques ganhos',
     reward_hint:
-      'Ganhe 20 pontos por cada amigo que cria conta pelo seu link. Os pontos são creditados na carteira da sua loja — abra uma loja para os receber.',
+      'Sem loja ainda? O destaque fica guardado e entra quando publicar o seu primeiro anúncio. Máximo de 20 destaques por mês.',
     demo_note:
-      'Os convites são registados quando um amigo cria conta pelo seu link. Nenhum pagamento envolvido.',
+      'Conta quando o amigo cria conta pelo seu link e publica um anúncio real. Nenhum pagamento envolvido.',
     signin_prompt: 'Inicie sessão para obter o seu link de convite.',
     signin_cta: 'Entrar',
     landing_title: 'Foi convidado para o Nhonga',
     landing_body: 'Crie a sua conta gratuita e comece a comprar e vender em Moçambique.',
     landing_cta: 'Criar conta',
     landing_code: 'Código de convite',
-    landing_note: 'Ao criar conta por este link, o seu amigo recebe pontos de recompensa.',
+    landing_note:
+      'Crie conta, publique o seu primeiro anúncio e quem o convidou ganha um destaque.',
   },
   // Saved searches (C).
   saved: {
@@ -574,6 +577,8 @@ const ptBase = {
     dash_title: 'Painel do vendedor',
     my_listings: 'Os meus anúncios',
     m_edit: 'Editar',
+    m_share: 'Partilhar',
+    m_import: 'Importar da folha Excel',
     m_remove: 'Remover',
     m_view: 'Ver',
     m_remove_confirm: 'Remover este anúncio? Deixa de aparecer na plataforma.',
@@ -682,6 +687,7 @@ const ptBase = {
     done_title: 'O seu anúncio está publicado',
     done_body: 'Partilhe-o para receber os primeiros contactos.',
     done_share: 'Partilhar no WhatsApp',
+    done_status: 'Imagem para o Estado',
     done_view: 'Ver anúncio',
     done_boost: 'Quer mais visibilidade? Destaque a partir de 150 MT.',
     done_boost_link: 'Ver planos',
@@ -707,6 +713,8 @@ const ptBase = {
     f_description: 'Descrição',
     f_description_ph: 'Material, tamanho, estado, o que torna o produto especial…',
     f_price: 'Preço (MT)',
+    price_hint: '{n} anúncios parecidos pedem entre {low} e {high}.',
+    price_hint_use: 'Usar {mid}',
     f_stock: 'Quantidade em stock',
     f_photos: 'Fotografias',
     f_photos_hint: 'As fotos são reduzidas no telemóvel para poupar dados.',
@@ -876,6 +884,7 @@ const ptBase = {
     call_short: 'Ligar',
     seller_all: 'Ver todos os anúncios',
     share_label: 'Partilhar anúncio',
+    share_status: 'Imagem para o Estado',
   },
 
   // Display-ad slots (house ads) + the "advertise with us" page. The revenue
@@ -1224,6 +1233,8 @@ const ptBase = {
     loading: 'A carregar…',
     send_error: 'Não foi possível enviar. Tente novamente.',
     thread_empty: 'Sem mensagens ainda.',
+    safety_note:
+      'Pague só depois de ver o produto, num lugar público. Nunca partilhe códigos, PIN ou senhas.',
   },
   phoneConfirm: {
     title: 'Confirme o seu número de telefone',
@@ -1315,6 +1326,19 @@ const ptBase = {
     no_shop_title: 'Ainda não tem loja',
     no_shop_body: 'A loja é criada quando publica o primeiro anúncio. Depois pode editá-la aqui.',
     no_shop_btn: 'Publicar um anúncio',
+    verify_title: 'Vendedor verificado',
+    verify_body:
+      'O selo verde mostra aos compradores que a equipa do Nhonga confirmou quem é. Depois de pedir, contactamo-lo por WhatsApp para ver o seu BI ou, numa loja, o registo comercial. Não guardamos cópia dos documentos.',
+    verify_btn: 'Pedir verificação',
+    verify_requested:
+      'Pedido recebido. A equipa do Nhonga vai contactá-lo por WhatsApp nos próximos dias úteis.',
+    verify_done: 'A sua loja tem o selo de vendedor verificado.',
+    verify_declined: 'A verificação não foi aprovada:',
+    verify_again: 'Pedir de novo',
+    verify_failed: 'Não foi possível enviar o pedido. Tente de novo.',
+    data_title: 'Poupar dados',
+    data_body:
+      'Mostra as fotos mais pequenas e mais leves e não carrega o vídeo da página inicial. Útil com saldo de dados limitado. Vale para este telemóvel ou computador.',
   },
   account: {
     privacy_link: 'Privacidade e conta',
@@ -1361,6 +1385,7 @@ const ptBase = {
     m_my_ads: 'Os meus anúncios',
     m_new_ad: 'Criar anúncio',
     m_promote: 'Promover anúncio',
+    m_verify: 'Vendedor verificado',
     m_profile: 'Editar perfil',
     m_plans: 'Planos e pagamentos',
     buyer_overview_title: 'A minha atividade',

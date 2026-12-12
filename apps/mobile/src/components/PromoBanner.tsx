@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { EVERY_MS, nextIndex, shouldMove, slidesFor } from '@/lib/banner';
 import { sellsDigitalServices } from '@/lib/store-rules';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // The banner at the top of the home feed: three slides that take turns, as on
 // the website. It stops when the person presses pause or picks a slide, and
@@ -46,19 +47,19 @@ export function PromoBanner() {
   return (
     <View
       style={[styles.card, { backgroundColor: tone.bg }]}
-      accessibilityLabel={`Destaque ${index + 1} de ${SLIDES.length}`}
+      accessibilityLabel={t('Destaque {n} de {total}', { n: index + 1, total: SLIDES.length })}
     >
       <View style={[styles.ring, { borderColor: tone.accent }]} />
       <Text style={styles.title} accessibilityRole="header">
-        {s.title}
+        {t(s.title)}
       </Text>
-      <Text style={styles.text}>{s.text}</Text>
+      <Text style={styles.text}>{t(s.text)}</Text>
       <Pressable
         style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
         onPress={() => router.push(s.href)}
         accessibilityRole="button"
       >
-        <Text style={styles.ctaText}>{s.cta}</Text>
+        <Text style={styles.ctaText}>{t(s.cta)}</Text>
       </Pressable>
       <View style={styles.controls}>
         {SLIDES.map((x, i) => (
@@ -70,7 +71,10 @@ export function PromoBanner() {
             }}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel={`Mostrar o destaque ${i + 1} de ${SLIDES.length}`}
+            accessibilityLabel={t('Mostrar o destaque {n} de {total}', {
+              n: i + 1,
+              total: SLIDES.length,
+            })}
             accessibilityState={{ selected: i === index }}
           >
             <View style={[styles.dot, i === index && styles.dotOn]} />
@@ -82,7 +86,7 @@ export function PromoBanner() {
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={
-              stopped ? 'Retomar a rotação dos destaques' : 'Parar a rotação dos destaques'
+              stopped ? t('Retomar a rotação dos destaques') : t('Parar a rotação dos destaques')
             }
           >
             <Ionicons name={stopped ? 'play' : 'pause'} size={12} color="#fff" />

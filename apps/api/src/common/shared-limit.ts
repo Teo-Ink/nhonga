@@ -40,6 +40,15 @@ export const SHARED_RULES: readonly SharedRule[] = [
     by: 'client',
   },
   {
+    // GROW-07: one import is up to 100 listings; the daily cap still applies.
+    name: 'import',
+    method: 'POST',
+    pattern: /^\/catalog\/products\/import\/?$/,
+    limit: 10,
+    windowSeconds: 3600,
+    by: 'client',
+  },
+  {
     name: 'report',
     method: 'POST',
     pattern: /^\/catalog\/products\/[^/]+\/reports\/?$/,

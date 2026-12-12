@@ -1,8 +1,10 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { imageUri, type ProductListItem } from '@/lib/api';
+import { type ProductListItem } from '@/lib/api';
+import { photoUri, useDataSaver } from '@/lib/data-saver';
 import { pickCovers } from '@/lib/home-modules';
 import { brand, radius, shadow, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 export interface Shortcut {
@@ -58,6 +60,7 @@ export function PopularPicks({
   items: ProductListItem[];
   onPick: (slug: string) => void;
 }) {
+  const saver = useDataSaver();
   const covers = pickCovers(
     items,
     picks.map((p) => p.slug),
@@ -65,18 +68,18 @@ export function PopularPicks({
   return (
     <View style={styles.module}>
       <Text style={styles.moduleTitle} accessibilityRole="header">
-        Mais procurados
+        {t('Mais procurados')}
       </Text>
       <View style={styles.picks}>
         {picks.map((p) => {
-          const cover = imageUri(covers[p.slug]);
+          const cover = photoUri(covers[p.slug], 'card', saver);
           return (
             <Pressable
               key={p.slug}
               onPress={() => onPick(p.slug)}
               style={({ pressed }) => [styles.pick, pressed && styles.pressed]}
               accessibilityRole="button"
-              accessibilityLabel={`Mais procurados: ${p.label}`}
+              accessibilityLabel={t('Mais procurados: {name}', { name: p.label })}
             >
               <View style={styles.pickMedia}>
                 {cover ? (

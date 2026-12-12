@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View, type ViewStyle } from 'react-native';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // A single pulsing placeholder block. Loops a gentle opacity fade so loading
 // states feel alive without a spinner. Opacity animates on the native driver
@@ -44,7 +45,7 @@ export function ProductGridSkeleton({
   count?: number;
 }) {
   return (
-    <View style={styles.grid} accessibilityLabel="A carregar anúncios">
+    <View style={styles.grid} accessibilityLabel={t('A carregar anúncios')}>
       {Array.from({ length: count }).map((_, i) => (
         <View key={i} style={[styles.cell, { width: `${100 / numColumns}%` }]}>
           <ProductCardSkeleton />

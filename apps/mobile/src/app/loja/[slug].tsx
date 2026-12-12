@@ -16,6 +16,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { getShop, listProducts, revealContact, type ProductListItem, type Shop } from '@/lib/api';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { brand, radius, shadow, space } from '@/lib/theme';
+import { locale, t } from '@/lib/i18n';
 
 // Public seller storefront: the vendor header (name, badges, rating, member
 // since, contact) plus a grid of their active listings (?vendor=slug). The
@@ -49,7 +50,7 @@ export default function ShopScreen() {
   if (shop === undefined || items === null) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Loja' }} />
+        <Stack.Screen options={{ title: t('Loja') }} />
         <ActivityIndicator color={brand.primary} />
       </View>
     );
@@ -57,21 +58,22 @@ export default function ShopScreen() {
 
   const name = shop?.displayName ?? String(slug);
   const memberSince = shop
-    ? new Date(shop.memberSince).toLocaleDateString('pt-PT', { year: 'numeric', month: 'long' })
+    ? new Date(shop.memberSince).toLocaleDateString(locale(), { year: 'numeric', month: 'long' })
     : null;
   const count = items.length;
-  const countLabel = count === 1 ? '1 anúncio' : `${count} anúncios`;
+  const countLabel = count === 1 ? t('1 anúncio') : t('{n} anúncios', { n: count });
 
   // Numbers are asked for on tap (PRIV-01), not shipped with the shop data.
   async function numbers() {
     const n = await revealContact({ vendorSlug: String(slug) });
-    if (!n) Alert.alert('Contacto', 'Não foi possível mostrar o contacto agora. Tente mais tarde.');
+    if (!n)
+      Alert.alert(t('Contacto'), t('Não foi possível mostrar o contacto agora. Tente mais tarde.'));
     return n;
   }
   async function contactWhatsApp() {
     const n = await numbers();
     if (!n?.whatsapp) return;
-    const msg = `Olá! Encontrei a sua loja «${name}» no Nhonga.`;
+    const msg = t('Olá! Encontrei a sua loja «{name}» no Nhonga.', { name });
     void Linking.openURL(
       `https://wa.me/${n.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`,
     );
@@ -98,10 +100,15 @@ export default function ShopScreen() {
             ) : null}
             {shop?.isPro ? (
               <View style={styles.proBadge}>
-                <Text style={styles.proText}>PRO</Text>
+                <Text style={styles.proText}>{t('PRO')}</Text>
               </View>
             ) : null}
           </View>
+          {shop?.founderNumber ? (
+            <Text style={styles.founder}>
+              {t('Loja fundadora nº')} {shop.founderNumber}
+            </Text>
+          ) : null}
           <View style={styles.statsRow}>
             {shop && shop.ratingAvg !== null ? (
               <View style={styles.rating}>
@@ -118,7 +125,7 @@ export default function ShopScreen() {
             <Text style={styles.sub}>
               {shop.location ? shop.location : ''}
               {shop.location && memberSince ? ' · ' : ''}
-              {memberSince ? `Membro desde ${memberSince}` : ''}
+              {memberSince ? t('Membro desde {date}', { date: memberSince }) : ''}
             </Text>
           ) : null}
         </View>
@@ -132,7 +139,7 @@ export default function ShopScreen() {
               onPress={() => void contactWhatsApp()}
             >
               <Ionicons name="logo-whatsapp" size={18} color="#fff" />
-              <Text style={styles.ctaText}>WhatsApp</Text>
+              <Text style={styles.ctaText}>{t('WhatsApp')}</Text>
             </Pressable>
           ) : null}
           {shop.contact?.phone ? (
@@ -141,7 +148,7 @@ export default function ShopScreen() {
               onPress={() => void call()}
             >
               <Ionicons name="call" size={16} color="#fff" />
-              <Text style={styles.ctaText}>Ligar</Text>
+              <Text style={styles.ctaText}>{t('Ligar')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -151,28 +158,28 @@ export default function ShopScreen() {
         <View style={styles.statCards}>
           <View style={styles.statCard}>
             <Text style={styles.statNum}>{shop.activeCount}</Text>
-            <Text style={styles.statLabel}>Ativos</Text>
+            <Text style={styles.statLabel}>{t('Ativos')}</Text>
           </View>
           {shop.soldCount > 0 ? (
             <View style={styles.statCard}>
               <Text style={styles.statNum}>{shop.soldCount}</Text>
-              <Text style={styles.statLabel}>Vendidos</Text>
+              <Text style={styles.statLabel}>{t('Vendidos')}</Text>
             </View>
           ) : null}
           <View style={styles.statCard}>
             <Text style={styles.statNum}>
               {shop.ratingAvg !== null ? shop.ratingAvg.toFixed(1) : '—'}
             </Text>
-            <Text style={styles.statLabel}>Avaliação</Text>
+            <Text style={styles.statLabel}>{t('Avaliação')}</Text>
           </View>
           <View style={styles.statCard}>
             <Text style={styles.statNum}>{shop.ratingCount}</Text>
-            <Text style={styles.statLabel}>Opiniões</Text>
+            <Text style={styles.statLabel}>{t('Opiniões')}</Text>
           </View>
         </View>
       ) : null}
 
-      <Text style={styles.sectionTitle}>Anúncios</Text>
+      <Text style={styles.sectionTitle}>{t('Anúncios')}</Text>
     </View>
   );
 
@@ -194,7 +201,7 @@ export default function ShopScreen() {
       ListEmptyComponent={
         <View style={styles.empty}>
           <Ionicons name="cube-outline" size={36} color={brand.muted} />
-          <Text style={styles.emptyText}>Esta loja ainda não tem anúncios ativos.</Text>
+          <Text style={styles.emptyText}>{t('Esta loja ainda não tem anúncios ativos.')}</Text>
         </View>
       }
       renderItem={({ item }) => (
@@ -233,6 +240,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
+  founder: { marginTop: 4, fontSize: 13, fontWeight: '700', color: brand.primaryDark },
   proText: { fontSize: 10, fontWeight: '800', color: brand.ink },
   statsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },

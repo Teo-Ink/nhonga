@@ -107,3 +107,15 @@ export function limitsFor(
   }
   return { plan: null, ...FREE_LIMITS };
 }
+
+/**
+ * New listings a shop may create in 24 hours (GROW-07). Free shops keep the
+ * base ceiling (LISTINGS_PER_DAY, 10) that stops spam; a paying shop can load
+ * its catalogue in one day.
+ */
+export function dailyListingCap(planCode: ProPlan['code'] | null, base: number): number {
+  if (planCode === 'pro_stand') return Math.max(base, 200);
+  if (planCode === 'pro_loja') return Math.max(base, 100);
+  if (planCode === 'pro_basico') return Math.max(base, 30);
+  return base;
+}

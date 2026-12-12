@@ -98,3 +98,110 @@ export class WhatsAppOtpSender {
     }
   }
 }
+
+// ── Search alerts on WhatsApp (GROW-10) ─────────────────────────────────────
+//
+// A saved-search alert goes by WhatsApp first, through an approved *utility*
+// template, and by SMS only when WhatsApp fails. The template must be created
+// and approved in Meta (docs/runbooks/whatsapp-alertas.md):
+//   name: alerta_pesquisa · language: pt_PT · category: UTILITY
+//   body: "Há {{1}} anúncio(s) novo(s) para a sua pesquisa «{{2}}» no Nhonga."
+//   button (URL): "Ver anúncios" → https://nhonga.co.mz/{{1}}
+// Until it is approved Meta refuses the message and the SMS goes out as before.
+// WHATSAPP_ALERT_TEMPLATE=off turns the WhatsApp step off.
+
+export function alertTemplateFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
+  const v = env['WHATSAPP_ALERT_TEMPLATE']?.trim();
+  if (v && /^(off|no|false|0)$/i.test(v)) return null;
+  return v || 'alerta_pesquisa';
+}
+
+/** Meta refuses template parameters with new lines, tabs or long space runs. */
+export function cleanParam(s: string, max: number): string {
+  const one = s
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+  return one.length > max ? `${one.slice(0, max - 1).trimEnd()}…` : one;
+}
+
+export function alertTemplatePayload(
+  cfg: WhatsAppConfig,
+  template: string,
+  toE164: string,
+  a: { count: number; label: string; href: string },
+): unknown {
+  return {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: toE164.replace(/\D/g, ''),
+    type: 'template',
+    template: {
+      name: template,
+      language: { code: 'pt_PT' },
+      components: [
+        {
+          type: 'body',
+          parameters: [
+            { type: 'text', text: String(a.count) },
+            { type: 'text', text: cleanParam(a.label, 60) || 'pesquisa' },
+          ],
+        },
+        {
+          type: 'button',
+          sub_type: 'url',
+          index: '0',
+          // The template's URL is https://nhonga.co.mz/{{1}}: send the path only.
+          parameters: [{ type: 'text', text: a.href.replace(/^\/+/, '') }],
+        },
+      ],
+    },
+  };
+}
+
+export class WhatsAppAlertSender {
+  private readonly log = new Logger('WhatsApp');
+  constructor(
+    private readonly cfg: WhatsAppConfig,
+    private readonly template: string,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {}
+
+  static fromEnv(env: NodeJS.ProcessEnv = process.env): WhatsAppAlertSender | null {
+    const cfg = whatsAppConfigFromEnv(env);
+    const template = alertTemplateFromEnv(env);
+    return cfg && template ? new WhatsAppAlertSender(cfg, template) : null;
+  }
+
+  async send(
+    toE164: string,
+    a: { count: number; label: string; href: string },
+  ): Promise<{ sent: boolean }> {
+    const url = `https://graph.facebook.com/${this.cfg.apiVersion}/${this.cfg.phoneNumberId}/messages`;
+    try {
+      const res = await this.fetchImpl(url, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${this.cfg.accessToken}`,
+        },
+        body: JSON.stringify(alertTemplatePayload(this.cfg, this.template, toE164, a)),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        messages?: { id?: string }[];
+        error?: { code?: number };
+      };
+      if (!res.ok || !data.messages?.[0]?.id) {
+        this.log.warn(
+          `whatsapp_alert_failed status=${res.status} code=${data.error?.code ?? '-'} to=…${toE164.slice(-3)}`,
+        );
+        return { sent: false };
+      }
+      return { sent: true };
+    } catch (e) {
+      this.log.warn(`whatsapp_alert_error ${e instanceof Error ? e.name : 'unknown'}`);
+      return { sent: false };
+    }
+  }
+}

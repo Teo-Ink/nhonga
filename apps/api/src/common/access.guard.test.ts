@@ -209,7 +209,9 @@ describe('every controller route declares its access rule', () => {
   walk(root);
 
   // Routes where a session is welcome but not required.
-  const OPTIONAL = new Set(['complaints:create', 'auth:logout']);
+  // subscriptions:foundersStatus shows places left to anyone, and the shop's
+  // own state to a signed-in seller (GROW-09).
+  const OPTIONAL = new Set(['complaints:create', 'auth:logout', 'subscriptions:foundersStatus']);
 
   it('finds the controllers', () => expect(files.length).toBeGreaterThan(15));
 

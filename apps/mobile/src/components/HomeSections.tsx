@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // Home sections below the listings feed (UX-13/UX-15, same layout as the
 // site): centred headings with one line of context, a buyers/sellers block and
@@ -18,22 +19,28 @@ export function SectionHead({ title, subtitle }: { title: string; subtitle?: str
   );
 }
 
-const FAQ: [string, string][] = [
+const FAQ = (): [string, string][] => [
   [
-    'Como começo a vender?',
-    'Entre com o seu número de telemóvel, confirme o código e publique o seu anúncio com fotos.',
+    t('Como começo a vender?'),
+    t('Entre com o seu número de telemóvel, confirme o código e publique o seu anúncio com fotos.'),
   ],
   [
-    'Como comprar em segurança?',
-    'O Nhonga liga compradores e vendedores, mas não processa pagamentos nem retém valores. Combine um local público, verifique o produto e pague só depois de confirmar. Nunca envie dinheiro adiantado.',
+    t('Como comprar em segurança?'),
+    t(
+      'O Nhonga liga compradores e vendedores, mas não processa pagamentos nem retém valores. Combine um local público, verifique o produto e pague só depois de confirmar. Nunca envie dinheiro adiantado.',
+    ),
   ],
   [
-    'Como é feita a entrega?',
-    'A entrega é combinada com o vendedor. Indique sempre um ponto de referência para facilitar.',
+    t('Como é feita a entrega?'),
+    t(
+      'A entrega é combinada com o vendedor. Indique sempre um ponto de referência para facilitar.',
+    ),
   ],
   [
-    'E se tiver um problema com um anúncio ou vendedor?',
-    'Combine bem as condições antes de pagar. Pode denunciar um anúncio suspeito na página do anúncio.',
+    t('E se tiver um problema com um anúncio ou vendedor?'),
+    t(
+      'Combine bem as condições antes de pagar. Pode denunciar um anúncio suspeito na página do anúncio.',
+    ),
   ],
 ];
 
@@ -41,26 +48,26 @@ export function HomeOutro({ onBrowse, onSell }: { onBrowse: () => void; onSell: 
   const [open, setOpen] = useState<number | null>(null);
   const cols = [
     {
-      tag: 'Para comprar',
-      title: 'Encontre perto de si',
+      tag: t('Para comprar'),
+      title: t('Encontre perto de si'),
       items: [
-        'Pesquise por categoria e por preço.',
-        'Fale com o vendedor por WhatsApp, telefone ou mensagem.',
-        'Guarde favoritos para voltar mais tarde.',
+        t('Pesquise por categoria e por preço.'),
+        t('Fale com o vendedor por WhatsApp, telefone ou mensagem.'),
+        t('Guarde favoritos para voltar mais tarde.'),
       ],
-      cta: 'Ver anúncios',
+      cta: t('Ver anúncios'),
       onPress: onBrowse,
       sell: false,
     },
     {
-      tag: 'Para vender',
-      title: 'Venda o que já não usa',
+      tag: t('Para vender'),
+      title: t('Venda o que já não usa'),
       items: [
-        'Publique um anúncio com fotos em poucos minutos.',
-        'Tenha a sua página de loja com todos os seus anúncios.',
-        'Dê mais visibilidade a um anúncio quando quiser.',
+        t('Publique um anúncio com fotos em poucos minutos.'),
+        t('Tenha a sua página de loja com todos os seus anúncios.'),
+        t('Dê mais visibilidade a um anúncio quando quiser.'),
       ],
-      cta: 'Começar a vender',
+      cta: t('Começar a vender'),
       onPress: onSell,
       sell: true,
     },
@@ -69,8 +76,8 @@ export function HomeOutro({ onBrowse, onSell }: { onBrowse: () => void; onSell: 
     <View style={styles.block}>
       <View style={styles.rule} />
       <SectionHead
-        title="O que o Nhonga faz por si"
-        subtitle="Para quem compra e para quem vende."
+        title={t('O que o Nhonga faz por si')}
+        subtitle={t('Para quem compra e para quem vende.')}
       />
       {cols.map((c) => (
         <View key={c.tag} style={[styles.col, c.sell && styles.colSell]}>
@@ -93,8 +100,8 @@ export function HomeOutro({ onBrowse, onSell }: { onBrowse: () => void; onSell: 
       ))}
 
       <View style={styles.rule} />
-      <SectionHead title="Perguntas frequentes" />
-      {FAQ.map(([q, a], i) => {
+      <SectionHead title={t('Perguntas frequentes')} />
+      {FAQ().map(([q, a], i) => {
         const on = open === i;
         return (
           <View key={q} style={styles.faq}>

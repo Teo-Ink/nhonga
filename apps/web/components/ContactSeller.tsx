@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { IconWhatsApp, IconPhone, IconShare, IconChat } from './icons';
+import { type MouseEvent, useEffect, useState } from 'react';
+import { IconWhatsApp, IconPhone, IconShare, IconChat, IconCamera } from './icons';
 import type { Dictionary } from '../lib/i18n/index';
 import { formatMsisdn, maskedNumber, openWhenReady, revealContact } from '../lib/seller-contact';
 
@@ -94,6 +94,27 @@ export function ContactSeller({
     }
   }
 
+  // The listing's share picture (GROW-01), for a WhatsApp Status or a group:
+  // phones that can share files get the share sheet with the picture and the
+  // link; others open the picture to save it.
+  const cardUrl = `/api/share/${encodeURIComponent(slug)}.png`;
+  async function shareImage(e: MouseEvent<HTMLAnchorElement>) {
+    track('share');
+    if (typeof navigator === 'undefined' || !navigator.canShare) return;
+    e.preventDefault();
+    try {
+      const res = await fetch(cardUrl);
+      if (!res.ok) throw new Error('card');
+      const file = new File([await res.blob()], `nhonga-${slug}.png`, { type: 'image/png' });
+      const data = { files: [file], text: `${shareText} ${pageUrl}`.trim() };
+      if (navigator.canShare(data)) await navigator.share(data);
+      else window.open(cardUrl, '_blank', 'noopener');
+    } catch (err) {
+      if ((err as { name?: string })?.name !== 'AbortError')
+        window.open(cardUrl, '_blank', 'noopener');
+    }
+  }
+
   // Dedicated "share to WhatsApp" — the dominant sharing channel in Mozambique.
   // No phone number means wa.me opens the contact/group picker. Distinct from the
   // contact-seller button above (which targets the seller's own number).
@@ -161,6 +182,16 @@ export function ContactSeller({
               <IconWhatsApp width={16} height={16} /> {t.share_wa}
             </a>
           ) : null}
+          <a
+            className="sharelink"
+            href={cardUrl}
+            target="_blank"
+            rel="noopener"
+            download={`nhonga-${slug}.png`}
+            onClick={(e) => void shareImage(e)}
+          >
+            <IconCamera width={16} height={16} /> {t.share_status}
+          </a>
           <button type="button" className="sharelink" onClick={share}>
             <IconShare width={16} height={16} /> {t.share}
           </button>

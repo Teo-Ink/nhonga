@@ -6,7 +6,15 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 // Internal tool, Portuguese only.
 
 type Role = 'admin' | 'support' | 'finance';
-type Tab = 'complaints' | 'payments' | 'campaigns' | 'promotions' | 'members' | 'audit';
+type Tab =
+  | 'complaints'
+  | 'payments'
+  | 'campaigns'
+  | 'promotions'
+  | 'members'
+  | 'audit'
+  | 'verification'
+  | 'alerts';
 type Gate = 'loading' | 'signin' | 'absent' | 'failed' | Role;
 
 interface Complaint {
@@ -96,6 +104,8 @@ const SUBJECT_LABEL: Record<string, string> = {
 };
 const TABS: Array<{ id: Tab; label: string; roles: Role[] }> = [
   { id: 'complaints', label: 'Reclamações', roles: ['admin', 'support'] },
+  { id: 'alerts', label: 'Alertas', roles: ['admin', 'support'] },
+  { id: 'verification', label: 'Verificações', roles: ['admin', 'support'] },
   { id: 'payments', label: 'Pagamentos', roles: ['admin', 'finance', 'support'] },
   { id: 'campaigns', label: 'Publicidade', roles: ['admin', 'support', 'finance'] },
   { id: 'promotions', label: 'Destaques', roles: ['admin', 'support', 'finance'] },
@@ -245,6 +255,8 @@ export function StaffConsole() {
       </div>
       <div id="staff-panel" role="tabpanel" aria-labelledby={`staff-tab-${tab}`}>
         {tab === 'complaints' ? <Complaints /> : null}
+        {tab === 'alerts' ? <Alerts /> : null}
+        {tab === 'verification' ? <Verifications /> : null}
         {tab === 'payments' ? <Payments canRefund={role !== 'support'} /> : null}
         {tab === 'campaigns' ? <Campaigns canEnd={role !== 'finance'} /> : null}
         {tab === 'promotions' ? <Promotions /> : null}
@@ -370,6 +382,239 @@ function Complaints() {
               <strong>Resposta:</strong> {c.resolution}
             </p>
           )}
+        </article>
+      ))}
+    </div>
+  );
+}
+
+interface Alert {
+  kind: 'reported' | 'cheap' | 'shared_number';
+  slug: string;
+  title: string;
+  shop: string;
+  shopSlug: string;
+  priceCents: number;
+  why: string;
+  at: string;
+}
+const ALERT_LABEL: Record<Alert['kind'], string> = {
+  reported: 'Denunciado',
+  cheap: 'Preço suspeito',
+  shared_number: 'Número partilhado',
+};
+
+/** GROW-03: listings to look at; suspend one, or clear the alert. */
+function Alerts() {
+  const [items, setItems] = useState<Alert[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setItems(null);
+    setError(null);
+    const res = await call<{ items: Alert[] }>('alerts');
+    if (res.ok) setItems(res.data.items);
+    else setError(res.message);
+  }, []);
+  useEffect(() => void load(), [load]);
+
+  async function act(a: Alert, action: 'suspend' | 'dismiss') {
+    setBusy(a.slug);
+    const res = await call(`alerts/${a.slug}/${action}`, { method: 'POST' });
+    setBusy(null);
+    if (res.ok) {
+      setNote({
+        ok: true,
+        text:
+          action === 'suspend' ? `«${a.title}» foi retirado.` : `Alerta de «${a.title}» arquivado.`,
+      });
+      await load();
+    } else setNote({ ok: false, text: res.message });
+  }
+
+  return (
+    <div className="staff__panel">
+      <div className="staff__bar">
+        <p className="profile__hint">
+          Anúncios denunciados, com preço muito abaixo do normal, ou de lojas que usam o mesmo
+          número. Abra o anúncio antes de decidir.
+        </p>
+        <Note note={note} />
+      </div>
+      {error ? (
+        <p className="profile__bad" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {items === null && !error ? <p role="status">A carregar…</p> : null}
+      {items?.length === 0 ? <p>Não há alertas.</p> : null}
+      {items?.map((a) => (
+        <article key={`${a.kind}-${a.slug}`} className="card profile__card staff__item">
+          <header className="staff__itemhead">
+            <strong>
+              <a href={`/produto/${a.slug}`} target="_blank" rel="noreferrer">
+                {a.title}
+              </a>
+            </strong>
+            <span>{ALERT_LABEL[a.kind]}</span>
+            <time dateTime={a.at}>{when(a.at)}</time>
+          </header>
+          <p className="staff__who">
+            <a href={`/loja/${a.shopSlug}`} target="_blank" rel="noreferrer">
+              {a.shop}
+            </a>{' '}
+            · {mt(a.priceCents)}
+          </p>
+          <p className="staff__body">{a.why}</p>
+          <div className="profile__actions">
+            <button
+              type="button"
+              className="btn btn--cta"
+              disabled={busy !== null}
+              onClick={() => void act(a, 'suspend')}
+            >
+              Retirar anúncio
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={busy !== null}
+              onClick={() => void act(a, 'dismiss')}
+            >
+              Está bem, arquivar
+            </button>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+interface VerificationRequest {
+  slug: string;
+  displayName: string;
+  districtName: string | null;
+  ownerName: string | null;
+  ownerPhone: string | null;
+  activeListings: number;
+  requestedAt: string;
+  createdAt: string;
+}
+
+/** GROW-02: shops asking for the verified selo. The check itself happens on
+ *  WhatsApp (BI or business registration); nothing is uploaded here. */
+function Verifications() {
+  const [items, setItems] = useState<VerificationRequest[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setItems(null);
+    setError(null);
+    const res = await call<{ items: VerificationRequest[] }>('verification');
+    if (res.ok) setItems(res.data.items);
+    else setError(res.message);
+  }, []);
+  useEffect(() => void load(), [load]);
+
+  async function decide(v: VerificationRequest, approve: boolean) {
+    const reason = (reasons[v.slug] ?? '').trim();
+    if (!approve && reason.length < 5) {
+      setNote({ ok: false, text: 'Escreva ao vendedor porque não foi aprovado.' });
+      return;
+    }
+    setBusy(v.slug);
+    const res = await call(`verification/${v.slug}`, {
+      method: 'POST',
+      body: approve ? { approve } : { approve, reason },
+    });
+    setBusy(null);
+    if (res.ok) {
+      setNote({
+        ok: true,
+        text: approve
+          ? `${v.displayName} está verificada.`
+          : `Pedido de ${v.displayName} recusado.`,
+      });
+      await load();
+    } else setNote({ ok: false, text: res.message });
+  }
+
+  return (
+    <div className="staff__panel">
+      <div className="staff__bar">
+        <p className="profile__hint">
+          Contacte o vendedor por WhatsApp e confirme o BI (ou o registo da loja) antes de aprovar.
+          Não peça nem guarde cópias.
+        </p>
+        <Note note={note} />
+      </div>
+      {error ? (
+        <p className="profile__bad" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {items === null && !error ? <p role="status">A carregar…</p> : null}
+      {items?.length === 0 ? <p>Não há pedidos de verificação.</p> : null}
+      {items?.map((v) => (
+        <article key={v.slug} className="card profile__card staff__item">
+          <header className="staff__itemhead">
+            <strong>
+              <a href={`/loja/${v.slug}`} target="_blank" rel="noreferrer">
+                {v.displayName}
+              </a>
+            </strong>
+            <span>{v.districtName ?? 'Sem local'}</span>
+            <time dateTime={v.requestedAt}>{when(v.requestedAt)}</time>
+          </header>
+          <p className="staff__who">
+            {v.ownerName ?? 'Sem nome'} · {v.ownerPhone ?? 'sem número'} · {v.activeListings}{' '}
+            {v.activeListings === 1 ? 'anúncio activo' : 'anúncios activos'} · loja desde{' '}
+            {when(v.createdAt)}
+          </p>
+          {v.ownerPhone ? (
+            <p>
+              <a
+                className="btn btn--ghost btn--sm"
+                href={`https://wa.me/${v.ownerPhone.replace(/\D/g, '')}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Abrir WhatsApp
+              </a>
+            </p>
+          ) : null}
+          <label className="field">
+            <span className="field__label">Motivo, se recusar (o vendedor lê)</span>
+            <input
+              className="field__input"
+              maxLength={500}
+              value={reasons[v.slug] ?? ''}
+              onChange={(e) => setReasons((r) => ({ ...r, [v.slug]: e.target.value }))}
+            />
+          </label>
+          <div className="profile__actions">
+            <button
+              type="button"
+              className="btn btn--cta"
+              disabled={busy !== null}
+              onClick={() => void decide(v, true)}
+            >
+              Aprovar
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={busy !== null}
+              onClick={() => void decide(v, false)}
+            >
+              Recusar
+            </button>
+          </div>
         </article>
       ))}
     </div>

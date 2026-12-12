@@ -32,7 +32,7 @@ import {
   productVariant,
 } from '../../db/schema/catalog.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
-import { limitsFor, RESTRICTED_ROOT_SLUGS } from '../subscriptions/plans.js';
+import { dailyListingCap, limitsFor, RESTRICTED_ROOT_SLUGS } from '../subscriptions/plans.js';
 import { district, province } from '../../db/schema/identity.js';
 import { MediaService } from '../media/media.service.js';
 import { AuthService, type AuthUser } from '../auth/auth.service.js';
@@ -51,6 +51,8 @@ import {
   termRegex,
   tokenize,
 } from './search-text.js';
+import { hintFrom, wordSets, type PriceHint } from './price-hint.js';
+import { grantEarned, rewardFirstListing } from '../auth/referral-rewards.js';
 import {
   buildOptions,
   headlineVariant,
@@ -128,6 +130,15 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
    * session (P0-02); the listing goes under the seller's own shop, created on
    * their first listing, with a daily ceiling per shop.
    */
+  /** Listings this shop has ever created (any status). */
+  private async listingsEver(vendorId: string): Promise<number> {
+    const rows = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(product)
+      .where(eq(product.vendorId, vendorId));
+    return rows[0]?.n ?? 0;
+  }
+
   /** Listings this shop created in the last 24 hours (any status). */
   private async listingsCreatedToday(vendorId: string): Promise<number> {
     const rows = await this.db
@@ -140,6 +151,120 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         ),
       );
     return rows[0]?.n ?? 0;
+  }
+
+  /**
+   * What similar listings ask (GROW-06): the middle half of the prices of
+   * active listings in this category (and below it) whose text has the
+   * title's words. Null when there are too few to say.
+   */
+  async priceHint(categorySlug: string, title: string): Promise<PriceHint | null> {
+    const tokens = tokenize(title);
+    for (const words of wordSets(tokens)) {
+      const conds = words.map(
+        (w) =>
+          sql`(${sql.join(
+            expandToken(w).map((a) => sql`p.search_doc ~ ${termRegex(a)}`),
+            sql` or `,
+          )})`,
+      );
+      const rows = (await this.db.execute(sql`
+        with recursive tree as (
+          select id from category where slug = ${categorySlug}
+          union all
+          select c.id from category c join tree t on c.parent_id = t.id
+        )
+        select p.display_price_cents as price
+        from product p
+        where p.status in ('active', 'sold')
+          and p.display_price_cents > 0
+          and p.category_id in (select id from tree)
+          and p.created_at > now() - interval '365 days'
+          and ${sql.join(conds, sql` and `)}
+        limit 500
+      `)) as unknown as Array<{ price: number }>;
+      const hint = hintFrom(rows.map((r) => Number(r.price)));
+      if (hint) return hint;
+    }
+    return null;
+  }
+
+  /** New listings this shop may create in 24 hours: more on a paid plan (GROW-07). */
+  private async dailyCap(vendorId: string): Promise<number> {
+    const shop = (
+      await this.db
+        .select({ proPlan: vendor.proPlan, proUntil: vendor.proUntil })
+        .from(vendor)
+        .where(eq(vendor.id, vendorId))
+        .limit(1)
+    )[0];
+    const { plan } = limitsFor(shop?.proPlan, shop?.proUntil);
+    return dailyListingCap(plan?.code ?? null, listingsPerDay());
+  }
+
+  /**
+   * A shop's catalogue from a spreadsheet (GROW-07): each row is published as
+   * if typed in the form, with the same checks and limits. A limit stops the
+   * import there; the answer says, row by row, what was published.
+   */
+  async importListings(
+    rows: ReadonlyArray<{
+      title: string;
+      category: string;
+      description?: string;
+      priceCents: number;
+      districtId?: string;
+      attributes?: Record<string, string>;
+    }>,
+    sessionToken: string | null,
+  ): Promise<{
+    created: number;
+    results: Array<{ row: number; ok: boolean; slug: string | null; error: string | null }>;
+  }> {
+    const results: Array<{ row: number; ok: boolean; slug: string | null; error: string | null }> =
+      [];
+    let stop: string | null = null;
+    try {
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i]!;
+        if (stop) {
+          results.push({ row: i + 1, ok: false, slug: null, error: stop });
+          continue;
+        }
+        try {
+          const out = await this.createListingImpl(
+            {
+              title: r.title,
+              categorySlug: r.category,
+              priceCents: r.priceCents,
+              stock: 1,
+              photos: [],
+              ...(r.description ? { description: r.description } : {}),
+              ...(r.districtId ? { districtId: r.districtId } : {}),
+              ...(r.attributes ? { attributes: r.attributes } : {}),
+            },
+            sessionToken,
+          );
+          results.push({ row: i + 1, ok: true, slug: out.slug, error: null });
+        } catch (e) {
+          if (e instanceof UnauthorizedException) throw e;
+          const body = e instanceof HttpException ? e.getResponse() : null;
+          const code = body && typeof body === 'object' ? (body as { code?: string }).code : null;
+          const message =
+            body &&
+            typeof body === 'object' &&
+            typeof (body as { message?: unknown }).message === 'string'
+              ? (body as { message: string }).message
+              : 'Não foi possível publicar esta linha.';
+          if (code === 'phone_required') throw e;
+          results.push({ row: i + 1, ok: false, slug: null, error: message });
+          if (code === 'listing_limit' || code === 'daily_limit') stop = message;
+        }
+      }
+    } finally {
+      this.invalidateBrowse();
+    }
+    return { created: results.filter((r) => r.ok).length, results };
   }
 
   /**
@@ -276,10 +401,11 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     }
     const vendorId = await this.ensureUserVendor(user, input.shopName, districtId);
     const today = await this.listingsCreatedToday(vendorId);
-    if (today >= listingsPerDay()) {
+    const cap = await this.dailyCap(vendorId);
+    if (today >= cap) {
       throw new HttpException(
         {
-          message: `Chegou ao limite de ${listingsPerDay()} anúncios por dia. Tente amanhã.`,
+          message: `Chegou ao limite de ${cap} anúncios por dia. Tente amanhã.`,
           code: 'daily_limit',
         },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -288,6 +414,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     await this.assertWithinPlan(vendorId, cat.id, input.photos?.length ?? 0);
     const slug = await this.uniqueSlug(title);
     const productId = randomUUID();
+    const firstListing = (await this.listingsEver(vendorId)) === 0;
 
     await this.db.insert(product).values({
       id: productId,
@@ -344,6 +471,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
+    // GROW-08: a friend's first listing earns whoever invited them a highlight.
+    if (firstListing) await rewardFirstListing(this.db, user.id).catch(() => {});
     return { id: productId, slug };
   }
 
@@ -369,6 +498,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     displayName: string;
     isVerified: boolean;
     isPro: boolean;
+    /** "Loja fundadora" number (GROW-09), or null. */
+    founderNumber: number | null;
     ratingAvg: number | null;
     ratingCount: number;
     location: string | null;
@@ -387,6 +518,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
           name: vendor.displayName,
           status: vendor.status,
           proUntil: vendor.proUntil,
+          founderNumber: vendor.founderNumber,
           ratingAvg: vendor.ratingAvg,
           ratingCount: vendor.ratingCount,
           createdAt: vendor.createdAt,
@@ -422,6 +554,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       displayName: v.name,
       isVerified: v.status === 'active',
       isPro: v.proUntil !== null && v.proUntil.getTime() > Date.now(),
+      founderNumber: v.founderNumber,
       ratingAvg: v.ratingAvg === null ? null : Number(v.ratingAvg),
       ratingCount: v.ratingCount,
       location: v.districtName,
@@ -589,7 +722,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const vendorIds = await this.userVendorIds(sessionToken);
     const prod = (
       await this.db
-        .select({ vendorId: product.vendorId })
+        .select({ vendorId: product.vendorId, status: product.status })
         .from(product)
         .where(eq(product.id, id))
         .limit(1)
@@ -597,6 +730,13 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     if (!prod) throw new NotFoundException({ message: 'Anúncio não encontrado.' });
     if (!vendorIds.includes(prod.vendorId)) {
       throw new ForbiddenException({ message: 'Este anúncio não é seu.' });
+    }
+    // GROW-03: a listing the team took down stays down.
+    if (prod.status === 'suspended') {
+      throw new ForbiddenException({
+        message: 'Este anúncio foi retirado pela equipa do Nhonga. Fale com o apoio.',
+        code: 'suspended',
+      });
     }
     await this.db.update(product).set({ status, updatedAt: new Date() }).where(eq(product.id, id));
     return { ok: true, status };
@@ -817,6 +957,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       userId: user.id,
       role: 'owner',
     });
+    // GROW-08: rewards for friends this person invited, waiting for a shop.
+    await grantEarned(this.db, user.id, vendorId).catch(() => {});
     return vendorId;
   }
 

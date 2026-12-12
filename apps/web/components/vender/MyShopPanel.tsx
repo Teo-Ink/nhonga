@@ -1,4 +1,5 @@
 'use client';
+import { FounderOffer } from './FounderOffer';
 import { useEffect, useState } from 'react';
 import { useDict } from '../i18n/DictProvider';
 import { IconBox, IconCheck, IconChat, IconEye, IconSearch, IconStar } from '../icons';
@@ -48,6 +49,16 @@ interface MineResponse {
 // "A minha loja" — the signed-in seller's own listings, with manage actions.
 // Client component: it reads the session, loads /api/mine/products, and lets the
 // seller edit or remove each listing. Falls back to sign-in / empty states.
+/** Opens WhatsApp's contact/group picker with the listing's link (GROW-01). */
+function shareOnWhatsApp(title: string, slug: string): void {
+  const url = `${window.location.origin}/produto/${slug}`;
+  window.open(
+    `https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}`,
+    '_blank',
+    'noopener',
+  );
+}
+
 export function MyShopPanel() {
   const payKey = useActionKey();
   const dict = useDict();
@@ -224,6 +235,9 @@ export function MyShopPanel() {
           {isSeller ? (
             <>
               <WalletBar reloadSignal={walletSignal} />
+              <a className="btn btn--ghost" href="/vender/importar">
+                {t.m_import}
+              </a>
               <a className="btn btn--cta" href="/vender/novo">
                 {t.m_new}
               </a>
@@ -239,6 +253,8 @@ export function MyShopPanel() {
       <div className="myshop__notice" role="note">
         {dash.safety_tip}
       </div>
+
+      {isSeller ? <FounderOffer compact /> : null}
 
       <nav className="accttabs" aria-label={dash.sections}>
         <span className="accttab is-on" aria-current="page">
@@ -470,6 +486,13 @@ export function MyShopPanel() {
                           >
                             {t.m_edit}
                           </a>
+                          <button
+                            type="button"
+                            className="btn btn--ghost btn--sm"
+                            onClick={() => shareOnWhatsApp(p.title, p.slug)}
+                          >
+                            {t.m_share}
+                          </button>
                           <button
                             type="button"
                             className="btn btn--ghost btn--sm"

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // once approved by a lawyer qualified in Mozambique.
 export default function TermsPage() {
   return (
-    <LegalPage title="Termos de Uso" updated="24 de novembro de 2026" draft>
+    <LegalPage title="Termos de Uso" updated="12 de dezembro de 2026" draft>
       <p>
         Bem-vindo ao Nhonga, um mercado online de anúncios classificados em Moçambique. Estes Termos
         regulam o uso do site nhonga.co.mz, das aplicações móveis e dos serviços associados (o
@@ -86,7 +86,9 @@ export default function TermsPage() {
         ou 12 meses. Não se renovam sozinhos: cada renovação é feita por si. Quando um plano
         termina, os seus anúncios mantêm-se publicados; passados 7 dias, os novos anúncios ficam
         sujeitos aos limites do nível grátis. Os destaques incluídos num plano só podem ser usados
-        enquanto o plano estiver ativo.
+        enquanto o plano estiver ativo. Os destaques ganhos com convites («Convide e ganhe») não
+        dependem de um plano, não têm valor em dinheiro e são retirados se o convite for falso (por
+        exemplo, contas criadas pela mesma pessoa).
       </p>
       <p>
         O saldo da carteira e os pontos só podem ser usados em serviços do Nhonga, não são

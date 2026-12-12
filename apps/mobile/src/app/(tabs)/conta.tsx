@@ -7,11 +7,15 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { VerificationCard } from '@/components/VerificationCard';
+import { LanguageSwitch } from '@/components/LanguageSwitch';
+import { setDataSaver, useDataSaver } from '@/lib/data-saver';
 import * as WebBrowser from 'expo-web-browser';
 import {
   API_URL,
@@ -24,6 +28,8 @@ import {
   getWalletPlans,
   listConversations,
   listSavedSearches,
+  myVerification,
+  type Verification,
   me,
   myListings,
   removeListing,
@@ -57,15 +63,16 @@ import { PhoneField } from '@/components/auth/PhoneField';
 import { CodeField } from '@/components/auth/CodeField';
 import { phoneDigits, phoneOperator } from '@/lib/phone-input';
 import { brand, radius, space, shadow } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 type Step = 'phone' | 'code' | 'done';
 const WEB_URL = webUrlFor(API_URL, process.env.EXPO_PUBLIC_WEB_URL);
 /** Expo's native secure UUID source, for engines without crypto.getRandomValues. */
 const nativeUuid = (globalThis as { expo?: { uuidv4?: () => string } }).expo?.uuidv4;
-const PROVIDER_LABEL: Record<SocialProvider, string> = {
-  google: 'Continuar com Google',
-  facebook: 'Continuar com Facebook',
-};
+const PROVIDER_LABEL = (): Record<SocialProvider, string> => ({
+  google: t('Continuar com Google'),
+  facebook: t('Continuar com Facebook'),
+});
 type PushState = 'unknown' | 'on' | 'off' | 'unavailable';
 
 // The iPhone app sells no digital services (App Store rules, lib/store-rules).
@@ -80,6 +87,8 @@ export default function AccountScreen() {
   const [step, setStep] = useState<Step>('phone');
   const [user, setUser] = useState<AuthUser | null>(null);
   const [mine, setMine] = useState<MineResponse | null>(null);
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const saver = useDataSaver();
   const [phone, setPhone] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [devCode, setDevCode] = useState('');
@@ -116,9 +125,9 @@ export default function AccountScreen() {
       setBoostFor(null);
       setWalletSignal((s) => s + 1);
       loadMine();
-      Alert.alert('Anúncio promovido', `Plano aplicado: ${r.planName}.`);
+      Alert.alert(t('Anúncio promovido'), `Plano aplicado: ${r.planName}.`);
     } catch (e) {
-      Alert.alert('Destaque', e instanceof Error ? e.message : 'Não foi possível destacar.');
+      Alert.alert(t('Destaque'), e instanceof Error ? e.message : t('Não foi possível destacar.'));
     } finally {
       setBoostBusy(null);
     }
@@ -139,6 +148,9 @@ export default function AccountScreen() {
     myListings()
       .then(setMine)
       .catch(() => setMine(null));
+    myVerification()
+      .then(setVerification)
+      .catch(() => setVerification(null));
     listConversations()
       .then((r) => setUnread(r.unread))
       .catch(() => setUnread(0));
@@ -181,10 +193,10 @@ export default function AccountScreen() {
   }
 
   function confirmRemove(id: string) {
-    Alert.alert('Remover anúncio', 'Tem a certeza que quer remover este anúncio?', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('Remover anúncio'), t('Tem a certeza que quer remover este anúncio?'), [
+      { text: t('Cancelar'), style: 'cancel' },
       {
-        text: 'Remover',
+        text: t('Remover'),
         style: 'destructive',
         onPress: () => void doRemove(id),
       },
@@ -231,7 +243,7 @@ export default function AccountScreen() {
       setCode('');
       setStep('code');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Não foi possível enviar o código.');
+      setError(e instanceof Error ? e.message : t('Não foi possível enviar o código.'));
     } finally {
       setBusy(false);
     }
@@ -246,7 +258,7 @@ export default function AccountScreen() {
       await setToken(r.sessionToken);
       onSignedIn(r.user);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'O código não está certo.');
+      setError(e instanceof Error ? e.message : t('O código não está certo.'));
     } finally {
       setBusy(false);
     }
@@ -269,8 +281,8 @@ export default function AccountScreen() {
       if (back.kind === 'error') {
         setError(
           back.reason === 'suspensa'
-            ? 'Esta conta está suspensa.'
-            : 'Não foi possível entrar. Tente de novo ou use o número de telemóvel.',
+            ? t('Esta conta está suspensa.')
+            : t('Não foi possível entrar. Tente de novo ou use o número de telemóvel.'),
         );
         return;
       }
@@ -278,7 +290,7 @@ export default function AccountScreen() {
       await setToken(r.sessionToken);
       onSignedIn(r.user);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro');
+      setError(e instanceof Error ? e.message : t('Erro'));
     } finally {
       setBusy(false);
     }
@@ -287,21 +299,26 @@ export default function AccountScreen() {
   // Account deletion from inside the app (P0-06; required by both stores).
   function onDeleteAccount() {
     Alert.alert(
-      'Eliminar a conta',
-      'A eliminação é imediata e não pode ser desfeita. Os seus anúncios saem do Nhonga e sai de todos os dispositivos. Guardamos só pagamentos e encomendas, por obrigação contabilística.',
+      t('Eliminar a conta'),
+      t(
+        'A eliminação é imediata e não pode ser desfeita. Os seus anúncios saem do Nhonga e sai de todos os dispositivos. Guardamos só pagamentos e encomendas, por obrigação contabilística.',
+      ),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('Cancelar'), style: 'cancel' },
         {
-          text: 'Eliminar',
+          text: t('Eliminar'),
           style: 'destructive',
           onPress: () => {
             deleteAccount()
               .then(async () => {
                 await onSignOut();
-                Alert.alert('Conta eliminada', 'A sua conta foi eliminada.');
+                Alert.alert(t('Conta eliminada'), t('A sua conta foi eliminada.'));
               })
               .catch((e: unknown) =>
-                Alert.alert('Eliminar a conta', e instanceof Error ? e.message : 'Tente de novo.'),
+                Alert.alert(
+                  t('Eliminar a conta'),
+                  e instanceof Error ? e.message : t('Tente de novo.'),
+                ),
               );
           },
         },
@@ -314,6 +331,7 @@ export default function AccountScreen() {
     await clearToken();
     setUser(null);
     setMine(null);
+    setVerification(null);
     setPhone('');
     setCode('');
     setStep('phone');
@@ -342,7 +360,7 @@ export default function AccountScreen() {
               {user.phoneE164 ? <Text style={styles.mePhone}>{user.phoneE164}</Text> : null}
               <View style={[styles.badge, isSeller && styles.badgeSeller]}>
                 <Text style={[styles.badgeText, isSeller && styles.badgeTextSeller]}>
-                  {isSeller ? 'Vendedor' : 'Comprador'}
+                  {isSeller ? t('Vendedor') : t('Comprador')}
                 </Text>
               </View>
             </View>
@@ -351,15 +369,15 @@ export default function AccountScreen() {
         <View style={styles.meStats}>
           {isSeller ? (
             <>
-              <Stat n={stats?.active ?? 0} label="Activos" />
-              <Stat n={stats?.sold ?? 0} label="Vendidos" />
-              <Stat n={stats?.views ?? 0} label="Vistas" />
-              <Stat n={stats?.contacts ?? 0} label="Contactos" />
+              <Stat n={stats?.active ?? 0} label={t('Activos')} />
+              <Stat n={stats?.sold ?? 0} label={t('Vendidos')} />
+              <Stat n={stats?.views ?? 0} label={t('Vistas')} />
+              <Stat n={stats?.contacts ?? 0} label={t('Contactos')} />
             </>
           ) : (
             <>
-              <Stat n={favCount} label="Favoritos" />
-              <Stat n={items.length} label="Anúncios" />
+              <Stat n={favCount} label={t('Favoritos')} />
+              <Stat n={items.length} label={t('Anúncios')} />
             </>
           )}
         </View>
@@ -369,31 +387,31 @@ export default function AccountScreen() {
           <View style={styles.tools}>
             <Tool
               icon="heart-outline"
-              label="Favoritos"
+              label={t('Favoritos')}
               onPress={() => router.push('/favoritos')}
             />
             <Tool
               icon="chatbubbles-outline"
-              label="Mensagens"
+              label={t('Mensagens')}
               badge={unread}
               onPress={() => router.push('/mensagens')}
             />
             <Tool
               icon="add-circle-outline"
-              label="Publicar"
+              label={t('Publicar')}
               onPress={() => router.push('/publicar')}
             />
             {SELLS ? (
               <Tool
                 icon="diamond-outline"
-                label="Planos Pro"
+                label={t('Planos Pro')}
                 onPress={() => router.push('/planos')}
               />
             ) : null}
             {isSeller && mine?.shop ? (
               <Tool
                 icon="storefront-outline"
-                label="A minha loja"
+                label={t('A minha loja')}
                 onPress={() =>
                   router.push({ pathname: '/loja/[slug]', params: { slug: mine.shop!.slug } })
                 }
@@ -401,12 +419,18 @@ export default function AccountScreen() {
             ) : (
               <Tool
                 icon="chatbubble-ellipses-outline"
-                label="Assistente"
+                label={t('Assistente')}
                 onPress={() => router.push('/assistente')}
               />
             )}
           </View>
         </View>
+
+        {isSeller && verification ? (
+          <View style={styles.block}>
+            <VerificationCard key={verification.state} initial={verification} />
+          </View>
+        ) : null}
 
         {/* Notifications */}
         <View style={[styles.block, styles.notifyBlock]}>
@@ -418,30 +442,53 @@ export default function AccountScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.notifyTitle}>
               {push === 'on'
-                ? 'Alertas ativados'
+                ? t('Alertas ativados')
                 : push === 'unavailable'
-                  ? 'Alertas no telemóvel'
-                  : 'Ativar alertas'}
+                  ? t('Alertas no telemóvel')
+                  : t('Ativar alertas')}
             </Text>
             <Text style={styles.notifyHint}>
               {push === 'on'
-                ? 'Avisamos por notificação e SMS quando surgir algo nas suas pesquisas guardadas.'
+                ? t(
+                    'Avisamos por notificação e WhatsApp (ou SMS) quando surgir algo nas suas pesquisas guardadas.',
+                  )
                 : push === 'unavailable'
-                  ? 'As notificações push funcionam na app instalada; aqui usamos SMS.'
-                  : 'Recebe uma notificação quando surgirem novos anúncios para ti.'}
+                  ? t('As notificações push funcionam na app instalada; aqui usamos SMS.')
+                  : t('Recebe uma notificação quando surgirem novos anúncios para ti.')}
             </Text>
           </View>
           {push !== 'on' && push !== 'unavailable' ? (
             <Pressable onPress={enablePush} hitSlop={6} style={styles.notifyBtn}>
-              <Text style={styles.notifyBtnText}>Ativar</Text>
+              <Text style={styles.notifyBtnText}>{t('Ativar')}</Text>
             </Pressable>
           ) : null}
         </View>
 
+        {/* "Poupar dados" (GROW-04) */}
+        <View style={[styles.block, styles.notifyBlock]}>
+          <Ionicons name="cellular-outline" size={20} color={saver ? brand.primary : brand.muted} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.notifyTitle}>{t('Poupar dados')}</Text>
+            <Text style={styles.notifyHint}>
+              {t('Fotos mais pequenas e leves. Útil com saldo de dados limitado.')}
+            </Text>
+          </View>
+          <Switch
+            value={saver}
+            onValueChange={setDataSaver}
+            accessibilityLabel={t('Poupar dados')}
+            trackColor={{ true: brand.primary, false: brand.border }}
+          />
+        </View>
+
+        <View style={styles.block}>
+          <LanguageSwitch />
+        </View>
+
         {saved.length > 0 ? (
           <View style={styles.block}>
-            <Text style={styles.sectionTitle}>Pesquisas guardadas</Text>
-            <Text style={styles.muted}>Avisamos quando aparecer um anúncio novo.</Text>
+            <Text style={styles.sectionTitle}>{t('Pesquisas guardadas')}</Text>
+            <Text style={styles.muted}>{t('Avisamos quando aparecer um anúncio novo.')}</Text>
             {saved.map((sv) => (
               <View key={sv.id} style={styles.savedRow}>
                 <Pressable
@@ -450,7 +497,7 @@ export default function AccountScreen() {
                     router.navigate({ pathname: '/', params: searchFromHref(sv.href) })
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={`Abrir a pesquisa ${sv.label}`}
+                  accessibilityLabel={t('Abrir a pesquisa {name}', { name: sv.label })}
                 >
                   <Ionicons name="search" size={16} color={brand.primary} />
                   <Text style={styles.savedLabel} numberOfLines={1}>
@@ -461,7 +508,7 @@ export default function AccountScreen() {
                   onPress={() => void forgetSearch(sv.id)}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={`Deixar de avisar sobre ${sv.label}`}
+                  accessibilityLabel={t('Deixar de avisar sobre {name}', { name: sv.label })}
                 >
                   <Ionicons name="trash-outline" size={18} color={brand.muted} />
                 </Pressable>
@@ -474,13 +521,13 @@ export default function AccountScreen() {
           <View style={styles.sellerArea}>
             {SELLS ? (
               <>
-                <Text style={styles.sectionTitle}>A minha carteira</Text>
+                <Text style={styles.sectionTitle}>{t('A minha carteira')}</Text>
                 <WalletCard reloadSignal={walletSignal} />
               </>
             ) : null}
-            <Text style={styles.sectionTitle}>Os meus anúncios</Text>
+            <Text style={styles.sectionTitle}>{t('Os meus anúncios')}</Text>
             {items.length === 0 ? (
-              <Text style={styles.muted}>Ainda não tem anúncios.</Text>
+              <Text style={styles.muted}>{t('Ainda não tem anúncios.')}</Text>
             ) : (
               items.map((it) => {
                 const rowBusy = busyId === it.id;
@@ -507,12 +554,16 @@ export default function AccountScreen() {
                         </Text>
                         <Text style={styles.listingPrice}>{formatMZN(it.priceCents)}</Text>
                         <Text style={styles.listingMeta}>
-                          {statusLabel(it.status)} · {it.views} vistas · {it.contacts} contactos
+                          {t('{status} · {views} vistas · {contacts} contactos', {
+                            status: statusLabel(it.status),
+                            views: it.views,
+                            contacts: it.contacts,
+                          })}
                         </Text>
                         {it.featured ? (
                           <View style={styles.featBadge}>
                             <Ionicons name="star" size={11} color="#fff" />
-                            <Text style={styles.featText}>Destacado</Text>
+                            <Text style={styles.featText}>{t('Destacado')}</Text>
                           </View>
                         ) : null}
                       </View>
@@ -529,10 +580,12 @@ export default function AccountScreen() {
                             onPress={() =>
                               router.push({ pathname: '/editar/[slug]', params: { slug: it.slug } })
                             }
-                            accessibilityLabel={`Editar ${it.title}`}
+                            accessibilityLabel={t('Editar {name}', { name: it.title })}
                           >
                             <Ionicons name="create-outline" size={16} color={brand.primary} />
-                            <Text style={[styles.actText, { color: brand.primary }]}>Editar</Text>
+                            <Text style={[styles.actText, { color: brand.primary }]}>
+                              {t('Editar')}
+                            </Text>
                           </Pressable>
                           <Pressable
                             style={styles.act}
@@ -541,7 +594,9 @@ export default function AccountScreen() {
                             }
                           >
                             <Ionicons name="sparkles-outline" size={16} color={brand.primary} />
-                            <Text style={[styles.actText, { color: brand.primary }]}>Banner</Text>
+                            <Text style={[styles.actText, { color: brand.primary }]}>
+                              {t('Banner')}
+                            </Text>
                           </Pressable>
                           {SELLS ? (
                             <Pressable
@@ -551,7 +606,7 @@ export default function AccountScreen() {
                             >
                               <Ionicons name="star-outline" size={16} color={brand.primary} />
                               <Text style={[styles.actText, { color: brand.primary }]}>
-                                {it.featured ? 'Renovar' : 'Destacar'}
+                                {it.featured ? t('Renovar') : t('Destacar')}
                               </Text>
                             </Pressable>
                           ) : null}
@@ -564,7 +619,7 @@ export default function AccountScreen() {
                               size={16}
                               color={brand.text}
                             />
-                            <Text style={styles.actText}>Marcar vendido</Text>
+                            <Text style={styles.actText}>{t('Marcar vendido')}</Text>
                           </Pressable>
                         </>
                       ) : (
@@ -573,7 +628,7 @@ export default function AccountScreen() {
                           onPress={() => void changeStatus(it.id, 'active')}
                         >
                           <Ionicons name="refresh-outline" size={16} color={brand.text} />
-                          <Text style={styles.actText}>Reativar</Text>
+                          <Text style={styles.actText}>{t('Reativar')}</Text>
                         </Pressable>
                       )}
                       <Pressable
@@ -582,15 +637,17 @@ export default function AccountScreen() {
                         onPress={() => confirmRemove(it.id)}
                       >
                         <Ionicons name="trash-outline" size={16} color={brand.danger} />
-                        <Text style={[styles.actText, { color: brand.danger }]}>Remover</Text>
+                        <Text style={[styles.actText, { color: brand.danger }]}>
+                          {t('Remover')}
+                        </Text>
                       </Pressable>
                     </View>
 
                     {boostFor === it.id ? (
                       <View style={styles.boostPanel}>
-                        <Text style={styles.boostLabel}>Promover com saldo:</Text>
+                        <Text style={styles.boostLabel}>{t('Promover com saldo:')}</Text>
                         {plans.length === 0 ? (
-                          <Text style={styles.muted}>A carregar planos…</Text>
+                          <Text style={styles.muted}>{t('A carregar planos…')}</Text>
                         ) : (
                           plans.map((pl) => (
                             <Pressable
@@ -628,9 +685,9 @@ export default function AccountScreen() {
               <Ionicons name="storefront" size={22} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.sellTitle}>Vender no Nhonga</Text>
+              <Text style={styles.sellTitle}>{t('Vender no Nhonga')}</Text>
               <Text style={styles.sellHint}>
-                Publique o seu primeiro anúncio. É grátis e leva poucos minutos.
+                {t('Publique o seu primeiro anúncio. É grátis e leva poucos minutos.')}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={brand.primaryDark} />
@@ -640,17 +697,19 @@ export default function AccountScreen() {
         <View style={[styles.block, styles.rows]}>
           <Pressable style={styles.rowItem} onPress={onSignOut} accessibilityRole="button">
             <Ionicons name="log-out-outline" size={20} color={brand.text} />
-            <Text style={styles.rowText}>Terminar sessão</Text>
+            <Text style={styles.rowText}>{t('Terminar sessão')}</Text>
           </Pressable>
           <View style={styles.rowLine} />
           <Pressable
             style={styles.rowItem}
             onPress={onDeleteAccount}
             accessibilityRole="button"
-            accessibilityHint="Elimina a conta de forma permanente"
+            accessibilityHint={t('Elimina a conta de forma permanente')}
           >
             <Ionicons name="trash-outline" size={20} color={brand.danger} />
-            <Text style={[styles.rowText, { color: brand.danger }]}>Eliminar a minha conta</Text>
+            <Text style={[styles.rowText, { color: brand.danger }]}>
+              {t('Eliminar a minha conta')}
+            </Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -667,17 +726,17 @@ export default function AccountScreen() {
           and the two steps, and the form on a card over its lower edge. */}
       <View style={styles.onbBand}>
         <Text style={styles.onbTitle} accessibilityRole="header">
-          Entrar ou criar conta
+          {t('Entrar ou criar conta')}
         </Text>
         <View style={styles.onbSteps}>
           <View style={[styles.onbStep, step === 'phone' && styles.onbStepOn]}>
             <Text style={[styles.onbStepText, step === 'phone' && styles.onbStepTextOn]}>
-              1. O seu número
+              {t('1. O seu número')}
             </Text>
           </View>
           <View style={[styles.onbStep, step === 'code' && styles.onbStepOn]}>
             <Text style={[styles.onbStepText, step === 'code' && styles.onbStepTextOn]}>
-              2. Código por SMS
+              {t('2. Código por SMS')}
             </Text>
           </View>
         </View>
@@ -686,7 +745,9 @@ export default function AccountScreen() {
       <View style={styles.onbCard}>
         {step === 'phone' ? (
           <>
-            <Text style={styles.onbLead}>Introduza o seu número e enviamos um código por SMS.</Text>
+            <Text style={styles.onbLead}>
+              {t('Introduza o seu número e enviamos um código por SMS.')}
+            </Text>
             <PhoneField
               value={phone}
               onChange={setPhone}
@@ -698,13 +759,13 @@ export default function AccountScreen() {
               disabled={busy || phoneOperator(phone) === null}
               accessibilityRole="button"
             >
-              <Text style={styles.onbCtaText}>{busy ? 'A enviar…' : 'Enviar código'}</Text>
+              <Text style={styles.onbCtaText}>{busy ? 'A enviar…' : t('Enviar código')}</Text>
             </Pressable>
             {SOCIAL && providers.length > 0 ? (
               <>
                 <View style={styles.orRow}>
                   <View style={styles.orLine} />
-                  <Text style={styles.orText}>ou</Text>
+                  <Text style={styles.orText}>{t('ou')}</Text>
                   <View style={styles.orLine} />
                 </View>
                 {providers.map((p) => (
@@ -720,7 +781,7 @@ export default function AccountScreen() {
                       size={20}
                       color={p === 'google' ? '#DB4437' : '#1877F2'}
                     />
-                    <Text style={styles.socialText}>{PROVIDER_LABEL[p]}</Text>
+                    <Text style={styles.socialText}>{PROVIDER_LABEL()[p]}</Text>
                   </Pressable>
                 ))}
               </>
@@ -728,8 +789,14 @@ export default function AccountScreen() {
           </>
         ) : (
           <>
-            <Text style={styles.onbLead}>Enviámos um código por SMS para +258 {phone}.</Text>
-            {devCode ? <Text style={styles.dev}>Código de teste: {devCode}</Text> : null}
+            <Text style={styles.onbLead}>
+              {t('Enviámos um código por SMS para +258')} {phone}.
+            </Text>
+            {devCode ? (
+              <Text style={styles.dev}>
+                {t('Código de teste:')} {devCode}
+              </Text>
+            ) : null}
             <CodeField
               value={code}
               onChange={setCode}
@@ -742,7 +809,7 @@ export default function AccountScreen() {
               disabled={busy || code.length !== 6}
               accessibilityRole="button"
             >
-              <Text style={styles.onbCtaText}>{busy ? 'A verificar…' : 'Entrar'}</Text>
+              <Text style={styles.onbCtaText}>{busy ? 'A verificar…' : t('Entrar')}</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -752,7 +819,7 @@ export default function AccountScreen() {
               accessibilityRole="button"
               hitSlop={8}
             >
-              <Text style={styles.link}>Usar outro número</Text>
+              <Text style={styles.link}>{t('Usar outro número')}</Text>
             </Pressable>
           </>
         )}
@@ -766,9 +833,9 @@ export default function AccountScreen() {
       <View style={styles.onbPerks}>
         {(
           [
-            ['pricetag-outline', 'Publique anúncios grátis, em minutos'],
-            ['heart-outline', 'Guarde favoritos e pesquisas'],
-            ['chatbubbles-outline', 'Fale com vendedores por mensagem'],
+            ['pricetag-outline', t('Publique anúncios grátis, em minutos')],
+            ['heart-outline', t('Guarde favoritos e pesquisas')],
+            ['chatbubbles-outline', t('Fale com vendedores por mensagem')],
           ] as const
         ).map(([icon, x]) => (
           <View key={x} style={styles.onbPerk}>
@@ -781,8 +848,11 @@ export default function AccountScreen() {
         <View style={styles.onbTrust}>
           <Ionicons name="shield-checkmark-outline" size={16} color={brand.muted} />
           <Text style={styles.onbTrustText}>
-            Sem palavra-passe: entra com um código enviado para o seu telemóvel.
+            {t('Sem palavra-passe: entra com um código enviado para o seu telemóvel.')}
           </Text>
+        </View>
+        <View style={{ marginTop: space.lg }}>
+          <LanguageSwitch />
         </View>
       </View>
     </ScrollView>
@@ -808,7 +878,7 @@ function Tool({
       style={({ pressed }) => [styles.tool, pressed && { opacity: 0.7 }]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={badge > 0 ? `${label}, ${badge} por ler` : label}
+      accessibilityLabel={badge > 0 ? t('{label}, {n} por ler', { label, n: badge }) : label}
     >
       <View style={styles.toolIcon}>
         <Ionicons name={icon} size={22} color={brand.primary} />
@@ -835,7 +905,13 @@ function Stat({ n, label }: { n: number; label: string }) {
 }
 
 function statusLabel(s: string): string {
-  return s === 'active' ? 'Activo' : s === 'sold' ? 'Vendido' : s === 'archived' ? 'Arquivado' : s;
+  return s === 'active'
+    ? t('Activo')
+    : s === 'sold'
+      ? t('Vendido')
+      : s === 'archived'
+        ? t('Arquivado')
+        : s;
 }
 
 const styles = StyleSheet.create({

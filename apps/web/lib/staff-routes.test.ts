@@ -24,6 +24,15 @@ describe('staffRoute (SEC-02)', () => {
       staffRoute('POST', ['campaigns', '3f0c9a54-6d1e-4f2b-9a77-0f6f3a1c2b11', 'end'], none),
     ).toBe('/ads/admin/3f0c9a54-6d1e-4f2b-9a77-0f6f3a1c2b11/end');
     expect(staffRoute('GET', ['promotions'], none)).toBe('/promotions/admin/active');
+    expect(staffRoute('GET', ['verification'], none)).toBe('/profile/admin/verification');
+    expect(staffRoute('GET', ['alerts'], none)).toBe('/catalog/admin/alerts');
+    expect(staffRoute('POST', ['alerts', 'iphone-15', 'suspend'], none)).toBe(
+      '/catalog/admin/products/iphone-15/suspend',
+    );
+    expect(staffRoute('POST', ['alerts', 'iphone-15', 'delete'], none)).toBeNull();
+    expect(staffRoute('POST', ['verification', 'loja-da-ana'], none)).toBe(
+      '/profile/admin/verification/loja-da-ana',
+    );
     expect(staffRoute('POST', ['diagnostics', 'error-test'], none)).toBe(
       '/health/admin/error-test',
     );
@@ -39,6 +48,7 @@ describe('staffRoute (SEC-02)', () => {
     expect(staffRoute('GET', ['campaigns', 'abc', 'end'], none)).toBeNull();
     expect(staffRoute('DELETE', ['campaigns', 'abc'], none)).toBeNull();
     expect(staffRoute('GET', ['promotions', 'active'], none)).toBeNull();
+    expect(staffRoute('GET', ['verification', 'x'], none)).toBeNull();
     expect(staffRoute('DELETE', ['complaints', 'x'], none)).toBeNull();
     expect(staffRoute('POST', ['payments', 'abc'], none)).toBeNull();
     expect(staffRoute('GET', ['payments', '..'], none)).toBeNull();

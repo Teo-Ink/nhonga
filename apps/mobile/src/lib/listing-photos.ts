@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { PHOTO_MAX_SIDE, shrinkTo } from './listing-form';
+import { t } from './i18n';
 
 // Photos for a listing. Each one is made smaller on the phone (longest side
 // 1600 px, JPEG) before it is held or sent, as the website does: a phone on
@@ -90,6 +91,8 @@ export async function recoverPendingPhotos(limit: number): Promise<PickResult> {
 
 export function photoProblemText(problem: PhotoProblem): string {
   return problem === 'camera-denied'
-    ? 'O Nhonga não tem autorização para usar a câmara. Autorize nas definições do telemóvel ou escolha fotos da galeria.'
-    : 'Não foi possível usar uma das fotos. Tente outra.';
+    ? t(
+        'O Nhonga não tem autorização para usar a câmara. Autorize nas definições do telemóvel ou escolha fotos da galeria.',
+      )
+    : t('Não foi possível usar uma das fotos. Tente outra.');
 }

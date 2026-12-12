@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Sign in with Google or Facebook from the app (AUTH-13).
 //
 // The website already does the provider sign-in. The app opens it in a secure
@@ -127,7 +128,7 @@ export function challengeFor(verifier: string): string {
 export function newVerifier(uuid?: () => string): string {
   const c = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
   if (c?.getRandomValues) return base64url(c.getRandomValues(new Uint8Array(32)));
-  if (!uuid) throw new Error('Sem gerador seguro');
+  if (!uuid) throw new Error(t('Sem gerador seguro'));
   return [uuid(), uuid(), uuid()].join('').replace(/-/g, '').toLowerCase();
 }
 

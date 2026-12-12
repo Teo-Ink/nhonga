@@ -13,13 +13,16 @@ import {
 import type { ScrollViewInstance } from 'react-native';
 import { chat, type ChatMessage } from '@/lib/api';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
-const GREETING =
-  'Olá! Sou o assistente do Nhonga. Posso ajudar com pagamentos, entregas, encomendas ou como vender. Em que posso ajudar?';
+const GREETING = () =>
+  t(
+    'Olá! Sou o assistente do Nhonga. Posso ajudar com pagamentos, entregas, encomendas ou como vender. Em que posso ajudar?',
+  );
 
 export default function AssistantScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: 'assistant', content: GREETING },
+    { role: 'assistant', content: GREETING() },
   ]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,7 +41,7 @@ export default function AssistantScreen() {
     } catch {
       setMessages((m) => [
         ...m,
-        { role: 'assistant', content: 'Ocorreu um erro. Tente novamente.' },
+        { role: 'assistant', content: t('Ocorreu um erro. Tente novamente.') },
       ]);
     } finally {
       setBusy(false);
@@ -76,7 +79,7 @@ export default function AssistantScreen() {
           style={styles.input}
           value={input}
           onChangeText={setInput}
-          placeholder="Escreva a sua pergunta…"
+          placeholder={t('Escreva a sua pergunta…')}
           placeholderTextColor={brand.muted}
           multiline
           maxLength={2000}
@@ -86,11 +89,11 @@ export default function AssistantScreen() {
           onPress={send}
           disabled={busy || input.trim() === ''}
         >
-          <Text style={styles.sendText}>Enviar</Text>
+          <Text style={styles.sendText}>{t('Enviar')}</Text>
         </Pressable>
       </View>
       <Text style={styles.disclaimer}>
-        Assistente de IA — pode cometer erros. Não partilhes palavras-passe nem códigos.
+        {t('Assistente de IA — pode cometer erros. Não partilhes palavras-passe nem códigos.')}
       </Text>
     </KeyboardAvoidingView>
   );

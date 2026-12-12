@@ -1,10 +1,24 @@
-import { Body, Controller, Get, Headers, Patch } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
 import {
   AuthUserOut,
   ProfileOut,
   ProfileUpdate,
   ShopProfileOut,
   ShopProfileUpdate,
+  VerificationDecision,
+  VerificationListOut,
 } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
 import { ZodBody } from '../../common/zod-body.js';
@@ -14,8 +28,10 @@ import {
   type ShopPatch,
   type ShopProfile,
   type UserPatch,
+  type VerificationRequest,
 } from './profile.service.js';
-import { RequireSession } from '../../common/access.guard.js';
+import type { VerificationView } from './verification.js';
+import { AdminOnly, RequireSession, staffActor } from '../../common/access.guard.js';
 
 function bearer(authz?: string): string | null {
   const m = /^Bearer\s+(.+)$/i.exec(authz ?? '');
@@ -54,5 +70,42 @@ export class ProfileController {
     @Headers('authorization') authz?: string,
   ): Promise<ShopProfile> {
     return this.profile.updateShop(bearer(authz), body);
+  }
+
+  /** The seller asks for the "Vendedor verificado" selo (GROW-02). */
+  @Returns(ShopProfileOut)
+  @RequireSession()
+  @Post('shop/verification')
+  @HttpCode(200)
+  requestVerification(@Headers('authorization') authz?: string): Promise<ShopProfile> {
+    return this.profile.requestVerification(bearer(authz));
+  }
+
+  /** Team: shops waiting for the verified selo, oldest request first. */
+  @Returns(VerificationListOut)
+  @AdminOnly('support')
+  @Get('admin/verification')
+  async verificationRequests(): Promise<{ items: VerificationRequest[] }> {
+    return { items: await this.profile.verificationRequests() };
+  }
+
+  /** Team: approve a shop, or decline it with the reason the seller will read. */
+  @AdminOnly('support')
+  @Post('admin/verification/:slug')
+  @HttpCode(200)
+  decideVerification(
+    @Param('slug') slug: string,
+    @Body(new ZodBody(VerificationDecision)) body: { approve: boolean; reason?: string },
+    @Req() req: Request,
+  ): Promise<{ slug: string; verification: VerificationView }> {
+    if (!/^[a-z0-9-]{1,80}$/.test(slug))
+      throw new NotFoundException({ message: 'Não encontrado.' });
+    const actor = staffActor(req);
+    return this.profile.decideVerification(
+      actor?.kind === 'staff' ? actor.userId : null,
+      slug,
+      body.approve,
+      body.reason,
+    );
   }
 }

@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { registerPushToken, unregisterPushToken } from './api';
+import { t } from './i18n';
 
 // Show alerts while the app is foregrounded (SDK 57 behaviour shape).
 Notifications.setNotificationHandler({
@@ -41,7 +42,7 @@ export async function registerForPush(): Promise<string | null> {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Alertas Nhonga',
+      name: t('Alertas Nhonga'),
       importance: Notifications.AndroidImportance.DEFAULT,
       lightColor: '#0DCC6C',
     });

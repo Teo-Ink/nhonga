@@ -5,6 +5,7 @@ import { PhoneField } from '@/components/auth/PhoneField';
 import { requestOtp, setToken, verifyOtp, type AuthUser } from '@/lib/api';
 import { phoneDigits, phoneOperator } from '@/lib/phone-input';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 // Sign-in in two short steps (number, then the code), small enough to sit
 // inside another screen. The listing form shows it at the last step, so a
@@ -29,7 +30,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
       setCode('');
       setStep('code');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Não foi possível enviar o código.');
+      setError(e instanceof Error ? e.message : t('Não foi possível enviar o código.'));
     } finally {
       setBusy(false);
     }
@@ -44,7 +45,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
       await setToken(r.sessionToken);
       onSignedIn(r.user);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'O código não está certo.');
+      setError(e instanceof Error ? e.message : t('O código não está certo.'));
     } finally {
       setBusy(false);
     }
@@ -52,11 +53,11 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>Entre para publicar</Text>
+      <Text style={styles.title}>{t('Entre para publicar')}</Text>
       {step === 'phone' ? (
         <>
           <Text style={styles.lead}>
-            Os compradores contactam-no por este número. Enviamos um código por SMS.
+            {t('Os compradores contactam-no por este número. Enviamos um código por SMS.')}
           </Text>
           <PhoneField
             value={phone}
@@ -69,13 +70,19 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
             disabled={busy || phoneOperator(phone) === null}
             accessibilityRole="button"
           >
-            <Text style={styles.ctaText}>{busy ? 'A enviar…' : 'Enviar código'}</Text>
+            <Text style={styles.ctaText}>{busy ? 'A enviar…' : t('Enviar código')}</Text>
           </Pressable>
         </>
       ) : (
         <>
-          <Text style={styles.lead}>Enviámos um código por SMS para +258 {phone}.</Text>
-          {devCode ? <Text style={styles.dev}>Código de teste: {devCode}</Text> : null}
+          <Text style={styles.lead}>
+            {t('Enviámos um código por SMS para +258')} {phone}.
+          </Text>
+          {devCode ? (
+            <Text style={styles.dev}>
+              {t('Código de teste:')} {devCode}
+            </Text>
+          ) : null}
           <CodeField
             value={code}
             onChange={setCode}
@@ -88,10 +95,10 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
             disabled={busy || code.length !== 6}
             accessibilityRole="button"
           >
-            <Text style={styles.ctaText}>{busy ? 'A verificar…' : 'Entrar'}</Text>
+            <Text style={styles.ctaText}>{busy ? 'A verificar…' : t('Entrar')}</Text>
           </Pressable>
           <Pressable onPress={() => setStep('phone')} accessibilityRole="button" hitSlop={8}>
-            <Text style={styles.link}>Usar outro número</Text>
+            <Text style={styles.link}>{t('Usar outro número')}</Text>
           </Pressable>
         </>
       )}

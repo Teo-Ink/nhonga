@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import type { CheckoutState } from './checkout';
 import { assertReleaseApiUrl } from './release-config';
+import { getLang, t } from './i18n';
 
 // The API base URL. Set EXPO_PUBLIC_API_URL to your machine's LAN address when
 // running on a physical device (localhost points at the phone itself), e.g.
@@ -79,7 +80,7 @@ export function priceLabel(
 ): string {
   if (priceCents > 0) return formatMZN(priceCents);
   const word = attributes?.['Preço'];
-  return word === 'Grátis' || word === 'A combinar' ? word : formatMZN(priceCents);
+  return word === 'Grátis' || word === 'A combinar' ? t(word) : formatMZN(priceCents);
 }
 export interface AuthUser {
   id: string;
@@ -92,7 +93,7 @@ export interface ChatMessage {
 }
 
 async function get<T>(path: string, auth = false): Promise<T> {
-  const headers: Record<string, string> = { 'accept-language': 'pt' };
+  const headers: Record<string, string> = { 'accept-language': getLang() };
   if (auth) {
     const token = await getToken();
     if (token) headers['authorization'] = `Bearer ${token}`;
@@ -110,7 +111,7 @@ async function post<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
-    'accept-language': 'pt',
+    'accept-language': getLang(),
     ...(idempotencyKey ? { 'idempotency-key': idempotencyKey } : {}),
   };
   if (auth) {
@@ -203,6 +204,8 @@ export interface Shop {
   displayName: string;
   isVerified: boolean;
   isPro: boolean;
+  /** "Loja fundadora" number (GROW-09), or null. */
+  founderNumber?: number | null;
   ratingAvg: number | null;
   ratingCount: number;
   location: string | null;
@@ -345,7 +348,7 @@ export async function createListing(input: NewListing): Promise<CreateListingRes
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'accept-language': 'pt',
+        'accept-language': getLang(),
         authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(input),
@@ -476,7 +479,7 @@ export async function deleteAccount(): Promise<void> {
     method: 'DELETE',
     headers: token ? { authorization: `Bearer ${token}` } : {},
   });
-  if (!res.ok) throw new Error('Não foi possível eliminar a conta. Tente de novo.');
+  if (!res.ok) throw new Error(t('Não foi possível eliminar a conta. Tente de novo.'));
 }
 
 export type ReportReason =
@@ -754,7 +757,7 @@ export async function unblockConversation(id: string): Promise<void> {
     method: 'DELETE',
     headers: token ? { authorization: `Bearer ${token}` } : {},
   });
-  if (!res.ok) throw new Error('Não foi possível desbloquear agora.');
+  if (!res.ok) throw new Error(t('Não foi possível desbloquear agora.'));
 }
 
 // ── Editing one of my listings ────────────────────────────────────
@@ -772,14 +775,46 @@ export async function updateListing(id: string, edit: ListingEdit): Promise<{ sl
     method: 'PATCH',
     headers: {
       'content-type': 'application/json',
-      'accept-language': 'pt',
+      'accept-language': getLang(),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(edit),
   });
   const data = (await res.json().catch(() => ({}))) as { slug?: string; message?: string };
   if (!res.ok || !data.slug) {
-    throw new Error(data.message ?? 'Não foi possível guardar as alterações. Tente de novo.');
+    throw new Error(data.message ?? t('Não foi possível guardar as alterações. Tente de novo.'));
   }
   return { slug: data.slug };
+}
+
+// ---- "Vendedor verificado" (GROW-02) ------------------------------------------
+
+export interface Verification {
+  state: 'none' | 'requested' | 'verified' | 'declined';
+  reason: string | null;
+}
+/** The selo state of the signed-in seller's shop, or null with no shop. */
+export async function myVerification(): Promise<Verification | null> {
+  const p = await get<{ shop: { verification: Verification } | null }>('/profile', true);
+  return p.shop?.verification ?? null;
+}
+/** Ask the team to verify the shop; answers with the new state. */
+export async function requestVerification(): Promise<Verification> {
+  const shop = await post<{ verification: Verification }>('/profile/shop/verification', {}, true);
+  return shop.verification;
+}
+
+// ---- Help with the price (GROW-06) --------------------------------------------
+
+export interface PriceHint {
+  count: number;
+  lowCents: number;
+  midCents: number;
+  highCents: number;
+}
+/** What similar listings ask, or null when there are too few to say. */
+export async function priceHint(category: string, title: string): Promise<PriceHint | null> {
+  const qs = new URLSearchParams({ category, title });
+  const r = await get<{ hint: PriceHint | null }>(`/catalog/price-hint?${qs.toString()}`);
+  return r.hint;
 }

@@ -3,6 +3,7 @@
 // edit; photos kept from before travel as their stored address, new ones as
 // data URLs (packages/shared ListingInput).
 import { groupThousands, needsPhotos, parsePrice } from './listing-form';
+import { t } from './i18n';
 
 export interface EditForm {
   title: string;
@@ -47,11 +48,11 @@ export type EditCheck =
 
 export function checkEdit(form: EditForm, category: string): EditCheck {
   const title = form.title.trim();
-  if (title.length < 3) return { ok: false, problem: 'O título precisa de 3 letras ou mais.' };
+  if (title.length < 3) return { ok: false, problem: t('O título precisa de 3 letras ou mais.') };
   const mt = form.price.trim() === '' ? 0 : parsePrice(form.price);
-  if (!Number.isFinite(mt) || mt < 0) return { ok: false, problem: 'Indique um preço válido.' };
+  if (!Number.isFinite(mt) || mt < 0) return { ok: false, problem: t('Indique um preço válido.') };
   if (needsPhotos(category) && form.photos.length === 0) {
-    return { ok: false, problem: 'Deixe pelo menos uma fotografia.' };
+    return { ok: false, problem: t('Deixe pelo menos uma fotografia.') };
   }
   return {
     ok: true,

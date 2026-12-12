@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Headers,
   HttpCode,
   Param,
@@ -12,6 +13,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
+import type { PriceHint } from './price-hint.js';
+import { ModerationService, type ListingAlert } from './moderation.service.js';
 import type {
   AttributeFilter,
   CategoryAttributeDto,
@@ -24,14 +27,21 @@ import type {
 import {
   ContactReveal,
   ListingEvent,
+  ListingImport,
   ListingInput,
   ListingReport,
   ListingStatus,
 } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
-import { ContactOut, ListingCreatedOut, ProductListOut } from '@nhonga/shared';
+import {
+  ContactOut,
+  ListingCreatedOut,
+  ListingImportOut,
+  PriceHintOut,
+  ProductListOut,
+} from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
-import { RequireSession } from '../../common/access.guard.js';
+import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
 const SORTS: readonly SortKey[] = ['relevance', 'price_asc', 'price_desc', 'rating', 'newest'];
 
@@ -50,7 +60,34 @@ interface CreateListingBody {
 /** Public catalogue browse. No auth (security: [] in the contract). */
 @Controller('catalog')
 export class CatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(
+    private readonly catalog: CatalogService,
+    private readonly moderation: ModerationService,
+  ) {}
+
+  /** Team: listings to look at — reported, suspiciously cheap, or from a
+   *  shop sharing its number with others (GROW-03). */
+  @AdminOnly('support')
+  @Get('admin/alerts')
+  async alerts(): Promise<{ items: ListingAlert[] }> {
+    return { items: await this.moderation.alerts() };
+  }
+
+  /** Team: take a listing off the site. */
+  @AdminOnly('support')
+  @Post('admin/products/:slug/suspend')
+  @HttpCode(200)
+  suspend(@Param('slug') slug: string): Promise<{ slug: string; status: 'suspended' }> {
+    return this.moderation.suspend(slug);
+  }
+
+  /** Team: nothing wrong with this listing; clear its alerts. */
+  @AdminOnly('support')
+  @Post('admin/products/:slug/dismiss')
+  @HttpCode(200)
+  dismiss(@Param('slug') slug: string): Promise<{ slug: string }> {
+    return this.moderation.dismiss(slug);
+  }
 
   @Returns(ProductListOut)
   @Get('products')
@@ -97,6 +134,20 @@ export class CatalogController {
     return this.catalog.homeStatsCached();
   }
 
+  /** What similar listings ask, for the publish form (GROW-06). */
+  @Returns(PriceHintOut)
+  @Get('price-hint')
+  @Header('cache-control', 'public, max-age=300')
+  async priceHint(
+    @Query('category') category?: string,
+    @Query('title') title?: string,
+  ): Promise<{ hint: PriceHint | null }> {
+    const cat = (category ?? '').trim().slice(0, 64);
+    const words = (title ?? '').trim().slice(0, 140);
+    if (!/^[a-z0-9-]+$/.test(cat) || words.length < 3) return { hint: null };
+    return { hint: await this.catalog.priceHint(cat, words) };
+  }
+
   /** Provinces for the location search picker. */
   @Get('provinces')
   provinces(): Promise<ReadonlyArray<{ code: string; name: string }>> {
@@ -107,6 +158,30 @@ export class CatalogController {
   @Get('districts')
   districts(): Promise<ReadonlyArray<{ id: string; name: string; province: string }>> {
     return this.catalog.districts();
+  }
+
+  /** A shop's catalogue from a spreadsheet (GROW-07): up to 100 rows, each
+   *  published with the form's checks; the answer reports every row. */
+  @Returns(ListingImportOut)
+  @RequireSession()
+  @Post('products/import')
+  @HttpCode(200)
+  importListings(
+    @Body(new ZodBody(ListingImport))
+    body: {
+      rows: Array<{
+        title: string;
+        category: string;
+        description?: string;
+        priceCents: number;
+        districtId?: string;
+        attributes?: Record<string, string>;
+      }>;
+    },
+    @Headers('authorization') authz?: string,
+  ): ReturnType<CatalogService['importListings']> {
+    const token = authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
+    return this.catalog.importListings(body.rows, token);
   }
 
   /** Create a listing ("Publicar"). Needs a session; 10 per shop per day. */

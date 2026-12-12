@@ -10,6 +10,7 @@ import {
   IconCamera,
 } from '../../../components/icons';
 import { PhotoUpload } from '../../../components/PhotoUpload';
+import { PriceHint } from '../../../components/vender/PriceHint';
 import { useSession } from '../../../components/auth/SessionProvider';
 import { PhoneConfirm } from '../../../components/auth/PhoneConfirm';
 import { formatPrice } from '../../../lib/format';
@@ -438,6 +439,15 @@ export default function NewListingPage() {
         <a className="btn contactbtn contactbtn--wa newlisting__share" href={share}>
           {t.done_share}
         </a>
+        <a
+          className="btn btn--ghost"
+          href={`/api/share/${published.slug}.png`}
+          download={`nhonga-${published.slug}.png`}
+          target="_blank"
+          rel="noopener"
+        >
+          {t.done_status}
+        </a>
         <a className="btn btn--ghost" href={`/produto/${published.slug}`}>
           {t.done_view}
         </a>
@@ -705,6 +715,12 @@ export default function NewListingPage() {
                       aria-invalid={submitted && !priceValid}
                     />
                   </label>
+                  <PriceHint
+                    category={category}
+                    title={title}
+                    onUse={(cents) => setPrice(groupThousands(String(Math.round(cents / 100))))}
+                    t={{ hint: t.price_hint, use: t.price_hint_use }}
+                  />
                   <label className="newlisting__check">
                     <input
                       type="checkbox"

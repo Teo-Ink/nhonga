@@ -65,6 +65,23 @@ export const ListingInput = z.object({
   /** Category fields plus "Estado" and "Negociável": label → short text. */
   attributes: z.record(z.string().max(40), z.string().max(120)).optional(),
 });
+/** A shop's catalogue in one go (GROW-07): rows from a spreadsheet, no
+ *  photos (added afterwards, listing by listing). */
+export const ListingImport = z.object({
+  rows: z
+    .array(
+      ListingInput.pick({
+        title: true,
+        category: true,
+        description: true,
+        priceCents: true,
+        districtId: true,
+        attributes: true,
+      }),
+    )
+    .min(1)
+    .max(100),
+});
 // ── Profile (ACC-01) ─────────────────────────────────────────────────────────
 /** A person's own details. A field left out is left as it is. */
 export const ProfileUpdate = z.object({
@@ -205,6 +222,14 @@ export const StaffGrant = z.object({
   phone: required(20),
   role: z.enum(['admin', 'support', 'finance']),
 });
+/** Staff decision on a seller's verification request (GROW-02). A decline
+ *  carries the reason the seller will read. */
+export const VerificationDecision = z
+  .object({ approve: z.boolean(), reason: z.string().trim().max(500).optional() })
+  .refine((v) => v.approve || (v.reason ?? '').length >= 5, {
+    message: 'Diga ao vendedor porque não foi aprovado.',
+    path: ['reason'],
+  });
 export const WalletBoost = z.object({ productId: id, planCode: required(32) });
 /** Subscribe to a Nhonga Pro plan; an empty body means one month of Pro Loja. */
 export const WalletPro = z
@@ -294,12 +319,14 @@ export const API_BODIES = {
   SocialCompleteApp,
   AppHandoffExchange,
   ListingInput,
+  ListingImport,
   ListingStatus,
   ListingEvent,
   ListingReport,
   ContactReveal,
   ProfileUpdate,
   ShopProfileUpdate,
+  VerificationDecision,
   ClientErrorReport,
   ComplaintCreate,
   ComplaintResolve,

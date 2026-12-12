@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Saved searches ("Avisar-me") from the app, in the website's own shape, so a
 // search saved on the phone also opens on the site and the other way round.
 // href = the site's search page; query = the filters the API matches against
@@ -47,7 +48,10 @@ export function savedSearchFor(s: SearchState): SavedSearchInput | null {
   }
   const what = q ? `«${q}»` : '';
   const where = s.categoryLabel ?? s.category;
-  const label = (what && where ? `${what} em ${where}` : what || where).slice(0, 80);
+  const label = (what && where ? t('{what} em {where}', { what, where }) : what || where).slice(
+    0,
+    80,
+  );
   return { label, href: `/pesquisa?${params.toString()}`, query };
 }
 

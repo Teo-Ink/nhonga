@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { IconMapPin } from './icons';
+import { IconCheck, IconMapPin } from './icons';
 import { FavoriteButton } from './FavoriteButton';
 import { postedLabel } from './ProductCard';
 import type { ProductListItem } from '../lib/api';
@@ -66,6 +66,12 @@ export function ListingRow({ p, t }: { p: ProductListItem; t: Dictionary }) {
             <span className="lrow__loc">
               <IconMapPin width={13} height={13} aria-hidden />
               {p.location ?? p.vendor.displayName}
+              {p.vendor.isVerified ? (
+                <span className="lcard__verified" title={t.common.verified}>
+                  <IconCheck width={11} height={11} aria-hidden />
+                  <span className="sr-only">{t.common.verified}</span>
+                </span>
+              ) : null}
             </span>
             {posted ? <span className="lrow__date">{posted}</span> : null}
           </div>

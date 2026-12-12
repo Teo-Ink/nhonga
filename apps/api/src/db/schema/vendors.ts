@@ -39,6 +39,9 @@ export const vendor = pgTable(
      *  answerable. Enforced in the service layer, not by a constraint, because the column is
      *  also used for information requests. */
     kycReason: text('kyc_reason'),
+    /** When the seller asked for the verified selo (GROW-02); cleared when the
+     *  team approves or declines. */
+    verificationRequestedAt: timestamp('verification_requested_at', { withTimezone: true }),
 
     /** Paid "Loja Pro" subscription: the shop carries the verified selo and Pro
      *  benefits while this is in the future. Set by the subscriptions module. */
@@ -46,6 +49,12 @@ export const vendor = pgTable(
     /** Which Nhonga Pro plan (pro_basico | pro_loja | pro_stand); null = none.
      *  Limits come from modules/subscriptions/plans.ts. */
     proPlan: text('pro_plan'),
+    /** "Loja fundadora" number (GROW-09): 1 for the first shop to join the
+     *  launch offer; null for every other shop. */
+    founderNumber: integer('founder_number'),
+    /** Free 7-day highlights earned by inviting friends (GROW-08). Unlike the
+     *  plan's, they work without an active Pro plan. */
+    giftBoosts: integer('gift_boosts').notNull().default(0),
     /** 7-day highlights included in the plan and not yet used. */
     boostCredits: integer('boost_credits').notNull().default(0),
     /** The pro_until value the "ends in 3 days" notice was sent for (PRO-04). */

@@ -11,7 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Invite landing (H). A friendly welcome for a referred visitor, with the code
-// shown and a create-account CTA. Attribution is not wired (honest demo).
+// shown and a create-account CTA. The code is kept in a cookie and credited at
+// sign-up; the inviter is rewarded when this visitor publishes (GROW-08).
 export default async function InviteLanding({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const { t } = await getDictionary();

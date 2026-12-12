@@ -152,6 +152,18 @@ export class BannersController {
     }
   }
 
+  /** Public: a listing's share picture (og:image, WhatsApp Status). One hour
+   *  of cache: the price or photo can change, the address stays the same. */
+  @Get('share/:slug.png')
+  @Header('cache-control', 'public, max-age=3600')
+  @Header('cross-origin-resource-policy', 'cross-origin')
+  @Header('access-control-allow-origin', '*')
+  async share(@Param('slug') slug: string): Promise<StreamableFile> {
+    const png = await this.banners.shareCard(slug.replace(/\.png$/i, ''));
+    if (!png) throw new NotFoundException({ message: 'Anúncio não encontrado.' });
+    return new StreamableFile(png, { type: 'image/png', disposition: 'inline' });
+  }
+
   /** Public SVG — served with a long cache (banner content is immutable).
    *  CORP allows the mobile app (served from a different origin) to load it. */
   @Get(':id.svg')

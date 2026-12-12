@@ -20,6 +20,7 @@ import { checkEdit, formFrom, type EditForm } from '@/lib/listing-edit';
 import { MAX_PHOTOS, groupThousands, photosFit } from '@/lib/listing-form';
 import { photoProblemText, pickFromGallery, takePhoto } from '@/lib/listing-photos';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 /** Edit one of my listings: photos, title, price and description. */
 export default function EditListingScreen() {
@@ -61,7 +62,8 @@ export default function EditListingScreen() {
       else left = true;
     }
     set({ photos: next });
-    if (left) setPhotoNote(`Nem todas as fotos couberam. Um anúncio leva até ${MAX_PHOTOS}.`);
+    if (left)
+      setPhotoNote(t('Nem todas as fotos couberam. Um anúncio leva até {n}.', { n: MAX_PHOTOS }));
     else if (r.problem) setPhotoNote(photoProblemText(r.problem));
   }
 
@@ -76,10 +78,10 @@ export default function EditListingScreen() {
     setBusy(true);
     try {
       await updateListing(product.id, check.edit);
-      Alert.alert('Anúncio', 'Alterações guardadas.');
+      Alert.alert(t('Anúncio'), t('Alterações guardadas.'));
       router.back();
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : 'Não foi possível guardar. Tente de novo.');
+      setProblem(e instanceof Error ? e.message : t('Não foi possível guardar. Tente de novo.'));
     } finally {
       setBusy(false);
     }
@@ -88,15 +90,15 @@ export default function EditListingScreen() {
   if (failed) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Editar anúncio' }} />
-        <Text style={styles.muted}>Não foi possível abrir o anúncio.</Text>
+        <Stack.Screen options={{ title: t('Editar anúncio') }} />
+        <Text style={styles.muted}>{t('Não foi possível abrir o anúncio.')}</Text>
       </View>
     );
   }
   if (!form || !product) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Editar anúncio' }} />
+        <Stack.Screen options={{ title: t('Editar anúncio') }} />
         <ActivityIndicator color={brand.primary} />
       </View>
     );
@@ -108,12 +110,12 @@ export default function EditListingScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
     >
-      <Stack.Screen options={{ title: 'Editar anúncio' }} />
+      <Stack.Screen options={{ title: t('Editar anúncio') }} />
       <ScrollView
         contentContainerStyle={[styles.page, { paddingBottom: space.xl * 2 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.label}>Fotografias</Text>
+        <Text style={styles.label}>{t('Fotografias')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photoRow}>
           {form.photos.map((p, i) => (
             <View key={`${i}-${p.slice(-24)}`} style={styles.photo}>
@@ -124,18 +126,18 @@ export default function EditListingScreen() {
                 }
                 accessibilityRole="button"
                 accessibilityLabel={
-                  i === 0 ? 'Fotografia de capa' : `Usar a foto ${i + 1} como capa`
+                  i === 0 ? t('Fotografia de capa') : t('Usar a foto {n} como capa', { n: i + 1 })
                 }
               >
                 <Image source={{ uri: imageUri(p) ?? p }} style={styles.photoImg} />
               </Pressable>
-              {i === 0 ? <Text style={styles.cover}>Capa</Text> : null}
+              {i === 0 ? <Text style={styles.cover}>{t('Capa')}</Text> : null}
               <Pressable
                 style={styles.remove}
                 hitSlop={8}
                 onPress={() => set({ photos: form.photos.filter((_, n) => n !== i) })}
                 accessibilityRole="button"
-                accessibilityLabel={`Tirar a foto ${i + 1}`}
+                accessibilityLabel={t('Tirar a foto {n}', { n: i + 1 })}
               >
                 <Ionicons name="close" size={16} color="#fff" />
               </Pressable>
@@ -148,52 +150,52 @@ export default function EditListingScreen() {
                 onPress={() => void addPhotos('gallery')}
                 disabled={photoBusy}
                 accessibilityRole="button"
-                accessibilityLabel="Juntar fotografias da galeria"
+                accessibilityLabel={t('Juntar fotografias da galeria')}
               >
                 <Ionicons name="images-outline" size={22} color={brand.primary} />
-                <Text style={styles.addText}>Galeria</Text>
+                <Text style={styles.addText}>{t('Galeria')}</Text>
               </Pressable>
               <Pressable
                 style={styles.add}
                 onPress={() => void addPhotos('camera')}
                 disabled={photoBusy}
                 accessibilityRole="button"
-                accessibilityLabel="Tirar uma fotografia"
+                accessibilityLabel={t('Tirar uma fotografia')}
               >
                 <Ionicons name="camera-outline" size={22} color={brand.primary} />
-                <Text style={styles.addText}>Câmara</Text>
+                <Text style={styles.addText}>{t('Câmara')}</Text>
               </Pressable>
             </View>
           ) : null}
         </ScrollView>
         <Text style={styles.hint}>
-          {photoBusy ? 'A preparar as fotografias…' : 'Toque numa foto para a pôr como capa.'}
+          {photoBusy ? t('A preparar as fotografias…') : t('Toque numa foto para a pôr como capa.')}
         </Text>
         {photoNote ? <Text style={styles.problem}>{photoNote}</Text> : null}
 
-        <Text style={styles.label}>Título</Text>
+        <Text style={styles.label}>{t('Título')}</Text>
         <TextInput
           style={styles.input}
           value={form.title}
           onChangeText={(title) => set({ title })}
           maxLength={140}
-          accessibilityLabel="Título"
+          accessibilityLabel={t('Título')}
         />
 
-        <Text style={styles.label}>Preço</Text>
+        <Text style={styles.label}>{t('Preço')}</Text>
         <View style={styles.priceRow}>
           <TextInput
             style={[styles.input, styles.priceInput]}
             value={form.price}
             onChangeText={(v) => set({ price: groupThousands(v) })}
             keyboardType="number-pad"
-            placeholder="A combinar"
-            accessibilityLabel="Preço em meticais"
+            placeholder={t('A combinar')}
+            accessibilityLabel={t('Preço em meticais')}
           />
-          <Text style={styles.currency}>MT</Text>
+          <Text style={styles.currency}>{t('MT')}</Text>
         </View>
 
-        <Text style={styles.label}>Descrição</Text>
+        <Text style={styles.label}>{t('Descrição')}</Text>
         <TextInput
           style={[styles.input, styles.multiline]}
           value={form.description}
@@ -201,10 +203,12 @@ export default function EditListingScreen() {
           multiline
           maxLength={4000}
           textAlignVertical="top"
-          accessibilityLabel="Descrição"
+          accessibilityLabel={t('Descrição')}
         />
 
-        <Text style={styles.hint}>Categoria: {product.category.name} (não muda).</Text>
+        <Text style={styles.hint}>
+          {t('Categoria: {name} (não muda).', { name: product.category.name })}
+        </Text>
         {problem ? (
           <Text style={styles.problem} accessibilityRole="alert">
             {problem}
@@ -219,7 +223,7 @@ export default function EditListingScreen() {
           {busy ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.saveText}>Guardar alterações</Text>
+            <Text style={styles.saveText}>{t('Guardar alterações')}</Text>
           )}
         </Pressable>
       </ScrollView>

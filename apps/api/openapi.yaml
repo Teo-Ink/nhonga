@@ -989,6 +989,33 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /banners/share/{slug}.png:
+    get:
+      tags:
+        - banners
+      operationId: Banners_share
+      summary: GET /banners/share/{slug}.png
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /banners/unapply:
     post:
       tags:
@@ -1013,6 +1040,104 @@ paths:
         "400":
           $ref: "#/components/responses/Problem"
         "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /catalog/admin/alerts:
+    get:
+      tags:
+        - catalog
+      operationId: Catalog_alerts
+      summary: GET /catalog/admin/alerts
+      parameters:
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /catalog/admin/products/{slug}/dismiss:
+    post:
+      tags:
+        - catalog
+      operationId: Catalog_dismiss
+      summary: POST /catalog/admin/products/{slug}/dismiss
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /catalog/admin/products/{slug}/suspend:
+    post:
+      tags:
+        - catalog
+      operationId: Catalog_suspend
+      summary: POST /catalog/admin/products/{slug}/suspend
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         "429":
           $ref: "#/components/responses/Problem"
@@ -1125,6 +1250,37 @@ paths:
             application/json:
               schema: {}
         "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /catalog/price-hint:
+    get:
+      tags:
+        - catalog
+      operationId: Catalog_priceHint
+      summary: GET /catalog/price-hint
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: title
+          in: query
+          required: false
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceHintOut"
+        "400":
           $ref: "#/components/responses/Problem"
         "429":
           $ref: "#/components/responses/Problem"
@@ -1428,6 +1584,36 @@ paths:
         "400":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /catalog/products/import:
+    post:
+      tags:
+        - catalog
+      operationId: Catalog_importListings
+      summary: POST /catalog/products/import
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListingImport"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingImportOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
           $ref: "#/components/responses/Problem"
         "429":
           $ref: "#/components/responses/Problem"
@@ -2432,6 +2618,76 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /profile/admin/verification:
+    get:
+      tags:
+        - profile
+      operationId: Profile_verificationRequests
+      summary: GET /profile/admin/verification
+      parameters:
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationListOut"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /profile/admin/verification/{slug}:
+    post:
+      tags:
+        - profile
+      operationId: Profile_decideVerification
+      summary: POST /profile/admin/verification/{slug}
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerificationDecision"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /profile/me:
     patch:
       tags:
@@ -2486,6 +2742,28 @@ paths:
                 $ref: "#/components/schemas/ShopProfileOut"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /profile/shop/verification:
+    post:
+      tags:
+        - profile
+      operationId: Profile_requestVerification
+      summary: POST /profile/shop/verification
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopProfileOut"
         "401":
           $ref: "#/components/responses/Problem"
         "429":
@@ -2819,6 +3097,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StaffMeOut"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /subscriptions/founders:
+    get:
+      tags:
+        - subscriptions
+      operationId: Subscriptions_foundersStatus
+      summary: GET /subscriptions/founders
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FounderStatusOut"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /subscriptions/founders/claim:
+    post:
+      tags:
+        - subscriptions
+      operationId: Subscriptions_claimFounder
+      summary: POST /subscriptions/founders/claim
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FounderStatusOut"
         "401":
           $ref: "#/components/responses/Problem"
         "429":
@@ -3301,6 +3623,49 @@ components:
         - title
         - category
         - priceCents
+    ListingImport:
+      type: object
+      properties:
+        rows:
+          minItems: 1
+          maxItems: 100
+          type: array
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+                minLength: 1
+                maxLength: 140
+              category:
+                type: string
+                minLength: 1
+                maxLength: 64
+              description:
+                type: string
+                maxLength: 4000
+              priceCents:
+                type: integer
+                minimum: 0
+                maximum: 100000000000
+              districtId:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              attributes:
+                type: object
+                propertyNames:
+                  type: string
+                  maxLength: 40
+                additionalProperties:
+                  type: string
+                  maxLength: 120
+            required:
+              - title
+              - category
+              - priceCents
+      required:
+        - rows
     ListingStatus:
       type: object
       properties:
@@ -3382,6 +3747,16 @@ components:
           type: boolean
         showPhone:
           type: boolean
+    VerificationDecision:
+      type: object
+      properties:
+        approve:
+          type: boolean
+        reason:
+          type: string
+          maxLength: 500
+      required:
+        - approve
     ClientErrorReport:
       type: object
       properties:
@@ -4621,6 +4996,24 @@ components:
           type: boolean
         showPhone:
           type: boolean
+        verification:
+          type: object
+          properties:
+            state:
+              type: string
+              enum:
+                - none
+                - requested
+                - verified
+                - declined
+            reason:
+              type:
+                - string
+                - "null"
+          required:
+            - state
+            - reason
+          additionalProperties: false
       required:
         - slug
         - displayName
@@ -4630,6 +5023,7 @@ components:
         - contactPhone
         - showWhatsapp
         - showPhone
+        - verification
       additionalProperties: false
     ProfileOut:
       type: object
@@ -4691,6 +5085,24 @@ components:
                   type: boolean
                 showPhone:
                   type: boolean
+                verification:
+                  type: object
+                  properties:
+                    state:
+                      type: string
+                      enum:
+                        - none
+                        - requested
+                        - verified
+                        - declined
+                    reason:
+                      type:
+                        - string
+                        - "null"
+                  required:
+                    - state
+                    - reason
+                  additionalProperties: false
               required:
                 - slug
                 - displayName
@@ -4700,6 +5112,7 @@ components:
                 - contactPhone
                 - showWhatsapp
                 - showPhone
+                - verification
               additionalProperties: false
             - type: "null"
       required:
@@ -4885,4 +5298,179 @@ components:
           const: true
       required:
         - ok
+      additionalProperties: false
+    VerificationRequestOut:
+      type: object
+      properties:
+        slug:
+          type: string
+        displayName:
+          type: string
+        districtName:
+          type:
+            - string
+            - "null"
+        ownerName:
+          type:
+            - string
+            - "null"
+        ownerPhone:
+          type:
+            - string
+            - "null"
+        activeListings:
+          type: number
+        requestedAt:
+          type: string
+          description: ISO 8601
+        createdAt:
+          type: string
+          description: ISO 8601
+      required:
+        - slug
+        - displayName
+        - districtName
+        - ownerName
+        - ownerPhone
+        - activeListings
+        - requestedAt
+        - createdAt
+      additionalProperties: false
+    VerificationListOut:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              slug:
+                type: string
+              displayName:
+                type: string
+              districtName:
+                type:
+                  - string
+                  - "null"
+              ownerName:
+                type:
+                  - string
+                  - "null"
+              ownerPhone:
+                type:
+                  - string
+                  - "null"
+              activeListings:
+                type: number
+              requestedAt:
+                type: string
+                description: ISO 8601
+              createdAt:
+                type: string
+                description: ISO 8601
+            required:
+              - slug
+              - displayName
+              - districtName
+              - ownerName
+              - ownerPhone
+              - activeListings
+              - requestedAt
+              - createdAt
+            additionalProperties: false
+      required:
+        - items
+      additionalProperties: false
+    PriceHintOut:
+      type: object
+      properties:
+        hint:
+          anyOf:
+            - type: object
+              properties:
+                count:
+                  type: number
+                lowCents:
+                  type: number
+                midCents:
+                  type: number
+                highCents:
+                  type: number
+              required:
+                - count
+                - lowCents
+                - midCents
+                - highCents
+              additionalProperties: false
+            - type: "null"
+      required:
+        - hint
+      additionalProperties: false
+    ListingImportOut:
+      type: object
+      properties:
+        created:
+          type: number
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: number
+              ok:
+                type: boolean
+              slug:
+                type:
+                  - string
+                  - "null"
+              error:
+                type:
+                  - string
+                  - "null"
+            required:
+              - row
+              - ok
+              - slug
+              - error
+            additionalProperties: false
+      required:
+        - created
+        - results
+      additionalProperties: false
+    FounderStatusOut:
+      type: object
+      properties:
+        slots:
+          type: number
+        taken:
+          type: number
+        days:
+          type: number
+        endsAt:
+          type: string
+          description: ISO 8601
+        open:
+          type: boolean
+        mine:
+          type:
+            - number
+            - "null"
+        refusal:
+          anyOf:
+            - type: string
+              enum:
+                - closed
+                - full
+                - already
+                - no_listing
+            - type: "null"
+      required:
+        - slots
+        - taken
+        - days
+        - endsAt
+        - open
+        - mine
+        - refusal
       additionalProperties: false

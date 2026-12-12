@@ -25,6 +25,8 @@ export class ReferralsController {
   async summary(@Headers('authorization') authz?: string): Promise<{
     code: string;
     friends: number;
+    sellers: number;
+    highlights: number;
     rewarded: number;
     pointsEarned: number;
   }> {

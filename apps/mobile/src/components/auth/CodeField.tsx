@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { cleanCode } from '@/lib/phone-input';
 import { brand, radius, space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 const LENGTH = 6;
 
@@ -24,7 +25,7 @@ export function CodeField({
   const input = useRef<TextInputInstance>(null);
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Código de 6 dígitos</Text>
+      <Text style={styles.label}>{t('Código de 6 dígitos')}</Text>
       <Pressable
         onPress={() => input.current?.focus()}
         style={styles.boxes}
@@ -63,7 +64,7 @@ export function CodeField({
         maxLength={LENGTH}
         autoFocus
         caretHidden
-        accessibilityLabel="Código de 6 dígitos"
+        accessibilityLabel={t('Código de 6 dígitos')}
       />
     </View>
   );

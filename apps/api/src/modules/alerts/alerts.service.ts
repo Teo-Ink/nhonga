@@ -177,8 +177,9 @@ export class AlertsService {
         body: `${r.label} — toque para ver`,
         href: r.href,
         smsText: sms,
+        whatsapp: { count: newCount, label: r.label, href: r.href },
       });
-      sent = delivered.sms;
+      sent = delivered.whatsapp || delivered.sms;
       push = delivered.push;
       inApp = delivered.inApp;
     }

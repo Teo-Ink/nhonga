@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand, shadow } from '@/lib/theme';
 import { tabBarFrame } from '@/lib/tab-bar';
+import { t } from '@/lib/i18n';
 
 export default function TabsLayout() {
   const router = useRouter();
@@ -37,10 +38,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Nhonga',
+          title: t('Nhonga'),
           // The home screen draws its own bar: symbol + search (UX-15).
           headerShown: false,
-          tabBarLabel: 'Início',
+          tabBarLabel: t('Início'),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'home' : 'home-outline'} size={28} color={color as string} />
           ),
@@ -49,7 +50,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="favoritos"
         options={{
-          title: 'Favoritos',
+          title: t('Favoritos'),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'heart' : 'heart-outline'}
@@ -62,7 +63,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="vender"
         options={{
-          title: 'Vender',
+          title: t('Vender'),
           // A raised orange button, as in the website's phone menu: selling is
           // the one action the whole app leads to.
           tabBarLabelStyle: { fontSize: 12, fontWeight: '800', color: brand.primary },
@@ -84,7 +85,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="assistente"
         options={{
-          title: 'Assistente',
+          title: t('Assistente'),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline'}
@@ -97,7 +98,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="conta"
         options={{
-          title: 'Conta',
+          title: t('Conta'),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'person' : 'person-outline'}

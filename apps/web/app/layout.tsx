@@ -75,7 +75,7 @@ export const viewport = {
 
 // Before first paint, restore the theme and the "poupar dados" preference so
 // there is no flash of the wrong theme or of the hero video on data-saver.
-const bootScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('theme');d.setAttribute('data-theme',t==='dark'?'dark':'light');if(localStorage.getItem('nhonga:save-data')==='1'){d.setAttribute('data-save-data','on');}}catch(e){}})();`;
+const bootScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('theme');d.setAttribute('data-theme',t==='dark'?'dark':'light');if(localStorage.getItem('nhonga:save-data')==='1'){d.setAttribute('data-save-data','on');document.cookie='nhonga_sd=1; path=/; max-age=31536000; samesite=lax';}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { locale, t } = await getDictionary();

@@ -9,6 +9,7 @@ import type { AppConfig } from '../../config/config.schema.js';
 import { NotificationsService } from './notifications.service.js';
 import { createSmsSender, type SmsSender } from './sms.sender.js';
 import { createPushSender, type PushMessage, type PushSender } from './push.sender.js';
+import { WhatsAppAlertSender } from './whatsapp.sender.js';
 
 /**
  * The outbound delivery layer: SMS (gateway or mock) and native push (Expo or
@@ -19,6 +20,8 @@ import { createPushSender, type PushMessage, type PushSender } from './push.send
 @Injectable()
 export class DeliveryService {
   private readonly sms: SmsSender;
+  /** Null when WhatsApp is not configured or its alert template is off. */
+  private readonly whatsapp: WhatsAppAlertSender | null = WhatsAppAlertSender.fromEnv();
   private readonly push: PushSender;
 
   constructor(
@@ -98,10 +101,21 @@ export class DeliveryService {
    */
   async notifyPhone(
     phoneE164: string,
-    msg: { title: string; body: string; href?: string; smsText: string },
-  ): Promise<{ sms: boolean; push: number; inApp: boolean }> {
+    msg: {
+      title: string;
+      body: string;
+      href?: string;
+      smsText: string;
+      /** When set, WhatsApp is tried first and SMS is the fallback (GROW-10). */
+      whatsapp?: { count: number; label: string; href: string };
+    },
+  ): Promise<{ sms: boolean; whatsapp: boolean; push: number; inApp: boolean }> {
     const userId = await this.userIdForPhone(phoneE164);
-    const smsRes = await this.sms.send(phoneE164, msg.smsText);
+    const wa =
+      msg.whatsapp && this.whatsapp
+        ? await this.whatsapp.send(phoneE164, msg.whatsapp)
+        : { sent: false };
+    const smsRes = wa.sent ? { sent: false } : await this.sms.send(phoneE164, msg.smsText);
     let push = 0;
     let inApp = false;
     if (userId) {
@@ -118,6 +132,6 @@ export class DeliveryService {
       });
       inApp = true;
     }
-    return { sms: smsRes.sent, push, inApp };
+    return { sms: smsRes.sent, whatsapp: wa.sent, push, inApp };
   }
 }

@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import splashIcon from '@/assets/images/splash-icon.png';
+import { t } from '@/lib/i18n';
 
 // The opening of the app (BRAND-03). The system splash shows the Nhonga
 // symbol on green; this view starts as the very same picture, at the same
@@ -86,7 +87,7 @@ export function AnimatedSplash() {
       pointerEvents="none"
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Nhonga"
+      accessibilityLabel={t('Nhonga')}
       onLayout={() => {
         // This view now covers the screen with the same picture: hand over.
         SplashScreen.hide();
@@ -97,8 +98,8 @@ export function AnimatedSplash() {
         <Animated.Image source={splashIcon} style={[styles.icon, logoStyle]} />
       </View>
       <Animated.View style={[styles.words, wordStyle]}>
-        <Text style={styles.name}>Nhonga</Text>
-        <Text style={styles.line}>Compre e venda em Moçambique</Text>
+        <Text style={styles.name}>{t('Nhonga')}</Text>
+        <Text style={styles.line}>{t('Compre e venda em Moçambique')}</Text>
       </Animated.View>
     </Animated.View>
   );

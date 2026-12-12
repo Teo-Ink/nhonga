@@ -71,7 +71,11 @@ describe('ExpoPushSender with no valid tokens', () => {
 // AUTH-12: sign-in codes by WhatsApp, and the BudgetSMS adapter.
 import { BudgetSmsSender, createSmsSender as makeSms } from './sms.sender.js';
 import {
+  WhatsAppAlertSender,
   WhatsAppOtpSender,
+  alertTemplateFromEnv,
+  alertTemplatePayload,
+  cleanParam,
   otpTemplatePayload,
   whatsAppConfigFromEnv,
   type WhatsAppConfig,
@@ -143,6 +147,51 @@ describe('WhatsApp sign-in code', () => {
     await new WhatsAppOtpSender(WA, spy).sendCode('+258841234567', '123456');
     expect(seen.url).toBe('https://graph.facebook.com/v21.0/1234567890/messages');
     expect(seen.auth).toBe('Bearer test-token');
+  });
+});
+
+describe('WhatsApp search alert (GROW-10)', () => {
+  it('uses alerta_pesquisa unless turned off', () => {
+    expect(alertTemplateFromEnv({})).toBe('alerta_pesquisa');
+    expect(alertTemplateFromEnv({ WHATSAPP_ALERT_TEMPLATE: 'off' })).toBeNull();
+    expect(alertTemplateFromEnv({ WHATSAPP_ALERT_TEMPLATE: 'outro' })).toBe('outro');
+    expect(WhatsAppAlertSender.fromEnv({})).toBeNull();
+  });
+
+  it('fills count, label and the link path', () => {
+    const p = alertTemplatePayload(WA, 'alerta_pesquisa', '+258841234567', {
+      count: 3,
+      label: 'Toyota\nem   Maputo',
+      href: '/pesquisa?q=toyota',
+    }) as {
+      template: {
+        name: string;
+        language: { code: string };
+        components: { type: string; parameters: { text: string }[] }[];
+      };
+    };
+    expect(p.template.name).toBe('alerta_pesquisa');
+    expect(p.template.language.code).toBe('pt_PT');
+    expect(p.template.components[0]!.parameters.map((x) => x.text)).toEqual([
+      '3',
+      'Toyota em Maputo',
+    ]);
+    expect(p.template.components[1]!.parameters[0]!.text).toBe('pesquisa?q=toyota');
+  });
+
+  it('keeps long labels short', () => {
+    expect(cleanParam('a'.repeat(80), 60)).toHaveLength(60);
+  });
+
+  it('reports a refused template as not sent, so SMS goes instead', async () => {
+    const refused = (async () =>
+      new Response(JSON.stringify({ error: { code: 132001 } }), { status: 404 })) as typeof fetch;
+    const r = await new WhatsAppAlertSender(WA, 'alerta_pesquisa', refused).send('+258841234567', {
+      count: 1,
+      label: 'x',
+      href: '/',
+    });
+    expect(r.sent).toBe(false);
   });
 });
 

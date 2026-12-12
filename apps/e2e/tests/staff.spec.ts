@@ -51,6 +51,8 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await expect(page.getByText('Sessão de equipa: Administrador.')).toBeVisible();
   await expect(page.getByRole('tab')).toHaveText([
     'Reclamações',
+    'Alertas',
+    'Verificações',
     'Pagamentos',
     'Publicidade',
     'Destaques',
@@ -78,12 +80,14 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await page.getByRole('button', { name: 'Dar acesso' }).click();
   await expect(page.getByText('Acesso dado.')).toBeVisible();
 
-  // Support sees complaints and payments, not the team or the record, and
+  // Support sees complaints, verifications and payments, not the team or the record, and
   // cannot refund.
   await theirPage.goto('/equipa');
   await expect(theirPage.getByText('Sessão de equipa: Apoio.')).toBeVisible();
   await expect(theirPage.getByRole('tab')).toHaveText([
     'Reclamações',
+    'Alertas',
+    'Verificações',
     'Pagamentos',
     'Publicidade',
     'Destaques',

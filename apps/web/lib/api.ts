@@ -294,6 +294,8 @@ export interface ShopDetail {
   displayName: string;
   isVerified: boolean;
   isPro: boolean;
+  /** "Loja fundadora" number (GROW-09), or null. */
+  founderNumber?: number | null;
   ratingAvg: number | null;
   ratingCount: number;
   location: string | null;
