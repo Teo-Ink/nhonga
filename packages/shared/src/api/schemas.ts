@@ -65,6 +65,23 @@ export const ListingInput = z.object({
   /** Category fields plus "Estado" and "Negociável": label → short text. */
   attributes: z.record(z.string().max(40), z.string().max(120)).optional(),
 });
+/** A shop's catalogue in one go (GROW-07): rows from a spreadsheet, no
+ *  photos (added afterwards, listing by listing). */
+export const ListingImport = z.object({
+  rows: z
+    .array(
+      ListingInput.pick({
+        title: true,
+        category: true,
+        description: true,
+        priceCents: true,
+        districtId: true,
+        attributes: true,
+      }),
+    )
+    .min(1)
+    .max(100),
+});
 // ── Profile (ACC-01) ─────────────────────────────────────────────────────────
 /** A person's own details. A field left out is left as it is. */
 export const ProfileUpdate = z.object({

@@ -49,6 +49,9 @@ export const vendor = pgTable(
     /** Which Nhonga Pro plan (pro_basico | pro_loja | pro_stand); null = none.
      *  Limits come from modules/subscriptions/plans.ts. */
     proPlan: text('pro_plan'),
+    /** "Loja fundadora" number (GROW-09): 1 for the first shop to join the
+     *  launch offer; null for every other shop. */
+    founderNumber: integer('founder_number'),
     /** 7-day highlights included in the plan and not yet used. */
     boostCredits: integer('boost_credits').notNull().default(0),
     /** The pro_until value the "ends in 3 days" notice was sent for (PRO-04). */

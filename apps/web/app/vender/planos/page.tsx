@@ -4,6 +4,7 @@ import { getDictionary } from '../../../lib/i18n/index';
 import { getProPlans, type ProPlan } from '../../../lib/api';
 import { formatPrice } from '../../../lib/format';
 import { ProSubscribe } from '../../../components/vender/ProSubscribe';
+import { FounderOffer } from '../../../components/vender/FounderOffer';
 
 export const metadata = { title: 'Planos e destaques · Nhonga' };
 
@@ -86,6 +87,8 @@ export default async function PlansPage() {
           </p>
         ) : null}
       </header>
+
+      <FounderOffer />
 
       {/* Per-ad boosts */}
       <div className="plans__section-head">

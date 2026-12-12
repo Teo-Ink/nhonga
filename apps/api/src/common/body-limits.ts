@@ -13,6 +13,8 @@ export function isUploadRoute(method: string | undefined, path: string): boolean
   // /v1 prefix the website and the app use (FIX-PHOTO-413).
   const p = (path.split('?')[0] ?? '').replace(/^\/v1(?=\/)/, '');
   if (method === 'POST' && p === '/catalog/products') return true;
+  // GROW-07: up to 100 rows of a shop's catalogue, with descriptions.
+  if (method === 'POST' && p === '/catalog/products/import') return true;
   if (method === 'PATCH' && /^\/catalog\/products\/[^/]+$/.test(p)) return true;
   if (method === 'POST' && p === '/assistant/listing-photo') return true;
   // GTM-07: the team uploads the advertiser's picture with the campaign.

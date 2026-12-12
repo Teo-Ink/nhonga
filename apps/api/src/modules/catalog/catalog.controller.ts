@@ -24,12 +24,13 @@ import type {
 import {
   ContactReveal,
   ListingEvent,
+  ListingImport,
   ListingInput,
   ListingReport,
   ListingStatus,
 } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
-import { ContactOut, ListingCreatedOut, ProductListOut } from '@nhonga/shared';
+import { ContactOut, ListingCreatedOut, ListingImportOut, ProductListOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
 import { RequireSession } from '../../common/access.guard.js';
 
@@ -107,6 +108,30 @@ export class CatalogController {
   @Get('districts')
   districts(): Promise<ReadonlyArray<{ id: string; name: string; province: string }>> {
     return this.catalog.districts();
+  }
+
+  /** A shop's catalogue from a spreadsheet (GROW-07): up to 100 rows, each
+   *  published with the form's checks; the answer reports every row. */
+  @Returns(ListingImportOut)
+  @RequireSession()
+  @Post('products/import')
+  @HttpCode(200)
+  importListings(
+    @Body(new ZodBody(ListingImport))
+    body: {
+      rows: Array<{
+        title: string;
+        category: string;
+        description?: string;
+        priceCents: number;
+        districtId?: string;
+        attributes?: Record<string, string>;
+      }>;
+    },
+    @Headers('authorization') authz?: string,
+  ): ReturnType<CatalogService['importListings']> {
+    const token = authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
+    return this.catalog.importListings(body.rows, token);
   }
 
   /** Create a listing ("Publicar"). Needs a session; 10 per shop per day. */

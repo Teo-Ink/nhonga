@@ -1460,6 +1460,36 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /catalog/products/import:
+    post:
+      tags:
+        - catalog
+      operationId: Catalog_importListings
+      summary: POST /catalog/products/import
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnonymousBody"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnonymousBody"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /catalog/provinces:
     get:
       tags:
@@ -2938,6 +2968,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StaffMeOut"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /subscriptions/founders:
+    get:
+      tags:
+        - subscriptions
+      operationId: Subscriptions_foundersStatus
+      summary: GET /subscriptions/founders
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnonymousBody"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /subscriptions/founders/claim:
+    post:
+      tags:
+        - subscriptions
+      operationId: Subscriptions_claimFounder
+      summary: POST /subscriptions/founders/claim
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnonymousBody"
         "401":
           $ref: "#/components/responses/Problem"
         "429":

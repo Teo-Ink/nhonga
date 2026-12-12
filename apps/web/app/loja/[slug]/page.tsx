@@ -94,6 +94,9 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
             {name}
             {vendor?.isVerified ? <VerifiedBadge label={t.seller.verified} /> : null}
             {vendor?.isPro ? <ProBadge label={t.common.pro} /> : null}
+            {shop?.founderNumber ? (
+              <span className="badge badge--founder">Loja fundadora nº {shop.founderNumber}</span>
+            ) : null}
           </h1>
           <div className="store__stats">
             {ratingAvg !== null ? (

@@ -128,3 +128,36 @@ test('Poupar dados makes listing photos lighter', async ({ page, request }) => {
   const viaCookie = await page.request.get(url);
   expect((await viaCookie.body()).length).toBe((await light.body()).length);
 });
+
+test('a new shop becomes a Loja fundadora and loads its catalogue from a spreadsheet', async ({
+  page,
+}) => {
+  await publish(page, `Ventoinha de pé ${Date.now() % 100000}`);
+
+  // GROW-09: the offer on the dashboard; one click gives the number and Pro Loja.
+  await page.goto('/vender');
+  const offer = page.locator('.founder');
+  await expect(offer.getByRole('heading', { name: /Seja uma Loja fundadora/ })).toBeVisible();
+  await offer.getByRole('button', { name: 'Quero ser Loja fundadora' }).click();
+  await expect(offer.getByRole('heading', { name: /Loja fundadora nº \d+/ })).toBeVisible();
+
+  // GROW-07: rows pasted from Excel (tabs), one of them wrong.
+  await page.goto('/vender/importar');
+  const rows = [
+    'Título\tCategoria\tPreço\tEstado',
+    'Micro-ondas Samsung 23 L\tCasa\t6.500\tNovo',
+    'Auriculares Bluetooth\tEletrónica\t1 200 MT\tUsado',
+    'Bola de futebol\tBrinquedos\t800\t',
+  ].join('\n');
+  await page.getByRole('textbox', { name: 'Cole aqui as linhas da sua folha' }).fill(rows);
+  await expect(page.getByText('2 prontos a publicar · 1 com erros')).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: /Categoria «Brinquedos» desconhecida/ }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Publicar 2 anúncios' }).click();
+  await expect(page.getByRole('heading', { name: '2 anúncios publicados' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Ir para os meus anúncios' }).click();
+  await expect(page.getByText('Micro-ondas Samsung 23 L')).toBeVisible();
+  await expect(page.getByText('Auriculares Bluetooth')).toBeVisible();
+});

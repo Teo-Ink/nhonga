@@ -32,7 +32,7 @@ import {
   productVariant,
 } from '../../db/schema/catalog.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
-import { limitsFor, RESTRICTED_ROOT_SLUGS } from '../subscriptions/plans.js';
+import { dailyListingCap, limitsFor, RESTRICTED_ROOT_SLUGS } from '../subscriptions/plans.js';
 import { district, province } from '../../db/schema/identity.js';
 import { MediaService } from '../media/media.service.js';
 import { AuthService, type AuthUser } from '../auth/auth.service.js';
@@ -140,6 +140,84 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         ),
       );
     return rows[0]?.n ?? 0;
+  }
+
+  /** New listings this shop may create in 24 hours: more on a paid plan (GROW-07). */
+  private async dailyCap(vendorId: string): Promise<number> {
+    const shop = (
+      await this.db
+        .select({ proPlan: vendor.proPlan, proUntil: vendor.proUntil })
+        .from(vendor)
+        .where(eq(vendor.id, vendorId))
+        .limit(1)
+    )[0];
+    const { plan } = limitsFor(shop?.proPlan, shop?.proUntil);
+    return dailyListingCap(plan?.code ?? null, listingsPerDay());
+  }
+
+  /**
+   * A shop's catalogue from a spreadsheet (GROW-07): each row is published as
+   * if typed in the form, with the same checks and limits. A limit stops the
+   * import there; the answer says, row by row, what was published.
+   */
+  async importListings(
+    rows: ReadonlyArray<{
+      title: string;
+      category: string;
+      description?: string;
+      priceCents: number;
+      districtId?: string;
+      attributes?: Record<string, string>;
+    }>,
+    sessionToken: string | null,
+  ): Promise<{
+    created: number;
+    results: Array<{ row: number; ok: boolean; slug: string | null; error: string | null }>;
+  }> {
+    const results: Array<{ row: number; ok: boolean; slug: string | null; error: string | null }> =
+      [];
+    let stop: string | null = null;
+    try {
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i]!;
+        if (stop) {
+          results.push({ row: i + 1, ok: false, slug: null, error: stop });
+          continue;
+        }
+        try {
+          const out = await this.createListingImpl(
+            {
+              title: r.title,
+              categorySlug: r.category,
+              priceCents: r.priceCents,
+              stock: 1,
+              photos: [],
+              ...(r.description ? { description: r.description } : {}),
+              ...(r.districtId ? { districtId: r.districtId } : {}),
+              ...(r.attributes ? { attributes: r.attributes } : {}),
+            },
+            sessionToken,
+          );
+          results.push({ row: i + 1, ok: true, slug: out.slug, error: null });
+        } catch (e) {
+          if (e instanceof UnauthorizedException) throw e;
+          const body = e instanceof HttpException ? e.getResponse() : null;
+          const code = body && typeof body === 'object' ? (body as { code?: string }).code : null;
+          const message =
+            body &&
+            typeof body === 'object' &&
+            typeof (body as { message?: unknown }).message === 'string'
+              ? (body as { message: string }).message
+              : 'Não foi possível publicar esta linha.';
+          if (code === 'phone_required') throw e;
+          results.push({ row: i + 1, ok: false, slug: null, error: message });
+          if (code === 'listing_limit' || code === 'daily_limit') stop = message;
+        }
+      }
+    } finally {
+      this.invalidateBrowse();
+    }
+    return { created: results.filter((r) => r.ok).length, results };
   }
 
   /**
@@ -276,10 +354,11 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     }
     const vendorId = await this.ensureUserVendor(user, input.shopName, districtId);
     const today = await this.listingsCreatedToday(vendorId);
-    if (today >= listingsPerDay()) {
+    const cap = await this.dailyCap(vendorId);
+    if (today >= cap) {
       throw new HttpException(
         {
-          message: `Chegou ao limite de ${listingsPerDay()} anúncios por dia. Tente amanhã.`,
+          message: `Chegou ao limite de ${cap} anúncios por dia. Tente amanhã.`,
           code: 'daily_limit',
         },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -369,6 +448,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     displayName: string;
     isVerified: boolean;
     isPro: boolean;
+    /** "Loja fundadora" number (GROW-09), or null. */
+    founderNumber: number | null;
     ratingAvg: number | null;
     ratingCount: number;
     location: string | null;
@@ -387,6 +468,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
           name: vendor.displayName,
           status: vendor.status,
           proUntil: vendor.proUntil,
+          founderNumber: vendor.founderNumber,
           ratingAvg: vendor.ratingAvg,
           ratingCount: vendor.ratingCount,
           createdAt: vendor.createdAt,
@@ -422,6 +504,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       displayName: v.name,
       isVerified: v.status === 'active',
       isPro: v.proUntil !== null && v.proUntil.getTime() > Date.now(),
+      founderNumber: v.founderNumber,
       ratingAvg: v.ratingAvg === null ? null : Number(v.ratingAvg),
       ratingCount: v.ratingCount,
       location: v.districtName,

@@ -575,6 +575,7 @@ const ptBase = {
     my_listings: 'Os meus anúncios',
     m_edit: 'Editar',
     m_share: 'Partilhar',
+    m_import: 'Importar da folha Excel',
     m_remove: 'Remover',
     m_view: 'Ver',
     m_remove_confirm: 'Remover este anúncio? Deixa de aparecer na plataforma.',

@@ -8286,3 +8286,100 @@ a.seller:focus-visible {
   background: var(--brand-solid);
   color: #fff;
 }
+
+/* GROW-09: the "Loja fundadora" launch offer. */
+.founder {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  margin: var(--space-4) 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--primary-950);
+  color: #fff;
+}
+.founder--compact {
+  padding: var(--space-4);
+}
+.founder__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--primary-500);
+  color: var(--primary-950);
+}
+.founder__title {
+  margin: 0 0 6px;
+  font-size: var(--text-lg, 1.15rem);
+  line-height: 1.25;
+}
+.founder__text {
+  margin: 0 0 var(--space-3);
+  color: var(--primary-100);
+}
+.founder__text a {
+  color: var(--accent-300);
+  font-weight: 600;
+}
+.founder__btn {
+  margin-top: 2px;
+}
+.badge--founder {
+  background: var(--primary-950);
+  color: var(--primary-300);
+  border: 1px solid var(--primary-700);
+}
+
+/* GROW-07: importing a catalogue from a spreadsheet. */
+.importer__paste {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  min-height: 160px;
+}
+.importer__tablewrap {
+  overflow-x: auto;
+}
+.importer__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.importer__table th,
+.importer__table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.importer__table tr.is-bad td {
+  color: var(--red-600);
+  background: var(--red-50);
+}
+.importer__failed ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+@media (max-width: 600px) {
+  .importer__table thead {
+    display: none;
+  }
+  .importer__table tr {
+    display: grid;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .importer__table td {
+    display: grid;
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    gap: 8px;
+    padding: 2px 0;
+    border: 0;
+  }
+  .importer__table td::before {
+    content: attr(data-l);
+    color: var(--text-muted);
+  }
+}

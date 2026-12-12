@@ -52,3 +52,14 @@ describe('Nhonga Pro plans', () => {
     expect(limitsFor(null, new Date(now + DAY), now).plan?.code).toBe('pro_loja');
   });
 });
+
+describe('daily listing cap (GROW-07)', () => {
+  it('keeps the base for free shops and lets paying shops load a catalogue', async () => {
+    const { dailyListingCap } = await import('./plans.js');
+    expect(dailyListingCap(null, 10)).toBe(10);
+    expect(dailyListingCap('pro_basico', 10)).toBe(30);
+    expect(dailyListingCap('pro_loja', 10)).toBe(100);
+    expect(dailyListingCap('pro_stand', 10)).toBe(200);
+    expect(dailyListingCap('pro_loja', 500)).toBe(500);
+  });
+});

@@ -1,4 +1,5 @@
 'use client';
+import { FounderOffer } from './FounderOffer';
 import { useEffect, useState } from 'react';
 import { useDict } from '../i18n/DictProvider';
 import { IconBox, IconCheck, IconChat, IconEye, IconSearch, IconStar } from '../icons';
@@ -234,6 +235,9 @@ export function MyShopPanel() {
           {isSeller ? (
             <>
               <WalletBar reloadSignal={walletSignal} />
+              <a className="btn btn--ghost" href="/vender/importar">
+                {t.m_import}
+              </a>
               <a className="btn btn--cta" href="/vender/novo">
                 {t.m_new}
               </a>
@@ -249,6 +253,8 @@ export function MyShopPanel() {
       <div className="myshop__notice" role="note">
         {dash.safety_tip}
       </div>
+
+      {isSeller ? <FounderOffer compact /> : null}
 
       <nav className="accttabs" aria-label={dash.sections}>
         <span className="accttab is-on" aria-current="page">

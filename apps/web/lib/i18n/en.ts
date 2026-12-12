@@ -554,6 +554,7 @@ const enBase: Dictionary = {
     my_listings: 'My listings',
     m_edit: 'Edit',
     m_share: 'Share',
+    m_import: 'Import from a spreadsheet',
     m_remove: 'Remove',
     m_view: 'View',
     m_remove_confirm: 'Remove this listing? It will no longer appear on the platform.',

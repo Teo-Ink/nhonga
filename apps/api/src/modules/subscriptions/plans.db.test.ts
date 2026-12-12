@@ -10,6 +10,7 @@ import { signIn } from '../../test/session.js';
 import { AuthService } from '../auth/auth.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
+import { FoundersService } from './founders.service.js';
 
 // PRO-01: free limits, the three paid plans, and the highlights they include.
 describe.skipIf(!hasTestDb)('Nhonga Pro limits and subscription (Postgres)', () => {
@@ -148,5 +149,56 @@ describe.skipIf(!hasTestDb)('Nhonga Pro limits and subscription (Postgres)', () 
     await post(sessionToken, 'viaturas', 2);
     await expect(post(sessionToken, 'viaturas', 3)).rejects.toMatchObject({ status: 403 });
     expect(await walletSvc.get(sessionToken)).toMatchObject({ isPro: false, proPlan: null });
+  });
+
+  it('imports a catalogue row by row and stops at the plan limit (GROW-07)', async () => {
+    const { sessionToken } = await signIn(auth);
+    const rows = Array.from({ length: 12 }, (_, n) => ({
+      title: `Importado ${n + 1}`,
+      category: slug,
+      priceCents: 50_00,
+    }));
+    rows[1] = { ...rows[1]!, category: 'nao-existe' };
+    const out = await catalog.importListings(rows, sessionToken);
+    expect(out.results).toHaveLength(12);
+    expect(out.results[1]).toMatchObject({ ok: false, error: 'Escolha uma categoria da lista.' });
+    // Free plan: 10 active listings. Row 2 failed, so rows 1, 3-11 make ten.
+    expect(out.created).toBe(10);
+    expect(out.results[11]).toMatchObject({ ok: false });
+    expect(out.results[11]!.error).toMatch(/limite/);
+  });
+
+  it('gives founder numbers in order, once per shop, with Pro Loja (GROW-09)', async () => {
+    const founders = new FoundersService(db, auth);
+    const a = await signIn(auth);
+    const none = await founders.status(a.sessionToken);
+    expect(none.refusal).toBe('no_listing');
+    await expect(founders.claim(a.sessionToken)).rejects.toMatchObject({ status: 404 });
+
+    await post(a.sessionToken, slug, 900);
+    const before = (await founders.status(a.sessionToken)).taken;
+    const got = await founders.claim(a.sessionToken);
+    expect(got.mine).toBe(before + 1);
+    expect(got.refusal).toBe('already');
+    await expect(founders.claim(a.sessionToken)).rejects.toMatchObject({ status: 409 });
+
+    const shop = (
+      await db
+        .select()
+        .from(vendor)
+        .where(eq(vendor.id, await shopOf(a.user.id)))
+    )[0]!;
+    expect(shop.proPlan).toBe('pro_loja');
+    expect(shop.proUntil!.getTime()).toBeGreaterThan(Date.now() + 89 * 86_400_000);
+    expect(shop.boostCredits).toBeGreaterThanOrEqual(10);
+
+    process.env['FOUNDER_SLOTS'] = String(before + 1);
+    const b = await signIn(auth);
+    await post(b.sessionToken, slug, 901);
+    await expect(founders.claim(b.sessionToken)).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'full' },
+    });
+    delete process.env['FOUNDER_SLOTS'];
   });
 });

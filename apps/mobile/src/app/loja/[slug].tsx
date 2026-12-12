@@ -102,6 +102,9 @@ export default function ShopScreen() {
               </View>
             ) : null}
           </View>
+          {shop?.founderNumber ? (
+            <Text style={styles.founder}>Loja fundadora nº {shop.founderNumber}</Text>
+          ) : null}
           <View style={styles.statsRow}>
             {shop && shop.ratingAvg !== null ? (
               <View style={styles.rating}>
@@ -233,6 +236,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
+  founder: { marginTop: 4, fontSize: 13, fontWeight: '700', color: brand.primaryDark },
   proText: { fontSize: 10, fontWeight: '800', color: brand.ink },
   statsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },

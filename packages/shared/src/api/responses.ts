@@ -233,6 +233,26 @@ export const VerificationRequestOut = z.object({
   requestedAt: iso,
   createdAt: iso,
 });
+export const ListingImportOut = z.object({
+  created: z.number(),
+  results: z.array(
+    z.object({
+      row: z.number(),
+      ok: z.boolean(),
+      slug: z.string().nullable(),
+      error: z.string().nullable(),
+    }),
+  ),
+});
+export const FounderStatusOut = z.object({
+  slots: z.number(),
+  taken: z.number(),
+  days: z.number(),
+  endsAt: iso,
+  open: z.boolean(),
+  mine: z.number().nullable(),
+  refusal: z.enum(['closed', 'full', 'already', 'no_listing']).nullable(),
+});
 export const VerificationListOut = z.object({ items: z.array(VerificationRequestOut) });
 export const StaffMeOut = z.object({ role: staffRole });
 export const StaffAuditOut = z.object({
