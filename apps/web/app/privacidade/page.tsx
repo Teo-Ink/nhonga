@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '../../components/legal/LegalPage';
+import { Fill } from '../../components/legal/Fill';
+import { COMPANY } from '../../lib/company';
 
 export const metadata: Metadata = {
   title: 'Política de Privacidade · Nhonga',
@@ -18,9 +20,10 @@ export default function PrivacyPage() {
       <p>
         Esta política explica que dados pessoais o Nhonga recolhe, para que os usa, com quem os
         partilha e que direitos tem. O responsável pelo tratamento é{' '}
-        <strong>TC Consultoria e Soluções, SU, Lda.</strong>, NUIT <strong>[número]</strong>,{' '}
-        <strong>[morada], Tete</strong>. A pessoa responsável pelo cumprimento das regras de
-        proteção de dados é <strong>o sócio-gerente, através de ceo@tcconsultoria.co.mz</strong>.
+        <strong>{COMPANY.legalName}</strong>, NUIT <Fill value={COMPANY.nuit} blank="número" />,{' '}
+        <Fill value={COMPANY.address} blank="morada" />, {COMPANY.city}. A pessoa responsável pelo
+        cumprimento das regras de proteção de dados é{' '}
+        <strong>o sócio-gerente, através de {COMPANY.email}</strong>.
       </p>
 
       <h2>1. Dados que recolhemos</h2>
@@ -270,7 +273,8 @@ export default function PrivacyPage() {
       <h2>19. Alterações e contactos</h2>
       <p>
         Avisaremos alterações importantes a esta política no Nhonga. Para qualquer questão sobre
-        privacidade: <strong>ceo@tcconsultoria.co.mz</strong> · <strong>[morada]</strong>.
+        privacidade: <strong>{COMPANY.email}</strong> ·{' '}
+        <Fill value={COMPANY.address} blank="morada" />, {COMPANY.city}.
       </p>
     </LegalPage>
   );

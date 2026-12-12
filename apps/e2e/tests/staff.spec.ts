@@ -173,3 +173,97 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await expect(log.getByRole('row', { name: /Staff\.grant/ }).first()).toBeVisible();
   await expect(log.getByRole('row', { name: /Staff\.revoke.*409/ }).first()).toBeVisible();
 });
+
+// GTM rehearsal (A11): what the team will do for each signed order, end to end.
+// Register a sold campaign in the console, see the private report the
+// advertiser gets, and check that only people are counted: robots that open
+// the page or follow the link do not add impressions or clicks.
+test('a sold campaign goes live from the console with an honest report', async ({
+  page,
+  request,
+}) => {
+  await signIn(page, ADMIN_PHONE);
+  await page.goto('/equipa');
+  await page.getByRole('tab', { name: 'Publicidade' }).click();
+  await page.getByRole('button', { name: 'Nova campanha vendida' }).click();
+
+  // Maputo time, as the form expects: started an hour ago, ends in 30 days.
+  const maputo = (ms: number): string => new Date(ms + 2 * 3_600_000).toISOString().slice(0, 16);
+  const advertiser = `Banco Ensaio ${Date.now()}`;
+  const form = page.locator('form', { hasText: 'Nova campanha vendida' });
+  await form.getByLabel('Anunciante', { exact: true }).fill(advertiser);
+  await form.getByLabel('Espaço').selectOption('mpu');
+  await form.getByLabel('Categoria').selectOption('eventos');
+  await form.getByLabel('Início').fill(maputo(Date.now() - 3_600_000));
+  await form.getByLabel('Fim').fill(maputo(Date.now() + 30 * 86_400_000));
+  await form.getByLabel('Preço acordado, total sem IVA (MT)').fill('45000');
+  await form.getByLabel('Referência da factura').fill('FT 2026/001');
+  await form.getByLabel('Frase (aparece por baixo do nome)').fill('Crédito para o seu evento');
+  await form.getByLabel('Link de destino (https)').fill('https://example.com/ensaio');
+  await form.getByLabel('Ou o endereço da imagem (https)').fill('https://example.com/ensaio.webp');
+  await form.getByRole('button', { name: 'Registar campanha' }).click();
+  await expect(form.getByText(`A campanha de ${advertiser} foi registada.`)).toBeVisible();
+
+  // The console lists it as live, with the agreed price.
+  const row = page.getByRole('row', { name: new RegExp(advertiser) });
+  await expect(row).toContainText('No ar');
+  await expect(row).toContainText(/45\s000,00\sMT/);
+
+  // The advertiser's report link opens without an account.
+  const link = form.getByRole('link', { name: /\/anunciar\/relatorio\// });
+  const href = (await link.getAttribute('href')) ?? '';
+  const token = href.split('/anunciar/relatorio/')[1] ?? '';
+  expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  const report = async (): Promise<{ impressions: number; clicks: number; state: string }> =>
+    (await (await request.get(`${API}/ads/report/${token}`)).json()) as {
+      impressions: number;
+      clicks: number;
+      state: string;
+    };
+  expect(await report()).toMatchObject({ state: 'live', impressions: 0, clicks: 0 });
+
+  // A robot asks for the slot: served, never counted.
+  for (let i = 0; i < 5; i++) {
+    await request.get(`${API}/ads?placement=mpu&category=eventos&count=0`);
+  }
+  expect((await report()).impressions).toBe(0);
+
+  // People: every time this campaign is the one shown, it counts once.
+  let shown = 0;
+  let adId = '';
+  for (let i = 0; i < 20; i++) {
+    const res = await request.get(`${API}/ads?placement=mpu&category=eventos`);
+    const { ad } = (await res.json()) as { ad: { id: string; advertiser: string } | null };
+    if (ad?.advertiser === advertiser) {
+      shown++;
+      adId = ad.id;
+    }
+  }
+  expect(shown).toBeGreaterThan(0);
+  expect((await report()).impressions).toBe(shown);
+
+  // A link preview or crawler following the link is sent on, not counted; a
+  // person's click is.
+  const bot = await request.get(`/api/spot/${adId}/click`, {
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' },
+    maxRedirects: 0,
+  });
+  expect(bot.status()).toBeLessThan(400);
+  expect((await report()).clicks).toBe(0);
+  const person = await request.get(`/api/spot/${adId}/click`, { maxRedirects: 0 });
+  expect(person.status()).toBeLessThan(400);
+  expect((await report()).clicks).toBe(1);
+
+  // The page the advertiser opens shows the same numbers.
+  const view = await page.context().newPage();
+  await view.goto(href);
+  await expect(view.getByRole('heading', { name: `${advertiser} no Nhonga` })).toBeVisible();
+  await expect(view.getByText('Espaço lateral · Eventos · No ar')).toBeVisible();
+  await expect(view.getByText('cliques para o seu site')).toBeVisible();
+  await view.close();
+
+  // Done: take it off so other tests see the slot as it was.
+  await row.getByRole('button', { name: `Terminar a campanha de ${advertiser}` }).click();
+  await row.getByRole('button', { name: 'Sim, terminar' }).click();
+  await expect(row).toContainText('Terminada');
+});

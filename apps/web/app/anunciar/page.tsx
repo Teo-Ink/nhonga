@@ -1,4 +1,5 @@
 import { IS_DEMO } from '../../lib/demo';
+import { COMPANY } from '../../lib/company';
 import type { Metadata } from 'next';
 import { IconMapPin, IconGrid, IconSparkle } from '../../components/icons';
 import { AdBookingForm } from '../../components/AdBookingForm';
@@ -117,12 +118,12 @@ export default async function AdvertisePage() {
           <p>
             <a
               className="btn btn--cta"
-              href="mailto:ceo@tcconsultoria.co.mz?subject=Publicidade%20no%20Nhonga"
+              href={`mailto:${COMPANY.email}?subject=Publicidade%20no%20Nhonga`}
             >
-              Escrever para ceo@tcconsultoria.co.mz
+              Escrever para {COMPANY.email}
             </a>
           </p>
-          <p className="profile__hint">Ou ligue ou escreva por WhatsApp: +258 84 287 2010.</p>
+          <p className="profile__hint">Ou ligue ou escreva por WhatsApp: {COMPANY.phone}.</p>
         </div>
       )}
 
