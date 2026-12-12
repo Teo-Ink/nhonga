@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { otpChallenge, refreshToken } from '../../db/schema/identity.js';
 import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
@@ -160,5 +160,63 @@ describe.skipIf(!hasTestDb)('AuthService staging allowlist (Postgres)', () => {
     await expect(auth.requestOtp('846666666')).rejects.toMatchObject({ code: 'not_allowed' });
     const ok = await auth.requestOtp(allowed);
     expect(ok.devCode).toMatch(/^\d{6}$/);
+  });
+});
+
+// The app stores' review number (STORE_REVIEW_LOGIN): fixed code, no code
+// handed back, the allowlist does not apply, the attempt limit still does.
+describe.skipIf(!hasTestDb)('AuthService store review login (Postgres)', () => {
+  let db: Db;
+  let close: () => Promise<void>;
+  let auth: AuthService;
+  const saved = {
+    login: process.env['STORE_REVIEW_LOGIN'],
+    allow: process.env['OTP_DEV_ALLOWLIST'],
+    cooldown: process.env['OTP_RESEND_COOLDOWN_SECONDS'],
+  };
+
+  beforeAll(() => {
+    migrateTestDb();
+    ({ db, close } = openTestDb());
+    process.env['STORE_REVIEW_LOGIN'] = '847771234:582913';
+    process.env['OTP_DEV_ALLOWLIST'] = '840000001';
+    process.env['OTP_RESEND_COOLDOWN_SECONDS'] = '0';
+    auth = new AuthService(db);
+  });
+  beforeEach(async () => {
+    await db.delete(otpChallenge).where(eq(otpChallenge.phoneE164, '+258847771234'));
+  });
+  afterAll(async () => {
+    process.env['STORE_REVIEW_LOGIN'] = saved.login;
+    process.env['OTP_DEV_ALLOWLIST'] = saved.allow;
+    if (saved.login === undefined) delete process.env['STORE_REVIEW_LOGIN'];
+    if (saved.allow === undefined) delete process.env['OTP_DEV_ALLOWLIST'];
+    if (saved.cooldown === undefined) delete process.env['OTP_RESEND_COOLDOWN_SECONDS'];
+    else process.env['OTP_RESEND_COOLDOWN_SECONDS'] = saved.cooldown;
+    await close();
+  });
+
+  it('signs the review number in with the fixed code, without handing it back', async () => {
+    const res = await auth.requestOtp('84 777 1234');
+    expect(res.devCode).toBeUndefined();
+    expect(res.channel).toBe('sms');
+    const ok = await auth.verifyOtp(res.challengeId, '582913');
+    expect(ok.sessionToken).toBeTruthy();
+  });
+
+  it('still allows only five tries per code', async () => {
+    const { challengeId } = await auth.requestOtp('847771234');
+    for (let i = 0; i < 5; i++) {
+      await expect(auth.verifyOtp(challengeId, '000001')).rejects.toMatchObject({
+        code: 'wrong_code',
+      });
+    }
+    await expect(auth.verifyOtp(challengeId, '582913')).rejects.toMatchObject({
+      code: 'too_many_attempts',
+    });
+  });
+
+  it('other numbers still need the allowlist', async () => {
+    await expect(auth.requestOtp('847771235')).rejects.toMatchObject({ code: 'not_allowed' });
   });
 });

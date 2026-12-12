@@ -48,6 +48,7 @@ import {
 import { registerForPush, unregisterForPush } from '@/lib/push';
 import { useFavorites } from '@/lib/favorites';
 import { WalletCard } from '@/components/WalletCard';
+import { sellsDigitalServices } from '@/lib/store-rules';
 import { brand, radius, space, shadow } from '@/lib/theme';
 
 type Step = 'phone' | 'code' | 'done';
@@ -59,6 +60,9 @@ const PROVIDER_LABEL: Record<SocialProvider, string> = {
   facebook: 'Continuar com Facebook',
 };
 type PushState = 'unknown' | 'on' | 'off' | 'unavailable';
+
+// The iPhone app sells no digital services (App Store rules, lib/store-rules).
+const SELLS = sellsDigitalServices(Platform.OS);
 
 export default function AccountScreen() {
   const payKeys = useRef(new ActionKeys());
@@ -342,11 +346,13 @@ export default function AccountScreen() {
               label="Publicar"
               onPress={() => router.push('/publicar')}
             />
-            <Tool
-              icon="diamond-outline"
-              label="Planos Pro"
-              onPress={() => router.push('/planos')}
-            />
+            {SELLS ? (
+              <Tool
+                icon="diamond-outline"
+                label="Planos Pro"
+                onPress={() => router.push('/planos')}
+              />
+            ) : null}
             {isSeller && mine?.shop ? (
               <Tool
                 icon="storefront-outline"
@@ -397,8 +403,12 @@ export default function AccountScreen() {
 
         {isSeller ? (
           <View style={styles.sellerArea}>
-            <Text style={styles.sectionTitle}>A minha carteira</Text>
-            <WalletCard reloadSignal={walletSignal} />
+            {SELLS ? (
+              <>
+                <Text style={styles.sectionTitle}>A minha carteira</Text>
+                <WalletCard reloadSignal={walletSignal} />
+              </>
+            ) : null}
             <Text style={styles.sectionTitle}>Os meus anúncios</Text>
             {items.length === 0 ? (
               <Text style={styles.muted}>Ainda não tem anúncios.</Text>
@@ -454,16 +464,18 @@ export default function AccountScreen() {
                             <Ionicons name="sparkles-outline" size={16} color={brand.primary} />
                             <Text style={[styles.actText, { color: brand.primary }]}>Banner</Text>
                           </Pressable>
-                          <Pressable
-                            style={styles.act}
-                            disabled={boostBusy === it.id}
-                            onPress={() => openBoost(it.id)}
-                          >
-                            <Ionicons name="star-outline" size={16} color={brand.primary} />
-                            <Text style={[styles.actText, { color: brand.primary }]}>
-                              {it.featured ? 'Renovar' : 'Destacar'}
-                            </Text>
-                          </Pressable>
+                          {SELLS ? (
+                            <Pressable
+                              style={styles.act}
+                              disabled={boostBusy === it.id}
+                              onPress={() => openBoost(it.id)}
+                            >
+                              <Ionicons name="star-outline" size={16} color={brand.primary} />
+                              <Text style={[styles.actText, { color: brand.primary }]}>
+                                {it.featured ? 'Renovar' : 'Destacar'}
+                              </Text>
+                            </Pressable>
+                          ) : null}
                           <Pressable
                             style={styles.act}
                             onPress={() => void changeStatus(it.id, 'sold')}

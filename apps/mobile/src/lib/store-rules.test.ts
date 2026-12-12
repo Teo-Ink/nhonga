@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { SLIDES, slidesFor } from './banner.ts';
+import { sellsDigitalServices } from './store-rules.ts';
+
+describe('store rules', () => {
+  it('the iPhone app sells no digital services; Android does', () => {
+    assert.equal(sellsDigitalServices('ios'), false);
+    assert.equal(sellsDigitalServices('android'), true);
+  });
+
+  it('the home carousel drops the Pro plans slide where nothing is sold', () => {
+    assert.ok(SLIDES.some((s) => s.href === '/planos'));
+    assert.ok(!slidesFor(false).some((s) => s.href === '/planos'));
+    assert.equal(slidesFor(true).length, SLIDES.length);
+  });
+});

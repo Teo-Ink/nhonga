@@ -35,6 +35,11 @@ export const SLIDES: readonly BannerSlide[] = [
   },
 ];
 
+/** The slides to show: without the Pro plans one where the app sells nothing (iOS). */
+export function slidesFor(sellsDigital: boolean): readonly BannerSlide[] {
+  return sellsDigital ? SLIDES : SLIDES.filter((s) => s.href !== '/planos');
+}
+
 export const EVERY_MS = 5000;
 
 /** The slide after `index`, wrapping to the first. */

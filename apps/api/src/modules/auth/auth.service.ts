@@ -104,6 +104,25 @@ export function parseAllowlist(raw: string | undefined): ReadonlySet<string> {
   return out;
 }
 
+/**
+ * The app stores' review teams sign in with one test number and a fixed code
+ * (STORE_REVIEW_LOGIN = "841234567:123456", a secret the owner sets). That
+ * number gets no SMS and skips the test-environment allowlist; every limit
+ * and the five attempts per code still apply. Anything else, including the
+ * placeholder, turns it off.
+ */
+export function parseStoreReviewLogin(
+  raw: string | undefined,
+): { phoneE164: string; code: string } | null {
+  const m = /^\s*([+\d\s]+):(\d{6})\s*$/.exec(raw ?? '');
+  if (!m) return null;
+  const phoneE164 = normaliseMzMsisdn(m[1]!);
+  const code = m[2]!;
+  // A code anyone would try first is no code.
+  if (phoneE164 === null || /^(\d)\1{5}$/.test(code) || code === '123456') return null;
+  return { phoneE164, code };
+}
+
 export function otpSmsText(code: string): string {
   return `Nhonga: o seu código é ${code}. Válido 10 minutos. Não o partilhe com ninguém.`;
 }
@@ -114,6 +133,7 @@ export class AuthService {
 
   private readonly limits: OtpLimits = otpLimitsFromEnv();
   private readonly devAllowlist = parseAllowlist(process.env['OTP_DEV_ALLOWLIST']);
+  private readonly storeReview = parseStoreReviewLogin(process.env['STORE_REVIEW_LOGIN']);
   private readonly sms: SmsSender = createSmsSender({
     mode: SMS_MOCK ? 'mock' : 'live',
     gatewayUrl: process.env['SMS_GATEWAY_URL'] ?? null,
@@ -144,14 +164,18 @@ export class AuthService {
       throw new AuthError('invalid_phone', 'O número deve ter 9 dígitos e começar por 8.');
     }
 
+    // The stores' review number: fixed code, nothing sent (see parseStoreReviewLogin).
+    const review = this.storeReview?.phoneE164 === phoneE164 ? this.storeReview : null;
+
     // WhatsApp first when it is configured, unless the person asked for SMS.
-    let channel: OtpChannel = this.whatsapp && wanted !== 'sms' ? 'whatsapp' : 'sms';
+    let channel: OtpChannel = this.whatsapp && wanted !== 'sms' && !review ? 'whatsapp' : 'sms';
 
     // The allowlist guards the simulated SMS only: that is the path that hands
     // the code back in the response. A real WhatsApp message goes to the phone.
     if (
       channel === 'sms' &&
       SMS_MOCK &&
+      !review &&
       this.devAllowlist.size > 0 &&
       !this.devAllowlist.has(phoneE164)
     ) {
@@ -174,7 +198,7 @@ export class AuthService {
       throw new AuthError('rate_limited', breachMessage(breach));
     }
 
-    const code = generateOtpCode();
+    const code = review ? review.code : generateOtpCode();
     const challengeId = randomUUID();
     await this.db.insert(otpChallenge).values({
       id: challengeId,
@@ -210,7 +234,9 @@ export class AuthService {
       }
     }
 
-    if (channel === 'sms') {
+    if (review) {
+      this.log.log('otp_store_review code issued without SMS');
+    } else if (channel === 'sms') {
       if (SMS_MOCK) {
         this.log.log(`[mock SMS] login code issued for …${phoneE164.slice(-3)}`);
       } else {
@@ -230,7 +256,7 @@ export class AuthService {
       challengeId,
       expiresInSeconds: OTP_TTL_SECONDS,
       channel,
-      ...(SMS_MOCK && channel === 'sms' ? { devCode: code } : {}),
+      ...(SMS_MOCK && channel === 'sms' && !review ? { devCode: code } : {}),
     };
   }
 
