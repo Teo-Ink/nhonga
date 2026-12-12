@@ -62,15 +62,28 @@ export function ImageGallery({
             scrollEventThrottle={16}
             style={styles.scroll}
           >
-            {images.map((img, i) => (
-              <Image
-                key={i}
-                source={{ uri: photoUri(img.url, 'full', saver) ?? undefined }}
-                style={{ width, height: '100%' }}
-                resizeMode="cover"
-                accessibilityLabel={img.alt ?? undefined}
-              />
-            ))}
+            {images.map((img, i) => {
+              const uri = photoUri(img.url, 'full', saver) ?? undefined;
+              // Same box for every picture: shown whole (contain) over a
+              // blurred copy of itself, so any shape fits with nothing cut.
+              return (
+                <View key={i} style={{ width, height: '100%' }}>
+                  <Image
+                    source={{ uri }}
+                    style={StyleSheet.absoluteFill}
+                    resizeMode="cover"
+                    blurRadius={18}
+                    accessible={false}
+                  />
+                  <Image
+                    source={{ uri }}
+                    style={StyleSheet.absoluteFill}
+                    resizeMode="contain"
+                    accessibilityLabel={img.alt ?? undefined}
+                  />
+                </View>
+              );
+            })}
           </ScrollView>
         ) : null}
         {many ? (

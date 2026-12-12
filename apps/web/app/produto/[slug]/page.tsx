@@ -127,8 +127,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     throw e;
   }
 
-  const galleryImages =
-    product.images.length > 0 ? product.images : product.image ? [product.image] : [];
+  const photos = product.images.length > 0 ? product.images : product.image ? [product.image] : [];
+  // The seller's banner is the gallery's first picture, the same size as the
+  // photos (it used to sit above the page at full width, blurry on a computer).
+  const galleryImages = product.bannerUrl
+    ? [{ url: product.bannerUrl, alt: product.title }, ...photos]
+    : photos;
 
   // Human labels for the attribute keys (marca → "Marca"), from the category's
   // own attribute definitions. Falls back to the raw key if a label is missing.
@@ -207,7 +211,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         item={{
           slug: product.slug,
           title: product.title,
-          image: galleryImages[0]?.url ?? null,
+          image: photos[0]?.url ?? null,
           priceCents: product.priceCents,
         }}
       />
@@ -231,12 +235,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <span aria-current="page">{product.title}</span>
         </span>
       </nav>
-
-      {product.bannerUrl ? (
-        <div className="pdpbanner">
-          <img className="pdpbanner__img" src={product.bannerUrl} alt={product.title} />
-        </div>
-      ) : null}
 
       {/* OLX-style ad page: gallery + details on the left, a sticky summary
           (title, price, key facts, contact, seller) on the right. On phones the

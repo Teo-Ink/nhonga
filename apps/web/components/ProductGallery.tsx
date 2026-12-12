@@ -12,21 +12,37 @@ interface Img {
 export function ProductGallery({ images, title }: { images: Img[]; title: string }) {
   const [active, setActive] = useState(0);
   const main = images[active] ?? images[0];
-  const unopt = (src: string) => src.startsWith('/ph');
+  // Placeholders and seller banners (SVG/PNG from /api/banners) skip the
+  // optimiser: SVG is not allowed through it, and banners are already sized.
+  const unopt = (src: string) => src.startsWith('/ph') || src.startsWith('/api/banners/');
 
   return (
     <div className="pgal">
       <div className="pdp__hero pgal__main">
         {main ? (
-          <Image
-            src={main.url}
-            alt={main.alt ?? title}
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            priority
-            unoptimized={unopt(main.url)}
-            style={{ objectFit: 'cover' }}
-          />
+          <>
+            {/* Same box for every picture: the image is shown whole (contain),
+                and a blurred copy of it fills the edges, so square, tall, wide
+                photos and banners all render at one size with nothing cut. */}
+            <Image
+              src={main.url}
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="64px"
+              unoptimized={unopt(main.url)}
+              className="fitbg"
+            />
+            <Image
+              src={main.url}
+              alt={main.alt ?? title}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              priority
+              unoptimized={unopt(main.url)}
+              style={{ objectFit: 'contain' }}
+            />
+          </>
         ) : null}
       </div>
       {images.length > 1 ? (
