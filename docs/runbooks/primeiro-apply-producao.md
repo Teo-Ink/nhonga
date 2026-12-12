@@ -69,6 +69,12 @@ actualiza os dois serviços. As migrações correm no arranque da API
 
 ## 5. Confirmar
 
+Primeiro o teste de fumo (menos de um minuto, só leitura, não conta
+impressões): `node scripts/smoke.mjs` (ou `node scripts/smoke.mjs staging`).
+`FAIL` pára o lançamento; `warn` é para ver (por exemplo, Termos ainda com
+espaços por preencher, ou o site ainda fechado aos motores de busca). Os
+mesmos pontos, à mão:
+
 ```bash
 curl -s https://api.nhonga.co.mz/v1/health/ready
 curl -s https://api.nhonga.co.mz/v1/checkout/methods     # "mode":"live"
