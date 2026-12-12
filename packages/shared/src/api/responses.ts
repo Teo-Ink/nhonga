@@ -314,4 +314,9 @@ export const API_RESPONSES = {
   IdOut,
   ListingCreatedOut,
   OkOut,
+  VerificationRequestOut,
+  VerificationListOut,
+  PriceHintOut,
+  ListingImportOut,
+  FounderStatusOut,
 } as const;

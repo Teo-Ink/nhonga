@@ -11,6 +11,13 @@ describe('openapi.yaml', () => {
     expect(committed).toEqual(JSON.parse(JSON.stringify(await apiDocument())));
   }, 60_000);
 
+  it('names every body and response schema (no unresolved refs)', async () => {
+    // A schema missing from API_BODIES / API_RESPONSES becomes a $ref to a
+    // component that does not exist, which the CI OpenAPI lint refuses.
+    const text = JSON.stringify(await apiDocument());
+    expect(text).not.toContain('AnonymousBody');
+  });
+
   it('documents every route, every body and the admin and payment headers', async () => {
     const doc = (await apiDocument()) as {
       paths: Record<
