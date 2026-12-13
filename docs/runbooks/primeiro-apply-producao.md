@@ -49,16 +49,17 @@ segredos do dono e as imagens. É esperado.
 Num terminal, nunca num ficheiro do repositório nem num chat:
 
 ```bash
-aws secretsmanager put-secret-value --secret-id nhonga-production/PAWAPAY_API_TOKEN --secret-string "<token de produção do PawaPay>"
+aws secretsmanager put-secret-value --secret-id nhonga-production/PAYSUITE_API_TOKEN      --secret-string "<token de produção da PaySuite>"
+aws secretsmanager put-secret-value --secret-id nhonga-production/PAYSUITE_WEBHOOK_SECRET --secret-string "<segredo do webhook da PaySuite>"
 aws secretsmanager put-secret-value --secret-id nhonga-production/SMS_GATEWAY_URL   --secret-string "<URL do gateway>"
 aws secretsmanager put-secret-value --secret-id nhonga-production/SMS_GATEWAY_TOKEN --secret-string "<token do gateway>"
 ```
 
 Opcionais, quando houver valores (`docs/runbooks/segredos.md`):
-`ANTHROPIC_API_KEY`, `SENTRY_DSN`, Google, Facebook, WhatsApp.
+`ANTHROPIC_API_KEY`, `SENTRY_DSN`, Google, Facebook, WhatsApp. O token do
+PawaPay fica opcional: a PaySuite é o meio de pagamento (PAY-12).
 
-O token do PawaPay é o de **produção**, não o da sandbox. O token de staging
-não serve aqui.
+Os valores da PaySuite são os da conta de **produção** (`docs/runbooks/paysuite.md`).
 
 ## 4. Publicar as imagens
 
@@ -89,9 +90,8 @@ Depois, à mão, num telefone:
 3. Carregar a carteira com o valor mínimo e confirmar o saldo.
 4. Pedir o reembolso desse carregamento (`docs/runbooks/reembolsos.md`).
 
-No painel do PawaPay de produção, o callback de Deposits e de Refunds é
-`https://api.nhonga.co.mz/v1/checkout/webhooks/pawapay`, com callbacks
-assinados ligados.
+No painel da PaySuite de produção, o webhook é
+`https://api.nhonga.co.mz/v1/checkout/webhooks/paysuite`.
 
 ## 6. Logo a seguir
 
@@ -146,7 +146,7 @@ base de dados para duas zonas decide-se com o tráfego real; com `lean_start`,
 ## Produção em pausa
 
 Produção foi criada a 9 de Dezembro de 2026, antes de haver credenciais reais de
-SMS e PawaPay (sem elas a API não arranca). Para não pagar servidores parados, a
+SMS e PaySuite (sem elas a API não arranca). Para não pagar servidores parados, a
 variável `paused` (por omissão `true`) deixa produção a correr nada: zero
 tarefas da API e do site, nenhuma tarefa agendada, e um agendamento AWS
 (`nhonga-production-db-sleep`) que pára a base de dados todas as noites às 3h
@@ -156,8 +156,7 @@ registos e o disco da base de dados).
 
 Para publicar:
 
-1. Pôr as credenciais nos segredos (`nhonga-production/sms`, `.../pawapay`,
-   …).
+1. Pôr as credenciais nos segredos (SMS e PaySuite, secção 3).
 2. PR com `paused = false`, juntar, e Terraform → `production` com aprovação.
    Isto apaga o agendamento que pára a base de dados e põe as tarefas a 1.
 3. Ligar a base de dados:
@@ -171,12 +170,12 @@ vez; é esperado.
 
 ## Voltar atrás
 
-| Problema                     | O que fazer                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| O `apply` falha a meio       | Corrigir a causa e correr outra vez; o Terraform continua de onde ficou              |
-| Uma versão nova parte o site | Deploy API com o commit anterior (as imagens ficam no registo)                       |
-| Pagamentos com problema      | No PawaPay, suspender; os carregamentos falham com mensagem clara e nada é creditado |
-| Tirar o site do ar           | `aws ecs update-service --cluster nhonga-production --service web --desired-count 0` |
+| Problema                     | O que fazer                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| O `apply` falha a meio       | Corrigir a causa e correr outra vez; o Terraform continua de onde ficou               |
+| Uma versão nova parte o site | Deploy API com o commit anterior (as imagens ficam no registo)                        |
+| Pagamentos com problema      | Na PaySuite, suspender; os carregamentos falham com mensagem clara e nada é creditado |
+| Tirar o site do ar           | `aws ecs update-service --cluster nhonga-production --service web --desired-count 0`  |
 
 Não se apaga a base de dados de produção para "recomeçar". Tem protecção contra
 eliminação e cópias diárias; um restauro segue `backups-restauro.md`.

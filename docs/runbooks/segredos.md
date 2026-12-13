@@ -11,7 +11,8 @@ Produção não arranca sem eles (é intencional):
 
 ```bash
 ENV=production
-aws secretsmanager put-secret-value --secret-id nhonga-$ENV/PAWAPAY_API_TOKEN  --secret-string '<token do painel PawaPay>'
+aws secretsmanager put-secret-value --secret-id nhonga-$ENV/PAYSUITE_API_TOKEN      --secret-string '<token do painel PaySuite>'
+aws secretsmanager put-secret-value --secret-id nhonga-$ENV/PAYSUITE_WEBHOOK_SECRET --secret-string '<segredo do webhook PaySuite>'
 aws secretsmanager put-secret-value --secret-id nhonga-$ENV/SMS_GATEWAY_URL    --secret-string 'https://<gateway>/send'
 aws secretsmanager put-secret-value --secret-id nhonga-$ENV/SMS_GATEWAY_TOKEN  --secret-string '<token do gateway SMS>'
 ```
