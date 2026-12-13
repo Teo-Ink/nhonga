@@ -268,6 +268,34 @@ describe('setup', () => {
     expect(s.chain.map((g) => g.id)).toEqual(['pawapay', 'paysuite']);
   });
 
+  it('runs on PaySuite alone, without a PawaPay token (production, PAY-12)', () => {
+    const s = buildCheckoutSetup(
+      {
+        CHECKOUT_MODE: 'live',
+        CHECKOUT_PRIMARY: 'paysuite',
+        CHECKOUT_BACKUP: 'none',
+        PAYSUITE_API_TOKEN: 'b',
+        PAYSUITE_WEBHOOK_SECRET: 'c',
+        PUBLIC_API_URL: 'https://api.nhonga.co.mz',
+      },
+      f,
+    );
+    expect(s.chain.map((g) => g.id)).toEqual(['paysuite']);
+    expect(s.chain[0]?.methods).toEqual(['mpesa', 'emola']);
+    // Without its secret, PaySuite stops the start instead of failing later.
+    expect(() =>
+      buildCheckoutSetup(
+        {
+          CHECKOUT_MODE: 'live',
+          CHECKOUT_PRIMARY: 'paysuite',
+          CHECKOUT_BACKUP: 'none',
+          PAYSUITE_API_TOKEN: 'b',
+        },
+        f,
+      ),
+    ).toThrow(/PAYSUITE_WEBHOOK_SECRET/);
+  });
+
   it('offers the wallets PAWAPAY_METHODS names, M-Pesa when it says nothing', () => {
     const live = (methods?: string) =>
       buildCheckoutSetup(

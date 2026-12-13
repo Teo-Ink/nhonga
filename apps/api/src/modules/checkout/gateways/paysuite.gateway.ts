@@ -1,6 +1,6 @@
 /**
- * PaySuite — backup gateway for the same two wallets (M-Pesa and e-Mola).
- * Not in use: there is no contract, and CHECKOUT_BACKUP is "none".
+ * PaySuite — the production gateway for M-Pesa and e-Mola (PAY-12;
+ * CHECKOUT_PRIMARY=paysuite). See docs/runbooks/paysuite.md.
  *
  * POST /api/v1/payments returns a `checkout_url` to PaySuite's hosted page;
  * GET /api/v1/payments/{id} is the authoritative status. Webhooks carry an

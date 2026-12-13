@@ -214,8 +214,19 @@ module "secrets" {
     # fixed code, "841234567:123456" (runbooks/lojas-de-apps.md); off while
     # the placeholder is there.
     "STORE_REVIEW_LOGIN",
+    # PawaPay is not used while PaySuite is the gateway (PAY-12): its token
+    # may stay a placeholder.
+    "PAWAPAY_API_TOKEN",
   ]
-  external = ["PAWAPAY_API_TOKEN", "SMS_GATEWAY_URL", "SMS_GATEWAY_TOKEN"]
+  # PaySuite collects M-Pesa and e-Mola (PAY-12); runbooks/paysuite.md.
+  external = ["PAYSUITE_API_TOKEN", "PAYSUITE_WEBHOOK_SECRET", "SMS_GATEWAY_URL", "SMS_GATEWAY_TOKEN"]
+}
+
+# PAY-12: the PawaPay token is optional now. Keep the same secret, so a value
+# put by the owner is not lost.
+moved {
+  from = module.secrets.aws_secretsmanager_secret.external["PAWAPAY_API_TOKEN"]
+  to   = module.secrets.aws_secretsmanager_secret.optional["PAWAPAY_API_TOKEN"]
 }
 
 module "alb" {
@@ -315,19 +326,21 @@ module "api" {
 
   environment_vars = {
     # Real money and real SMS; the API refuses to start otherwise (SEC-08).
-    PAYMENTS_MODE   = "live"
-    CHECKOUT_MODE   = "live"
-    CHECKOUT_BACKUP = "none" # PaySuite as backup once its contract exists
-    SMS_MODE        = "live"
-    SMS_PROVIDER    = var.sms_provider
-    SMS_SENDER_ID   = "Nhonga"
-    PUBLIC_WEB_URL  = "https://${var.domain}"
-    PUBLIC_API_URL  = "https://api.${var.domain}"
-    CORS_ORIGINS    = "https://${var.domain}"
-    LOG_LEVEL       = "info"
-    APP_VERSION     = var.image_tag
-    MEDIA_BUCKET    = module.media.bucket
-    MEDIA_CDN_URL   = "https://${module.media.cdn_domain}"
+    # PaySuite is the gateway: the PawaPay account has no e-Mola (PAY-12).
+    PAYMENTS_MODE    = "live"
+    CHECKOUT_MODE    = "live"
+    CHECKOUT_PRIMARY = "paysuite"
+    CHECKOUT_BACKUP  = "none"
+    SMS_MODE         = "live"
+    SMS_PROVIDER     = var.sms_provider
+    SMS_SENDER_ID    = "Nhonga"
+    PUBLIC_WEB_URL   = "https://${var.domain}"
+    PUBLIC_API_URL   = "https://api.${var.domain}"
+    CORS_ORIGINS     = "https://${var.domain}"
+    LOG_LEVEL        = "info"
+    APP_VERSION      = var.image_tag
+    MEDIA_BUCKET     = module.media.bucket
+    MEDIA_CDN_URL    = "https://${module.media.cdn_domain}"
 
     # PawaPay live API (the code defaults to the sandbox) and signed
     # callbacks only (PAY-07). See docs/runbooks/pawapay.md.

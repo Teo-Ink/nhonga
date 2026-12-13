@@ -4,7 +4,7 @@
  * not a runtime surprise at the first payment.
  *
  *   CHECKOUT_MODE            mock | live   (default: live in production, else mock)
- *   CHECKOUT_PRIMARY         pawapay | paysuite   (default pawapay)
+ *   CHECKOUT_PRIMARY         pawapay | paysuite   (default pawapay; production: paysuite)
  *   CHECKOUT_BACKUP          pawapay | paysuite | none   (default paysuite)
  *   PAWAPAY_API_TOKEN        Bearer token from the PawaPay dashboard
  *   PAWAPAY_BASE_URL         default https://api.sandbox.pawapay.io

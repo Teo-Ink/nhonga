@@ -27,8 +27,11 @@ variable "rate_limit_per_5min" {
 }
 
 locals {
-  name    = "${var.project}-${var.environment}"
-  managed = ["AWSManagedRulesCommonRuleSet", "AWSManagedRulesKnownBadInputsRuleSet", "AWSManagedRulesAmazonIpReputationList"]
+  # Fixed files the rate limit does not count (AUD-03). An or_statement needs
+  # at least two statements.
+  uncounted_prefixes = ["/_next/static/", "/_next/image", "/brand/", "/icons", "/hero/", "/favicon.ico"]
+  name               = "${var.project}-${var.environment}"
+  managed            = ["AWSManagedRulesCommonRuleSet", "AWSManagedRulesKnownBadInputsRuleSet", "AWSManagedRulesAmazonIpReputationList"]
 }
 
 resource "aws_wafv2_web_acl" "this" {
@@ -49,6 +52,34 @@ resource "aws_wafv2_web_acl" "this" {
       rate_based_statement {
         limit              = var.rate_limit_per_5min
         aggregate_key_type = "IP"
+        # Count pages and API calls only (AUD-03). A page view also loads
+        # ~30 fixed files (scripts, styles, icons, resized photos); counting
+        # them let ~90 page views in 5 minutes block everyone behind one
+        # mobile-operator address (CGNAT). Those files are cached and cheap.
+        scope_down_statement {
+          not_statement {
+            statement {
+              or_statement {
+                dynamic "statement" {
+                  for_each = local.uncounted_prefixes
+                  content {
+                    byte_match_statement {
+                      search_string         = statement.value
+                      positional_constraint = "STARTS_WITH"
+                      field_to_match {
+                        uri_path {}
+                      }
+                      text_transformation {
+                        priority = 0
+                        type     = "NONE"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
     visibility_config {

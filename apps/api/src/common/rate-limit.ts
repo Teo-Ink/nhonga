@@ -34,7 +34,11 @@ export interface RateLimitOptions {
 
 export const DEFAULT_RATE_LIMITS: RateLimitOptions = {
   perSession: { limit: 300, windowMs: 60_000 },
-  perIp: { limit: 1200, windowMs: 60_000 },
+  // One page view on the site makes 2 to 9 API calls, and mobile operators put
+  // many people behind one address (CGNAT). The WAF in front allows ~600 page
+  // views per address a minute; this keeps the API from cutting in first and
+  // showing an error page to everyone on that address (AUD-03).
+  perIp: { limit: 6000, windowMs: 60_000 },
   exempt: ['/checkout/webhooks/', '/webhooks/payments/', '/health'],
 };
 
