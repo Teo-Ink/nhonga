@@ -1,0 +1,658 @@
+// Active security probe for the pre-launch audit (13 Dec 2026).
+// Runs against a local API (3200) and site (3201) in production build, mock SMS
+// and payments, normal rate limits. Prints one line per check.
+const API = 'http://localhost:3200';
+const WEB = 'http://localhost:3201';
+const results = [];
+const check = (id, area, name, ok, detail = '') => {
+  results.push({ id, area, name, ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${id}  [${area}] ${name}${detail ? ' — ' + detail : ''}`);
+};
+const j = async (method, path, { token, body, headers = {}, base = API, raw } = {}) => {
+  const h = { ...headers };
+  if (token) h.authorization = `Bearer ${token}`;
+  if (body !== undefined && !raw) h['content-type'] = 'application/json';
+  const r = await fetch(base + path, {
+    method,
+    headers: h,
+    body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+    redirect: 'manual',
+  });
+  const text = await r.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = undefined;
+  }
+  return { status: r.status, json, text, headers: r.headers };
+};
+let n = 0;
+const phone = () =>
+  `+25884${String((Date.now() % 10_000_000) + n++ * 7919)
+    .padStart(7, '0')
+    .slice(-7)}`;
+async function signIn(p = phone()) {
+  const a = await j('POST', '/auth/otp/request', { body: { phone: p } });
+  const v = await j('POST', '/auth/otp/verify', {
+    body: { challengeId: a.json.challengeId, code: a.json.devCode },
+  });
+  return { phone: p, token: v.json.sessionToken, user: v.json.user };
+}
+async function newListing(token, title = 'Bicicleta de montanha') {
+  const r = await j('POST', '/catalog/products', {
+    token,
+    body: {
+      title,
+      category: 'electronica',
+      priceCents: 900000,
+      description: 'Em bom estado.',
+      photos: [],
+    },
+  });
+  return r.json;
+}
+
+// ── Sessions and codes ───────────────────────────────────────────────────────
+{
+  const p = phone();
+  const a = await j('POST', '/auth/otp/request', { body: { phone: p } });
+  check(
+    'S01',
+    'Sessão',
+    'pedido de código devolve desafio',
+    a.status === 200 && !!a.json?.challengeId,
+  );
+  let last;
+  for (let i = 0; i < 6; i++)
+    last = await j('POST', '/auth/otp/verify', {
+      body: { challengeId: a.json.challengeId, code: '000000' },
+    });
+  const ok = await j('POST', '/auth/otp/verify', {
+    body: { challengeId: a.json.challengeId, code: a.json.devCode },
+  });
+  check(
+    'S02',
+    'Sessão',
+    'código bloqueia após tentativas erradas (o certo já não entra)',
+    ok.status >= 400,
+    `último errado ${last.status}, certo depois ${ok.status}`,
+  );
+  const b = await j('POST', '/auth/otp/request', { body: { phone: phone() } });
+  const v1 = await j('POST', '/auth/otp/verify', {
+    body: { challengeId: b.json.challengeId, code: b.json.devCode },
+  });
+  const v2 = await j('POST', '/auth/otp/verify', {
+    body: { challengeId: b.json.challengeId, code: b.json.devCode },
+  });
+  check(
+    'S03',
+    'Sessão',
+    'código é de uso único',
+    v1.status === 200 && v2.status >= 400,
+    `${v1.status} → ${v2.status}`,
+  );
+  const t = v1.json.sessionToken;
+  const me1 = await j('GET', '/auth/me', { token: t });
+  await j('POST', '/auth/logout', { token: t });
+  const me2 = await j('GET', '/auth/me', { token: t });
+  check(
+    'S04',
+    'Sessão',
+    'terminar sessão invalida o token',
+    me1.status === 200 && me2.status === 401,
+    `${me1.status} → ${me2.status}`,
+  );
+  const bad = await j('GET', '/auth/me', { token: 'x'.repeat(40) });
+  check('S05', 'Sessão', 'token inventado é recusado', bad.status === 401, String(bad.status));
+  // Per-number request limit
+  const p2 = phone();
+  let codes = [];
+  for (let i = 0; i < 8; i++)
+    codes.push((await j('POST', '/auth/otp/request', { body: { phone: p2 } })).status);
+  check(
+    'S06',
+    'Sessão',
+    'limite de pedidos de código por número',
+    codes.includes(429),
+    codes.join(','),
+  );
+  // Cookie flags on the site
+  const c = await j('POST', '/api/auth/request', {
+    base: WEB,
+    body: { phone: phone().replace('+258', '') },
+    headers: { origin: WEB },
+  });
+  const cv = await j('POST', '/api/auth/verify', {
+    base: WEB,
+    body: { challengeId: c.json?.challengeId, code: c.json?.devCode },
+    headers: { origin: WEB },
+  });
+  const setc = cv.headers.get('set-cookie') ?? '';
+  check(
+    'S07',
+    'Sessão',
+    'cookie de sessão HttpOnly e SameSite=Lax',
+    /httponly/i.test(setc) && /samesite=lax/i.test(setc),
+    setc.replace(/=[^;]+/, '=…').slice(0, 90),
+  );
+  check(
+    'S08',
+    'Sessão',
+    'token não vai no corpo da resposta do site',
+    !cv.text.includes(cv.json?.sessionToken ?? '§') || cv.json?.sessionToken === undefined,
+  );
+}
+
+// ── Access to other people's data ───────────────────────────────────────────
+const A = await signIn();
+const B = await signIn();
+const la = await newListing(A.token, 'Mesa de jantar em madeira');
+{
+  check(
+    'A00',
+    'Acesso',
+    'vendedor A publica um anúncio',
+    !!la?.id,
+    la?.slug ?? JSON.stringify(la).slice(0, 80),
+  );
+  const e = await j('PATCH', `/catalog/products/${la.id}`, {
+    token: B.token,
+    body: { title: 'Roubado' },
+  });
+  check(
+    'A01',
+    'Acesso',
+    'B não edita o anúncio de A',
+    [403, 404].includes(e.status),
+    String(e.status),
+  );
+  const s = await j('PATCH', `/catalog/products/${la.id}/status`, {
+    token: B.token,
+    body: { status: 'archived' },
+  });
+  check(
+    'A02',
+    'Acesso',
+    'B não arquiva o anúncio de A',
+    [403, 404].includes(s.status),
+    String(s.status),
+  );
+  const d = await j('DELETE', `/catalog/products/${la.id}`, { token: B.token });
+  check(
+    'A03',
+    'Acesso',
+    'B não apaga o anúncio de A',
+    [403, 404].includes(d.status),
+    String(d.status),
+  );
+  const still = await j('GET', `/catalog/products/${la.slug}`);
+  check(
+    'A04',
+    'Acesso',
+    'o anúncio de A ficou intacto',
+    still.status === 200 && still.json?.title === 'Mesa de jantar em madeira',
+  );
+  const boost = await j('POST', '/wallet/boost', {
+    token: B.token,
+    body: { productId: la.id, planCode: 'destaque' },
+  });
+  check('A05', 'Acesso', 'B não promove o anúncio de A', boost.status >= 400, String(boost.status));
+  // conversation between C (buyer) and A
+  const C = await signIn();
+  const conv = await j('POST', '/conversations', {
+    token: C.token,
+    body: {
+      vendorSlug: still.json?.vendor?.slug ?? still.json?.shop?.slug,
+      productSlug: la.slug,
+      body: 'Ainda está disponível?',
+    },
+  });
+  const convId = conv.json?.id ?? conv.json?.conversationId;
+  check('A06', 'Acesso', 'comprador C abre conversa com A', !!convId, `${conv.status}`);
+  const rb = await j('GET', `/conversations/${convId}`, { token: B.token });
+  check(
+    'A07',
+    'Acesso',
+    'B não lê a conversa de C com A',
+    [403, 404].includes(rb.status),
+    String(rb.status),
+  );
+  const wb = await j('POST', `/conversations/${convId}/messages`, {
+    token: B.token,
+    body: { body: 'intruso' },
+  });
+  check(
+    'A08',
+    'Acesso',
+    'B não escreve na conversa de C com A',
+    [403, 404].includes(wb.status),
+    String(wb.status),
+  );
+  // checkout of someone else
+  await newListing(B.token, 'Cadeira de escritório');
+  const top = await j('POST', '/checkout/topup', {
+    token: A.token,
+    body: { amountCents: 50000, method: 'mpesa' },
+  });
+  const cid = top.json?.id;
+  check(
+    'A09',
+    'Dinheiro',
+    'A inicia um carregamento',
+    top.status === 201 && !!cid,
+    String(top.status),
+  );
+  const rbc = await j('GET', `/checkout/${cid}`, { token: B.token });
+  check(
+    'A10',
+    'Dinheiro',
+    'B não vê o pagamento de A',
+    [403, 404].includes(rbc.status),
+    String(rbc.status),
+  );
+  const mb = await j('POST', `/checkout/mock/${cid}`, {
+    token: B.token,
+    body: { outcome: 'paid' },
+  });
+  check(
+    'A11',
+    'Dinheiro',
+    'B não aprova o pagamento de A',
+    [403, 404].includes(mb.status),
+    String(mb.status),
+  );
+  const w0 = await j('GET', '/wallet', { token: A.token });
+  const fake = await j('POST', '/checkout/webhooks/pawapay', {
+    body: { depositId: cid, status: 'COMPLETED', amount: '500' },
+  });
+  const fake2 = await j('POST', '/checkout/webhooks/paysuite', {
+    body: { event: 'payment.success', data: { id: cid, reference: cid, amount: 500 } },
+    headers: { 'x-signature': 'deadbeef' },
+  });
+  const w1 = await j('GET', '/wallet', { token: A.token });
+  check(
+    'A12',
+    'Dinheiro',
+    'aviso de pagamento falsificado não credita saldo',
+    (w1.json?.balanceCents ?? 0) === (w0.json?.balanceCents ?? 0),
+    `webhooks ${fake.status}/${fake2.status}, saldo ${w0.json?.balanceCents}→${w1.json?.balanceCents}`,
+  );
+  const pay = await j('POST', `/checkout/mock/${cid}`, {
+    token: A.token,
+    body: { outcome: 'paid' },
+  });
+  const again = await j('POST', `/checkout/mock/${cid}`, {
+    token: A.token,
+    body: { outcome: 'paid' },
+  });
+  const w2 = await j('GET', '/wallet', { token: A.token });
+  check(
+    'A13',
+    'Dinheiro',
+    'o crédito entra uma só vez',
+    (w2.json?.balanceCents ?? 0) - (w0.json?.balanceCents ?? 0) === 50000,
+    `${pay.status}/${again.status}, saldo ${w2.json?.balanceCents}`,
+  );
+  const neg = await j('POST', '/checkout/topup', {
+    token: A.token,
+    body: { amountCents: -500, method: 'mpesa' },
+  });
+  const huge = await j('POST', '/checkout/topup', {
+    token: A.token,
+    body: { amountCents: 10_000_000_000, method: 'mpesa' },
+  });
+  check(
+    'A14',
+    'Dinheiro',
+    'montantes negativos ou absurdos recusados',
+    neg.status === 400 && huge.status >= 400,
+    `${neg.status}/${huge.status}`,
+  );
+  const k = 'idem-' + Date.now();
+  const i1 = await j('POST', '/checkout/topup', {
+    token: A.token,
+    body: { amountCents: 20000, method: 'mpesa' },
+    headers: { 'idempotency-key': k },
+  });
+  const i2 = await j('POST', '/checkout/topup', {
+    token: A.token,
+    body: { amountCents: 20000, method: 'mpesa' },
+    headers: { 'idempotency-key': k },
+  });
+  const i3 = await j('POST', '/checkout/topup', {
+    token: A.token,
+    body: { amountCents: 30000, method: 'mpesa' },
+    headers: { 'idempotency-key': k },
+  });
+  check(
+    'A15',
+    'Dinheiro',
+    'mesma chave = mesmo pagamento; outro valor recusado',
+    i1.json?.id === i2.json?.id && i3.status >= 400,
+    `${i1.status}/${i2.status}/${i3.status}`,
+  );
+  const nos = await j('POST', '/checkout/topup', { body: { amountCents: 20000, method: 'mpesa' } });
+  check('A16', 'Dinheiro', 'carregar sem sessão recusado', nos.status === 401, String(nos.status));
+  // Staff and admin
+  const st = await j('GET', '/staff', { token: A.token });
+  const al = await j('GET', '/catalog/admin/alerts', { token: A.token });
+  const ve = await j('GET', '/profile/admin/verification', { token: A.token });
+  check(
+    'A17',
+    'Acesso',
+    'utilizador normal não entra na consola da equipa',
+    [403, 404].includes(st.status) &&
+      [403, 404].includes(al.status) &&
+      [403, 404].includes(ve.status),
+    `${st.status}/${al.status}/${ve.status}`,
+  );
+  const rf = await j('POST', `/checkout/admin/${cid}/refund`, { token: A.token });
+  check(
+    'A18',
+    'Acesso',
+    'utilizador normal não faz reembolsos',
+    [401, 403, 404].includes(rf.status),
+    String(rf.status),
+  );
+  const adm = await j('POST', '/staff', {
+    body: { userId: A.user.id, role: 'admin' },
+    headers: { 'x-admin-token': 'wrong' },
+  });
+  check(
+    'A19',
+    'Acesso',
+    'token de administração errado recusado',
+    [401, 403, 404].includes(adm.status),
+    String(adm.status),
+  );
+  const ex = await j('GET', '/auth/me/export', { token: B.token });
+  check(
+    'A20',
+    'Privacidade',
+    'exportar dados devolve só os do próprio',
+    ex.status === 200 && !ex.text.includes(A.phone),
+    String(ex.status),
+  );
+}
+
+// ── Privacy ──────────────────────────────────────────────────────────────────
+{
+  const p = await j('GET', `/catalog/products/${la.slug}`);
+  const digits = A.phone.slice(-7);
+  check(
+    'P01',
+    'Privacidade',
+    'telefone do vendedor fora do JSON público do anúncio',
+    !p.text.includes(digits),
+  );
+  const html = await j('GET', `/produto/${la.slug}`, { base: WEB });
+  check(
+    'P02',
+    'Privacidade',
+    'telefone do vendedor fora do HTML da página',
+    html.status === 200 && !html.text.includes(digits),
+    String(html.status),
+  );
+  const list = await j('GET', '/catalog/products?limit=60');
+  check('P03', 'Privacidade', 'lista pública sem telefones', !list.text.match(/\+2588\d{8}/));
+  const reveals = [];
+  for (let i = 0; i < 35; i++)
+    reveals.push((await j('POST', '/catalog/contacts', { body: { productSlug: la.slug } })).status);
+  check(
+    'P04',
+    'Privacidade',
+    'revelar números tem limite por visitante',
+    reveals.includes(429),
+    `primeiros ${reveals.slice(0, 3).join(',')} … ${reveals.slice(-2).join(',')}`,
+  );
+}
+
+// ── Input and errors ─────────────────────────────────────────────────────────
+{
+  const big = await j('POST', '/auth/otp/request', {
+    raw: JSON.stringify({ phone: 'x'.repeat(3_000_000) }),
+    headers: { 'content-type': 'application/json' },
+  });
+  check('I01', 'Entrada', 'corpo enorme → 413', big.status === 413, String(big.status));
+  const inv = await j('POST', '/auth/otp/request', {
+    raw: '{"phone":',
+    headers: { 'content-type': 'application/json' },
+  });
+  check(
+    'I02',
+    'Entrada',
+    'JSON inválido → 400 sem pilha',
+    inv.status === 400 && !/at \w+ \(|node_modules/.test(inv.text),
+    String(inv.status),
+  );
+  const sq = await j(
+    'GET',
+    `/catalog/products?q=${encodeURIComponent("' OR 1=1; DROP TABLE product;--")}`,
+  );
+  const after = await j('GET', '/catalog/products?limit=1');
+  check(
+    'I03',
+    'Entrada',
+    'SQL na pesquisa não tem efeito',
+    sq.status === 200 && after.status === 200 && !/syntax|postgres/i.test(sq.text),
+    `${sq.status}`,
+  );
+  const C = await signIn();
+  const x = await newListing(C.token, '<script>alert(1)</script> Telefone');
+  const page = await j('GET', `/produto/${x?.slug}`, { base: WEB });
+  check(
+    'I04',
+    'Entrada',
+    'HTML no título sai escapado na página',
+    page.status === 200 && !page.text.includes('<script>alert(1)</script>'),
+    String(page.status),
+  );
+  const bad = await j('GET', '/checkout/nao-e-um-id', { token: C.token });
+  const bad2 = await j('GET', '/catalog/products/%00%ff');
+  check(
+    'I05',
+    'Entrada',
+    'ids inválidos não dão 500',
+    bad.status < 500 && bad2.status < 500,
+    `${bad.status}/${bad2.status}`,
+  );
+  const tr = await j('GET', '/media/..%2f..%2fetc%2fpasswd');
+  check(
+    'I06',
+    'Entrada',
+    'caminho com ../ nos ficheiros recusado',
+    tr.status >= 400 && tr.status < 500 && !tr.text.includes('root:'),
+    String(tr.status),
+  );
+  const longT = await j('POST', '/catalog/products', {
+    token: C.token,
+    body: { title: 'a'.repeat(5000), category: 'electronica', priceCents: 1000, photos: [] },
+  });
+  check('I07', 'Entrada', 'título gigante recusado', longT.status === 400, String(longT.status));
+  const neg = await j('POST', '/catalog/products', {
+    token: C.token,
+    body: { title: 'Preço negativo', category: 'electronica', priceCents: -10, photos: [] },
+  });
+  check('I08', 'Entrada', 'preço negativo recusado', neg.status === 400, String(neg.status));
+  const svg = await j('POST', '/catalog/products', {
+    token: C.token,
+    body: {
+      title: 'Foto SVG',
+      category: 'electronica',
+      priceCents: 1000,
+      photos: [
+        'data:image/svg+xml;base64,' + Buffer.from('<svg onload="alert(1)"/>').toString('base64'),
+      ],
+    },
+  });
+  check(
+    'I09',
+    'Entrada',
+    'foto em SVG (pode levar scripts) recusada',
+    svg.status >= 400,
+    String(svg.status),
+  );
+  const pub = await j('POST', '/catalog/products', {
+    body: { title: 'Sem sessão', category: 'electronica', priceCents: 1000, photos: [] },
+  });
+  check('I10', 'Entrada', 'publicar sem sessão recusado', pub.status === 401, String(pub.status));
+}
+
+// ── Site: headers and cross-site writes ─────────────────────────────────────
+{
+  const h = await fetch(WEB + '/');
+  const H = (k) => h.headers.get(k) ?? '';
+  check(
+    'W01',
+    'Site',
+    'CSP com nonce e strict-dynamic',
+    /nonce-/.test(H('content-security-policy')) &&
+      /strict-dynamic/.test(H('content-security-policy')),
+  );
+  check(
+    'W02',
+    'Site',
+    "CSP sem 'unsafe-eval' nos scripts",
+    !/script-src[^;]*unsafe-eval/.test(H('content-security-policy')),
+  );
+  check(
+    'W03',
+    'Site',
+    'frame-ancestors none + X-Frame-Options DENY',
+    /frame-ancestors 'none'/.test(H('content-security-policy')) && H('x-frame-options') === 'DENY',
+  );
+  check(
+    'W04',
+    'Site',
+    'nosniff, Referrer-Policy, Permissions-Policy',
+    H('x-content-type-options') === 'nosniff' &&
+      !!H('referrer-policy') &&
+      !!H('permissions-policy'),
+  );
+  check('W05', 'Site', 'sem cabeçalho X-Powered-By', !H('x-powered-by'), H('x-powered-by'));
+  const xs = await j('POST', '/api/listings', {
+    base: WEB,
+    body: { title: 'x' },
+    headers: { origin: 'https://evil.example' },
+  });
+  check(
+    'W06',
+    'Site',
+    'escrita vinda de outro site recusada (403)',
+    xs.status === 403,
+    String(xs.status),
+  );
+  const ah = await fetch(API + '/health/live');
+  check(
+    'W07',
+    'API',
+    'API sem X-Powered-By',
+    !ah.headers.get('x-powered-by'),
+    ah.headers.get('x-powered-by') ?? '',
+  );
+  const cors = await fetch(API + '/catalog/products', {
+    headers: { origin: 'https://evil.example' },
+  });
+  check(
+    'W08',
+    'API',
+    'CORS não autoriza sites estranhos',
+    cors.headers.get('access-control-allow-origin') !== 'https://evil.example' &&
+      cors.headers.get('access-control-allow-origin') !== '*',
+    cors.headers.get('access-control-allow-origin') ?? 'none',
+  );
+  const nf = await j('GET', '/rota-que-nao-existe-xyz', { base: WEB });
+  check(
+    'W09',
+    'Site',
+    'página inexistente → 404 sem detalhes internos',
+    nf.status === 404 && !/node_modules|at \w+ \(/.test(nf.text),
+    String(nf.status),
+  );
+  const rob = await j('GET', '/robots.txt', { base: WEB });
+  check(
+    'W10',
+    'Site',
+    'robots.txt esconde áreas privadas',
+    rob.status === 200 && /Disallow: \/(conta|api|vender)/.test(rob.text),
+    rob.text.replace(/\n/g, ' ').slice(0, 80),
+  );
+}
+
+// ── Abuse ───────────────────────────────────────────────────────────────────
+{
+  const C = await signIn();
+  const L = await newListing(C.token, 'Frigorífico usado');
+  const rs = [];
+  for (let i = 0; i < 14; i++)
+    rs.push(
+      (
+        await j('POST', `/catalog/products/${L.slug}/reports`, {
+          body: { reason: 'fraude', details: 'teste' },
+        })
+      ).status,
+    );
+  check(
+    'B01',
+    'Abuso',
+    'denúncias têm limite por visitante',
+    rs.includes(429),
+    rs.slice(-3).join(','),
+  );
+  const D = await signIn();
+  const ps = [];
+  for (let i = 0; i < 15; i++)
+    ps.push(
+      (
+        await j('POST', '/catalog/products', {
+          token: D.token,
+          body: {
+            title: `Artigo ${i} teste limite`,
+            category: 'electronica',
+            priceCents: 1000,
+            photos: [],
+          },
+        })
+      ).status,
+    );
+  check(
+    'B02',
+    'Abuso',
+    'limite diário de anúncios por loja',
+    ps.some((s) => s === 429 || s === 403 || s === 400),
+    ps.join(','),
+  );
+  const ms = [];
+  const conv = await j('POST', '/conversations', {
+    token: D.token,
+    body: {
+      vendorSlug: (await j('GET', `/catalog/products/${L.slug}`)).json?.vendor?.slug,
+      productSlug: L.slug,
+      body: 'Olá',
+    },
+  });
+  const id = conv.json?.id ?? conv.json?.conversationId;
+  for (let i = 0; i < 70; i++)
+    ms.push(
+      (
+        await j('POST', `/conversations/${id}/messages`, {
+          token: D.token,
+          body: { body: `msg ${i}` },
+        })
+      ).status,
+    );
+  check(
+    'B03',
+    'Abuso',
+    'mensagens em rajada têm limite',
+    ms.includes(429),
+    `${ms.filter((s) => s === 429).length} recusadas`,
+  );
+}
+
+const pass = results.filter((r) => r.ok).length;
+console.log(`\n${pass}/${results.length} passam`);
+import('node:fs').then((fs) =>
+  fs.writeFileSync('/home/claude/audit/sec-results.json', JSON.stringify(results, null, 2)),
+);
