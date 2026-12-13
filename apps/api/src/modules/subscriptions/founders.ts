@@ -1,7 +1,7 @@
 // "Loja fundadora" (GROW-09): the launch offer that brings the first shops.
 //
 // The first FOUNDER_SLOTS shops (100) that claim it, before FOUNDER_OFFER_ENDS
-// (31 March 2027), get FOUNDER_DAYS (90) of Pro Loja for free and a numbered
+// (31 March 2027), get FOUNDER_DAYS (180, six months; AUD-07) of Pro Loja for free and a numbered
 // selo on their shop page that stays for good. A shop must have at least one
 // active listing to claim, so a number is not spent on an empty account.
 
@@ -17,7 +17,7 @@ export function founderOffer(env: NodeJS.ProcessEnv = process.env): FounderOffer
   const ends = new Date(env['FOUNDER_OFFER_ENDS'] ?? '2027-03-31T23:59:59+02:00');
   return {
     slots: Number.isInteger(slots) && slots >= 0 ? slots : 100,
-    days: Number.isInteger(days) && days > 0 ? days : 90,
+    days: Number.isInteger(days) && days > 0 ? days : 180,
     endsAt: Number.isNaN(ends.getTime()) ? new Date('2027-03-31T23:59:59+02:00') : ends,
   };
 }

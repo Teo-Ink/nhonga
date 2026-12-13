@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 // confirm that list, fill in the [bracketed] items and set draft={false}.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de Privacidade" updated="24 de novembro de 2026" draft>
+    <LegalPage title="Política de Privacidade" updated="13 de dezembro de 2026" draft>
       <p>
         Esta política explica que dados pessoais o Nhonga recolhe, para que os usa, com quem os
         partilha e que direitos tem. O responsável pelo tratamento é{' '}
@@ -81,11 +81,20 @@ export default function PrivacyPage() {
       <h2>4. Com quem partilhamos</h2>
       <ul>
         <li>
-          <strong>Prestadores de pagamento</strong> (PawaPay, PaySuite) e as operadoras móveis, para
-          processar pagamentos;
+          <strong>Prestadores de pagamento</strong> (PaySuite e, como alternativa, PawaPay) e as
+          operadoras móveis (M-Pesa, e-Mola), para processar pagamentos;
         </li>
         <li>
           <strong>Fornecedor de SMS</strong> <strong>[nome]</strong>, para enviar códigos e avisos;
+        </li>
+        <li>
+          <strong>WhatsApp</strong> (Meta Platforms), para enviar o código de acesso e os alertas de
+          pesquisas guardadas quando escolhe receber por WhatsApp; recebe o seu número e a mensagem;
+        </li>
+        <li>
+          <strong>Notificações da aplicação</strong>: Expo (650 Industries, Inc., nos Estados Unidos
+          da América) entrega as notificações no telemóvel; recebe um identificador do aparelho e o
+          texto da notificação, não o seu número;
         </li>
         <li>
           <strong>Alojamento</strong>: Amazon Web Services, na região da Cidade do Cabo (África do
@@ -120,9 +129,9 @@ export default function PrivacyPage() {
       <h2>5. Transferências para fora de Moçambique</h2>
       <p>
         Alguns fornecedores, incluindo o alojamento, tratam dados fora de Moçambique (na África do
-        Sul, o alojamento; nos Estados Unidos da América, os serviços de inteligência artificial; na
-        Alemanha, o registo de erros técnicos). Nesses casos exigimos garantias de proteção
-        equivalentes às desta política.{' '}
+        Sul, o alojamento; nos Estados Unidos da América, os serviços de inteligência artificial, o
+        WhatsApp e as notificações da aplicação; na Alemanha, o registo de erros técnicos). Nesses
+        casos exigimos garantias de proteção equivalentes às desta política.{' '}
         <strong>[Confirmar requisitos de notificação/registo junto do INTIC.]</strong>
       </p>
 
@@ -137,7 +146,8 @@ export default function PrivacyPage() {
           <strong>[confirmar prazo]</strong>;
         </li>
         <li>
-          registos técnicos e de segurança: até <strong>[prazo]</strong>.
+          registos técnicos do serviço: 30 dias; registos de segurança da conta de alojamento: 365
+          dias; códigos de acesso e sessões terminadas: 30 dias.
         </li>
       </ul>
       <p>
@@ -252,7 +262,7 @@ export default function PrivacyPage() {
         Contamos visualizações de anúncios e toques em «Ver número» ou «Contactar», para mostrar
         estatísticas aos vendedores e melhorar o Nhonga. São dados nossos, não partilhados com redes
         de publicidade. Quando ocorre um erro técnico, podemos enviar um relatório sem o conteúdo
-        das suas mensagens a um serviço de monitorização <strong>[nome, se ativado]</strong>.
+        das suas mensagens ao serviço de registo de erros indicado na secção 4 (Sentry).
       </p>
 
       <h2>17. Pedidos das autoridades</h2>

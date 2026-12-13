@@ -6,13 +6,13 @@ describe('Loja fundadora (GROW-09)', () => {
   const now = new Date('2027-01-05T10:00:00Z');
   const base = { offer, taken: 3, now, founderNumber: null, activeListings: 2 };
 
-  it('defaults to 100 places, 90 days, until the end of March 2027', () => {
+  it('defaults to 100 places, 180 days, until the end of March 2027', () => {
     expect(offer.slots).toBe(100);
-    expect(offer.days).toBe(90);
+    expect(offer.days).toBe(180);
     expect(offer.endsAt.toISOString()).toBe('2027-03-31T21:59:59.000Z');
     expect(founderOffer({ FOUNDER_SLOTS: '20', FOUNDER_DAYS: 'x' })).toMatchObject({
       slots: 20,
-      days: 90,
+      days: 180,
     });
   });
 

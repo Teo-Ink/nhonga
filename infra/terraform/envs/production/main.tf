@@ -35,6 +35,19 @@ provider "aws" {
   }
 }
 
+# Route 53 health-check metrics exist only in us-east-1 (uptime checks, AUD-10).
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+  default_tags {
+    tags = {
+      Project     = "nhonga"
+      Environment = "production"
+      ManagedBy   = "terraform"
+    }
+  }
+}
+
 variable "region" {
   type    = string
   default = "af-south-1"
@@ -253,9 +266,10 @@ module "alb" {
 }
 
 locals {
-  # At most 1024 bytes (ALB fixed response); the module checks it.
+  # At most 1024 bytes (ALB fixed response); the module checks it. The button
+  # opens WhatsApp to reserve a Loja fundadora place before launch (AUD-07).
   holding_page_html = <<-HTML
-    <!doctype html><html lang=pt><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>Nhonga — brevemente</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;font:17px/1.5 system-ui,sans-serif;background:#fff6f1;color:#2b1a12"><div><p style="margin:0;font:800 46px system-ui,sans-serif;color:#ff4200">Nhonga</p><h1 style="font-size:26px;line-height:1.2;margin:14px auto;max-width:20ch">Compre e venda em Moçambique a partir de 1 de Janeiro de 2027.</h1><p>Publicar será grátis.</p><p>Empresas que querem anunciar: <a style="color:#c03800" href="mailto:ceo@tcconsultoria.co.mz">ceo@tcconsultoria.co.mz</a> · +258 84 287 2010</p></div>
+    <!doctype html><html lang=pt><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>Nhonga — brevemente</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;font:17px/1.5 system-ui,sans-serif;background:#eefcf4;color:#062e22"><div><p style="margin:0;font:800 46px system-ui,sans-serif;color:#0a7a4b">Nhonga</p><h1 style="font-size:26px;line-height:1.2;margin:14px auto;max-width:20ch">Compre e venda em Moçambique a partir de 1 de Janeiro de 2027.</h1><p>Publicar será grátis. As primeiras 100 lojas têm 6 meses de Pro grátis.</p><p><a style="display:inline-block;padding:14px 22px;border-radius:99px;background:#1fd884;color:#062e22;font-weight:700;text-decoration:none" href="https://wa.me/258842872010?text=Quero%20ser%20Loja%20fundadora%20no%20Nhonga">Reservar lugar de Loja fundadora</a></p><p>ceo@tcconsultoria.co.mz · +258&nbsp;84&nbsp;287&nbsp;2010</p></div>
   HTML
 }
 
@@ -536,6 +550,22 @@ module "company_site" {
 output "company_site_url" { value = module.company_site.url }
 
 # Web application firewall on the load balancer (P2-05).
+# Site and API checked from the internet every 30 s (AUD-10). Off while
+# paused: the holding page has no health endpoint and would raise alarms.
+module "uptime" {
+  source      = "../../modules/uptime"
+  providers   = { aws = aws.us_east_1 }
+  project     = local.project
+  environment = local.env
+  enabled     = !var.paused
+  alarm_email = var.alarm_email
+
+  checks = {
+    site = { fqdn = var.domain, path = "/api/health" }
+    api  = { fqdn = "api.${var.domain}", path = "/health/ready" }
+  }
+}
+
 module "waf" {
   source      = "../../modules/waf"
   project     = local.project

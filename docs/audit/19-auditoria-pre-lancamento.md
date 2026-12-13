@@ -33,3 +33,17 @@ fundadoras antes de 1 de Janeiro.
 - Lighthouse (telemóvel, 4G lenta simulada): desempenho 89–97,
   acessibilidade 100, SEO 100 com indexação ligada.
 - Pesquisa com 50 000 anúncios: todas as formas abaixo de 40 ms (p95).
+
+## Correcções de engenharia (13/12/2026, depois da primeira nota)
+
+Nota recalculada: **91 %**. O que falta para 95 % depende do dono (Termos e
+Privacidade com o advogado, app nas lojas, chave do Sentry e confirmação dos
+emails de alarmes, base de dados com reserva, lojas fundadoras).
+
+| ID     | Correcção                                                                                                      |
+| ------ | -------------------------------------------------------------------------------------------------------------- |
+| AUD-10 | Módulo `uptime`: health checks do Route 53 ao site e à API a cada 30 s, com alarmes em us-east-1               |
+| AUD-11 | Privacidade: PaySuite, WhatsApp, Expo e Sentry nomeados; prazos dos registos (30 e 365 dias)                   |
+| AUD-12 | Página pública `/eliminar-conta`, exigida pelo Google Play                                                     |
+| AUD-06 | `docs/runbooks/lojas-de-apps.md`: fichas PT/EN, App Privacy, Segurança dos dados, conta de teste dos revisores |
+| AUD-07 | Loja fundadora com 180 dias por omissão; página «brevemente» nas cores novas, com reserva pelo WhatsApp        |
