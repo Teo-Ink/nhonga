@@ -35,6 +35,19 @@ provider "aws" {
   }
 }
 
+# Route 53 health-check metrics exist only in us-east-1 (uptime checks, AUD-10).
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+  default_tags {
+    tags = {
+      Project     = "nhonga"
+      Environment = "staging"
+      ManagedBy   = "terraform"
+    }
+  }
+}
+
 variable "region" {
   type    = string
   default = "af-south-1"
@@ -457,6 +470,20 @@ module "media" {
 }
 
 # Web application firewall on the load balancer (P2-05).
+# Site and API checked from the internet every 30 s (AUD-10).
+module "uptime" {
+  source      = "../../modules/uptime"
+  providers   = { aws = aws.us_east_1 }
+  project     = local.project
+  environment = local.env
+  alarm_email = var.alarm_email
+
+  checks = {
+    site = { fqdn = local.web_host, path = "/api/health" }
+    api  = { fqdn = local.api_host, path = "/health/ready" }
+  }
+}
+
 module "waf" {
   source      = "../../modules/waf"
   project     = local.project

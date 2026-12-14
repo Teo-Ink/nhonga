@@ -63,6 +63,7 @@ rota responde 404.
 | `*-payment-review`           | `ALERT payment_review`           | Pagamento com valor diferente: rever no mesmo dia. |
 | ALB 5xx, p95, alvos em baixo | métricas do ALB                  | `runbooks/incidentes.md`.                          |
 | ECS CPU/memória, RDS         | métricas                         | Escalar ou investigar consultas lentas.            |
+| `*-site-down`, `*-api-down`  | Route 53 não chega ao URL        | Visto da internet: DNS, certificado, WAF, região.  |
 
 ### Quem recebe
 
@@ -88,6 +89,26 @@ aws sns list-subscriptions-by-topic --region af-south-1 \
 ```
 
 `PendingConfirmation` quer dizer que a ligação ainda não foi aberta.
+
+### Disponibilidade vista da internet (AUD-10)
+
+Verificadores do Route 53 em várias regiões chamam o site (`/api/health`) e a
+API (`/health/ready`) a cada 30 segundos e procuram `ok` na resposta. Dois
+alarmes, `nhonga-<amb>-site-down` e `nhonga-<amb>-api-down`, disparam quando
+o URL falha durante 2 minutos. Substituem um serviço externo como o
+UptimeRobot. Em produção só existem depois de tirar a pausa.
+
+A AWS só publica estas métricas na região **us-east-1**, por isso os alarmes
+têm o seu próprio tópico lá, `nhonga-<amb>-uptime`. Subscrever o mesmo
+endereço, uma vez por ambiente:
+
+```
+aws sns subscribe --region us-east-1 --protocol email \
+  --topic-arn arn:aws:sns:us-east-1:<conta>:nhonga-<amb>-uptime \
+  --notification-endpoint <endereço do dono>
+```
+
+Custo: cerca de US$ 0,50 por verificação por mês.
 
 - Staging: subscrito a 7 de Dezembro de 2026.
 - Produção: repetir o comando depois do primeiro `apply` de produção.

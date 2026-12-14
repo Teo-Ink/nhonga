@@ -30,7 +30,7 @@ export class SubscriptionsController {
     return this.founders.status(bearer(authz));
   }
 
-  /** Take a "Loja fundadora" place: three months of Pro Loja, free. */
+  /** Take a "Loja fundadora" place: six months of Pro Loja, free. */
   @Returns(FounderStatusOut)
   @RequireSession()
   @Post('founders/claim')
