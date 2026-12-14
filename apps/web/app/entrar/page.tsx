@@ -13,6 +13,11 @@ import {
   IconHeart,
   IconChat,
   IconShield,
+  IconCar,
+  IconHome,
+  IconPhone,
+  IconBriefcase,
+  IconTools,
 } from '../../components/icons';
 import { useSession } from '../../components/auth/SessionProvider';
 import { Logo } from '../../components/Logo';
@@ -169,12 +174,13 @@ export default function AuthPage() {
 
   return (
     <section className="auth onb">
-      {/* Focused sign-in page (UX-14): the site header and footer are hidden
-          here (see ux.css); a brand band carries the logo and the title, and
-          the card sits over its lower edge. */}
+      {/* Focused sign-in page (UX-14, DESIGN-07): the site header and footer
+          are hidden here (see ux.css). A deep-green panel carries the logo,
+          the title and what the market sells, as price tags; the form sits
+          beside it on a plain surface (under it on phones). */}
       <div className="onb__band">
         <a className="onb__brand" href="/">
-          <Logo variant="auto" label={pt.common.brand} />
+          <Logo variant="invertido" label={pt.common.brand} />
         </a>
         <h1 className="onb__title">{t.otp_title}</h1>
         <ol className="onb__steps" aria-label={t.steps_label}>
@@ -205,6 +211,24 @@ export default function AuthPage() {
         <p className="onb__trust">
           <IconShield /> {t.trust}
         </p>
+        {/* What people buy and sell here, as market price tags. Decorative:
+            the same categories are one tap away on the home page. */}
+        <ul className="onb__tags" aria-hidden="true">
+          {(
+            [
+              [IconCar, t.tags[0]],
+              [IconHome, t.tags[1]],
+              [IconPhone, t.tags[2]],
+              [IconBriefcase, t.tags[3]],
+              [IconTools, t.tags[4]],
+            ] as const
+          ).map(([Icon, label]) => (
+            <li key={label} className="onb__tag">
+              <Icon />
+              {label}
+            </li>
+          ))}
+        </ul>
       </div>
       <div className="auth__card onb__card">
         {step === 'phone' ? (

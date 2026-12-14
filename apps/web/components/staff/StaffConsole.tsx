@@ -14,7 +14,8 @@ type Tab =
   | 'members'
   | 'audit'
   | 'verification'
-  | 'alerts';
+  | 'alerts'
+  | 'messages';
 type Gate = 'loading' | 'signin' | 'absent' | 'failed' | Role;
 
 interface Complaint {
@@ -105,6 +106,7 @@ const SUBJECT_LABEL: Record<string, string> = {
 const TABS: Array<{ id: Tab; label: string; roles: Role[] }> = [
   { id: 'complaints', label: 'Reclamações', roles: ['admin', 'support'] },
   { id: 'alerts', label: 'Alertas', roles: ['admin', 'support'] },
+  { id: 'messages', label: 'Mensagens', roles: ['admin', 'support'] },
   { id: 'verification', label: 'Verificações', roles: ['admin', 'support'] },
   { id: 'payments', label: 'Pagamentos', roles: ['admin', 'finance', 'support'] },
   { id: 'campaigns', label: 'Publicidade', roles: ['admin', 'support', 'finance'] },
@@ -256,6 +258,7 @@ export function StaffConsole() {
       <div id="staff-panel" role="tabpanel" aria-labelledby={`staff-tab-${tab}`}>
         {tab === 'complaints' ? <Complaints /> : null}
         {tab === 'alerts' ? <Alerts /> : null}
+        {tab === 'messages' ? <ReportedMessages /> : null}
         {tab === 'verification' ? <Verifications /> : null}
         {tab === 'payments' ? <Payments canRefund={role !== 'support'} /> : null}
         {tab === 'campaigns' ? <Campaigns canEnd={role !== 'finance'} /> : null}
@@ -482,6 +485,127 @@ function Alerts() {
               className="btn btn--ghost"
               disabled={busy !== null}
               onClick={() => void act(a, 'dismiss')}
+            >
+              Está bem, arquivar
+            </button>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+interface ReportedMessage {
+  id: string;
+  body: string;
+  sender: string;
+  sentAt: string;
+  reports: number;
+  reasons: string[];
+  notes: string[];
+  at: string;
+  context: { fromSender: boolean; body: string; createdAt: string }[];
+}
+const MESSAGE_REASON_LABEL: Record<string, string> = {
+  scam: 'Burla',
+  offensive: 'Ofensiva',
+  spam: 'Spam',
+  other: 'Outro motivo',
+  auto_advance: 'Filtro: pagamento adiantado',
+  auto_code: 'Filtro: códigos ou PIN',
+  auto_reversal: 'Filtro: «enviei por engano»',
+  auto_link: 'Filtro: link para fora',
+};
+
+/** AUD-14: messages people reported or the scam rules flagged. */
+function ReportedMessages() {
+  const [items, setItems] = useState<ReportedMessage[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setItems(null);
+    setError(null);
+    const res = await call<{ items: ReportedMessage[] }>('messages');
+    if (res.ok) setItems(res.data.items);
+    else setError(res.message);
+  }, []);
+  useEffect(() => void load(), [load]);
+
+  async function act(m: ReportedMessage, action: 'remove' | 'dismiss') {
+    setBusy(m.id);
+    const res = await call(`messages/${m.id}/${action}`, { method: 'POST' });
+    setBusy(null);
+    if (res.ok) {
+      setNote({
+        ok: true,
+        text: action === 'remove' ? 'Mensagem removida da conversa.' : 'Denúncia arquivada.',
+      });
+      await load();
+    } else setNote({ ok: false, text: res.message });
+  }
+
+  return (
+    <div className="staff__panel">
+      <div className="staff__bar">
+        <p className="profile__hint">
+          Mensagens denunciadas por quem as recebeu, ou assinaladas pelo filtro contra burlas. Só vê
+          a conversa à volta quando houve denúncia de uma pessoa.
+        </p>
+        <Note note={note} />
+      </div>
+      {error ? (
+        <p className="profile__bad" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {items === null && !error ? <p role="status">A carregar…</p> : null}
+      {items?.length === 0 ? <p>Não há mensagens para ver.</p> : null}
+      {items?.map((m) => (
+        <article key={m.id} className="card profile__card staff__item">
+          <header className="staff__itemhead">
+            <strong>{m.sender || 'Sem nome'}</strong>
+            <span>
+              {m.reports > 0
+                ? `${m.reports} ${m.reports === 1 ? 'denúncia' : 'denúncias'}`
+                : 'Assinalada pelo filtro'}
+            </span>
+            <time dateTime={m.sentAt}>{when(m.sentAt)}</time>
+          </header>
+          <p className="staff__who">
+            {m.reasons.map((r) => MESSAGE_REASON_LABEL[r] ?? r).join(' · ')}
+          </p>
+          {m.context.length > 0 ? (
+            <ul className="staff__context">
+              {m.context.map((c) => (
+                <li key={c.createdAt + c.body.slice(0, 12)}>
+                  <b>{c.fromSender ? m.sender || 'Quem enviou' : 'Outra pessoa'}:</b>{' '}
+                  {c.body || '(mensagem removida)'}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="staff__body">{m.body}</p>
+          {m.notes.map((n) => (
+            <p key={n} className="profile__hint">
+              Nota de quem denunciou: {n}
+            </p>
+          ))}
+          <div className="profile__actions">
+            <button
+              type="button"
+              className="btn btn--cta"
+              disabled={busy !== null}
+              onClick={() => void act(m, 'remove')}
+            >
+              Remover mensagem
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={busy !== null}
+              onClick={() => void act(m, 'dismiss')}
             >
               Está bem, arquivar
             </button>

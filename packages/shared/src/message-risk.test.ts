@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { messageRisk } from './message-risk.js';
+import { messageBlocked, messageRisk } from './message-risk.js';
 
 describe('message scam warnings (GROW-03)', () => {
   it('flags the common scams', () => {
@@ -34,5 +34,28 @@ describe('message scam warnings (GROW-03)', () => {
       'utf8',
     );
     expect(app).toBe(here);
+  });
+});
+
+describe('messageBlocked (AUD-14)', () => {
+  it("refuses a message that asks for the other person's code", () => {
+    for (const t of [
+      'Manda-me o código que recebeste por SMS',
+      'envie o código de confirmação por favor',
+      'Qual é o código que recebeu?',
+      'passa o codigo do mpesa',
+      'diga-me o PIN',
+    ])
+      expect(messageBlocked(t), t).toBe(true);
+  });
+  it('lets ordinary talk about codes through', () => {
+    for (const t of [
+      'Nunca partilhe o código com ninguém',
+      'Envie o código de rastreio quando despachar',
+      'Qual é o código postal?',
+      'Ainda está disponível? Posso ver amanhã?',
+      'Da loja até à Matola quanto custa?',
+    ])
+      expect(messageBlocked(t), t).toBe(false);
   });
 });

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // once approved by a lawyer qualified in Mozambique.
 export default function TermsPage() {
   return (
-    <LegalPage title="Termos de Uso" updated="12 de dezembro de 2026" draft>
+    <LegalPage title="Termos de Uso" updated="15 de dezembro de 2026" draft>
       <p>
         Bem-vindo ao Nhonga, um mercado online de anúncios classificados em Moçambique. Estes Termos
         regulam o uso do site nhonga.co.mz, das aplicações móveis e dos serviços associados (o
@@ -108,7 +108,9 @@ export default function TermsPage() {
       <p>
         As mensagens servem para combinar negócios. Não é permitido enviar spam, ameaças, assédio,
         pedidos de dados pessoais ou bancários, nem tentar levar o outro utilizador a pagar fora de
-        canais seguros. Podemos analisar mensagens denunciadas para proteger os utilizadores.
+        canais seguros. Pode denunciar uma mensagem que recebeu. Um filtro automático não entrega
+        mensagens que pedem códigos, PIN ou senhas, e podemos analisar e remover mensagens
+        denunciadas ou assinaladas por esse filtro, para proteger os utilizadores.
       </p>
 
       <h2>6. Conteúdo e propriedade intelectual</h2>

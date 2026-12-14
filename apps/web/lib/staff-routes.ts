@@ -31,6 +31,7 @@ export function staffRoute(
     if (n === 1 && a === 'promotions') return '/promotions/admin/active';
     if (n === 1 && a === 'verification') return '/profile/admin/verification';
     if (n === 1 && a === 'alerts') return '/catalog/admin/alerts';
+    if (n === 1 && a === 'messages') return '/conversations/admin/reports';
   }
   if (method === 'POST') {
     if (n === 1 && a === 'members') return '/staff';
@@ -42,6 +43,9 @@ export function staffRoute(
     if (n === 2 && a === 'verification') return `/profile/admin/verification/${b}`;
     if (n === 3 && a === 'alerts' && (c === 'suspend' || c === 'dismiss')) {
       return `/catalog/admin/products/${b}/${c}`;
+    }
+    if (n === 3 && a === 'messages' && (c === 'remove' || c === 'dismiss')) {
+      return `/conversations/admin/messages/${b}/${c}`;
     }
   }
   if (method === 'DELETE' && n === 2 && a === 'members') return `/staff/${b}`;

@@ -10,7 +10,10 @@ interface Msg {
   mine: boolean;
   body: string;
   createdAt: string;
+  removed?: boolean;
 }
+const REPORT_REASONS = ['scam', 'offensive', 'spam', 'other'] as const;
+type ReportReason = (typeof REPORT_REASONS)[number];
 interface Thread {
   counterpart: string;
   productTitle: string | null;
@@ -26,8 +29,11 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
+  // AUD-14: the message being reported, and the ones already reported here.
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
   const endRef = useRef<HTMLDivElement>(null);
 
   function load() {
@@ -57,7 +63,7 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
     const body = text.trim();
     if (!body || sending) return;
     setSending(true);
-    setError(false);
+    setError(null);
     setText('');
     try {
       const res = await fetch(`/api/conversations/${id}/messages`, {
@@ -66,13 +72,15 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
         body: JSON.stringify({ body }),
       });
       if (!res.ok) {
-        setError(true);
+        // A refused message (it asks for a code) says why; anything else is generic.
+        const why = (await res.json().catch(() => null)) as { detail?: string } | null;
+        setError(res.status === 400 && why?.detail ? why.detail : t.send_error);
         setText(body);
       } else {
         await load();
       }
     } catch {
-      setError(true);
+      setError(t.send_error);
       setText(body);
     } finally {
       setSending(false);
@@ -87,6 +95,17 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
       method: blocked ? 'DELETE' : 'POST',
     }).catch(() => null);
     if (res?.ok) setBlocked(!blocked);
+  }
+
+  async function report(messageId: string, reason: ReportReason) {
+    const res = await fetch(`/api/conversations/${id}/messages/${messageId}/report`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    }).catch(() => null);
+    setReporting(null);
+    if (res?.ok) setReported((prev) => new Set(prev).add(messageId));
+    else setError(t.report_error);
   }
 
   return (
@@ -127,13 +146,53 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
             ) : (
               thread.messages.map((m) => (
                 <div key={m.id} className={`bubble ${m.mine ? 'bubble--mine' : 'bubble--them'}`}>
-                  <FormattedMessage text={m.body} />
-                  {!m.mine && messageRisk(m.body) ? (
+                  {m.removed ? (
+                    <p className="bubble__removed">{t.removed}</p>
+                  ) : (
+                    <FormattedMessage text={m.body} />
+                  )}
+                  {!m.mine && !m.removed && messageRisk(m.body) ? (
                     // GROW-03: a warning beside messages that look like a scam.
                     <p className="bubble__warn" role="note">
                       {MESSAGE_RISK_TEXT[messageRisk(m.body)!]}
                     </p>
                   ) : null}
+                  {m.mine || m.removed ? null : reported.has(m.id) ? (
+                    <p className="bubble__report" role="status">
+                      {t.report_done}
+                    </p>
+                  ) : reporting === m.id ? (
+                    <p className="bubble__report">
+                      <span>{t.report_why}</span>
+                      {REPORT_REASONS.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          className="bubble__reportbtn"
+                          onClick={() => void report(m.id, r)}
+                        >
+                          {t.report_reasons[r]}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="bubble__reportbtn"
+                        onClick={() => setReporting(null)}
+                      >
+                        {t.report_cancel}
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="bubble__report">
+                      <button
+                        type="button"
+                        className="bubble__reportbtn"
+                        onClick={() => setReporting(m.id)}
+                      >
+                        {t.report}
+                      </button>
+                    </p>
+                  )}
                 </div>
               ))
             )}
@@ -158,7 +217,7 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
           </form>
           {error ? (
             <p className="field__error" role="alert">
-              {t.send_error}
+              {error}
             </p>
           ) : null}
         </>

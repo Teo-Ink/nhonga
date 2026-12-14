@@ -19,13 +19,23 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   blockConversation,
   getThread,
+  reportMessage,
   sendMessage,
   unblockConversation,
+  type MessageReportReason,
   type Thread,
 } from '@/lib/api';
 import { canSend, whenLabel } from '@/lib/messages';
 import { brand, radius, space } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+
+/** Why a message is reported (AUD-14), in the order shown. */
+const REPORT_REASONS: ReadonlyArray<[MessageReportReason, string]> = [
+  ['scam', 'Burla'],
+  ['offensive', 'Ofensiva'],
+  ['spam', 'Spam'],
+  ['other', 'Outro motivo'],
+];
 
 /** How often an open conversation looks for new messages. */
 const REFRESH_MS = 8000;
@@ -41,6 +51,9 @@ export default function ConversationScreen() {
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState('');
   const [blocked, setBlocked] = useState(false);
+  // AUD-14: the message being reported, and the ones already reported here.
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -77,6 +90,18 @@ export default function ConversationScreen() {
       setNote(e instanceof Error ? e.message : t('Não foi possível enviar. Tente de novo.'));
     } finally {
       setSending(false);
+    }
+  }
+
+  async function report(messageId: string, reason: MessageReportReason) {
+    if (!id) return;
+    setReporting(null);
+    try {
+      await reportMessage(id, messageId, reason);
+      setReported((prev) => new Set(prev).add(messageId));
+      setNote('');
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : t('Não foi possível denunciar. Tente de novo.'));
     }
   }
 
@@ -161,13 +186,54 @@ export default function ConversationScreen() {
         ) : null}
         {thread.messages.map((m) => (
           <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
-            <Text style={[styles.text, m.mine && styles.textMine]}>{m.body}</Text>
-            {!m.mine && messageRisk(m.body) ? (
+            {m.removed ? (
+              <Text style={[styles.text, styles.removed, m.mine && styles.textMine]}>
+                {t('Mensagem removida pela equipa do Nhonga.')}
+              </Text>
+            ) : (
+              <Text style={[styles.text, m.mine && styles.textMine]}>{m.body}</Text>
+            )}
+            {!m.mine && !m.removed && messageRisk(m.body) ? (
               // GROW-03: a warning beside messages that look like a scam.
               <Text style={styles.warn} accessibilityRole="alert">
                 {t(MESSAGE_RISK_TEXT[messageRisk(m.body)!])}
               </Text>
             ) : null}
+            {m.mine || m.removed ? null : reported.has(m.id) ? (
+              <Text style={styles.reportDone}>
+                {t('Denúncia enviada. A nossa equipa vai ver esta conversa.')}
+              </Text>
+            ) : reporting === m.id ? (
+              <View style={styles.reportRow}>
+                {REPORT_REASONS.map(([reason, label]) => (
+                  <Pressable
+                    key={reason}
+                    onPress={() => void report(m.id, reason)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    style={styles.reportChip}
+                  >
+                    <Text style={styles.reportChipText}>{t(label)}</Text>
+                  </Pressable>
+                ))}
+                <Pressable
+                  onPress={() => setReporting(null)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.reportLink}>{t('Cancelar')}</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                onPress={() => setReporting(m.id)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('Denunciar mensagem')}
+              >
+                <Text style={styles.reportLink}>{t('Denunciar mensagem')}</Text>
+              </Pressable>
+            )}
             <Text style={[styles.time, m.mine && styles.timeMine]}>{whenLabel(m.createdAt)}</Text>
           </View>
         ))}
@@ -248,6 +314,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
   },
+  removed: { fontStyle: 'italic', opacity: 0.75 },
+  reportLink: { marginTop: 6, fontSize: 12, color: brand.muted, textDecorationLine: 'underline' },
+  reportDone: { marginTop: 6, fontSize: 12, color: brand.muted },
+  reportRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6 },
+  reportChip: {
+    borderWidth: 1,
+    borderColor: brand.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  reportChipText: { fontSize: 12, color: brand.text },
   safety: { textAlign: 'center', color: brand.muted, fontSize: 12, marginTop: space.md },
   note: { color: brand.danger, fontSize: 14, fontWeight: '600', paddingHorizontal: space.md },
   composer: {

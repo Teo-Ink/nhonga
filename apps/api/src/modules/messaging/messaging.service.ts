@@ -3,7 +3,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
-import { conversation, message, userBlock } from '../../db/schema/messaging.js';
+import { MESSAGE_BLOCKED_TEXT, messageBlocked, messageRisk } from '@nhonga/shared';
+import { conversation, message, messageReport, userBlock } from '../../db/schema/messaging.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import { product } from '../../db/schema/catalog.js';
 import { appUser } from '../../db/schema/identity.js';
@@ -35,6 +36,27 @@ export interface MessageDto {
   mine: boolean;
   body: string;
   createdAt: string;
+  /** The team removed this message; `body` is empty. */
+  removed?: boolean;
+}
+
+export const MESSAGE_REPORT_REASONS = ['scam', 'offensive', 'spam', 'other'] as const;
+export type MessageReportReason = (typeof MESSAGE_REPORT_REASONS)[number];
+
+/** One message the team should look at (AUD-14). */
+export interface ReportedMessage {
+  id: string;
+  conversationId: string;
+  body: string;
+  sender: string;
+  sentAt: string;
+  /** Reports by people; 0 when only the scam rules flagged it. */
+  reports: number;
+  reasons: string[];
+  notes: string[];
+  at: string;
+  /** The messages before it, shown only when a person reported. */
+  context: { fromSender: boolean; body: string; createdAt: string }[];
 }
 
 @Injectable()
@@ -71,6 +93,7 @@ export class MessagingService {
     const body = input.body.trim();
     if (body.length === 0)
       throw new MessagingError('Escreva a mensagem antes de enviar.', 'invalid_input');
+    if (messageBlocked(body)) throw new MessagingError(MESSAGE_BLOCKED_TEXT, 'invalid_input');
 
     const shop = (
       await this.db
@@ -135,6 +158,7 @@ export class MessagingService {
     const body = bodyRaw.trim();
     if (body.length === 0)
       throw new MessagingError('Escreva a mensagem antes de enviar.', 'invalid_input');
+    if (messageBlocked(body)) throw new MessagingError(MESSAGE_BLOCKED_TEXT, 'invalid_input');
     const { conv, role } = await this.participant(id, user);
     await this.assertNotBlocked(conv.buyerUserId, conv.vendorId);
     await this.post(id, user.id, body, { isBuyer: role === 'buyer', vendorId: conv.vendorId });
@@ -209,9 +233,24 @@ export class MessagingService {
     body: string,
     ctx: { isBuyer: boolean; vendorId: string },
   ): Promise<void> {
+    const messageId = randomUUID();
     await this.db
       .insert(message)
-      .values({ id: randomUUID(), conversationId: convId, senderUserId: senderId, body });
+      .values({ id: messageId, conversationId: convId, senderUserId: senderId, body });
+    // The scam rules that warn the reader also leave a mark for the team.
+    const risk = messageRisk(body);
+    if (risk) {
+      await this.db
+        .insert(messageReport)
+        .values({
+          id: randomUUID(),
+          messageId,
+          conversationId: convId,
+          reporterUserId: null,
+          reason: `auto_${risk}`,
+        })
+        .onConflictDoNothing();
+    }
     await this.db
       .update(conversation)
       .set({
@@ -287,7 +326,8 @@ export class MessagingService {
         vendorName: vendor.displayName,
         buyerName: appUser.displayName,
         lastMessage: sql<string | null>`(
-          select m.body from message m where m.conversation_id = ${conversation.id}
+          select case when m.removed_at is null then m.body end
+          from message m where m.conversation_id = ${conversation.id}
           order by m.created_at desc limit 1)`,
         unread: sql<number>`(
           select count(*)::int from message m
@@ -364,9 +404,153 @@ export class MessagingService {
       messages: rows.map((m) => ({
         id: m.id,
         mine: m.senderUserId === user.id,
-        body: m.body,
+        body: m.removedAt ? '' : m.body,
         createdAt: m.createdAt.toISOString(),
+        ...(m.removedAt ? { removed: true } : {}),
       })),
     };
   }
+
+  // ── Reports and moderation (AUD-14) ────────────────────────────────────────
+
+  /** A participant reports a message the other side sent. Once per person. */
+  async report(
+    convId: string,
+    messageId: string,
+    input: { reason: string; note?: string },
+    token: string | null,
+  ): Promise<{ ok: true }> {
+    const user = await this.me(token);
+    if (!(MESSAGE_REPORT_REASONS as readonly string[]).includes(input.reason)) {
+      throw new MessagingError('Motivo de denúncia inválido.', 'invalid_input');
+    }
+    await this.participant(convId, user);
+    const m = (
+      await this.db
+        .select({ id: message.id, senderUserId: message.senderUserId })
+        .from(message)
+        .where(and(eq(message.id, asUuid(messageId)), eq(message.conversationId, convId)))
+        .limit(1)
+    )[0];
+    if (!m) throw new MessagingError('Mensagem não encontrada.', 'not_found');
+    if (m.senderUserId === user.id) {
+      throw new MessagingError('Não pode denunciar uma mensagem sua.', 'invalid_input');
+    }
+    const note = input.note?.trim() ? input.note.trim().slice(0, 1000) : null;
+    await this.db
+      .insert(messageReport)
+      .values({
+        id: randomUUID(),
+        messageId: m.id,
+        conversationId: convId,
+        reporterUserId: user.id,
+        reason: input.reason,
+        note,
+      })
+      .onConflictDoNothing();
+    return { ok: true };
+  }
+
+  /** Team: messages with open reports or flags, newest first. */
+  async reported(): Promise<ReportedMessage[]> {
+    const rows = (await this.db.execute(sql`
+      select m.id, m.conversation_id as "conversationId", m.body, m.created_at as "sentAt",
+             m.sender_user_id as "senderId",
+             coalesce(u.display_name, '') as sender,
+             count(r.reporter_user_id)::int as reports,
+             array_agg(distinct r.reason) as reasons,
+             coalesce(array_agg(r.note) filter (where r.note is not null), '{}') as notes,
+             max(r.created_at) as at
+      from message_report r
+      join message m on m.id = r.message_id
+      left join app_user u on u.id = m.sender_user_id
+      where r.status = 'open' and m.removed_at is null
+      group by m.id, u.display_name
+      order by count(r.reporter_user_id) desc, max(r.created_at) desc
+      limit 100`)) as unknown as {
+      id: string;
+      conversationId: string;
+      body: string;
+      sentAt: Date | string;
+      senderId: string;
+      sender: string;
+      reports: number;
+      reasons: string[];
+      notes: string[];
+      at: Date | string;
+    }[];
+    const out: ReportedMessage[] = [];
+    for (const r of rows) {
+      const sentAt = new Date(r.sentAt);
+      // The team reads the talk around a message only when a person asked.
+      const before =
+        r.reports > 0
+          ? await this.db
+              .select({
+                senderUserId: message.senderUserId,
+                body: message.body,
+                createdAt: message.createdAt,
+                removedAt: message.removedAt,
+              })
+              .from(message)
+              .where(
+                and(
+                  eq(message.conversationId, r.conversationId),
+                  sql`${message.createdAt} < ${sentAt.toISOString()}::timestamptz`,
+                ),
+              )
+              .orderBy(desc(message.createdAt))
+              .limit(10)
+          : [];
+      out.push({
+        id: r.id,
+        conversationId: r.conversationId,
+        body: r.body,
+        sender: r.sender,
+        sentAt: sentAt.toISOString(),
+        reports: Number(r.reports),
+        reasons: r.reasons,
+        notes: r.notes,
+        at: new Date(r.at).toISOString(),
+        context: before.reverse().map((c) => ({
+          fromSender: c.senderUserId === r.senderId,
+          body: c.removedAt ? '' : c.body,
+          createdAt: c.createdAt.toISOString(),
+        })),
+      });
+    }
+    return out;
+  }
+
+  /** Team: take a message out of the conversation and close its reports. */
+  async removeMessage(messageId: string): Promise<{ ok: true }> {
+    const done = await this.db
+      .update(message)
+      .set({ removedAt: new Date() })
+      .where(eq(message.id, asUuid(messageId)))
+      .returning({ id: message.id });
+    if (done.length === 0) throw new MessagingError('Mensagem não encontrada.', 'not_found');
+    await this.db
+      .update(messageReport)
+      .set({ status: 'reviewed' })
+      .where(and(eq(messageReport.messageId, asUuid(messageId)), eq(messageReport.status, 'open')));
+    return { ok: true };
+  }
+
+  /** Team: nothing wrong with this message; close its reports. */
+  async dismissReports(messageId: string): Promise<{ ok: true }> {
+    const done = await this.db
+      .update(messageReport)
+      .set({ status: 'dismissed' })
+      .where(and(eq(messageReport.messageId, asUuid(messageId)), eq(messageReport.status, 'open')))
+      .returning({ id: messageReport.id });
+    if (done.length === 0) throw new MessagingError('Denúncia não encontrada.', 'not_found');
+    return { ok: true };
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A malformed id matches nothing, instead of failing the query. */
+function asUuid(v: string): string {
+  return UUID.test(v) ? v : '00000000-0000-0000-0000-000000000000';
 }

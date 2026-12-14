@@ -167,7 +167,7 @@ test('a scam message gets a warning on the other side, and the team can take a l
   browser,
   request,
 }) => {
-  // The seller publishes; a "buyer" writes asking for a code (GROW-03).
+  // The seller publishes; a "buyer" writes a scam (GROW-03, AUD-14).
   const { slug } = await publish(page, `Geleira pequena ${Date.now() % 100000}`);
   const other = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'pt-MZ' });
   const buyer = await other.newPage();
@@ -176,22 +176,29 @@ test('a scam message gets a warning on the other side, and the team can take a l
   await contactControls(buyer).message.click();
   await buyer.waitForLoadState('networkidle');
   const box = buyer.getByPlaceholder(/Escreva a sua pergunta/);
+  // A message that asks for the other person's code is not delivered (AUD-14).
   await box.fill('Me manda o código que chegou no seu telemóvel para confirmar');
+  await buyer.getByRole('button', { name: 'Enviar mensagem' }).click();
+  await expect(buyer.getByRole('alert').filter({ hasText: /não foi enviada/ })).toBeVisible();
+  await box.fill('Para reservar envie 2000 MT de sinal pelo M-Pesa');
   await buyer.getByRole('button', { name: 'Enviar mensagem' }).click();
   await buyer.waitForURL(/\/mensagens\/[0-9a-f-]{36}/);
   const thread = buyer.url();
-  // The writer sees no warning on their own message.
-  await expect(buyer.getByText(/Nunca partilhe códigos, PIN ou senhas, nem/)).toHaveCount(0);
-  await other.close();
+  // The writer sees no warning on their own message, and cannot report it.
+  await expect(buyer.getByText(/pedem pagamento antes de ver o produto/)).toHaveCount(0);
+  await expect(buyer.getByRole('button', { name: 'Denunciar mensagem' })).toHaveCount(0);
 
+  // The seller sees the warning and reports the message.
   await page.goto(new URL(thread).pathname);
   await expect(
     page
       .getByRole('note')
-      .filter({ hasText: /Nunca partilhe códigos/ })
+      .filter({ hasText: /pedem pagamento antes de ver o produto/ })
       .last(),
   ).toBeVisible();
-  await expect(page.getByText('nem que digam ser do Nhonga ou da M-Pesa')).toBeVisible();
+  await page.getByRole('button', { name: 'Denunciar mensagem' }).click();
+  await page.getByRole('button', { name: 'Burla' }).click();
+  await expect(page.getByText(/Denúncia enviada/)).toBeVisible();
 
   // The team: a buyer reports the listing; it shows in Alertas and is taken down.
   await request.post(`${API}/catalog/products/${slug}/reports`, { data: { reason: 'fraud' } });
@@ -208,7 +215,20 @@ test('a scam message gets a warning on the other side, and the team can take a l
   await expect(item).toContainText('Denunciado');
   await item.getByRole('button', { name: 'Retirar anúncio' }).click();
   await expect(admin.getByText(/foi retirado/)).toBeVisible();
+
+  // The reported message is in Mensagens, with the talk before it; removed, it
+  // is gone for both sides.
+  await admin.getByRole('tab', { name: 'Mensagens' }).click();
+  const msg = admin.locator('article', { hasText: 'envie 2000 MT de sinal' }).first();
+  await expect(msg).toContainText('1 denúncia');
+  await expect(msg).toContainText('Burla');
+  await msg.getByRole('button', { name: 'Remover mensagem' }).click();
+  await expect(admin.getByText('Mensagem removida da conversa.')).toBeVisible();
   await team.close();
+  await page.reload();
+  await expect(page.getByText('Mensagem removida pela equipa do Nhonga.')).toBeVisible();
+  await expect(page.getByText(/envie 2000 MT de sinal/)).toHaveCount(0);
+  await other.close();
   expect((await request.get(`${API}/catalog/products/${slug}`)).status()).toBe(404);
 });
 

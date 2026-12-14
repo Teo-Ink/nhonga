@@ -42,3 +42,22 @@ export function messageRisk(text: string): MessageRisk | null {
   for (const [risk, re] of RULES) if (re.test(text)) return risk;
   return null;
 }
+
+// A message that asks the other person to hand over a code is not delivered
+// (AUD-14): no honest buyer or seller needs the code Nhonga, M-Pesa or e-Mola
+// sent to someone else. Narrow on purpose: tracking and postal codes pass, and
+// a message that only mentions codes ("nunca partilhe o código") passes too.
+const CODE_REQUEST =
+  /\b(manda|mande|envia|envie|passa|passe|partilha|partilhe|reencaminha|reencaminhe)(-me| me)?\b.{0,30}\bc[oó]digo\b(?! (de )?(rastreio|postal|barras|refer[eê]ncia|desconto|promocional))|\bc[oó]digo\b.{0,20}\bque (recebeu|recebeste|vai receber|vais receber|chegou)\b|\b(manda|mande|envia|envie|passa|passe|diz|diga)(-me| me)?\b.{0,15}\b(pin|otp)\b/i;
+
+// "Nunca partilhe o código" is advice, not a request.
+const CODE_ADVICE =
+  /\b(nunca|n[aã]o|jamais|ningu[eé]m)\b.{0,25}\b(mand|envi|pass|partilh|reencaminh|dig|diz)/i;
+
+export const MESSAGE_BLOCKED_TEXT =
+  'Esta mensagem não foi enviada: ninguém deve pedir códigos, PIN ou senhas a outra pessoa.';
+
+/** True when the message asks the other person for a code and must not be sent. */
+export function messageBlocked(text: string): boolean {
+  return CODE_REQUEST.test(text) && !CODE_ADVICE.test(text);
+}

@@ -577,4 +577,15 @@ export const EN: Readonly<Record<string, string>> = {
   'É o nome que os compradores vêem nos seus anúncios. Pode ser o seu.':
     'It is the name buyers see on your listings. It can be your own.',
   '★ Nhonga Pro activo até {date}': '★ Nhonga Pro active until {date}',
+  Burla: 'Scam',
+  Ofensiva: 'Offensive',
+  Spam: 'Spam',
+  'Outro motivo': 'Another reason',
+  'Denunciar mensagem': 'Report message',
+  'Mensagem removida pela equipa do Nhonga.': 'Message removed by the Nhonga team.',
+  'Denúncia enviada. A nossa equipa vai ver esta conversa.':
+    'Report sent. Our team will look at this conversation.',
+  'Não foi possível denunciar. Tente de novo.': 'Could not report. Please try again.',
+  'Esta mensagem não foi enviada: ninguém deve pedir códigos, PIN ou senhas a outra pessoa.':
+    'This message was not sent: no one should ask another person for codes, PINs or passwords.',
 };

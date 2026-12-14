@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 // confirm that list, fill in the [bracketed] items and set draft={false}.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de Privacidade" updated="13 de dezembro de 2026" draft>
+    <LegalPage title="Política de Privacidade" updated="15 de dezembro de 2026" draft>
       <p>
         Esta política explica que dados pessoais o Nhonga recolhe, para que os usa, com quem os
         partilha e que direitos tem. O responsável pelo tratamento é{' '}
@@ -251,10 +251,19 @@ export default function PrivacyPage() {
 
       <h2>15. Mensagens, denúncias e moderação</h2>
       <p>
-        As mensagens entre utilizadores ficam guardadas para que ambos as possam consultar. A nossa
-        equipa só lê mensagens ou revê anúncios quando há uma denúncia, um sinal de fraude ou um
-        pedido válido das autoridades. Quando denuncia um anúncio ou bloqueia alguém, guardamos esse
-        registo para proteger os utilizadores; não revelamos quem fez a denúncia.
+        As mensagens entre utilizadores ficam guardadas para que ambos as possam consultar. Um
+        filtro automático, que corre nos nossos servidores, verifica cada mensagem ao ser enviada:
+        não entrega mensagens que pedem códigos, PIN ou senhas a outra pessoa, e assinala à nossa
+        equipa as que se parecem com burlas conhecidas (pagamento adiantado, «enviei por engano»,
+        links para fora do Nhonga). O filtro não envia as mensagens a terceiros.
+      </p>
+      <p>
+        A nossa equipa só lê mensagens ou revê anúncios quando há uma denúncia, um sinal de fraude
+        (incluindo as mensagens assinaladas pelo filtro) ou um pedido válido das autoridades. Pode
+        denunciar uma mensagem que recebeu; nesse caso a equipa vê essa mensagem e as dez anteriores
+        da conversa, e pode removê-la. Quando denuncia um anúncio ou uma mensagem, ou bloqueia
+        alguém, guardamos esse registo para proteger os utilizadores; não revelamos quem fez a
+        denúncia.
       </p>
 
       <h2>16. Estatísticas e registos de erros</h2>

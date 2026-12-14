@@ -21,7 +21,7 @@ function Compose() {
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
 
@@ -63,7 +63,7 @@ function Compose() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    setError(false);
+    setError(null);
     if (message.trim() === '' || !sellerSlug) {
       document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       return;
@@ -83,14 +83,15 @@ function Compose() {
         window.location.href = `/entrar?next=${encodeURIComponent(nextUrl)}`;
         return;
       }
-      const data = (await res.json().catch(() => ({}))) as { id?: string };
+      const data = (await res.json().catch(() => ({}))) as { id?: string; detail?: string };
       if (!res.ok || !data.id) {
-        setError(true);
+        // A refused message (it asks for a code) says why (AUD-14).
+        setError(res.status === 400 && data.detail ? data.detail : t.send_error);
         return;
       }
       window.location.href = `/mensagens/${data.id}`;
     } catch {
-      setError(true);
+      setError(t.send_error);
     } finally {
       setSending(false);
     }
@@ -234,7 +235,7 @@ function Compose() {
           ) : null}
           {error ? (
             <p className="field__error" role="alert">
-              {t.send_error}
+              {error}
             </p>
           ) : null}
         </form>

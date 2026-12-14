@@ -97,13 +97,17 @@ Os revisores entram com um número e um código fixos, que só funcionam para
 esse número:
 
 1. Escolher um número que não seja de ninguém, por exemplo `841234567`, e
-   um código de 6 dígitos.
+   um código de 6 dígitos **ao acaso**. A API recusa `123456` e códigos com
+   os dígitos todos iguais: com um desses, a entrada do revisor fica
+   desligada sem aviso.
 2. Pôr o segredo `STORE_REVIEW_LOGIN` no ambiente que a build usa
-   (`segredos.md`): `841234567:123456`.
+   (`segredos.md`), no formato `841234567:<código>`. No staging, o script
+   `store-review-login.cmd` faz isto: gera o código, reinicia a API,
+   confirma a entrada e grava o texto para o revisor no Ambiente de Trabalho.
 3. Nas notas para o revisor (Apple: «App Review Information»; Google:
    «Acesso à app»):
 
-> Sign in with phone number 84 123 4567 and code 123456. No SMS is sent for
+> Sign in with phone number 84 123 4567 and code <código>. No SMS is sent for
 > this test number. Seller payments (promotions) are made on the website with
 > mobile money and are not shown on iOS.
 
@@ -126,6 +130,26 @@ Tirar o segredo depois da aprovação, se não houver mais revisões.
 
 No iPhone não há início de sessão com Google ou Facebook.
 
+## Google Play — endereços enquanto a produção está em pausa
+
+Até ao lançamento, `nhonga.co.mz` mostra a página «brevemente». Na Play
+Console, a Privacidade, os Termos e «Eliminar a conta» apontam para o
+staging (`https://staging.nhonga.co.mz/privacidade`, `/termos`,
+`/eliminar-conta`). **No dia do lançamento, trocar os três para
+`https://nhonga.co.mz/...`** (Política de privacidade; Segurança dos dados;
+Definições da loja).
+
+## Google Play — classificação de conteúdo
+
+- Categoria: «Todos os outros tipos de aplicações».
+- Partilha de conteúdos dos utilizadores: **Sim**; bloquear: **Sim**;
+  denunciar: **Sim**; moderação de conversas: **Sim** desde a AUD-14
+  (denúncia de mensagens, filtro contra burlas e remoção pela equipa).
+  A 14 Dez foi declarado «Não»: refazer o questionário depois de a AUD-14
+  estar em produção. Interações só com amigos convidados: **Não**.
+- Conteúdo online: **Sim**. Violência, sexualidade, substâncias controladas,
+  jogos de azar: **Não** (proibidos nos Termos).
+
 ## Google Play — Segurança dos dados
 
 - Os dados são encriptados em trânsito: **Sim** (HTTPS em todo o lado).
@@ -134,17 +158,18 @@ No iPhone não há início de sessão com Google ou Facebook.
 - Partilha com terceiros: **Não** (os fornecedores tratam dados em nome do
   Nhonga, o que a Google não conta como partilha).
 
-| Categoria (Google)                                   | Recolhido | Obrigatório                  | Finalidade                      |
-| ---------------------------------------------------- | --------- | ---------------------------- | ------------------------------- |
-| Informações pessoais → Número de telefone            | Sim       | Sim                          | Funcionalidade, gestão da conta |
-| Informações pessoais → Nome                          | Sim       | Não                          | Funcionalidade                  |
-| Informações pessoais → Email                         | Sim       | Não (só com Google/Facebook) | Gestão da conta                 |
-| Fotos e vídeos → Fotos                               | Sim       | Não                          | Funcionalidade                  |
-| Mensagens → Outras mensagens na app                  | Sim       | Não                          | Funcionalidade                  |
-| Informações financeiras → Histórico de compras       | Sim       | Não                          | Funcionalidade                  |
-| Informações e desempenho da app → Registos de falhas | Sim       | Não                          | Análise (erros)                 |
-| Dispositivo ou outros IDs                            | Sim       | Não                          | Funcionalidade (notificações)   |
-| Localização aproximada                               | **Não**   | —                            | Usada só no aparelho            |
+| Categoria (Google)                                       | Recolhido | Obrigatório                  | Finalidade                            |
+| -------------------------------------------------------- | --------- | ---------------------------- | ------------------------------------- |
+| Informações pessoais → Número de telefone                | Sim       | Sim                          | Funcionalidade, gestão da conta       |
+| Informações pessoais → Nome                              | Sim       | Não                          | Funcionalidade                        |
+| Informações pessoais → Email                             | Sim       | Não (só com Google/Facebook) | Gestão da conta                       |
+| Fotos e vídeos → Fotos                                   | Sim       | Não                          | Funcionalidade                        |
+| Mensagens → Outras mensagens na app                      | Sim       | Não                          | Funcionalidade                        |
+| Informações financeiras → Histórico de compras           | Sim       | Não                          | Funcionalidade                        |
+| Informações e desempenho da app → Registos de falhas     | Sim       | Não                          | Análise (erros)                       |
+| Dispositivo ou outros IDs                                | Sim       | Não                          | Funcionalidade (notificações)         |
+| Atividade na app → Outro conteúdo gerado pelo utilizador | Sim       | Não                          | Funcionalidade (anúncios, avaliações) |
+| Localização aproximada                                   | **Não**   | —                            | Usada só no aparelho                  |
 
 ## Classificação etária
 

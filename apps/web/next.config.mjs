@@ -25,6 +25,10 @@ const nextConfig = {
   reactStrictMode: true,
   // Don't advertise the framework (SEC-03).
   poweredByHeader: false,
+  // AUD-15: keep the title and description in <head> for every visitor. By
+  // default Next streams them into <body> for browsers, where link previews
+  // and SEO checkers that do not run scripts miss the description.
+  htmlLimitedBots: /.*/,
   async headers() {
     return [
       {
