@@ -28,12 +28,12 @@ problema de segurança novo. «Produto e experiência» sobe de 92 para 93 % e
 
 ## Achados
 
-| ID     | Gravidade | O que é                                                         | Estado                   |
-| ------ | --------- | --------------------------------------------------------------- | ------------------------ |
-| AUD-21 | Baixa     | Escolha do idioma na primeira abertura sem teste automático     | Engenharia               |
-| AUD-22 | Baixa     | Aviso por WhatsApp desligado até a Meta aprovar `nova_mensagem` | Dono                     |
-| AUD-23 | Baixa     | Alertas de segredos e do CodeQL não lidos a partir da sessão    | Dono: separador Security |
-| AUD-24 | Baixa     | Textos novos dos Termos (5) e da Privacidade (15) por rever     | Dono e advogado          |
-| AUD-20 | Baixa     | Pedido 179 do Dependabot aberto, com os testes a verde          | Integrar                 |
+| ID     | Gravidade | O que é                                                         | Estado                                |
+| ------ | --------- | --------------------------------------------------------------- | ------------------------------------- |
+| AUD-21 | Baixa     | Escolha do idioma na primeira abertura sem teste automático     | Corrigido: 4 testes (app: 109)        |
+| AUD-22 | Baixa     | Aviso por WhatsApp desligado até a Meta aprovar `nova_mensagem` | Dono                                  |
+| AUD-23 | Baixa     | Alertas de segredos e do CodeQL não lidos a partir da sessão    | Dono: separador Security              |
+| AUD-24 | Baixa     | Textos novos dos Termos (5) e da Privacidade (15) por rever     | Dono e advogado                       |
+| AUD-20 | Baixa     | Pedido 179 do Dependabot aberto, com os testes a verde          | Corrigido: 9 actualizações integradas |
 
 AUD-17, AUD-18 e AUD-19 mantêm-se até ao lançamento.
