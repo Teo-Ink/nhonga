@@ -208,5 +208,7 @@ play_store_url = "https://play.google.com/store/apps/details?id=mz.co.nhonga.app
 app_store_url  = "https://apps.apple.com/app/id<número da app>"
 ```
 
-Só são aceites endereços dessas duas lojas; qualquer outro é ignorado e a
+Com o endereço posto, aparece o emblema oficial dessa loja (ficheiros em
+`apps/web/public/brand/stores`, que não se alteram), com a ligação. Só são
+aceites endereços dessas duas lojas; qualquer outro é ignorado e a
 página continua a dizer «em breve».

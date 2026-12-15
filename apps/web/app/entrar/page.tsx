@@ -249,16 +249,24 @@ export default function AuthPage() {
             <IconPhone /> {t.apps_title}
           </p>
           <ul className="onb__appslist">
+            {/* Official badges (public/brand/stores): shown only when the app
+                is in that store, App Store first, never altered. */}
             {(
               [
-                ['Android', apps.android],
-                ['iPhone', apps.ios],
+                ['iPhone', apps.ios, '/brand/stores/app-store-pt.svg', t.apps_alt_ios, 120],
+                [
+                  'Android',
+                  apps.android,
+                  '/brand/stores/google-play-pt.svg',
+                  t.apps_alt_android,
+                  135,
+                ],
               ] as const
-            ).map(([name, href]) => (
+            ).map(([name, href, badge, alt, width]) => (
               <li key={name}>
                 {href ? (
-                  <a className="onb__app" href={href} rel="noopener">
-                    {t.apps_get.replace('{store}', name)}
+                  <a className="onb__badge" href={href} rel="noopener">
+                    <img src={badge} alt={alt} width={width} height={40} />
                   </a>
                 ) : (
                   <span className="onb__app onb__app--soon">

@@ -1559,28 +1559,32 @@ button.srchero__tab {
   padding: 0;
   list-style: none;
 }
+.onb__appslist {
+  gap: 12px 16px;
+  align-items: center;
+}
+/* An official store badge: 40 px high, nothing drawn on or around it. */
+.onb__badge {
+  display: block;
+  line-height: 0;
+  border-radius: 7px;
+}
+.onb__badge img {
+  display: block;
+  height: 40px;
+  width: auto;
+}
 .onb__app {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid #fff;
   border-radius: var(--radius-pill, 999px);
-  background: #fff;
-  color: var(--primary-950);
   font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-}
-a.onb__app:hover,
-a.onb__app:focus-visible {
-  background: var(--primary-100);
 }
 .onb__app--soon {
-  border-color: rgba(255, 255, 255, 0.45);
-  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.45);
   color: #fff;
-  font-weight: var(--weight-regular, 400);
 }
 .onb__card {
   position: relative;

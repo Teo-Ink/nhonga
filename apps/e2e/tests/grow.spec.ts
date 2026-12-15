@@ -314,7 +314,8 @@ test('a friend who publishes earns the inviter a free highlight; the price gets 
 test('the sign-in page announces the mobile apps', async ({ page }) => {
   await page.goto('/entrar');
   await expect(page.getByText('Leve o Nhonga no telemóvel')).toBeVisible();
-  await expect(page.getByText('Android: em breve')).toBeVisible();
   await expect(page.getByText('iPhone: em breve')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Descarregar para/ })).toHaveCount(0);
+  await expect(page.getByText('Android: em breve')).toBeVisible();
+  // The official badges show only once an app is in its store.
+  await expect(page.locator('.onb__badge')).toHaveCount(0);
 });
