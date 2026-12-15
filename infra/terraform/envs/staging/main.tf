@@ -101,6 +101,18 @@ variable "pawapay_base_url" {
   default     = "https://api.sandbox.pawapay.io"
   description = "PawaPay API: the sandbox (no real money) or https://api.pawapay.io (real money, low-value tests only)."
 }
+variable "play_store_url" {
+  type        = string
+  default     = ""
+  description = "Address of the app on Google Play, once published. Empty: the sign-in page says \"em breve\"."
+}
+
+variable "app_store_url" {
+  type        = string
+  default     = ""
+  description = "Address of the app on the App Store, once published. Empty: the sign-in page says \"em breve\"."
+}
+
 variable "sms_live" {
   type        = bool
   default     = false
@@ -388,6 +400,10 @@ module "web" {
 
     # Photos come from the media CDN (P1-03); the CSP must allow it.
     IMAGE_HOSTS = module.media.cdn_domain
+
+    # APP-LINKS: the sign-in page links to the apps once these are set.
+    PLAY_STORE_URL = var.play_store_url
+    APP_STORE_URL  = var.app_store_url
   }
 }
 

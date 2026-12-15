@@ -84,6 +84,18 @@ variable "web_image_tag" {
 # public launch, hidden from search engines while the terms are with the
 # lawyer, on the cheaper footprint. Before the public launch, set all three
 # to true in one PR (docs/runbooks/primeiro-apply-producao.md, "Lançamento").
+variable "play_store_url" {
+  type        = string
+  default     = ""
+  description = "Address of the app on Google Play, once published. Empty: the sign-in page says \"em breve\"."
+}
+
+variable "app_store_url" {
+  type        = string
+  default     = ""
+  description = "Address of the app on the App Store, once published. Empty: the sign-in page says \"em breve\"."
+}
+
 variable "site_indexable" {
   type        = bool
   default     = false
@@ -416,6 +428,10 @@ module "web" {
 
     # Photos come from the media CDN (P1-03); the CSP must allow it.
     IMAGE_HOSTS = module.media.cdn_domain
+
+    # APP-LINKS: the sign-in page links to the apps once these are set.
+    PLAY_STORE_URL = var.play_store_url
+    APP_STORE_URL  = var.app_store_url
   }
 }
 

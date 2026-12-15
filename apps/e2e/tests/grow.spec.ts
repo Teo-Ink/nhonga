@@ -308,3 +308,13 @@ test('a friend who publishes earns the inviter a free highlight; the price gets 
   await expect(stats.getByText('destaques ganhos')).toBeVisible();
   await expect(stats.locator('.refer__statn').nth(2)).toHaveText('1');
 });
+
+// APP-LINKS: the sign-in page announces the mobile apps. No store address is
+// set in tests, so both say "em breve" and neither is a link.
+test('the sign-in page announces the mobile apps', async ({ page }) => {
+  await page.goto('/entrar');
+  await expect(page.getByText('Leve o Nhonga no telemóvel')).toBeVisible();
+  await expect(page.getByText('Android: em breve')).toBeVisible();
+  await expect(page.getByText('iPhone: em breve')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Descarregar para/ })).toHaveCount(0);
+});

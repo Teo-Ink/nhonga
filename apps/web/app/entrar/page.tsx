@@ -70,6 +70,19 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [providers, setProviders] = useState<string[]>([]);
+  // APP-LINKS: the store addresses, once the apps are published.
+  const [apps, setApps] = useState<{ android: string | null; ios: string | null }>({
+    android: null,
+    ios: null,
+  });
+  useEffect(() => {
+    void fetch('/api/app-links')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { android?: string | null; ios?: string | null } | null) => {
+        if (d) setApps({ android: d.android ?? null, ios: d.ios ?? null });
+      })
+      .catch(() => undefined);
+  }, []);
   // How the code can be sent here, and how the last one was sent (AUTH-12).
   const [channels, setChannels] = useState<string[]>(['sms']);
   const [sentBy, setSentBy] = useState<'whatsapp' | 'sms'>('sms');
@@ -229,6 +242,33 @@ export default function AuthPage() {
             </li>
           ))}
         </ul>
+        {/* APP-LINKS: the mobile apps. A link once the app is in that store;
+            until then it says so plainly. */}
+        <div className="onb__apps">
+          <p className="onb__appstitle">
+            <IconPhone /> {t.apps_title}
+          </p>
+          <ul className="onb__appslist">
+            {(
+              [
+                ['Android', apps.android],
+                ['iPhone', apps.ios],
+              ] as const
+            ).map(([name, href]) => (
+              <li key={name}>
+                {href ? (
+                  <a className="onb__app" href={href} rel="noopener">
+                    {t.apps_get.replace('{store}', name)}
+                  </a>
+                ) : (
+                  <span className="onb__app onb__app--soon">
+                    {t.apps_soon.replace('{store}', name)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
       <div className="auth__card onb__card">
         {step === 'phone' ? (
