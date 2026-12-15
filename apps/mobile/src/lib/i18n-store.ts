@@ -35,6 +35,11 @@ export function setLang(next: Lang): void {
   void SecureStore.setItemAsync(KEY, next).catch(() => {});
 }
 
+/** The same answer outside React (tests, and code that is not a component). */
+export function langChoice(): LangChoice {
+  return choice;
+}
+
 /** Whether the first-opening language question still has to be asked. */
 export function useLangChoice(): LangChoice {
   return useSyncExternalStore(
