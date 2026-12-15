@@ -71,15 +71,22 @@ export default function AuthPage() {
   const [error, setError] = useState('');
   const [providers, setProviders] = useState<string[]>([]);
   // APP-LINKS: the store addresses, once the apps are published.
-  const [apps, setApps] = useState<{ android: string | null; ios: string | null }>({
-    android: null,
-    ios: null,
-  });
+  const [apps, setApps] = useState<{
+    android: string | null;
+    ios: string | null;
+    preview: boolean;
+  }>({ android: null, ios: null, preview: false });
   useEffect(() => {
     void fetch('/api/app-links')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { android?: string | null; ios?: string | null } | null) => {
-        if (d) setApps({ android: d.android ?? null, ios: d.ios ?? null });
+      .then((d: { android?: string | null; ios?: string | null; preview?: boolean } | null) => {
+        if (d) {
+          setApps({
+            android: d.android ?? null,
+            ios: d.ios ?? null,
+            preview: d.preview === true,
+          });
+        }
       })
       .catch(() => undefined);
   }, []);
@@ -268,6 +275,13 @@ export default function AuthPage() {
                   <a className="onb__badge" href={href} rel="noopener">
                     <img src={badge} alt={alt} width={width} height={40} />
                   </a>
+                ) : apps.preview ? (
+                  // Staging preview: the badge as a picture, no link, and
+                  // "em breve" said in words under it.
+                  <span className="onb__badge onb__badge--soon">
+                    <img src={badge} alt={alt} width={width} height={40} />
+                    <small>{t.apps_soon_short}</small>
+                  </span>
                 ) : (
                   <span className="onb__app onb__app--soon">
                     {t.apps_soon.replace('{store}', name)}

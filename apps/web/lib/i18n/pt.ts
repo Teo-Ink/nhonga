@@ -1148,6 +1148,7 @@ const ptBase = {
     apps_title: 'Leve o Nhonga no telemóvel',
     apps_alt_ios: 'Descarregar na App Store',
     apps_alt_android: 'Obter no Google Play',
+    apps_soon_short: 'Em breve',
     apps_soon: '{store}: em breve',
     perk_sell: 'Publique anúncios grátis, em minutos',
     perk_save: 'Guarde favoritos e pesquisas',

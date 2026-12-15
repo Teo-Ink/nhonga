@@ -6,6 +6,13 @@
 export interface AppLinks {
   android: string | null;
   ios: string | null;
+  /**
+   * Staging only (APP_BADGES_PREVIEW=1): show the store badges before the
+   * apps are published, as pictures without a link and marked "em breve",
+   * so the owner can see the page. Never on the public site: the brands'
+   * rules tie a badge to an app that is in the store.
+   */
+  preview: boolean;
 }
 
 function storeUrl(value: string | undefined, origin: string): string | null {
@@ -24,5 +31,7 @@ export function appLinks(env: Record<string, string | undefined> = process.env):
   return {
     android: storeUrl(env['PLAY_STORE_URL'], 'https://play.google.com'),
     ios: storeUrl(env['APP_STORE_URL'], 'https://apps.apple.com'),
+    // An indexable site is the public one: no preview there, whatever is set.
+    preview: env['APP_BADGES_PREVIEW'] === '1' && env['SITE_INDEXABLE'] !== '1',
   };
 }

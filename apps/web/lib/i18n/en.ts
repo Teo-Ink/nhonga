@@ -1117,6 +1117,7 @@ const enBase: Dictionary = {
     apps_title: 'Take Nhonga with you',
     apps_alt_ios: 'Download on the App Store',
     apps_alt_android: 'Get it on Google Play',
+    apps_soon_short: 'Coming soon',
     apps_soon: '{store}: coming soon',
     perk_sell: 'Post free ads in minutes',
     perk_save: 'Save favourites and searches',

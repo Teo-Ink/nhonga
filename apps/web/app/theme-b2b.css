@@ -1646,6 +1646,18 @@ button.srchero__tab {
   }
 }
 
+.onb__appslist:has(.onb__badge--soon) {
+  align-items: flex-start;
+}
+.onb__badge--soon small {
+  display: block;
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: var(--text-xs, 12px);
+  line-height: 1.3;
+  text-align: center;
+}
+
 /* DESIGN-08: on a computer the form column was a small form in a lot of
    white. The instruction reads as the form's heading, the fields and the
    button are taller, and on wide screens the form is wider and the two
