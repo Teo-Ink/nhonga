@@ -144,6 +144,16 @@ export const SHARED_RULES: readonly SharedRule[] = [
     by: 'ip',
   },
   {
+    // Reports on messages (AUD-14): enough for a bad conversation, too few
+    // to flood the team's queue.
+    name: 'message-report',
+    method: 'POST',
+    pattern: /^\/conversations\/[^/]+\/messages\/[^/]+\/report\/?$/,
+    limit: 20,
+    windowSeconds: 3600,
+    by: 'client',
+  },
+  {
     name: 'block',
     method: 'POST',
     pattern: /^\/conversations\/[^/]+\/block\/?$/,

@@ -47,9 +47,50 @@ export const message = pgTable(
       .notNull()
       .references(() => appUser.id, { onDelete: 'cascade' }),
     body: text('body').notNull(),
+    /** Set when the team removes the message (AUD-14); the text stays for the record. */
+    removedAt: timestamp('removed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
   (t) => [index('message_conversation_idx').on(t.conversationId, t.createdAt)],
+);
+
+/**
+ * Reports on messages (AUD-14, migration 0038). A participant reports a
+ * message from the other side, or the scam rules flag it on sending
+ * (reporterUserId null, reason "auto_*"). The team reads only what was
+ * reported or flagged.
+ */
+export const messageReport = pgTable(
+  'message_report',
+  {
+    id: uuid('id').primaryKey(),
+    messageId: uuid('message_id')
+      .notNull()
+      .references(() => message.id, { onDelete: 'cascade' }),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => conversation.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id').references(() => appUser.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    status: text('status').notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  },
+  (t) => [
+    index('message_report_status_idx').on(t.status),
+    index('message_report_message_idx').on(t.messageId),
+    uniqueIndex('message_report_once_key')
+      .on(t.messageId, t.reporterUserId)
+      .where(sql`${t.reporterUserId} is not null`),
+    uniqueIndex('message_report_auto_key')
+      .on(t.messageId)
+      .where(sql`${t.reporterUserId} is null`),
+    check(
+      'message_report_reason_check',
+      sql`${t.reason} in ('scam','offensive','spam','other','auto_advance','auto_code','auto_reversal','auto_link')`,
+    ),
+    check('message_report_status_check', sql`${t.status} in ('open','reviewed','dismissed')`),
+  ],
 );
 
 /**

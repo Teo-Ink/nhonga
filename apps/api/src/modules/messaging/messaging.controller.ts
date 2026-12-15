@@ -17,12 +17,13 @@ import {
   MessagingService,
   type ConversationDto,
   type MessageDto,
+  type ReportedMessage,
 } from './messaging.service.js';
-import { ConversationStart, MessageSend } from '@nhonga/shared';
+import { ConversationStart, MessageReport, MessageSend } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
-import { ConversationListOut, IdOut, OkOut, ThreadOut } from '@nhonga/shared';
+import { ConversationListOut, IdOut, OkOut, ReportedMessagesOut, ThreadOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
-import { RequireSession } from '../../common/access.guard.js';
+import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
 function bearer(authz: string | undefined): string | null {
   return authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
@@ -43,6 +44,40 @@ function toHttp(e: unknown): HttpException {
 @Controller('conversations')
 export class MessagingController {
   constructor(private readonly messaging: MessagingService) {}
+
+  /** Team: messages people reported or the scam rules flagged (AUD-14). */
+  @Returns(ReportedMessagesOut)
+  @AdminOnly('support')
+  @Get('admin/reports')
+  async reported(): Promise<{ items: ReportedMessage[] }> {
+    return { items: await this.messaging.reported() };
+  }
+
+  /** Team: remove a message from its conversation. */
+  @Returns(OkOut)
+  @AdminOnly('support')
+  @Post('admin/messages/:messageId/remove')
+  @HttpCode(200)
+  async removeMessage(@Param('messageId') messageId: string): Promise<{ ok: true }> {
+    try {
+      return await this.messaging.removeMessage(messageId);
+    } catch (e) {
+      throw toHttp(e);
+    }
+  }
+
+  /** Team: nothing wrong with the message; close its reports. */
+  @Returns(OkOut)
+  @AdminOnly('support')
+  @Post('admin/messages/:messageId/dismiss')
+  @HttpCode(200)
+  async dismissReports(@Param('messageId') messageId: string): Promise<{ ok: true }> {
+    try {
+      return await this.messaging.dismissReports(messageId);
+    } catch (e) {
+      throw toHttp(e);
+    }
+  }
 
   @Returns(ConversationListOut)
   @RequireSession()
@@ -139,6 +174,31 @@ export class MessagingController {
     const text = typeof body.body === 'string' ? body.body : '';
     try {
       return await this.messaging.send(id, text, bearer(authz));
+    } catch (e) {
+      throw toHttp(e);
+    }
+  }
+
+  /** Report a message the other side sent (AUD-14). */
+  @Returns(OkOut)
+  @RequireSession()
+  @Post(':id/messages/:messageId/report')
+  @HttpCode(201)
+  async report(
+    @Param('id') id: string,
+    @Param('messageId') messageId: string,
+    @Body(new ZodBody(MessageReport)) body: { reason?: unknown; note?: unknown },
+    @Headers('authorization') authz?: string,
+  ): Promise<{ ok: true }> {
+    const reason = typeof body.reason === 'string' ? body.reason : '';
+    const note = typeof body.note === 'string' ? body.note : undefined;
+    try {
+      return await this.messaging.report(
+        id,
+        messageId,
+        { reason, ...(note !== undefined ? { note } : {}) },
+        bearer(authz),
+      );
     } catch (e) {
       throw toHttp(e);
     }

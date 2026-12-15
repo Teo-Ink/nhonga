@@ -106,4 +106,10 @@ export {
 export * from './api/schemas.js';
 export { z } from 'zod';
 export * from './api/responses.js';
-export { MESSAGE_RISK_TEXT, messageRisk, type MessageRisk } from './message-risk.js';
+export {
+  MESSAGE_BLOCKED_TEXT,
+  MESSAGE_RISK_TEXT,
+  messageBlocked,
+  messageRisk,
+  type MessageRisk,
+} from './message-risk.js';

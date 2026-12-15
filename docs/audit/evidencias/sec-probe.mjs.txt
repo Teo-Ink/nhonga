@@ -1,6 +1,10 @@
 // Active security probe for the pre-launch audit (13 Dec 2026).
 // Runs against a local API (3200) and site (3201) in production build, mock SMS
 // and payments, normal rate limits. Prints one line per check.
+//
+// The database must be new and seeded, as the container start does it:
+//   DATABASE_URL=... SEED_DEMO=1 NODE_ENV=staging node apps/api/scripts/migrate.mjs
+// (`drizzle-kit migrate` alone applies only the first 16 migrations).
 const API = 'http://localhost:3200';
 const WEB = 'http://localhost:3201';
 const results = [];
@@ -156,9 +160,17 @@ const la = await newListing(A.token, 'Mesa de jantar em madeira');
     !!la?.id,
     la?.slug ?? JSON.stringify(la).slice(0, 80),
   );
+  // A complete, valid body: an incomplete one is refused with 400 before the
+  // ownership check, which proves nothing (AUD-13).
   const e = await j('PATCH', `/catalog/products/${la.id}`, {
     token: B.token,
-    body: { title: 'Roubado' },
+    body: {
+      title: 'Roubado',
+      category: 'electronica',
+      priceCents: 1,
+      description: 'Em bom estado.',
+      photos: [],
+    },
   });
   check(
     'A01',
@@ -575,7 +587,9 @@ const la = await newListing(A.token, 'Mesa de jantar em madeira');
     'W10',
     'Site',
     'robots.txt esconde áreas privadas',
-    rob.status === 200 && /Disallow: \/(conta|api|vender)/.test(rob.text),
+    // Outside production everything is hidden ("Disallow: /"); with
+    // SITE_INDEXABLE=1 the private areas are listed one by one (AUD-13).
+    rob.status === 200 && /Disallow: \/(conta|api|vender|\s|$)/.test(rob.text),
     rob.text.replace(/\n/g, ' ').slice(0, 80),
   );
 }

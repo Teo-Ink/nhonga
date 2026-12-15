@@ -8402,6 +8402,34 @@ a.seller:focus-visible {
   color: var(--amber-700);
   font-size: var(--text-sm);
 }
+.bubble__removed {
+  margin: 0;
+  font-style: italic;
+  opacity: 0.75;
+}
+.bubble__report {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 6px 0 0;
+  font-size: var(--text-xs, 12px);
+  line-height: 1.35;
+}
+.bubble__reportbtn {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.bubble__reportbtn:hover,
+.bubble__reportbtn:focus-visible {
+  opacity: 1;
+}
 .bubble__warn {
   margin: 6px 0 0;
   padding: 6px 8px;

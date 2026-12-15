@@ -30,6 +30,11 @@ describe('staffRoute (SEC-02)', () => {
       '/catalog/admin/products/iphone-15/suspend',
     );
     expect(staffRoute('POST', ['alerts', 'iphone-15', 'delete'], none)).toBeNull();
+    expect(staffRoute('GET', ['messages'], none)).toBe('/conversations/admin/reports');
+    expect(staffRoute('POST', ['messages', 'm-1', 'remove'], none)).toBe(
+      '/conversations/admin/messages/m-1/remove',
+    );
+    expect(staffRoute('POST', ['messages', 'm-1', 'read'], none)).toBeNull();
     expect(staffRoute('POST', ['verification', 'loja-da-ana'], none)).toBe(
       '/profile/admin/verification/loja-da-ana',
     );

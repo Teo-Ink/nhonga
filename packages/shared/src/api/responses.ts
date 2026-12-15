@@ -189,7 +189,31 @@ export const ThreadOut = z.object({
   counterpart: z.string(),
   productTitle: z.string().nullable(),
   messages: z.array(
-    z.object({ id: z.string(), mine: z.boolean(), body: z.string(), createdAt: iso }),
+    z.object({
+      id: z.string(),
+      mine: z.boolean(),
+      body: z.string(),
+      createdAt: iso,
+      removed: z.boolean().optional(),
+    }),
+  ),
+});
+
+/** Team: messages reported by people or flagged by the scam rules (AUD-14). */
+export const ReportedMessagesOut = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      conversationId: z.string(),
+      body: z.string(),
+      sender: z.string(),
+      sentAt: iso,
+      reports: z.number().int(),
+      reasons: z.array(z.string()),
+      notes: z.array(z.string()),
+      at: iso,
+      context: z.array(z.object({ fromSender: z.boolean(), body: z.string(), createdAt: iso })),
+    }),
   ),
 });
 
@@ -305,6 +329,7 @@ export const API_RESPONSES = {
   RefundOut,
   ConversationListOut,
   ThreadOut,
+  ReportedMessagesOut,
   ShopProfileOut,
   ProfileOut,
   StaffMemberOut,

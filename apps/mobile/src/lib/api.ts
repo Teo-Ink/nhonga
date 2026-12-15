@@ -725,7 +725,10 @@ export interface ThreadMessage {
   mine: boolean;
   body: string;
   createdAt: string;
+  /** The team removed this message; `body` is empty. */
+  removed?: boolean;
 }
+export type MessageReportReason = 'scam' | 'offensive' | 'spam' | 'other';
 export interface Thread {
   counterpart: string;
   productTitle: string | null;
@@ -746,6 +749,18 @@ export function getThread(id: string): Promise<Thread> {
 }
 export function sendMessage(id: string, body: string): Promise<{ ok: true }> {
   return post(`/conversations/${encodeURIComponent(id)}/messages`, { body }, true);
+}
+/** Report a message the other side sent, for the team to look at (AUD-14). */
+export function reportMessage(
+  conversationId: string,
+  messageId: string,
+  reason: MessageReportReason,
+): Promise<{ ok: true }> {
+  return post(
+    `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/report`,
+    { reason },
+    true,
+  );
 }
 /** Block the other side of a conversation: no new messages either way. */
 export function blockConversation(id: string): Promise<{ ok: true }> {

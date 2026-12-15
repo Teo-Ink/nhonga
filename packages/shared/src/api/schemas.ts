@@ -179,6 +179,11 @@ export const ConversationStart = z.object({
   body: required(2000),
 });
 export const MessageSend = z.object({ body: required(2000) });
+/** Report a message the other side sent (AUD-14). */
+export const MessageReport = z.object({
+  reason: z.enum(['scam', 'offensive', 'spam', 'other']),
+  note: text(1000).optional(),
+});
 export const FavoriteAdd = z.object({ productId: id });
 export const ReviewCreate = z.object({
   rating: int.min(1).max(5),
@@ -332,6 +337,7 @@ export const API_BODIES = {
   ComplaintResolve,
   ConversationStart,
   MessageSend,
+  MessageReport,
   FavoriteAdd,
   ReviewCreate,
   SavedSearchCreate,
