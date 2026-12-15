@@ -4,8 +4,10 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
 import { notification, notificationPref } from '../../db/schema/notifications.js';
+import { appUser } from '../../db/schema/identity.js';
 import { vendorUser } from '../../db/schema/vendors.js';
 import { AuthService } from '../auth/auth.service.js';
+import { WhatsAppMessageSender } from './whatsapp.sender.js';
 
 export interface NotificationDto {
   id: string;
@@ -15,6 +17,13 @@ export interface NotificationDto {
   href: string | null;
   isRead: boolean;
   createdAt: string;
+}
+
+export interface NotificationPrefsDto {
+  contact: boolean;
+  review: boolean;
+  whatsapp: boolean;
+  whatsappAvailable: boolean;
 }
 
 @Injectable()
@@ -114,8 +123,10 @@ export class NotificationsService {
     };
   }
 
-  async getPrefs(sessionToken: string | null): Promise<{ contact: boolean; review: boolean }> {
-    const on = { contact: true, review: true };
+  /** `whatsappAvailable`: the server can send WhatsApp notices at all (MSG-WA). */
+  async getPrefs(sessionToken: string | null): Promise<NotificationPrefsDto> {
+    const whatsappAvailable = WhatsAppMessageSender.fromEnv() !== null;
+    const on = { contact: true, review: true, whatsapp: false, whatsappAvailable };
     if (!sessionToken) return on;
     let userId: string;
     try {
@@ -131,21 +142,30 @@ export class NotificationsService {
         .limit(1)
     )[0];
     if (!p) return on;
-    return { contact: p.contactEnabled, review: p.reviewEnabled };
+    return {
+      contact: p.contactEnabled,
+      review: p.reviewEnabled,
+      whatsapp: p.whatsappMessages,
+      whatsappAvailable,
+    };
   }
 
+  /** `whatsapp` left out (an older app) keeps the stored choice. */
   async setPrefs(
     sessionToken: string | null,
-    prefs: { contact: boolean; review: boolean },
-  ): Promise<{ contact: boolean; review: boolean }> {
-    if (!sessionToken) return prefs;
+    prefs: { contact: boolean; review: boolean; whatsapp?: boolean },
+  ): Promise<NotificationPrefsDto> {
+    const whatsappAvailable = WhatsAppMessageSender.fromEnv() !== null;
+    if (!sessionToken) return { ...prefs, whatsapp: prefs.whatsapp === true, whatsappAvailable };
     const userId = (await this.auth.me(sessionToken)).id;
-    await this.db
+    const wa = prefs.whatsapp === undefined ? {} : { whatsappMessages: prefs.whatsapp };
+    const [row] = await this.db
       .insert(notificationPref)
       .values({
         userId,
         contactEnabled: prefs.contact,
         reviewEnabled: prefs.review,
+        ...wa,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -153,10 +173,30 @@ export class NotificationsService {
         set: {
           contactEnabled: prefs.contact,
           reviewEnabled: prefs.review,
+          ...wa,
           updatedAt: new Date(),
         },
-      });
-    return prefs;
+      })
+      .returning({ whatsapp: notificationPref.whatsappMessages });
+    return {
+      contact: prefs.contact,
+      review: prefs.review,
+      whatsapp: row?.whatsapp === true,
+      whatsappAvailable,
+    };
+  }
+
+  /** Of these users, the phones of those who asked for WhatsApp notices. */
+  async whatsappPhones(userIds: string[]): Promise<string[]> {
+    if (userIds.length === 0) return [];
+    const rows = await this.db
+      .select({ phone: appUser.phoneE164 })
+      .from(notificationPref)
+      .innerJoin(appUser, eq(appUser.id, notificationPref.userId))
+      .where(
+        and(inArray(notificationPref.userId, userIds), eq(notificationPref.whatsappMessages, true)),
+      );
+    return rows.map((r) => r.phone).filter((p): p is string => typeof p === 'string' && p !== '');
   }
 
   async markAllRead(sessionToken: string | null): Promise<{ ok: true }> {

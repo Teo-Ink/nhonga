@@ -17,6 +17,8 @@ export const notificationPref = pgTable('notification_pref', {
     .references(() => appUser.id, { onDelete: 'cascade' }),
   contactEnabled: boolean('contact_enabled').notNull().default(true),
   reviewEnabled: boolean('review_enabled').notNull().default(true),
+  /** WhatsApp notice for new messages (MSG-WA, migration 0039). Opt-in. */
+  whatsappMessages: boolean('whatsapp_messages').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
 });
 

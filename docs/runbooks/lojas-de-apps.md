@@ -195,3 +195,20 @@ um anúncio com os botões de contacto; publicar (fotografias e preço com a
 ajuda no preço); mensagens com o aviso contra burlas; conta com a loja
 verificada. Tirar no telemóvel de teste, com anúncios verdadeiros das lojas
 fundadoras (os de demonstração usam fotografias de terceiros).
+
+## Depois de publicar: ligar as apps na página de entrada
+
+A página de entrada do site anuncia as apps. Enquanto não estão nas lojas
+diz «Android: em breve» e «iPhone: em breve». Quando cada uma for publicada,
+pôr o endereço em `infra/terraform/envs/production/terraform.tfvars` (ou na
+variável do workflow) e aplicar:
+
+```hcl
+play_store_url = "https://play.google.com/store/apps/details?id=mz.co.nhonga.app"
+app_store_url  = "https://apps.apple.com/app/id<número da app>"
+```
+
+Com o endereço posto, aparece o emblema oficial dessa loja (ficheiros em
+`apps/web/public/brand/stores`, que não se alteram), com a ligação. Só são
+aceites endereços dessas duas lojas; qualquer outro é ignorado e a
+página continua a dizer «em breve».

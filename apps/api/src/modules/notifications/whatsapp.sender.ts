@@ -205,3 +205,118 @@ export class WhatsAppAlertSender {
     }
   }
 }
+
+// ── New-message notice on WhatsApp (MSG-WA) ─────────────────────────────────
+//
+// When someone writes in a Nhonga conversation, the other side can get a
+// WhatsApp notice with a button that opens the conversation. Opt-in, at most
+// one an hour per conversation. The text of the message never goes to Meta:
+// only who wrote and about which listing. The template must be created and
+// approved in Meta (docs/runbooks/whatsapp-mensagens.md):
+//   name: nova_mensagem · language: pt_PT · category: UTILITY
+//   body: "Nova mensagem no Nhonga: {{1}} escreveu-lhe sobre «{{2}}». Responda na conversa."
+//   button (URL): "Responder" → https://nhonga.co.mz/{{1}}
+// WHATSAPP_MESSAGE_TEMPLATE=off turns it off. WHATSAPP_MODE=mock (never in
+// production) accepts every notice without calling Meta, for tests.
+
+export interface MessageNotice {
+  /** Who wrote: the buyer's name or the shop's. */
+  from: string;
+  /** The listing, or the shop when the conversation has none. */
+  about: string;
+  /** Path of the conversation, e.g. /mensagens/<id>. */
+  href: string;
+}
+
+/** What the messaging service needs from a sender; lets tests pass their own. */
+export interface MessageNoticeSender {
+  send(toE164: string, n: MessageNotice): Promise<{ sent: boolean }>;
+}
+
+export function messageTemplateFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
+  const v = env['WHATSAPP_MESSAGE_TEMPLATE']?.trim();
+  if (v && /^(off|no|false|0)$/i.test(v)) return null;
+  return v || 'nova_mensagem';
+}
+
+export function messageTemplatePayload(
+  template: string,
+  toE164: string,
+  n: MessageNotice,
+): unknown {
+  return {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: toE164.replace(/\D/g, ''),
+    type: 'template',
+    template: {
+      name: template,
+      language: { code: 'pt_PT' },
+      components: [
+        {
+          type: 'body',
+          parameters: [
+            { type: 'text', text: cleanParam(n.from, 40) || 'Alguém' },
+            { type: 'text', text: cleanParam(n.about, 60) || 'um anúncio' },
+          ],
+        },
+        {
+          type: 'button',
+          sub_type: 'url',
+          index: '0',
+          // The template's URL is https://nhonga.co.mz/{{1}}: send the path only.
+          parameters: [{ type: 'text', text: n.href.replace(/^\/+/, '') }],
+        },
+      ],
+    },
+  };
+}
+
+export class WhatsAppMessageSender implements MessageNoticeSender {
+  private readonly log = new Logger('WhatsApp');
+  constructor(
+    private readonly cfg: WhatsAppConfig,
+    private readonly template: string,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {}
+
+  static fromEnv(env: NodeJS.ProcessEnv = process.env): MessageNoticeSender | null {
+    const template = messageTemplateFromEnv(env);
+    if (!template) return null;
+    if (env['WHATSAPP_MODE'] === 'mock' && env['NODE_ENV'] !== 'production') {
+      return { send: () => Promise.resolve({ sent: true }) };
+    }
+    const cfg = whatsAppConfigFromEnv(env);
+    return cfg ? new WhatsAppMessageSender(cfg, template) : null;
+  }
+
+  async send(toE164: string, n: MessageNotice): Promise<{ sent: boolean }> {
+    const url = `https://graph.facebook.com/${this.cfg.apiVersion}/${this.cfg.phoneNumberId}/messages`;
+    try {
+      const res = await this.fetchImpl(url, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${this.cfg.accessToken}`,
+        },
+        body: JSON.stringify(messageTemplatePayload(this.template, toE164, n)),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        messages?: { id?: string }[];
+        error?: { code?: number };
+      };
+      if (!res.ok || !data.messages?.[0]?.id) {
+        // Never log the number in full, the names or the listing.
+        this.log.warn(
+          `whatsapp_message_failed status=${res.status} code=${data.error?.code ?? '-'} to=…${toE164.slice(-3)}`,
+        );
+        return { sent: false };
+      }
+      return { sent: true };
+    } catch (e) {
+      this.log.warn(`whatsapp_message_error ${e instanceof Error ? e.name : 'unknown'}`);
+      return { sent: false };
+    }
+  }
+}

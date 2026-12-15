@@ -12,6 +12,8 @@ interface Msg {
   createdAt: string;
   removed?: boolean;
 }
+/** Remembers, on this device, that the WhatsApp offer was answered. */
+const WA_OFFER_KEY = 'nhonga.wa-offer';
 const REPORT_REASONS = ['scam', 'offensive', 'spam', 'other'] as const;
 type ReportReason = (typeof REPORT_REASONS)[number];
 interface Thread {
@@ -34,6 +36,51 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
   // AUD-14: the message being reported, and the ones already reported here.
   const [reporting, setReporting] = useState<string | null>(null);
   const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
+  // MSG-WA: offer WhatsApp notices once, to people who have not chosen yet.
+  const [waOffer, setWaOffer] = useState<'hidden' | 'offer' | 'done'>('hidden');
+
+  useEffect(() => {
+    let dismissed = false;
+    try {
+      dismissed = window.localStorage.getItem(WA_OFFER_KEY) === '1';
+    } catch {
+      // No storage (private mode): the offer shows again next time.
+    }
+    if (dismissed) return;
+    void fetch('/api/notifications/prefs', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { whatsapp?: boolean; whatsappAvailable?: boolean } | null) => {
+        if (p?.whatsappAvailable === true && p.whatsapp !== true) setWaOffer('offer');
+      })
+      .catch(() => undefined);
+  }, []);
+
+  function closeWaOffer() {
+    try {
+      window.localStorage.setItem(WA_OFFER_KEY, '1');
+    } catch {
+      // See above.
+    }
+  }
+  async function acceptWa() {
+    // Read first: the other choices on the account must stay as they are.
+    const cur = (await fetch('/api/notifications/prefs', { cache: 'no-store' })
+      .then((r) => r.json())
+      .catch(() => ({}))) as { contact?: boolean; review?: boolean };
+    const res = await fetch('/api/notifications/prefs', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contact: cur.contact !== false,
+        review: cur.review !== false,
+        whatsapp: true,
+      }),
+    }).catch(() => null);
+    if (res?.ok) {
+      closeWaOffer();
+      setWaOffer('done');
+    }
+  }
   const endRef = useRef<HTMLDivElement>(null);
 
   function load() {
@@ -198,6 +245,32 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
             )}
             <div ref={endRef} />
           </div>
+
+          {waOffer === 'offer' ? (
+            <aside className="waoffer" aria-label={t.wa_title}>
+              <p className="waoffer__title">{t.wa_title}</p>
+              <p className="waoffer__text">{t.wa_text}</p>
+              <p className="waoffer__actions">
+                <button type="button" className="btn btn--cta" onClick={() => void acceptWa()}>
+                  {t.wa_on}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => {
+                    closeWaOffer();
+                    setWaOffer('hidden');
+                  }}
+                >
+                  {t.wa_later}
+                </button>
+              </p>
+            </aside>
+          ) : waOffer === 'done' ? (
+            <p className="waoffer waoffer--done" role="status">
+              {t.wa_done}
+            </p>
+          ) : null}
 
           <form className="msgthread__form" onSubmit={send}>
             <input

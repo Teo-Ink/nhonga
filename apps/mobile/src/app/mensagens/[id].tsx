@@ -16,11 +16,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as SecureStore from 'expo-secure-store';
 import {
   blockConversation,
   getThread,
+  notificationPrefs,
   reportMessage,
   sendMessage,
+  setWhatsappNotice,
   unblockConversation,
   type MessageReportReason,
   type Thread,
@@ -28,6 +31,9 @@ import {
 import { canSend, whenLabel } from '@/lib/messages';
 import { brand, radius, space } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+
+/** Remembers, on this device, that the WhatsApp offer was answered. */
+const WA_OFFER_KEY = 'nhonga.wa-offer';
 
 /** Why a message is reported (AUD-14), in the order shown. */
 const REPORT_REASONS: ReadonlyArray<[MessageReportReason, string]> = [
@@ -54,6 +60,37 @@ export default function ConversationScreen() {
   // AUD-14: the message being reported, and the ones already reported here.
   const [reporting, setReporting] = useState<string | null>(null);
   const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
+  // MSG-WA: offer WhatsApp notices once, to people who have not chosen yet.
+  const [waOffer, setWaOffer] = useState<'hidden' | 'offer' | 'done'>('hidden');
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        if ((await SecureStore.getItemAsync(WA_OFFER_KEY)) === '1') return;
+        const p = await notificationPrefs();
+        if (live && p.whatsappAvailable && !p.whatsapp) setWaOffer('offer');
+      } catch {
+        // No offer when the choice cannot be read.
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  function closeWaOffer(next: 'hidden' | 'done') {
+    setWaOffer(next);
+    void SecureStore.setItemAsync(WA_OFFER_KEY, '1').catch(() => {});
+  }
+  async function acceptWa() {
+    try {
+      await setWhatsappNotice(true);
+      closeWaOffer('done');
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : t('Não foi possível guardar. Tente de novo.'));
+    }
+  }
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -237,6 +274,37 @@ export default function ConversationScreen() {
             <Text style={[styles.time, m.mine && styles.timeMine]}>{whenLabel(m.createdAt)}</Text>
           </View>
         ))}
+        {waOffer === 'offer' ? (
+          <View style={styles.waOffer}>
+            <Text style={styles.waTitle}>{t('Saiba logo quando lhe responderem')}</Text>
+            <Text style={styles.waText}>
+              {t(
+                'Avisamos no WhatsApp, no número com que entrou. No máximo um aviso por hora em cada conversa; o texto das mensagens fica no Nhonga.',
+              )}
+            </Text>
+            <View style={styles.waActions}>
+              <Pressable
+                onPress={() => void acceptWa()}
+                accessibilityRole="button"
+                style={styles.waPrimary}
+              >
+                <Text style={styles.waPrimaryText}>{t('Avisar no WhatsApp')}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => closeWaOffer('hidden')}
+                accessibilityRole="button"
+                hitSlop={8}
+                style={styles.waSecondary}
+              >
+                <Text style={styles.waSecondaryText}>{t('Agora não')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : waOffer === 'done' ? (
+          <Text style={styles.reportDone}>
+            {t('Feito. Vai receber um aviso no WhatsApp quando lhe responderem.')}
+          </Text>
+        ) : null}
         <Text style={styles.safety}>
           {t(
             t(
@@ -314,6 +382,35 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
   },
+  waOffer: {
+    marginTop: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: brand.border,
+    borderLeftWidth: 4,
+    borderLeftColor: brand.primaryBright,
+    borderRadius: radius.md,
+    backgroundColor: brand.surface,
+  },
+  waTitle: { fontSize: 15, fontWeight: '700', color: brand.text },
+  waText: { marginTop: 4, fontSize: 13, lineHeight: 18, color: brand.muted },
+  waActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 12,
+  },
+  waPrimary: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    borderRadius: radius.lg,
+    backgroundColor: brand.primary,
+  },
+  waPrimaryText: { color: brand.white, fontWeight: '700' },
+  waSecondary: { minHeight: 44, justifyContent: 'center' },
+  waSecondaryText: { color: brand.muted, fontWeight: '600' },
   removed: { fontStyle: 'italic', opacity: 0.75 },
   reportLink: { marginTop: 6, fontSize: 12, color: brand.muted, textDecorationLine: 'underline' },
   reportDone: { marginTop: 6, fontSize: 12, color: brand.muted },

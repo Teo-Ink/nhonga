@@ -1530,6 +1530,62 @@ button.srchero__tab {
   height: 16px;
   color: var(--primary-700);
 }
+.onb__apps {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  justify-self: stretch;
+}
+.onb__appstitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #fff;
+  font-weight: var(--weight-semibold);
+}
+.onb__appstitle svg {
+  width: 18px;
+  height: 18px;
+  color: var(--primary-300);
+}
+.onb__appslist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onb__appslist {
+  gap: 12px 16px;
+  align-items: center;
+}
+/* An official store badge: 40 px high, nothing drawn on or around it. */
+.onb__badge {
+  display: block;
+  line-height: 0;
+  border-radius: 7px;
+}
+.onb__badge img {
+  display: block;
+  height: 40px;
+  width: auto;
+}
+.onb__app {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill, 999px);
+  font-size: var(--text-sm);
+}
+.onb__app--soon {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
 .onb__card {
   position: relative;
   width: 100%;

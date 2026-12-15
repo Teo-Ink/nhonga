@@ -1,7 +1,11 @@
 import { Body, Controller, Get, Headers, HttpCode, Post, Put } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { DeliveryService } from './delivery.service.js';
-import { NotificationsService, type NotificationDto } from './notifications.service.js';
+import {
+  NotificationsService,
+  type NotificationDto,
+  type NotificationPrefsDto,
+} from './notifications.service.js';
 import { NotificationPrefs, PushTokenAdd, PushTokenRemove } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { RequireSession } from '../../common/access.guard.js';
@@ -68,21 +72,22 @@ export class NotificationsController {
 
   @RequireSession()
   @Get('prefs')
-  getPrefs(
-    @Headers('authorization') authz?: string,
-  ): Promise<{ contact: boolean; review: boolean }> {
+  getPrefs(@Headers('authorization') authz?: string): Promise<NotificationPrefsDto> {
     return this.notifications.getPrefs(bearer(authz));
   }
 
   @RequireSession()
   @Put('prefs')
   setPrefs(
-    @Body(new ZodBody(NotificationPrefs)) body: { contact?: unknown; review?: unknown },
+    @Body(new ZodBody(NotificationPrefs))
+    body: { contact?: unknown; review?: unknown; whatsapp?: unknown },
     @Headers('authorization') authz?: string,
-  ): Promise<{ contact: boolean; review: boolean }> {
+  ): Promise<NotificationPrefsDto> {
     return this.notifications.setPrefs(bearer(authz), {
       contact: body.contact !== false,
       review: body.review !== false,
+      // Left out by an older app: the stored choice stays.
+      ...(typeof body.whatsapp === 'boolean' ? { whatsapp: body.whatsapp } : {}),
     });
   }
 }

@@ -88,8 +88,10 @@ export default function PrivacyPage() {
           <strong>Fornecedor de SMS</strong> <strong>[nome]</strong>, para enviar códigos e avisos;
         </li>
         <li>
-          <strong>WhatsApp</strong> (Meta Platforms), para enviar o código de acesso e os alertas de
-          pesquisas guardadas quando escolhe receber por WhatsApp; recebe o seu número e a mensagem;
+          <strong>WhatsApp</strong> (Meta Platforms), para enviar o código de acesso, os alertas de
+          pesquisas guardadas e, se o pedir, o aviso de que tem uma mensagem nova no Nhonga; recebe
+          o seu número e o texto do aviso (no aviso de mensagem nova: o nome de quem escreveu e o
+          título do anúncio, nunca o texto da mensagem);
         </li>
         <li>
           <strong>Notificações da aplicação</strong>: Expo (650 Industries, Inc., nos Estados Unidos

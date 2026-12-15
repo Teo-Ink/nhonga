@@ -196,6 +196,16 @@ test('a scam message gets a warning on the other side, and the team can take a l
       .filter({ hasText: /pedem pagamento antes de ver o produto/ })
       .last(),
   ).toBeVisible();
+  // MSG-WA: the seller is offered WhatsApp notices, once, and turns them on.
+  await expect(page.getByText('Saiba logo quando lhe responderem')).toBeVisible();
+  await page.getByRole('button', { name: 'Avisar no WhatsApp' }).click();
+  await expect(page.getByText(/Vai receber um aviso no WhatsApp/)).toBeVisible();
+  await page.goto('/conta/notificacoes');
+  await expect(
+    page.getByRole('switch', { name: 'Avisar no WhatsApp quando receber mensagens' }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await page.goto(new URL(thread).pathname);
+  await expect(page.getByText('Saiba logo quando lhe responderem')).toHaveCount(0);
   await page.getByRole('button', { name: 'Denunciar mensagem' }).click();
   await page.getByRole('button', { name: 'Burla' }).click();
   await expect(page.getByText(/Denúncia enviada/)).toBeVisible();
@@ -297,4 +307,15 @@ test('a friend who publishes earns the inviter a free highlight; the price gets 
   await expect(stats.getByText('já publicaram')).toBeVisible();
   await expect(stats.getByText('destaques ganhos')).toBeVisible();
   await expect(stats.locator('.refer__statn').nth(2)).toHaveText('1');
+});
+
+// APP-LINKS: the sign-in page announces the mobile apps. No store address is
+// set in tests, so both say "em breve" and neither is a link.
+test('the sign-in page announces the mobile apps', async ({ page }) => {
+  await page.goto('/entrar');
+  await expect(page.getByText('Leve o Nhonga no telemóvel')).toBeVisible();
+  await expect(page.getByText('iPhone: em breve')).toBeVisible();
+  await expect(page.getByText('Android: em breve')).toBeVisible();
+  // The official badges show only once an app is in its store.
+  await expect(page.locator('.onb__badge')).toHaveCount(0);
 });

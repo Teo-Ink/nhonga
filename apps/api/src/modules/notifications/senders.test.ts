@@ -89,6 +89,12 @@ const WA: WhatsAppConfig = {
   apiVersion: 'v21.0',
 };
 
+import {
+  WhatsAppMessageSender,
+  messageTemplateFromEnv,
+  messageTemplatePayload,
+} from './whatsapp.sender.js';
+
 describe('WhatsApp sign-in code', () => {
   it('is off until both the number id and the token are set', () => {
     expect(whatsAppConfigFromEnv({})).toBeNull();
@@ -192,6 +198,48 @@ describe('WhatsApp search alert (GROW-10)', () => {
       href: '/',
     });
     expect(r.sent).toBe(false);
+  });
+});
+
+describe('WhatsApp new-message notice (MSG-WA)', () => {
+  const env = {
+    WHATSAPP_PHONE_NUMBER_ID: '123456789012',
+    WHATSAPP_ACCESS_TOKEN: 'token-for-tests',
+  } as NodeJS.ProcessEnv;
+
+  it('is on by default, off on request, and mock outside production only', () => {
+    expect(messageTemplateFromEnv({})).toBe('nova_mensagem');
+    expect(messageTemplateFromEnv({ WHATSAPP_MESSAGE_TEMPLATE: 'off' })).toBeNull();
+    expect(WhatsAppMessageSender.fromEnv({})).toBeNull();
+    expect(WhatsAppMessageSender.fromEnv(env)).not.toBeNull();
+    expect(WhatsAppMessageSender.fromEnv({ ...env, WHATSAPP_MESSAGE_TEMPLATE: 'off' })).toBeNull();
+    expect(
+      WhatsAppMessageSender.fromEnv({ WHATSAPP_MODE: 'mock', NODE_ENV: 'staging' }),
+    ).not.toBeNull();
+    expect(
+      WhatsAppMessageSender.fromEnv({ WHATSAPP_MODE: 'mock', NODE_ENV: 'production' }),
+    ).toBeNull();
+  });
+
+  it('builds the template message: who, about what, and the path for the button', () => {
+    const p = messageTemplatePayload('nova_mensagem', '+258841234567', {
+      from: 'Loja\nCentral',
+      about: 'Toyota Runx 2008',
+      href: '/mensagens/abc',
+    }) as {
+      to: string;
+      template: {
+        name: string;
+        components: { type: string; parameters: { text: string }[] }[];
+      };
+    };
+    expect(p.to).toBe('258841234567');
+    expect(p.template.name).toBe('nova_mensagem');
+    expect(p.template.components[0]?.parameters.map((x) => x.text)).toEqual([
+      'Loja Central',
+      'Toyota Runx 2008',
+    ]);
+    expect(p.template.components[1]?.parameters[0]?.text).toBe('mensagens/abc');
   });
 });
 

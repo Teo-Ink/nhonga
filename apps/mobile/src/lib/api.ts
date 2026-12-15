@@ -762,6 +762,34 @@ export function reportMessage(
     true,
   );
 }
+// ── WhatsApp notice for new messages (MSG-WA) ─────────────────────
+export interface NotificationPrefs {
+  contact: boolean;
+  review: boolean;
+  /** WhatsApp notice when a message arrives. Opt-in. */
+  whatsapp: boolean;
+  /** False where the server cannot send WhatsApp notices: hide the offer. */
+  whatsappAvailable: boolean;
+}
+export function notificationPrefs(): Promise<NotificationPrefs> {
+  return get<NotificationPrefs>('/notifications/prefs', true);
+}
+/** Turn the WhatsApp notice on or off; the other choices stay as they are. */
+export async function setWhatsappNotice(on: boolean): Promise<NotificationPrefs> {
+  const cur = await notificationPrefs();
+  const token = await getToken();
+  const res = await fetch(`${API}/notifications/prefs`, {
+    method: 'PUT',
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ contact: cur.contact, review: cur.review, whatsapp: on }),
+  });
+  if (!res.ok) throw new Error(t('Não foi possível guardar. Tente de novo.'));
+  return (await res.json()) as NotificationPrefs;
+}
+
 /** Block the other side of a conversation: no new messages either way. */
 export function blockConversation(id: string): Promise<{ ok: true }> {
   return post(`/conversations/${encodeURIComponent(id)}/block`, {}, true);
