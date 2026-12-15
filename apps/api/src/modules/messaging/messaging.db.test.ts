@@ -4,7 +4,7 @@ import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
 import { freshPhone, signIn } from '../../test/session.js';
 import { AuthService } from '../auth/auth.service.js';
-import type { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { MessagingService } from './messaging.service.js';
 
 // Reports and moderation of messages (AUD-14).
@@ -106,5 +106,80 @@ describe.skipIf(!hasTestDb)('MessagingService moderation (Postgres)', () => {
     await messaging.dismissReports(id);
     expect((await messaging.reported()).some((r) => r.id === id)).toBe(false);
     expect((await messaging.thread(convId, buyer)).messages.at(-1)?.body).toContain('exemplo.com');
+  });
+
+  // ── WhatsApp notice for new messages (MSG-WA) ────────────────────────────
+  describe('WhatsApp notice', () => {
+    const sent: Array<{ to: string; from: string; about: string; href: string }> = [];
+    let notifications: NotificationsService;
+    let wa: MessagingService;
+    let conv2: string;
+
+    beforeAll(async () => {
+      notifications = new NotificationsService(db, auth);
+      wa = new MessagingService(db, auth, notifications);
+      wa.whatsapp = {
+        send: (to, n) => {
+          sent.push({ to, ...n });
+          return Promise.resolve({ sent: true });
+        },
+      };
+      conv2 = (await wa.start({ vendorSlug: shop.slug, body: 'Bom dia, faz entregas?' }, outsider))
+        .id;
+      await wa.lastNotice;
+    });
+
+    it('sends nothing to someone who did not ask for it', () => {
+      expect(sent).toEqual([]);
+    });
+
+    it('tells the seller once, without the text of the message', async () => {
+      await notifications.setPrefs(seller, { contact: true, review: true, whatsapp: true });
+      expect((await notifications.getPrefs(seller)).whatsapp).toBe(true);
+      await db.execute(sql`update conversation set seller_last_read_at = null where id = ${conv2}`);
+      await wa.send(conv2, 'Posso passar aí amanhã?', outsider);
+      await wa.lastNotice;
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({
+        from: expect.stringMatching(/^Cliente \d{4}$/) as unknown as string,
+        about: 'Loja Moderação',
+        href: `/mensagens/${conv2}`,
+      });
+      expect(JSON.stringify(sent[0])).not.toContain('amanhã');
+      // A second message within the hour: no second notice.
+      await wa.send(conv2, 'Ou depois de amanhã.', outsider);
+      await wa.lastNotice;
+      expect(sent).toHaveLength(1);
+    });
+
+    it('sends again after an hour, but not while the reader has the conversation open', async () => {
+      await db.execute(sql`
+        update conversation set seller_wa_at = now() - interval '2 hours', seller_last_read_at = now()
+        where id = ${conv2}`);
+      await wa.send(conv2, 'Ainda aí?', outsider);
+      await wa.lastNotice;
+      expect(sent).toHaveLength(1);
+      await db.execute(sql`
+        update conversation set seller_last_read_at = now() - interval '10 minutes'
+        where id = ${conv2}`);
+      await wa.send(conv2, 'Olá?', outsider);
+      await wa.lastNotice;
+      expect(sent).toHaveLength(2);
+    });
+
+    it('an older app that leaves the choice out does not turn it off', async () => {
+      await notifications.setPrefs(seller, { contact: true, review: false });
+      expect(await notifications.getPrefs(seller)).toMatchObject({ review: false, whatsapp: true });
+    });
+
+    it('a failing sender never fails the message', async () => {
+      wa.whatsapp = { send: () => Promise.reject(new Error('down')) };
+      await db.execute(sql`
+        update conversation set seller_wa_at = null, seller_last_read_at = null where id = ${conv2}`);
+      await expect(wa.send(conv2, 'Última tentativa.', outsider)).resolves.toMatchObject({
+        ok: true,
+      });
+      await wa.lastNotice;
+    });
   });
 });

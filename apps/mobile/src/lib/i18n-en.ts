@@ -588,4 +588,10 @@ export const EN: Readonly<Record<string, string>> = {
   'Não foi possível denunciar. Tente de novo.': 'Could not report. Please try again.',
   'Esta mensagem não foi enviada: ninguém deve pedir códigos, PIN ou senhas a outra pessoa.':
     'This message was not sent: no one should ask another person for codes, PINs or passwords.',
+  'Saiba logo quando lhe responderem': 'Know right away when they reply',
+  'Avisamos no WhatsApp, no número com que entrou. No máximo um aviso por hora em cada conversa; o texto das mensagens fica no Nhonga.':
+    'We tell you on WhatsApp, on the number you signed in with. One notice an hour per conversation at most; the text of your messages stays on Nhonga.',
+  'Avisar no WhatsApp': 'Tell me on WhatsApp',
+  'Feito. Vai receber um aviso no WhatsApp quando lhe responderem.':
+    'Done. You will get a WhatsApp notice when they reply.',
 };

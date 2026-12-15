@@ -205,6 +205,8 @@ export const PushTokenRemove = z.object({ token: required(512) });
 export const NotificationPrefs = z.object({
   contact: z.boolean().optional(),
   review: z.boolean().optional(),
+  /** WhatsApp notice for new messages (MSG-WA). Opt-in. */
+  whatsapp: z.boolean().optional(),
 });
 
 // ── Money ─────────────────────────────────────────────────────────────────────

@@ -10,6 +10,10 @@ import { product } from '../../db/schema/catalog.js';
 import { appUser } from '../../db/schema/identity.js';
 import { AuthService, type AuthUser } from '../auth/auth.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import {
+  WhatsAppMessageSender,
+  type MessageNoticeSender,
+} from '../notifications/whatsapp.sender.js';
 
 export class MessagingError extends Error {
   constructor(
@@ -61,6 +65,11 @@ export interface ReportedMessage {
 
 @Injectable()
 export class MessagingService {
+  /** Sends the WhatsApp notice for a new message (MSG-WA); null when off. */
+  whatsapp: MessageNoticeSender | null = WhatsAppMessageSender.fromEnv();
+  /** The notice in flight, if any. Sending a message never waits for it. */
+  lastNotice: Promise<void> = Promise.resolve();
+
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly auth: AuthService,
@@ -284,6 +293,80 @@ export class MessagingService {
         });
       }
     }
+    this.lastNotice = this.whatsappNotice(convId, ctx).catch(() => undefined);
+  }
+
+  /**
+   * MSG-WA: tell the other side on WhatsApp that a message is waiting, with a
+   * button that opens the conversation. Only for people who asked for it; at
+   * most one notice an hour per conversation and side; none while the reader
+   * has the conversation open. The text of the message is not sent.
+   */
+  private async whatsappNotice(
+    convId: string,
+    ctx: { isBuyer: boolean; vendorId: string },
+  ): Promise<void> {
+    if (!this.whatsapp) return;
+    const conv = (
+      await this.db
+        .select({
+          buyerUserId: conversation.buyerUserId,
+          productTitle: conversation.productTitle,
+        })
+        .from(conversation)
+        .where(eq(conversation.id, convId))
+        .limit(1)
+    )[0];
+    if (!conv) return;
+    const readerIds = ctx.isBuyer
+      ? (
+          await this.db
+            .select({ userId: vendorUser.userId })
+            .from(vendorUser)
+            .where(eq(vendorUser.vendorId, ctx.vendorId))
+        ).map((r) => r.userId)
+      : [conv.buyerUserId];
+    const phones = await this.notifications.whatsappPhones(readerIds);
+    if (phones.length === 0) return;
+
+    const sentAt = ctx.isBuyer ? conversation.sellerWaAt : conversation.buyerWaAt;
+    const readAt = ctx.isBuyer ? conversation.sellerLastReadAt : conversation.buyerLastReadAt;
+    const claimed = await this.db
+      .update(conversation)
+      .set(ctx.isBuyer ? { sellerWaAt: new Date() } : { buyerWaAt: new Date() })
+      .where(
+        and(
+          eq(conversation.id, convId),
+          sql`(${sentAt} is null or ${sentAt} < now() - interval '1 hour')`,
+          sql`(${readAt} is null or ${readAt} < now() - interval '2 minutes')`,
+        ),
+      )
+      .returning({ id: conversation.id });
+    if (claimed.length === 0) return;
+
+    const shopName =
+      (
+        await this.db
+          .select({ name: vendor.displayName })
+          .from(vendor)
+          .where(eq(vendor.id, ctx.vendorId))
+          .limit(1)
+      )[0]?.name ?? '';
+    const buyerName = ctx.isBuyer
+      ? ((
+          await this.db
+            .select({ name: appUser.displayName })
+            .from(appUser)
+            .where(eq(appUser.id, conv.buyerUserId))
+            .limit(1)
+        )[0]?.name ?? '')
+      : '';
+    const notice = {
+      from: ctx.isBuyer ? buyerName || 'Um comprador' : shopName || 'O vendedor',
+      about: conv.productTitle || shopName,
+      href: `/mensagens/${convId}`,
+    };
+    for (const phone of phones) await this.whatsapp.send(phone, notice);
   }
 
   private async participant(

@@ -4093,6 +4093,8 @@ components:
           type: boolean
         review:
           type: boolean
+        whatsapp:
+          type: boolean
     CheckoutTopup:
       type: object
       properties:

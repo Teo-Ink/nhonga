@@ -620,6 +620,7 @@ const ptBase = {
     notif_prefs: 'Preferências',
     notif_pref_contact: 'Novos contactos',
     notif_pref_review: 'Novas avaliações',
+    notif_pref_whatsapp: 'Avisar no WhatsApp quando receber mensagens',
     notif_pref_saved: 'Preferências guardadas.',
     m_sold: 'Marcar vendido',
     m_reactivate: 'Reativar',
@@ -1245,6 +1246,12 @@ const ptBase = {
     report_cancel: 'Cancelar',
     report_done: 'Denúncia enviada. A nossa equipa vai ver esta conversa.',
     report_error: 'Não foi possível denunciar. Tente novamente.',
+    wa_title: 'Saiba logo quando lhe responderem',
+    wa_text:
+      'Avisamos no WhatsApp, no número com que entrou. No máximo um aviso por hora em cada conversa; o texto das mensagens fica no Nhonga.',
+    wa_on: 'Avisar no WhatsApp',
+    wa_later: 'Agora não',
+    wa_done: 'Feito. Vai receber um aviso no WhatsApp quando lhe responderem.',
     send_error: 'Não foi possível enviar. Tente novamente.',
     thread_empty: 'Sem mensagens ainda.',
     safety_note:

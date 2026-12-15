@@ -29,10 +29,13 @@ export default function NotificationsPage() {
   const t = pt.sell;
   const [items, setItems] = useState<Notif[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [prefs, setPrefs] = useState<{ contact: boolean; review: boolean }>({
+  const [prefs, setPrefs] = useState<{ contact: boolean; review: boolean; whatsapp: boolean }>({
     contact: true,
     review: true,
+    whatsapp: false,
   });
+  // MSG-WA: the WhatsApp row shows only where the server can send notices.
+  const [waAvailable, setWaAvailable] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
 
   useEffect(() => {
@@ -46,13 +49,25 @@ export default function NotificationsPage() {
       });
     void fetch('/api/notifications/prefs', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((p: { contact?: boolean; review?: boolean }) =>
-        setPrefs({ contact: p.contact !== false, review: p.review !== false }),
+      .then(
+        (p: {
+          contact?: boolean;
+          review?: boolean;
+          whatsapp?: boolean;
+          whatsappAvailable?: boolean;
+        }) => {
+          setPrefs({
+            contact: p.contact !== false,
+            review: p.review !== false,
+            whatsapp: p.whatsapp === true,
+          });
+          setWaAvailable(p.whatsappAvailable === true);
+        },
       )
       .catch(() => undefined);
   }, []);
 
-  function togglePref(key: 'contact' | 'review') {
+  function togglePref(key: 'contact' | 'review' | 'whatsapp') {
     const next = { ...prefs, [key]: !prefs[key] };
     setPrefs(next);
     void fetch('/api/notifications/prefs', {
@@ -76,7 +91,10 @@ export default function NotificationsPage() {
 
       <div className="card notifprefs">
         <strong className="card__title">{t.notif_prefs}</strong>
-        {(['contact', 'review'] as const).map((key) => (
+        {(waAvailable
+          ? (['contact', 'review', 'whatsapp'] as const)
+          : (['contact', 'review'] as const)
+        ).map((key) => (
           <button
             key={key}
             type="button"
@@ -85,7 +103,13 @@ export default function NotificationsPage() {
             aria-checked={prefs[key]}
             onClick={() => togglePref(key)}
           >
-            <span>{key === 'contact' ? t.notif_pref_contact : t.notif_pref_review}</span>
+            <span>
+              {key === 'contact'
+                ? t.notif_pref_contact
+                : key === 'review'
+                  ? t.notif_pref_review
+                  : t.notif_pref_whatsapp}
+            </span>
             <span className="datasaver__track" aria-hidden="true">
               <span className="datasaver__thumb" />
             </span>

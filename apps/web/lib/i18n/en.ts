@@ -598,6 +598,7 @@ const enBase: Dictionary = {
     notif_prefs: 'Preferences',
     notif_pref_contact: 'New contacts',
     notif_pref_review: 'New reviews',
+    notif_pref_whatsapp: 'Tell me on WhatsApp when I get messages',
     notif_pref_saved: 'Preferences saved.',
     m_sold: 'Mark as sold',
     m_reactivate: 'Reactivate',
@@ -1213,6 +1214,12 @@ const enBase: Dictionary = {
     report_cancel: 'Cancel',
     report_done: 'Report sent. Our team will look at this conversation.',
     report_error: 'Could not report. Please try again.',
+    wa_title: 'Know right away when they reply',
+    wa_text:
+      'We tell you on WhatsApp, on the number you signed in with. One notice an hour per conversation at most; the text of your messages stays on Nhonga.',
+    wa_on: 'Tell me on WhatsApp',
+    wa_later: 'Not now',
+    wa_done: 'Done. You will get a WhatsApp notice when they reply.',
     send_error: 'Could not send. Please try again.',
     thread_empty: 'No messages yet.',
     safety_note:

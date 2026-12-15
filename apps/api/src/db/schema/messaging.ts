@@ -28,6 +28,9 @@ export const conversation = pgTable(
     lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().default(now),
     buyerLastReadAt: timestamp('buyer_last_read_at', { withTimezone: true }),
     sellerLastReadAt: timestamp('seller_last_read_at', { withTimezone: true }),
+    /** Last WhatsApp notice sent to each side (MSG-WA): at most one an hour. */
+    buyerWaAt: timestamp('buyer_wa_at', { withTimezone: true }),
+    sellerWaAt: timestamp('seller_wa_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
   (t) => [

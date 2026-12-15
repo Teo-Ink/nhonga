@@ -196,6 +196,16 @@ test('a scam message gets a warning on the other side, and the team can take a l
       .filter({ hasText: /pedem pagamento antes de ver o produto/ })
       .last(),
   ).toBeVisible();
+  // MSG-WA: the seller is offered WhatsApp notices, once, and turns them on.
+  await expect(page.getByText('Saiba logo quando lhe responderem')).toBeVisible();
+  await page.getByRole('button', { name: 'Avisar no WhatsApp' }).click();
+  await expect(page.getByText(/Vai receber um aviso no WhatsApp/)).toBeVisible();
+  await page.goto('/conta/notificacoes');
+  await expect(
+    page.getByRole('switch', { name: 'Avisar no WhatsApp quando receber mensagens' }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await page.goto(new URL(thread).pathname);
+  await expect(page.getByText('Saiba logo quando lhe responderem')).toHaveCount(0);
   await page.getByRole('button', { name: 'Denunciar mensagem' }).click();
   await page.getByRole('button', { name: 'Burla' }).click();
   await expect(page.getByText(/Denúncia enviada/)).toBeVisible();
