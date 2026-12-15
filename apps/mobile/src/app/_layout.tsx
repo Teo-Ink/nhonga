@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
+import { LanguageWelcome } from '@/components/LanguageWelcome';
 import { StatusBar } from 'expo-status-bar';
 import { FavoritesProvider } from '@/lib/favorites';
 import { PlaceProvider } from '@/lib/place';
@@ -55,6 +56,9 @@ export default function RootLayout() {
           <Stack.Screen name="mensagens/[id]" options={{ title: t('Conversa') }} />
           <Stack.Screen name="mensagens/novo" options={{ title: t('Nova mensagem') }} />
         </Stack>
+        {/* First opening only: choose Português or English (APP-I18N). Drawn
+            under the opening animation, so it is there when that lifts. */}
+        <LanguageWelcome />
         <AnimatedSplash />
       </PlaceProvider>
     </FavoritesProvider>
