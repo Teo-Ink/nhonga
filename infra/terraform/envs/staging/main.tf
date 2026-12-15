@@ -404,6 +404,10 @@ module "web" {
     # APP-LINKS: the sign-in page links to the apps once these are set.
     PLAY_STORE_URL = var.play_store_url
     APP_STORE_URL  = var.app_store_url
+
+    # Staging only: show the store badges before the apps are published,
+    # without a link and marked "em breve". Never set this in production.
+    APP_BADGES_PREVIEW = "1"
   }
 }
 
