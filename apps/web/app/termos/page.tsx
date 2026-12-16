@@ -78,8 +78,8 @@ export default function TermsPage() {
       <p>
         Publicar anúncios é gratuito. São pagos os serviços opcionais: destaques, planos «Nhonga
         Pro», pacotes e publicidade. Os pagamentos são feitos por M-Pesa ou e-Mola, através de
-        prestadores de pagamento autorizados (PawaPay e PaySuite). O Nhonga não vê nem guarda o seu
-        PIN.
+        prestadores de pagamento autorizados (PaySuite e, como alternativa, PawaPay). O Nhonga não
+        vê nem guarda o seu PIN.
       </p>
       <p>
         Os planos «Nhonga Pro» são pagos com o saldo da carteira, por períodos de 30 dias, 3 meses

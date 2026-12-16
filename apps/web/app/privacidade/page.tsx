@@ -50,8 +50,14 @@ export default function PrivacyPage() {
           visitadas, pesquisas e registos técnicos, para manter o serviço seguro e funcional.
         </li>
         <li>
-          <strong>Pesquisa por voz ou fotografia</strong>, se a usar: o áudio ou a imagem são
-          enviados para interpretar o pedido e não ficam guardados no seu perfil.
+          <strong>Pesquisa por voz ou fotografia</strong>, se a usar: a imagem é enviada para
+          interpretar o pedido e não fica guardada no seu perfil; na pesquisa por voz recebemos só o
+          texto reconhecido pelo seu navegador (secção 11).
+        </li>
+        <li>
+          <strong>Localização aproximada</strong>, só quando toca em «Perto de mim»: o seu telemóvel
+          ou navegador calcula a província onde está e mostra os anúncios dessa província. As
+          coordenadas não são enviadas para o Nhonga nem ficam guardadas.
         </li>
       </ul>
 
@@ -211,13 +217,19 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Notificações</strong>: para avisar de mensagens, alertas e do estado dos seus
-          anúncios; pode desligá-las nas definições do telemóvel.
+          anúncios; pode desligá-las nas definições do telemóvel;
+        </li>
+        <li>
+          <strong>Localização aproximada</strong>: só quando toca em «Perto de mim», e apenas
+          enquanto usa a app; nunca em segundo plano.
         </li>
       </ul>
       <p>
-        A app não pede acesso aos seus contactos, à localização por GPS nem ao microfone. A
-        província e o distrito de um anúncio são os que escreve. Pode retirar cada permissão nas
-        definições do telemóvel, a qualquer momento.
+        A app não pede acesso aos seus contactos, à localização exata (GPS) nem ao microfone. No
+        site, a pesquisa por voz usa o reconhecimento de voz do seu navegador, que pode enviar o
+        áudio ao fabricante do navegador; o Nhonga recebe apenas o texto. A província e o distrito
+        de um anúncio são os que escreve. Pode retirar cada permissão nas definições do telemóvel ou
+        do navegador, a qualquer momento.
       </p>
 
       <h2>12. Inteligência artificial</h2>
