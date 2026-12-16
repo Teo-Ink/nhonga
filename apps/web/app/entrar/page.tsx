@@ -19,7 +19,7 @@ import {
   IconBriefcase,
   IconTools,
 } from '../../components/icons';
-import { useSession } from '../../components/auth/SessionProvider';
+import { TRANSFER_CONSENT_COOKIE, useSession } from '../../components/auth/SessionProvider';
 import { Logo } from '../../components/Logo';
 
 // Sign in / register with the phone number (SMS code), Google or Facebook.
@@ -120,6 +120,20 @@ export default function AuthPage() {
   const socialHref = (provider: string) =>
     `/api/auth/social/${provider}/start?next=${encodeURIComponent(next)}`;
 
+  // LEGAL-01: the account cannot be opened without agreeing that the data is
+  // handled outside Mozambique. One box, not pre-ticked, for every way in.
+  const [transferOk, setTransferOk] = useState(false);
+  const needConsent = (e: { preventDefault: () => void }): boolean => {
+    if (transferOk) return false;
+    e.preventDefault();
+    setError(t.transfer_required);
+    return true;
+  };
+  const goSocial = (e: React.MouseEvent) => {
+    if (needConsent(e)) return;
+    document.cookie = `${TRANSFER_CONSENT_COOKIE}=1; path=/; max-age=900; samesite=lax`;
+  };
+
   const phoneValid = isValidMzMsisdn(phone);
   const operator = phoneValid ? operatorOf(phone) : null;
   const phoneDigits = phone.replace(/\D/g, '');
@@ -127,6 +141,7 @@ export default function AuthPage() {
   async function requestCode(e: React.SyntheticEvent, channel?: 'whatsapp' | 'sms') {
     e.preventDefault();
     setError('');
+    if (needConsent(e)) return;
     if (!phoneValid) {
       setError(t.phone_invalid);
       return;
@@ -176,7 +191,7 @@ export default function AuthPage() {
       const res = await fetch('/api/auth/verify', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ challengeId, code: value }),
+        body: JSON.stringify({ challengeId, code: value, transferConsent: true }),
       });
       const data = (await res.json().catch(() => ({}))) as { user?: unknown; message?: string };
       if (!res.ok || !data.user) {
@@ -326,6 +341,19 @@ export default function AuthPage() {
                   {operator ? t.phone_ok.replace('{op}', operatorLabel(operator)) : t.phone_hint}
                 </span>
               </label>
+              <label className="auth__consent">
+                <input
+                  type="checkbox"
+                  checked={transferOk}
+                  onChange={(e) => {
+                    setTransferOk(e.target.checked);
+                    if (e.target.checked) setError('');
+                  }}
+                />
+                <span>
+                  {t.transfer_consent} <a href="/privacidade#transferencias">{t.transfer_more}</a>
+                </span>
+              </label>
               {error ? (
                 <p className="field__error" role="alert">
                   {error}
@@ -352,13 +380,21 @@ export default function AuthPage() {
                 </div>
                 <div className="auth__social auth__social--row">
                   {providers.includes('google') ? (
-                    <a className="social-btn social-btn--google" href={socialHref('google')}>
+                    <a
+                      className="social-btn social-btn--google"
+                      href={socialHref('google')}
+                      onClick={goSocial}
+                    >
                       <IconGoogle />
                       <span>{t.google_short}</span>
                     </a>
                   ) : null}
                   {providers.includes('facebook') ? (
-                    <a className="social-btn social-btn--facebook" href={socialHref('facebook')}>
+                    <a
+                      className="social-btn social-btn--facebook"
+                      href={socialHref('facebook')}
+                      onClick={goSocial}
+                    >
                       <IconFacebook />
                       <span>{t.facebook_short}</span>
                     </a>

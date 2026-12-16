@@ -132,6 +132,9 @@ export function MyShopPanel() {
     }
   }
 
+  // LEGAL-01: a highlight starts at once, so the seller asks for that by ticking a box.
+  const [startNow, setStartNow] = useState(false);
+
   function openBoost(id: string) {
     setBoostMsg(null);
     setBoostFor((cur) => (cur === id ? null : id));
@@ -144,6 +147,10 @@ export function MyShopPanel() {
   }
 
   async function boost(productId: string, planCode: string) {
+    if (!startNow) {
+      setBoostMsg(dash.start_now_required);
+      return;
+    }
     setBoostBusy(productId);
     setBoostMsg(null);
     try {
@@ -151,9 +158,9 @@ export function MyShopPanel() {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...payKey.headers(JSON.stringify({ productId, planCode })),
+          ...payKey.headers(JSON.stringify({ productId, planCode, immediateStart: true })),
         },
-        body: JSON.stringify({ productId, planCode }),
+        body: JSON.stringify({ productId, planCode, immediateStart: true }),
       });
       const d = await res.json();
       if (!res.ok) {
@@ -553,6 +560,14 @@ export function MyShopPanel() {
                             </button>
                           ))
                         )}
+                        <label className="consentbox mrow__consent">
+                          <input
+                            type="checkbox"
+                            checked={startNow}
+                            onChange={(e) => setStartNow(e.target.checked)}
+                          />
+                          <span>{dash.start_now}</span>
+                        </label>
                       </div>
                     ) : null}
                   </li>

@@ -594,4 +594,12 @@ export const EN: Readonly<Record<string, string>> = {
   'Avisar no WhatsApp': 'Tell me on WhatsApp',
   'Feito. Vai receber um aviso no WhatsApp quando lhe responderem.':
     'Done. You will get a WhatsApp notice when they reply.',
+  'Aceito que os meus dados sejam tratados fora de Moçambique (África do Sul, Estados Unidos da América e Alemanha), como explica a Política de privacidade.':
+    'I agree to my data being handled outside Mozambique (South Africa, the United States and Germany), as the Privacy policy explains.',
+  'Para continuar, assinale que aceita o tratamento dos seus dados fora de Moçambique.':
+    'To continue, tick the box agreeing to your data being handled outside Mozambique.',
+  'Quero que o serviço comece já. Depois de activado, deixo de poder cancelar a compra.':
+    'I want the service to start now. Once it is active I can no longer cancel the purchase.',
+  'Assinale a caixa para confirmar que quer que o serviço comece já.':
+    'Tick the box to confirm you want the service to start now.',
 };

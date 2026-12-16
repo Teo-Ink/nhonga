@@ -272,7 +272,12 @@ export class WalletService {
   }
 
   /** Spend balance to promote one of the seller's own listings. */
-  async boost(token: string | null, productId: string, planCode: string): Promise<BoostResult> {
+  async boost(
+    token: string | null,
+    productId: string,
+    planCode: string,
+    immediateStart = false,
+  ): Promise<BoostResult> {
     const v = await this.requireVendor(token);
     if (!productId) throw new BadRequestException('Anúncio inválido.');
     // Ownership: the listing must belong to the caller's shop.
@@ -296,6 +301,7 @@ export class WalletService {
       await this.db.insert(walletTransaction).values({
         vendorId: v.id,
         kind: 'spend',
+        immediateStart,
         amountCents: 0,
         points: -pts,
         description: `Subir ao topo: ${plan.name}`,
@@ -305,6 +311,7 @@ export class WalletService {
       await this.db.insert(walletTransaction).values({
         vendorId: v.id,
         kind: 'spend',
+        immediateStart,
         amountCents: 0,
         points: 0,
         description: `Destaque incluído (plano ou convite): ${plan.name}`,
@@ -317,6 +324,7 @@ export class WalletService {
       await this.db.insert(walletTransaction).values({
         vendorId: v.id,
         kind: 'spend',
+        immediateStart,
         amountCents: -plan.priceCents,
         points: 0,
         description: `Destaque: ${plan.name}`,
@@ -366,6 +374,7 @@ export class WalletService {
     token: string | null,
     planCode: string = 'pro_loja',
     months: number = 1,
+    immediateStart = false,
   ): Promise<WalletView> {
     const v = await this.requireVendor(token);
     const plan = planByCode(planCode);
@@ -402,6 +411,7 @@ export class WalletService {
     await this.db.insert(walletTransaction).values({
       vendorId: v.id,
       kind: 'spend',
+      immediateStart,
       amountCents: -price,
       points: 0,
       description: `${plan.namePt} (${months * PRO_DAYS} dias)`,

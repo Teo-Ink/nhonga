@@ -38,6 +38,8 @@ export function freshPhone(): string {
 export async function signIn(page: Page, phone = freshPhone(), next = '/conta'): Promise<string> {
   await page.goto(`/entrar?next=${encodeURIComponent(next)}`);
   await page.getByRole('textbox', { name: /Telemóvel/ }).fill(phone);
+  // LEGAL-01: no account without agreeing to the data being handled abroad.
+  await page.getByRole('checkbox', { name: /fora de Moçambique/ }).check();
   const [res] = await Promise.all([
     page.waitForResponse((r) => r.url().includes('/api/auth/request') && r.ok()),
     page.getByRole('button', { name: 'Enviar código' }).click(),

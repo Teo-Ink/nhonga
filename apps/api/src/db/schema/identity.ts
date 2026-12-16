@@ -39,6 +39,8 @@ export const appUser = pgTable(
     status: text('status').notNull().default('active'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+    /** When the person agreed that their data is handled outside Mozambique (LEGAL-01). */
+    dataTransferConsentAt: timestamp('data_transfer_consent_at', { withTimezone: true }),
     /** Soft delete. PII is anonymised 30 days later; orders are retained — a deletion that
      *  orphaned orders would make the books unauditable, which no jurisdiction permits. */
     deletedAt: timestamp('deleted_at', { withTimezone: true }),

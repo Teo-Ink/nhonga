@@ -799,6 +799,9 @@ const enBase: Dictionary = {
     sub_login: 'Sign in to subscribe.',
     sub_topup: 'Top up balance',
     sub_error: 'Could not subscribe. Please try again.',
+    start_now:
+      'I want the service to start now. Once it is active I can no longer cancel the purchase.',
+    start_now_required: 'Tick the box to confirm you want the service to start now.',
     paid_from_balance:
       'The plan is paid from your Nhonga wallet balance, which you top up by M-Pesa or e-Mola.',
     how_title: 'How it works',
@@ -1077,6 +1080,11 @@ const enBase: Dictionary = {
     submit_register: 'Create account',
     terms: 'By continuing, you accept the Terms and Privacy Policy.',
     demo_note: 'Demo: the code is shown on screen instead of being sent by SMS.',
+    transfer_consent:
+      'I agree to my data being handled outside Mozambique (South Africa, the United States and Germany), as the Privacy policy explains.',
+    transfer_more: 'Learn more',
+    transfer_required:
+      'To continue, tick the box agreeing to your data being handled outside Mozambique.',
     legal_before: 'By continuing, you accept the',
     legal_terms: 'Terms of use',
     legal_and: 'and the',
@@ -1418,6 +1426,9 @@ const enBase: Dictionary = {
     loading_plans: 'Loading plans…',
     promoted: 'Listing promoted',
     promote_fail: 'Could not feature the listing.',
+    start_now:
+      'I want the service to start now. Once it is active I can no longer cancel the purchase.',
+    start_now_required: 'Tick the box to confirm you want the service to start now.',
     balance: 'Account balance',
     points: 'Available points',
     topup: 'Top up',

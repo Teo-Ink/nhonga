@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { AccountService } from './account.service.js';
 import { AuthError, AuthService, type AuthUser } from './auth.service.js';
-import { OtpRequest, OtpVerify } from '@nhonga/shared';
+import { ConsentIn, OtpRequest, OtpVerify } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { AuthUserOut, OkOut, OtpRequestOut, OtpChannelsOut, SessionOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
@@ -27,6 +27,7 @@ interface VerifyBody {
   challengeId?: unknown;
   code?: unknown;
   referralCode?: unknown;
+  transferConsent?: unknown;
 }
 
 /** Phone-OTP authentication. The web BFF stores the session token in an httpOnly cookie. */
@@ -76,7 +77,29 @@ export class AuthController {
     }
     const referralCode = typeof body.referralCode === 'string' ? body.referralCode : undefined;
     try {
-      return await this.auth.verifyOtp(body.challengeId, body.code, referralCode);
+      return await this.auth.verifyOtp(
+        body.challengeId,
+        body.code,
+        referralCode,
+        body.transferConsent === true,
+      );
+    } catch (e) {
+      throw toHttp(e);
+    }
+  }
+
+  /** Record a consent after signing in, for accounts opened with Google or Facebook (LEGAL-01). */
+  @Returns(OkOut)
+  @RequireSession()
+  @Post('me/consent')
+  @HttpCode(200)
+  async consent(
+    @Body(new ZodBody(ConsentIn)) _body: { transfer: true },
+    @Headers('authorization') authz?: string,
+  ): Promise<{ ok: true }> {
+    try {
+      await this.auth.recordTransferConsent(await this.auth.requireUserId(bearer(authz)));
+      return { ok: true };
     } catch (e) {
       throw toHttp(e);
     }

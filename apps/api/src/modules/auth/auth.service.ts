@@ -304,10 +304,16 @@ export class AuthService {
     return ch.phoneE164;
   }
 
-  async verifyOtp(challengeId: string, code: string, referralCode?: string): Promise<VerifyResult> {
+  async verifyOtp(
+    challengeId: string,
+    code: string,
+    referralCode?: string,
+    transferConsent = false,
+  ): Promise<VerifyResult> {
     const phoneE164 = await this.consumeChallenge(challengeId, code, 'login');
     const { user, created } = await this.upsertUser(phoneE164);
     const session = await this.issueSession(user);
+    if (transferConsent) await this.recordTransferConsent(user.id);
 
     // Referral attribution happens once, only for a brand-new account. Never let
     // it break sign-in.
@@ -317,6 +323,17 @@ export class AuthService {
       );
     }
     return session;
+  }
+
+  /**
+   * The person agreed that their data is handled outside Mozambique (LEGAL-01).
+   * The first date is the one kept: agreeing again changes nothing.
+   */
+  async recordTransferConsent(userId: string): Promise<void> {
+    await this.db
+      .update(appUser)
+      .set({ dataTransferConsentAt: sql`coalesce(${appUser.dataTransferConsentAt}, now())` })
+      .where(eq(appUser.id, userId));
   }
 
   /** Opens a session for a user who has just proved who they are. */

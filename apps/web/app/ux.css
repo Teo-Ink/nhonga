@@ -727,6 +727,38 @@
   text-decoration: underline;
 }
 
+/* A consent the person gives by ticking a box (LEGAL-01): sign-in and paid services. */
+.auth__consent,
+.consentbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.auth__consent input,
+.consentbox input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--brand);
+}
+.auth__consent a,
+.consentbox a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.mrow__consent {
+  flex-basis: 100%;
+  margin: var(--space-2) 0 0;
+}
+
 /* Destructive action (account deletion). */
 .btn--danger {
   background: #b42318;

@@ -6,7 +6,16 @@
  * balance and the transaction history are real and persisted.
  */
 import { sql } from 'drizzle-orm';
-import { bigint, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { vendor } from './vendors.js';
 
 const now = sql`now()`;
@@ -34,6 +43,8 @@ export const walletTransaction = pgTable(
     /** Points delta. */
     points: integer('points').notNull().default(0),
     description: text('description').notNull().default(''),
+    /** The buyer asked for the paid service to start at once (LEGAL-01, artigo 46 da Lei 3/2017). */
+    immediateStart: boolean('immediate_start').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
   (t) => [index('wallet_tx_vendor_idx').on(t.vendorId, t.createdAt)],

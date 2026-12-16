@@ -475,6 +475,36 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /auth/me/consent:
+    post:
+      tags:
+        - auth
+      operationId: Auth_consent
+      summary: POST /auth/me/consent
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsentIn"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /auth/me/export:
     get:
       tags:
@@ -3652,9 +3682,20 @@ components:
         referralCode:
           type: string
           maxLength: 32
+        transferConsent:
+          type: boolean
+          const: true
       required:
         - challengeId
         - code
+    ConsentIn:
+      type: object
+      properties:
+        transfer:
+          type: boolean
+          const: true
+      required:
+        - transfer
     SocialComplete:
       type: object
       properties:
@@ -4177,6 +4218,8 @@ components:
           type: string
           minLength: 1
           maxLength: 32
+        immediateStart:
+          type: boolean
       required:
         - productId
         - planCode
@@ -4198,6 +4241,8 @@ components:
               const: 3
             - type: number
               const: 12
+        immediateStart:
+          type: boolean
     WalletTopup:
       type: object
       properties:

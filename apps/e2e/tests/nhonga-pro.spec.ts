@@ -21,6 +21,10 @@ test.describe('Nhonga Pro plans page', () => {
     const loja = page.locator('[data-plan="pro_loja"]');
     await expect(loja.locator('option')).toHaveCount(3);
     await expect(loja.locator('option').nth(2)).toContainText(/15.000 MT/);
+    // LEGAL-01: the plan starts at once, so the buyer has to ask for that first.
+    await loja.getByRole('button', { name: /Assinar Pro Loja/ }).click();
+    await expect(loja.getByRole('status')).toContainText(/Assinale a caixa/);
+    await loja.getByRole('checkbox', { name: /comece já/ }).check();
     await loja.getByRole('button', { name: /Assinar Pro Loja/ }).click();
     await page.waitForURL(/\/entrar/);
   });
