@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { otpChallenge, refreshToken } from '../../db/schema/identity.js';
+import { appUser, otpChallenge, refreshToken } from '../../db/schema/identity.js';
 import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
 import { AuthError, AuthService } from './auth.service.js';
@@ -21,6 +21,29 @@ describe.skipIf(!hasTestDb)('AuthService.verifyOtp under concurrency (Postgres)'
 
   // A distinct number per test, so the per-number request limit never interferes.
   const freshPhone = () => `84${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
+
+  // LEGAL-01: the consent given at sign-in is kept with its first date.
+  it('records the data-transfer consent only when the box was ticked', async () => {
+    const consentOf = async (id: string) =>
+      (
+        await db
+          .select({ at: appUser.dataTransferConsentAt })
+          .from(appUser)
+          .where(eq(appUser.id, id))
+      )[0]?.at ?? null;
+
+    const first = await auth.requestOtp(freshPhone());
+    const without = await auth.verifyOtp(first.challengeId, first.devCode ?? '');
+    expect(await consentOf(without.user.id)).toBeNull();
+
+    const second = await auth.requestOtp(freshPhone());
+    const withBox = await auth.verifyOtp(second.challengeId, second.devCode ?? '', undefined, true);
+    const at = await consentOf(withBox.user.id);
+    expect(at).toBeInstanceOf(Date);
+
+    await auth.recordTransferConsent(withBox.user.id);
+    expect((await consentOf(withBox.user.id))?.getTime()).toBe(at!.getTime());
+  });
 
   it('20 wrong guesses in parallel record at most 5 attempts', async () => {
     const { challengeId, devCode } = await auth.requestOtp(freshPhone());

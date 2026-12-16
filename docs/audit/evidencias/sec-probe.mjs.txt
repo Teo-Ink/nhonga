@@ -207,7 +207,7 @@ const la = await newListing(A.token, 'Mesa de jantar em madeira');
   );
   const boost = await j('POST', '/wallet/boost', {
     token: B.token,
-    body: { productId: la.id, planCode: 'destaque' },
+    body: { productId: la.id, planCode: 'destaque', immediateStart: true },
   });
   check('A05', 'Acesso', 'B não promove o anúncio de A', boost.status >= 400, String(boost.status));
   // conversation between C (buyer) and A

@@ -824,6 +824,9 @@ const ptBase = {
     sub_login: 'Inicie sessão para assinar.',
     sub_topup: 'Carregar saldo',
     sub_error: 'Não foi possível assinar. Tente de novo.',
+    start_now:
+      'Quero que o serviço comece já. Depois de ativado, deixo de poder cancelar a compra.',
+    start_now_required: 'Assinale a caixa para confirmar que quer que o serviço comece já.',
     paid_from_balance:
       'O plano é pago com o saldo da sua carteira Nhonga, que se carrega por M-Pesa ou e-Mola.',
     how_title: 'Como funciona',
@@ -1108,6 +1111,11 @@ const ptBase = {
     submit_register: 'Criar conta',
     terms: 'Ao continuar, aceita os Termos e a Política de Privacidade.',
     demo_note: 'Demonstração: o código é mostrado no ecrã em vez de ser enviado por SMS.',
+    transfer_consent:
+      'Aceito que os meus dados sejam tratados fora de Moçambique (África do Sul, Estados Unidos da América e Alemanha), como explica a Política de privacidade.',
+    transfer_more: 'Saber mais',
+    transfer_required:
+      'Para continuar, assinale que aceita o tratamento dos seus dados fora de Moçambique.',
     legal_before: 'Ao continuar, aceita os',
     legal_terms: 'Termos de uso',
     legal_and: 'e a',
@@ -1448,6 +1456,9 @@ const ptBase = {
     loading_plans: 'A carregar planos…',
     promoted: 'Anúncio promovido',
     promote_fail: 'Não foi possível destacar.',
+    start_now:
+      'Quero que o serviço comece já. Depois de ativado, deixo de poder cancelar a compra.',
+    start_now_required: 'Assinale a caixa para confirmar que quer que o serviço comece já.',
     balance: 'Saldo em conta',
     points: 'Pontos disponíveis',
     topup: 'Carregar conta',

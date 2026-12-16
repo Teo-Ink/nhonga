@@ -30,6 +30,9 @@ interface SessionCtx {
   signOut: () => Promise<void>;
 }
 
+/** Set by the sign-in page when the data-transfer box is ticked before a social sign-in. */
+export const TRANSFER_CONSENT_COOKIE = 'nhonga_tc';
+
 const Ctx = createContext<SessionCtx | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -59,6 +62,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // The box ticked on the sign-in page before going to Google or Facebook
+  // (LEGAL-01): record it once the account exists, then forget the marker.
+  useEffect(() => {
+    if (!user || !document.cookie.includes(`${TRANSFER_CONSENT_COOKIE}=1`)) return;
+    void fetch('/api/auth/consent', { method: 'POST' })
+      .then((r) => {
+        if (r.ok) document.cookie = `${TRANSFER_CONSENT_COOKIE}=; path=/; max-age=0`;
+      })
+      .catch(() => {});
+  }, [user]);
 
   // Once signed in, find out whether the user has a shop (seller vs buyer view).
   useEffect(() => {

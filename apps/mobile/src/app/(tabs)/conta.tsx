@@ -1,3 +1,10 @@
+import {
+  ConsentCheck,
+  START_NOW,
+  START_NOW_REQUIRED,
+  TRANSFER_CONSENT,
+  TRANSFER_REQUIRED,
+} from '@/components/ConsentCheck';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import {
   ActivityIndicator,
@@ -21,6 +28,7 @@ import {
   API_URL,
   imageUri,
   boostListing,
+  recordTransferConsent,
   clearToken,
   deleteAccount,
   exchangeAppCode,
@@ -91,6 +99,8 @@ export default function AccountScreen() {
   const saver = useDataSaver();
   const [phone, setPhone] = useState('');
   const [challengeId, setChallengeId] = useState('');
+  // LEGAL-01: no account without agreeing to the data being handled abroad.
+  const [transferOk, setTransferOk] = useState(false);
   const [devCode, setDevCode] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -105,6 +115,8 @@ export default function AccountScreen() {
   const [unread, setUnread] = useState(0);
   const [saved, setSaved] = useState<SavedSearch[]>([]);
 
+  // LEGAL-01: a highlight starts at once, so the seller asks for that by ticking a box.
+  const [startNow, setStartNow] = useState(false);
   function openBoost(id: string) {
     setBoostFor((cur) => (cur === id ? null : id));
     if (plans.length === 0) {
@@ -114,12 +126,17 @@ export default function AccountScreen() {
     }
   }
   async function doBoost(productId: string, planCode: string) {
+    if (!startNow) {
+      Alert.alert(t('Destaque'), t(START_NOW_REQUIRED));
+      return;
+    }
     setBoostBusy(productId);
     try {
       const r = await boostListing(
         productId,
         planCode,
         payKeys.current.keyFor(`boost:${productId}:${planCode}`),
+        true,
       );
       payKeys.current.done();
       setBoostFor(null);
@@ -235,6 +252,10 @@ export default function AccountScreen() {
 
   async function onRequest() {
     setError('');
+    if (!transferOk) {
+      setError(t(TRANSFER_REQUIRED));
+      return;
+    }
     setBusy(true);
     try {
       const r = await requestOtp(phoneDigits(phone));
@@ -254,7 +275,7 @@ export default function AccountScreen() {
     setError('');
     setBusy(true);
     try {
-      const r = await verifyOtp(challengeId, (typed ?? code).trim());
+      const r = await verifyOtp(challengeId, (typed ?? code).trim(), transferOk);
       await setToken(r.sessionToken);
       onSignedIn(r.user);
     } catch (e) {
@@ -268,6 +289,10 @@ export default function AccountScreen() {
   // secure browser tab and hands back a one-time code only this app can use.
   async function onSocial(provider: SocialProvider) {
     setError('');
+    if (!transferOk) {
+      setError(t(TRANSFER_REQUIRED));
+      return;
+    }
     setBusy(true);
     try {
       const verifier = newVerifier(nativeUuid);
@@ -288,6 +313,8 @@ export default function AccountScreen() {
       }
       const r = await exchangeAppCode(back.code, verifier);
       await setToken(r.sessionToken);
+      // The box was ticked before leaving for the provider: keep it on the account.
+      await recordTransferConsent().catch(() => undefined);
       onSignedIn(r.user);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Erro'));
@@ -668,6 +695,11 @@ export default function AccountScreen() {
                             </Pressable>
                           ))
                         )}
+                        <ConsentCheck
+                          checked={startNow}
+                          onChange={setStartNow}
+                          label={t(START_NOW)}
+                        />
                       </View>
                     ) : null}
                   </View>
@@ -752,6 +784,14 @@ export default function AccountScreen() {
               value={phone}
               onChange={setPhone}
               onSubmit={() => phoneOperator(phone) !== null && void onRequest()}
+            />
+            <ConsentCheck
+              checked={transferOk}
+              onChange={(v) => {
+                setTransferOk(v);
+                if (v) setError('');
+              }}
+              label={t(TRANSFER_CONSENT)}
             />
             <Pressable
               style={[styles.onbCta, (busy || phoneOperator(phone) === null) && styles.onbCtaOff]}

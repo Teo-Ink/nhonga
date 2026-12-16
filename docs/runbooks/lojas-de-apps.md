@@ -93,6 +93,10 @@ publicidade para vendedores**, pagos por M-Pesa ou e-Mola fora da loja.
 
 ## Conta de teste para os revisores
 
+No ecrã de entrada o revisor tem de assinalar a caixa «Aceito que os meus dados
+sejam tratados fora de Moçambique» antes de pedir o código (LEGAL-01). Diga-o nas
+instruções de acesso da Play Console e da App Store.
+
 Os revisores entram com um número e um código fixos, que só funcionam para
 esse número:
 

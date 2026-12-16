@@ -20,6 +20,7 @@ import {
   type ProPlan,
   type WalletView,
 } from '@/lib/api';
+import { ConsentCheck, START_NOW, START_NOW_REQUIRED } from '@/components/ConsentCheck';
 import { ActionKeys } from '@/lib/action-key';
 import { brand, radius, space } from '@/lib/theme';
 import { locale, t } from '@/lib/i18n';
@@ -65,6 +66,8 @@ function Plans() {
   const [plans, setPlans] = useState<ProPlan[] | null>(null);
   const [wallet, setWallet] = useState<WalletView | null>(null);
   const [months, setMonths] = useState<ProMonths>(1);
+  // LEGAL-01: a plan starts at once, so the buyer asks for that by ticking a box.
+  const [startNow, setStartNow] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -81,10 +84,19 @@ function Plans() {
   useEffect(load, [load]);
 
   async function buy(p: ProPlan) {
+    if (!startNow) {
+      setMsg({ ok: false, text: t(START_NOW_REQUIRED) });
+      return;
+    }
     setBusy(p.code);
     setMsg(null);
     try {
-      const w = await subscribePro(keys.current.keyFor(`pro:${p.code}:${months}`), p.code, months);
+      const w = await subscribePro(
+        keys.current.keyFor(`pro:${p.code}:${months}`),
+        p.code,
+        months,
+        true,
+      );
       keys.current.done();
       setWallet(w);
       setMsg({ ok: true, text: t('{name} activo.', { name: p.name }) });
@@ -164,6 +176,7 @@ function Plans() {
         </Text>
       ) : null}
 
+      <ConsentCheck checked={startNow} onChange={setStartNow} label={t(START_NOW)} />
       {plans.map((p) => {
         const price = priceFor(p, months);
         const current = wallet?.isPro === true && wallet.proPlan === p.code;

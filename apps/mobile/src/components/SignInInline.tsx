@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CodeField } from '@/components/auth/CodeField';
+import { ConsentCheck, TRANSFER_CONSENT, TRANSFER_REQUIRED } from '@/components/ConsentCheck';
 import { PhoneField } from '@/components/auth/PhoneField';
 import { requestOtp, setToken, verifyOtp, type AuthUser } from '@/lib/api';
 import { phoneDigits, phoneOperator } from '@/lib/phone-input';
@@ -19,6 +20,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
   const [devCode, setDevCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [transferOk, setTransferOk] = useState(false);
 
   async function sendCode() {
     setError('');
@@ -41,7 +43,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
     setError('');
     setBusy(true);
     try {
-      const r = await verifyOtp(challengeId, (typed ?? code).trim());
+      const r = await verifyOtp(challengeId, (typed ?? code).trim(), transferOk);
       await setToken(r.sessionToken);
       onSignedIn(r.user);
     } catch (e) {
@@ -64,9 +66,10 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
             onChange={setPhone}
             onSubmit={() => phoneOperator(phone) !== null && void sendCode()}
           />
+          <ConsentCheck checked={transferOk} onChange={setTransferOk} label={t(TRANSFER_CONSENT)} />
           <Pressable
             style={[styles.cta, (busy || phoneOperator(phone) === null) && styles.ctaBusy]}
-            onPress={sendCode}
+            onPress={() => (transferOk ? void sendCode() : setError(t(TRANSFER_REQUIRED)))}
             disabled={busy || phoneOperator(phone) === null}
             accessibilityRole="button"
           >

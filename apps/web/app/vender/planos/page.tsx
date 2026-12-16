@@ -184,6 +184,8 @@ export default async function PlansPage() {
                   sub_login: p.sub_login,
                   sub_topup: p.sub_topup,
                   sub_error: p.sub_error,
+                  start_now: p.start_now,
+                  start_now_required: p.start_now_required,
                 }}
               />
             </article>

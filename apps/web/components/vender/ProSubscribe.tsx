@@ -14,6 +14,9 @@ export interface ProSubscribeText {
   sub_login: string;
   sub_topup: string;
   sub_error: string;
+  /** The box that asks for the service to start now (LEGAL-01). */
+  start_now: string;
+  start_now_required: string;
 }
 
 /**
@@ -37,13 +40,20 @@ export function ProSubscribe({
 }) {
   const key = useActionKey();
   const [months, setMonths] = useState<1 | 3 | 12>(1);
+  // Buying starts the plan at once, which ends the 7-day cooling-off period
+  // (Lei 3/2017, artigo 46): the buyer has to ask for that by ticking the box.
+  const [startNow, setStartNow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean; topup?: boolean } | null>(null);
 
   async function subscribe() {
+    if (!startNow) {
+      setMsg({ text: t.start_now_required, ok: false });
+      return;
+    }
     setBusy(true);
     setMsg(null);
-    const body = JSON.stringify({ planCode, months });
+    const body = JSON.stringify({ planCode, months, immediateStart: true });
     try {
       const res = await fetch('/api/wallet/pro', {
         method: 'POST',
@@ -95,6 +105,10 @@ export function ProSubscribe({
             </option>
           ))}
         </select>
+      </label>
+      <label className="consentbox">
+        <input type="checkbox" checked={startNow} onChange={(e) => setStartNow(e.target.checked)} />
+        <span>{t.start_now}</span>
       </label>
       <button
         type="button"

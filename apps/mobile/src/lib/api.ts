@@ -444,11 +444,21 @@ export function applyBanner(bannerId: string): Promise<{ bannerId: string }> {
 export function requestOtp(phone: string): Promise<{ challengeId: string; devCode?: string }> {
   return post('/auth/otp/request', { phone });
 }
+/** `transferConsent`: the box ticked on the sign-in screen (LEGAL-01). */
 export function verifyOtp(
   challengeId: string,
   code: string,
+  transferConsent = false,
 ): Promise<{ sessionToken: string; user: AuthUser }> {
-  return post('/auth/otp/verify', { challengeId, code });
+  return post('/auth/otp/verify', {
+    challengeId,
+    code,
+    ...(transferConsent ? { transferConsent: true } : {}),
+  });
+}
+/** Records the data-transfer consent of an account opened with Google or Facebook. */
+export function recordTransferConsent(): Promise<{ ok: boolean }> {
+  return post('/auth/me/consent', { transfer: true }, true);
 }
 /** Google/Facebook, whichever the server has set up (AUTH-13). */
 export async function socialProviders(): Promise<('google' | 'facebook')[]> {
@@ -580,8 +590,9 @@ export function subscribePro(
   key?: string,
   planCode: string = 'pro_loja',
   months: ProMonths = 1,
+  immediateStart = false,
 ): Promise<WalletView> {
-  return post('/wallet/pro', { planCode, months }, true, key);
+  return post('/wallet/pro', { planCode, months, immediateStart }, true, key);
 }
 export interface ProPlan {
   code: string;
@@ -620,8 +631,9 @@ export function boostListing(
   productId: string,
   planCode: string,
   key?: string,
+  immediateStart = false,
 ): Promise<BoostResult> {
-  return post('/wallet/boost', { productId, planCode }, true, key);
+  return post('/wallet/boost', { productId, planCode, immediateStart }, true, key);
 }
 
 // ── Push token registration (signed-in) ───────────────────────────

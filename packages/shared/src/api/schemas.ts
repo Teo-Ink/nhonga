@@ -37,7 +37,11 @@ export const OtpVerify = z.object({
     .trim()
     .regex(/^\d{6}$/, 'o código tem 6 dígitos'),
   referralCode: text(32).optional(),
+  /** The box ticked at sign-in: data may be handled outside Mozambique (LEGAL-01). */
+  transferConsent: z.literal(true).optional(),
 });
+/** Record a consent after signing in (accounts opened with Google or Facebook). */
+export const ConsentIn = z.object({ transfer: z.literal(true) });
 
 // ── Catalogue ─────────────────────────────────────────────────────────────────
 export const ListingInput = z.object({
@@ -237,12 +241,19 @@ export const VerificationDecision = z
     message: 'Diga ao vendedor porque não foi aprovado.',
     path: ['reason'],
   });
-export const WalletBoost = z.object({ productId: id, planCode: required(32) });
+/** `immediateStart`: the buyer asks for the service to start now and so gives up
+ *  the 7-day cooling-off period. The API refuses a paid service without it. */
+export const WalletBoost = z.object({
+  productId: id,
+  planCode: required(32),
+  immediateStart: z.boolean().optional(),
+});
 /** Subscribe to a Nhonga Pro plan; an empty body means one month of Pro Loja. */
 export const WalletPro = z
   .object({
     planCode: z.enum(['pro_basico', 'pro_loja', 'pro_stand']).optional(),
     months: z.union([z.literal(1), z.literal(3), z.literal(12)]).optional(),
+    immediateStart: z.boolean().optional(),
   })
   .default({});
 export const WalletTopup = z.object({ amountCents: int.positive() });
@@ -322,6 +333,7 @@ export const AssistantSearchQuery = z.object({
 export const API_BODIES = {
   OtpRequest,
   OtpVerify,
+  ConsentIn,
   SocialComplete,
   SocialCompleteApp,
   AppHandoffExchange,

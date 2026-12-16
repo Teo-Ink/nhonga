@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Headers, HttpCode, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Post,
+} from '@nestjs/common';
 import {
   WalletService,
   type BoostPlanDto,
@@ -33,24 +41,28 @@ export class WalletController {
   @Post('pro')
   @HttpCode(200)
   subscribePro(
-    @Body(new ZodBody(WalletPro)) body: { planCode?: unknown; months?: unknown },
+    @Body(new ZodBody(WalletPro))
+    body: { planCode?: unknown; months?: unknown; immediateStart?: unknown },
     @Headers('authorization') authz?: string,
   ): Promise<WalletView> {
     const planCode = typeof body?.planCode === 'string' ? body.planCode : 'pro_loja';
     const months = typeof body?.months === 'number' ? body.months : 1;
-    return this.wallet.subscribePro(bearer(authz), planCode, months);
+    requireImmediateStart(body?.immediateStart);
+    return this.wallet.subscribePro(bearer(authz), planCode, months, true);
   }
 
   @RequireSession()
   @Post('boost')
   @HttpCode(200)
   boost(
-    @Body(new ZodBody(WalletBoost)) body: { productId?: unknown; planCode?: unknown },
+    @Body(new ZodBody(WalletBoost))
+    body: { productId?: unknown; planCode?: unknown; immediateStart?: unknown },
     @Headers('authorization') authz?: string,
   ): Promise<BoostResult> {
     const productId = typeof body.productId === 'string' ? body.productId : '';
     const planCode = typeof body.planCode === 'string' ? body.planCode : '';
-    return this.wallet.boost(bearer(authz), productId, planCode);
+    requireImmediateStart(body.immediateStart);
+    return this.wallet.boost(bearer(authz), productId, planCode, true);
   }
 
   @Returns(WalletOut)
@@ -88,5 +100,18 @@ export class WalletController {
   ): Promise<WalletView> {
     const id = typeof body.packageId === 'string' ? body.packageId : '';
     return this.wallet.purchase(bearer(authz), id);
+  }
+}
+
+/**
+ * A paid service starts the moment it is bought, which ends the 7-day
+ * cooling-off period (Lei 3/2017, artigo 46). The buyer has to ask for that in
+ * so many words, so the screens send `immediateStart: true` from a ticked box.
+ */
+function requireImmediateStart(value: unknown): void {
+  if (value !== true) {
+    throw new BadRequestException(
+      'Confirme que quer que o serviço comece de imediato. Depois de ativado deixa de poder cancelar.',
+    );
   }
 }

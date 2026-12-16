@@ -93,13 +93,16 @@ export default function TermsPage() {
       <p>
         O saldo da carteira e os pontos só podem ser usados em serviços do Nhonga, não são
         convertíveis em dinheiro e não rendem juros. Os preços são apresentados em meticais (MT),
-        com IVA incluído. Um serviço já ativado não é reembolsável, salvo se não tiver sido prestado
-        por falha nossa ou nos casos previstos na lei.
+        com IVA incluído. Pode cancelar a compra de um serviço pago no prazo de 7 dias a contar da
+        compra, sem indicar motivo, e reembolsamos o valor em 30 dias no máximo. Se pedir que o
+        serviço comece de imediato, o que confirma no momento da compra, deixa de poder cancelar a
+        partir da ativação, salvo se o serviço não for prestado por falha nossa ou nos casos
+        previstos na lei.
       </p>
       <p>
         Se carregou a carteira e ainda não gastou esse saldo, pode pedir o reembolso para o mesmo
-        meio de pagamento que usou, escrevendo para os contactos abaixo no prazo de{' '}
-        <strong>[prazo, a confirmar com o advogado]</strong> dias. Bónus e pontos oferecidos não são
+        meio de pagamento que usou, escrevendo para os contactos abaixo, até 30 dias depois do
+        carregamento; pagamos o reembolso em 30 dias no máximo. Bónus e pontos oferecidos não são
         reembolsáveis. Isto não limita o direito de livre resolução nem outros direitos que a lei
         lhe dê como consumidor.
       </p>
@@ -127,25 +130,27 @@ export default function TermsPage() {
         Fazemos o possível para manter o Nhonga disponível e seguro, mas não garantimos
         funcionamento sem interrupções. Na medida permitida pela lei, não respondemos por perdas
         resultantes de negócios entre utilizadores, de conteúdo publicado por terceiros ou de falhas
-        de serviços de terceiros (operadoras, prestadores de pagamento). Nada nestes Termos exclui
-        direitos que a lei lhe garante como consumidor.
+        de serviços de terceiros (operadoras, prestadores de pagamento). Esta limitação não se
+        aplica em caso de dolo ou culpa grave do Nhonga, nem quando, depois de avisados de um
+        conteúdo ilegal, não o removermos em prazo razoável. Nada nestes Termos exclui direitos que
+        a lei lhe garante como consumidor.
       </p>
 
       <h2>8. Encerrar a conta</h2>
       <p>
         Pode eliminar a sua conta a qualquer momento, no site (Conta → Privacidade e conta) ou na
         app (Conta → Eliminar a minha conta). A eliminação é imediata. Podemos suspender ou encerrar
-        contas que violem estes Termos. O saldo não utilizado de contas encerradas por violação dos
-        Termos <strong>[definir tratamento com o advogado]</strong>.
+        contas que violem estes Termos. O saldo carregado e não utilizado é reembolsado a pedido,
+        depois de descontados os serviços já prestados. Só o retemos quando uma autoridade
+        competente o ordenar.
       </p>
 
       <h2>9. Publicidade</h2>
       <p>
         Os espaços pagos por anunciantes aparecem sempre identificados com a palavra «Publicidade»,
         e os anúncios destacados com o selo «Destaque». O anunciante é responsável pelo conteúdo da
-        sua publicidade e por ter as licenças que a lei exige. Só aceitamos publicidade a jogos de
-        fortuna ou azar e a apostas de entidades com concessão em Moçambique e com a autorização das
-        entidades competentes para essa publicidade; nunca é dirigida a menores.
+        sua publicidade e por ter as licenças que a lei exige. Não aceitamos publicidade a jogos de
+        fortuna ou azar nem a apostas.
       </p>
 
       <h2>10. Alterações</h2>
@@ -158,10 +163,10 @@ export default function TermsPage() {
       <h2>11. Lei aplicável e litígios</h2>
       <p>
         Estes Termos regem-se pela lei da República de Moçambique. Em caso de litígio, procuraremos
-        primeiro uma solução amigável; não sendo possível, são competentes os tribunais judiciais da
-        cidade de Maputo, sem prejuízo de outras regras legais imperativas. Pode apresentar uma
-        reclamação em <a href="/reclamacoes">Reclamações</a> e também às entidades de defesa do
-        consumidor.
+        primeiro uma solução amigável; não sendo possível, se for consumidor pode recorrer ao
+        tribunal judicial do seu domicílio; nos restantes casos é competente o Tribunal Judicial da
+        Província de Tete. Pode apresentar uma reclamação em <a href="/reclamacoes">Reclamações</a>{' '}
+        e também às entidades de defesa do consumidor.
       </p>
 
       <h2>12. Contactos e identificação</h2>
