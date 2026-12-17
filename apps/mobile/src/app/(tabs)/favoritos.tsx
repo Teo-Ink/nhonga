@@ -1,3 +1,4 @@
+import { gridColumns } from '@/lib/banner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,7 +22,7 @@ import { t } from '@/lib/i18n';
 export default function FavoritesScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const numColumns = width >= 1100 ? 5 : width >= 820 ? 4 : width >= 560 ? 3 : 2;
+  const numColumns = gridColumns(width);
   const { isFavorite, count } = useFavorites();
 
   const [all, setAll] = useState<ProductListItem[] | null>(null);
@@ -71,7 +72,7 @@ export default function FavoritesScreen() {
       numColumns={numColumns}
       style={styles.wrap}
       contentContainerStyle={styles.list}
-      columnWrapperStyle={styles.row}
+      columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -89,6 +90,7 @@ export default function FavoritesScreen() {
       renderItem={({ item }) => (
         <ProductGridCard
           item={item}
+          wide={numColumns === 1}
           onPress={() => router.push({ pathname: '/produto/[slug]', params: { slug: item.slug } })}
         />
       )}

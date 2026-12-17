@@ -7,11 +7,22 @@ import { postedLabel } from '@/lib/posted';
 import { brand, radius, space, shadow } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
-// A single listing card for the grids (home + favourites). Keeps `flex: 1` so it
-// fills its column, with a max width so a lone card on a wide screen stays tidy.
-export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPress: () => void }) {
+// A single listing card for the lists (home, favourites, shop). Keeps `flex: 1`
+// so it fills its column, with a max width so a lone card on a tablet stays tidy.
+// `wide`: the card is alone on its row (phones), so it takes the whole width,
+// with a larger photo and larger text.
+export function ProductGridCard({
+  item,
+  onPress,
+  wide = false,
+}: {
+  item: ProductListItem;
+  onPress: () => void;
+  wide?: boolean;
+}) {
   const meta = [item.location, postedLabel(item.postedAt)].filter(Boolean).join(' · ');
-  const photo = photoUri(item.image?.url, 'card', useDataSaver());
+  // A photo as wide as the screen needs a larger copy than a grid card.
+  const photo = photoUri(item.image?.url, wide ? 'wide' : 'card', useDataSaver());
   return (
     <Pressable
       // A link (it opens the listing), so the heart button inside it is not a
@@ -20,11 +31,12 @@ export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPr
       accessibilityLabel={`${item.title}, ${formatMZN(item.priceCents)}`}
       style={({ pressed }) => [
         styles.card,
-        pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+        wide && styles.cardWide,
+        pressed && { transform: [{ scale: wide ? 0.985 : 0.97 }], opacity: 0.92 },
       ]}
       onPress={onPress}
     >
-      <View style={styles.media}>
+      <View style={[styles.media, wide && styles.mediaWide]}>
         {photo ? <Image source={{ uri: photo }} style={styles.image} resizeMode="cover" /> : null}
         {item.featured ? (
           <View style={styles.featured}>
@@ -41,13 +53,13 @@ export function ProductGridCard({ item, onPress }: { item: ProductListItem; onPr
       </View>
       {/* A white card with the title over the price, as in the large
           marketplace apps. */}
-      <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={2}>
+      <View style={[styles.body, wide && styles.bodyWide]}>
+        <Text style={[styles.title, wide && styles.titleWide]} numberOfLines={2}>
           {item.title}
         </Text>
-        <Text style={styles.price}>{formatMZN(item.priceCents)}</Text>
+        <Text style={[styles.price, wide && styles.priceWide]}>{formatMZN(item.priceCents)}</Text>
         {meta ? (
-          <Text style={styles.meta} numberOfLines={1}>
+          <Text style={[styles.meta, wide && styles.metaWide]} numberOfLines={1}>
             {meta}
           </Text>
         ) : null}
@@ -66,12 +78,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadow.sm,
   },
+  cardWide: { maxWidth: undefined, marginBottom: space.md, borderRadius: radius.lg },
   media: {
     aspectRatio: 1,
     overflow: 'hidden',
     backgroundColor: brand.surfaceSunken,
   },
+  // Wider than tall, so the next listing still shows at the bottom of the screen.
+  mediaWide: { aspectRatio: 4 / 3 },
   body: { paddingHorizontal: space.sm, paddingTop: 6, paddingBottom: space.sm },
+  bodyWide: { paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.md },
   image: { width: '100%', height: '100%' },
   badge: {
     position: 'absolute',
@@ -108,4 +124,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   meta: { marginTop: 2, fontSize: 11.5, color: brand.muted },
+  titleWide: { fontSize: 16, lineHeight: 21, minHeight: 0 },
+  priceWide: { fontSize: 20 },
+  metaWide: { marginTop: 4, fontSize: 13 },
 });

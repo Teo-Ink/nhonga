@@ -1,3 +1,4 @@
+import { gridColumns } from '@/lib/banner';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -27,7 +28,7 @@ export default function ShopScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const numColumns = width >= 1100 ? 5 : width >= 820 ? 4 : width >= 560 ? 3 : 2;
+  const numColumns = gridColumns(width);
 
   const [shop, setShop] = useState<Shop | null | undefined>(undefined);
   const [items, setItems] = useState<ProductListItem[] | null>(null);
@@ -207,6 +208,7 @@ export default function ShopScreen() {
       renderItem={({ item }) => (
         <ProductGridCard
           item={item}
+          wide={numColumns === 1}
           onPress={() => router.push({ pathname: '/produto/[slug]', params: { slug: item.slug } })}
         />
       )}

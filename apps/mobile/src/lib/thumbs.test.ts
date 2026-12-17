@@ -12,6 +12,11 @@ test('cards load a small copy of seller photos', () => {
   assert.match(thumbPath('https://nhonga.co.mz', id, 'card', true)!, /w=256&q=40$/);
 });
 
+test('a card as wide as the phone loads a larger copy', () => {
+  assert.match(thumbPath('https://nhonga.co.mz', id, 'wide', false)!, /w=828&q=75$/);
+  assert.match(thumbPath('https://nhonga.co.mz', id, 'wide', true)!, /w=640&q=40$/);
+});
+
 test('the full view is lighter only with Poupar dados on', () => {
   assert.equal(thumbPath('https://nhonga.co.mz', id, 'full', false), null);
   assert.match(thumbPath('https://nhonga.co.mz', id, 'full', true)!, /w=828&q=40$/);

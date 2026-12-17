@@ -57,10 +57,13 @@ export function shouldMove(count: number, stopped: boolean, reduceMotion: boolea
   return count > 1 && !stopped && reduceMotion === false;
 }
 
-/** Columns of listing cards for a screen width (two on phones, six on wide tablets). */
+/**
+ * Columns of listing cards for a screen width. One on phones, so each listing
+ * takes the whole width with a large photo; three to six on tablets.
+ */
 export function gridColumns(width: number): number {
   if (width >= 1200) return 6;
   if (width >= 820) return 4;
   if (width >= 560) return 3;
-  return 2;
+  return 1;
 }

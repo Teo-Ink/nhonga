@@ -418,7 +418,7 @@ export default function HomeScreen() {
         numColumns={numColumns}
         style={styles.listWrap}
         contentContainerStyle={styles.list}
-        columnWrapperStyle={styles.row}
+        columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -463,6 +463,7 @@ export default function HomeScreen() {
         renderItem={({ item }) => (
           <ProductGridCard
             item={item}
+            wide={numColumns === 1}
             onPress={() =>
               router.push({ pathname: '/produto/[slug]', params: { slug: item.slug } })
             }
