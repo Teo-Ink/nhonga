@@ -18,14 +18,23 @@ Documentação: https://paysuite.tech/docs
 
 ## O que o dono faz no painel da PaySuite
 
-1. Copiar o **token da API** (Bearer).
-2. Copiar o **segredo do webhook**.
-3. Registar o webhook:
-   - staging: `https://api-staging.nhonga.co.mz/v1/checkout/webhooks/paysuite`
-   - produção: `https://api.nhonga.co.mz/v1/checkout/webhooks/paysuite`
+1. Confirmar que a conta é **de empresa**: a PaySuite só dá acesso à API a
+   contas de empresa.
+2. Em Settings → API Access, criar e copiar o **token da API**.
+3. Copiar o **segredo do webhook**.
 4. Confirmar que M-Pesa e e-Mola estão activos na conta.
 
-## Pôr os valores (num terminal, nunca num ficheiro nem num chat)
+Não é preciso registar o endereço do webhook no painel: o Nhonga envia-o em
+cada pedido de pagamento (`webhook_url`).
+
+## Pôr os valores e ligar
+
+Fazer duplo clique em `paysuite-ligar.cmd`. O guião pede o token e o segredo
+(não aparecem no ecrã nem ficam em ficheiros), confirma o token junto da
+PaySuite, guarda os dois valores no staging e na produção e envia a alteração
+que liga a PaySuite no staging.
+
+À mão, num terminal (nunca num ficheiro nem num chat):
 
 ```bash
 ENV=staging   # ou production
@@ -33,12 +42,10 @@ aws secretsmanager put-secret-value --region af-south-1 --secret-id nhonga-$ENV/
 aws secretsmanager put-secret-value --region af-south-1 --secret-id nhonga-$ENV/PAYSUITE_WEBHOOK_SECRET --secret-string '<segredo do webhook>'
 ```
 
-## Ligar
-
-- **Produção** já usa a PaySuite (`CHECKOUT_PRIMARY = "paysuite"`).
-- **Staging** continua na sandbox da PawaPay até os valores acima estarem
-  postos. Depois, um PR muda `checkout_primary` para `"paysuite"` em
-  `infra/terraform/envs/staging/main.tf`, e o Terraform → `staging` aplica.
+- **Produção** usa a PaySuite (`CHECKOUT_PRIMARY = "paysuite"`).
+- **Staging** usa a PaySuite desde 17 de Dezembro de 2026
+  (`checkout_primary = "paysuite"`). A PaySuite não tem ambiente de testes
+  documentado: no staging o dinheiro é **real**. Testar com 10 MT.
 
 ## Testar em staging
 
