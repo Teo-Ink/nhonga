@@ -84,13 +84,13 @@ variable "certificate_arn" {
 # token leaves the API running, but every payment or SMS fails.
 variable "payments_live" {
   type        = bool
-  default     = true # PawaPay sandbox since 05/12/2026 (OPS-14); false returns to the simulator
-  description = "true: money enters through PawaPay (PAWAPAY_API_TOKEN must be set). false: the on-site simulator."
+  default     = true # live gateway since 05/12/2026 (OPS-14); false returns to the simulator
+  description = "true: money enters through the gateway in checkout_primary (its secrets must be set). false: the on-site simulator."
 }
 variable "checkout_primary" {
   type        = string
-  default     = "pawapay" # "paysuite" once PAYSUITE_API_TOKEN and PAYSUITE_WEBHOOK_SECRET hold real values (PAY-12)
-  description = "Gateway used when payments_live is true: pawapay (sandbox, M-Pesa) or paysuite (M-Pesa and e-Mola)."
+  default     = "paysuite" # since 17/12/2026: the PaySuite account is active (PAY-12). REAL money: test with 10 MT.
+  description = "Gateway used when payments_live is true: paysuite (M-Pesa and e-Mola, real money) or pawapay (sandbox, M-Pesa)."
   validation {
     condition     = contains(["pawapay", "paysuite"], var.checkout_primary)
     error_message = "checkout_primary must be pawapay or paysuite."
@@ -209,7 +209,7 @@ module "secrets" {
     "STORE_REVIEW_LOGIN",
     # Real payments and SMS (OPS-13); used only when payments_live / sms_live.
     "PAWAPAY_API_TOKEN",
-    # PaySuite (PAY-12): placeholders until the owner puts the real values.
+    # PaySuite (PAY-12): put by the owner with paysuite-ligar.cmd.
     "PAYSUITE_API_TOKEN",
     "PAYSUITE_WEBHOOK_SECRET",
     "SMS_GATEWAY_URL",
@@ -341,9 +341,9 @@ module "api" {
     RETAIN_OTP_DAYS     = "30"
     RETAIN_SESSION_DAYS = "30"
 
-    # Read only in live mode. PawaPay alone (no PaySuite contract yet), signed
-    # callbacks only (PAY-07). M-Pesa and e-Mola: the wallets the sandbox
-    # account lists for deposits in /v2/active-conf (docs/runbooks/pawapay.md).
+    # Read only in live mode. PaySuite is the gateway (PAY-12); PawaPay stays
+    # configured so that going back is one variable. Its callbacks are signed
+    # (PAY-07) and its wallets are the ones the sandbox account lists.
     CHECKOUT_PRIMARY                 = var.checkout_primary
     CHECKOUT_BACKUP                  = "none"
     PAWAPAY_BASE_URL                 = var.pawapay_base_url
