@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { API_URL, imageUri } from './api';
 import { webUrlFor } from './social';
-import { thumbPath } from './thumbs';
+import { thumbPath, type PhotoUse } from './thumbs';
 
 // "Poupar dados" in the app (GROW-04): a switch on the account screen. With
 // it on, listing photos come smaller and lighter from the website's image
@@ -43,7 +43,7 @@ export function useDataSaver(): boolean {
 /** The address to load a photo from, at the size it is shown. */
 export function photoUri(
   url: string | null | undefined,
-  use: 'card' | 'full',
+  use: PhotoUse,
   saver: boolean,
 ): string | null {
   return thumbPath(WEB_URL, url, use, saver) ?? imageUri(url);

@@ -27,10 +27,10 @@ describe('home banner', () => {
 });
 
 describe('gridColumns', () => {
-  it('goes 2, 3, 4, 6 like the website', () => {
+  it('is one card per row on phones, then 3, 4, 6 on tablets', () => {
     assert.deepEqual(
       [360, 559, 560, 819, 820, 1199, 1200, 1600].map(gridColumns),
-      [2, 2, 3, 3, 4, 4, 6, 6],
+      [1, 1, 3, 3, 4, 4, 6, 6],
     );
   });
 });
