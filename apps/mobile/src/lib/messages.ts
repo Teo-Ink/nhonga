@@ -15,6 +15,29 @@ export function whenLabel(iso: string, now: Date = new Date()): string {
   return d.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', timeZone: tz });
 }
 
+/**
+ * A listing title or seller name that arrived in a link. Anyone can craft a
+ * link to this screen, so the text is kept to one short line and a value that
+ * carries a web address is dropped: it must not pre-write a message that sends
+ * the seller somewhere else.
+ */
+export function linkLabel(value: string | undefined, max = 120): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const line = value
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!line) return undefined;
+  if (
+    /(https?:|www\.|:\/\/|\b[a-z0-9-]+\.(?:com|net|org|co|mz|io|ly|me|app|link|info|xyz)\b)/i.test(
+      line,
+    )
+  ) {
+    return undefined;
+  }
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
+}
+
 /** The first message a buyer is offered from a listing; they can change it. */
 export function firstMessage(productTitle: string | undefined): string {
   return productTitle

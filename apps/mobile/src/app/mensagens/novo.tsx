@@ -14,18 +14,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SignInInline } from '@/components/SignInInline';
 import { getToken, startConversation } from '@/lib/api';
-import { canSend, firstMessage } from '@/lib/messages';
+import { canSend, firstMessage, linkLabel } from '@/lib/messages';
 import { brand, radius, space } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
 /** The first message to a seller, from a listing. Asks to sign in first. */
 export default function NewMessageScreen() {
-  const { vendor, product, title, seller } = useLocalSearchParams<{
+  const params = useLocalSearchParams<{
     vendor: string;
     product?: string;
     title?: string;
     seller?: string;
   }>();
+  const { vendor, product } = params;
+  // These two come from the link, which anyone can write (SEC-APP-01).
+  const title = linkLabel(params.title);
+  const seller = linkLabel(params.seller, 60);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);

@@ -54,6 +54,21 @@ a produção são credenciais, contas e decisões do dono (lista no fim).
 | AUD-28 | Baixa     | 8 avisos de lint na app (estado alterado dentro de efeitos)       | Aberto; sem efeito visível           |
 | AUD-29 | Baixa     | nhonga.co.mz ainda anuncia 1 de Janeiro                           | Dono: `prod-apply.cmd`               |
 
+## Segurança da aplicação
+
+Revisão manual do código além das 56 verificações activas: entrada e
+sessões, assinatura dos avisos de pagamento, envio de fotos, segredos no
+repositório e no histórico, cabeçalhos do site, protecções na AWS e, na app,
+guarda da sessão, ligações externas e permissões. Sem achados graves nem
+médios. Não substitui um teste de intrusão externo.
+
+| ID     | Gravidade | O que é                                                     | Estado                          |
+| ------ | --------- | ----------------------------------------------------------- | ------------------------------- |
+| AUD-30 | Baixa     | Uma ligação para «Nova mensagem» podia pré-escrever o texto | Corrigido: uma linha curta, sem |
+|        |           | e o nome do vendedor na app                                 | endereços web (app: 115 testes) |
+| AUD-31 | Média     | Alarmes e Sentry por ligar: um incidente passaria sem aviso | Dono                            |
+| AUD-32 | Baixa     | Regras geridas da firewall só registam até 29 de Janeiro    | Planeado                        |
+
 AUD-22, AUD-23 e AUD-24 mantêm-se.
 
 ## O que falta para produção (dono)
