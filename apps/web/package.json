@@ -14,15 +14,15 @@
   },
   "dependencies": {
     "@nhonga/shared": "workspace:*",
-    "next": "15.5.29",
+    "next": "15.5.31",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.93.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   }
