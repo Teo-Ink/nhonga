@@ -27,7 +27,9 @@ describe('AssistantService', () => {
     expect(svc.configured).toBe(false);
     const reply = await svc.chat([user('Como pago?')]);
     expect(reply.configured).toBe(false);
-    expect(reply.reply).toContain('ANTHROPIC_API_KEY');
+    // The notice is shown to customers: no key names, no "demo".
+    expect(reply.reply).toContain('Ajuda');
+    expect(reply.reply).not.toMatch(/ANTHROPIC|demonstra/i);
   });
 
   it('reports configured when a key is present', () => {

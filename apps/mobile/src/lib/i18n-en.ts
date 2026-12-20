@@ -380,8 +380,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Olá! Encontrei a sua loja «{name}» no Nhonga.': 'Hello! I found your shop “{name}” on Nhonga.',
   'Olá! O anúncio «{title}» ainda está disponível?':
     'Hello! Is the listing “{title}” still available?',
-  'Olá! Sou o assistente do Nhonga. Posso ajudar com pagamentos, entregas, encomendas ou como vender. Em que posso ajudar?':
-    'Hello! I am the Nhonga assistant. I can help with payments, delivery, orders or how to sell. How can I help?',
+  'Olá! Sou o assistente do Nhonga. Tiro dúvidas sobre comprar, vender, planos e a sua conta. Para falar em vez de escrever, toque no microfone do teclado.':
+    "Hi! I'm the Nhonga assistant. I answer questions about buying, selling, plans and your account. To speak instead of typing, tap the microphone on your keyboard.",
   'Olá! Tenho interesse no seu anúncio.': 'Hello! I am interested in your listing.',
   'Olá, vi o seu anúncio no Nhonga: {title}, {price}. Ainda está disponível?':
     'Hello, I saw your listing on Nhonga: {title}, {price}. Is it still available?',

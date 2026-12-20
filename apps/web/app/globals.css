@@ -5601,6 +5601,66 @@ a.seller:focus-visible {
   font-weight: var(--weight-semibold);
   cursor: pointer;
 }
+.chatpanel__mic {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.chatpanel__mic:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.chatpanel__mic.is-listening {
+  border-color: var(--brand);
+  background: var(--brand-solid);
+  color: var(--on-brand);
+  animation: chatmic 1.2s ease-in-out infinite;
+}
+@keyframes chatmic {
+  50% {
+    box-shadow: 0 0 0 6px var(--focus-ring);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chatpanel__mic.is-listening {
+    animation: none;
+  }
+}
+.chatpanel__voice {
+  min-height: 1.2em;
+  margin: 0;
+  padding: 0 var(--space-4);
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-muted);
+  background: var(--surface);
+}
+.chatpanel__voice:empty {
+  display: none;
+}
+.chatpanel__speak {
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chatpanel__speak.is-on {
+  background: #ffffff;
+  color: var(--primary-800);
+  border-color: #ffffff;
+}
 .chatpanel__send:disabled {
   opacity: 0.5;
   cursor: not-allowed;

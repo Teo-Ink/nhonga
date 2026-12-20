@@ -118,7 +118,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </main>
             <Footer t={t} locale={locale} />
             <BottomNav t={t.common} />
-            <ChatWidget t={t.assistant} />
+            <ChatWidget t={t.assistant} locale={locale} />
             <PwaProvider t={t.pwa} />
             <ErrorReporter />
           </SessionProvider>

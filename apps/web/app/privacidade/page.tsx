@@ -50,9 +50,9 @@ export default function PrivacyPage() {
           visitadas, pesquisas e registos técnicos, para manter o serviço seguro e funcional.
         </li>
         <li>
-          <strong>Pesquisa por voz ou fotografia</strong>, se a usar: a imagem é enviada para
-          interpretar o pedido e não fica guardada no seu perfil; na pesquisa por voz recebemos só o
-          texto reconhecido pelo seu navegador (secção 11).
+          <strong>Pesquisa por voz ou fotografia e perguntas por voz ao assistente</strong>, se as
+          usar: a imagem é enviada para interpretar o pedido e não fica guardada no seu perfil; na
+          voz recebemos só o texto reconhecido pelo seu navegador (secção 11).
         </li>
         <li>
           <strong>Localização aproximada</strong>, só quando toca em «Perto de mim»: o seu telemóvel
@@ -227,10 +227,11 @@ export default function PrivacyPage() {
       </ul>
       <p>
         A app não pede acesso aos seus contactos, à localização exata (GPS) nem ao microfone. No
-        site, a pesquisa por voz usa o reconhecimento de voz do seu navegador, que pode enviar o
-        áudio ao fabricante do navegador; o Nhonga recebe apenas o texto. A província e o distrito
-        de um anúncio são os que escreve. Pode retirar cada permissão nas definições do telemóvel ou
-        do navegador, a qualquer momento.
+        site, a pesquisa por voz e as perguntas por voz ao assistente usam o reconhecimento de voz
+        do seu navegador, que pode enviar o áudio ao fabricante do navegador; o Nhonga recebe apenas
+        o texto. As respostas lidas em voz alta usam a voz do próprio navegador. A província e o
+        distrito de um anúncio são os que escreve. Pode retirar cada permissão nas definições do
+        telemóvel ou do navegador, a qualquer momento.
       </p>
 
       <h2>12. Inteligência artificial</h2>
