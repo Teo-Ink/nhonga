@@ -13,6 +13,11 @@ mostra o código no ecrã e só aceita os números da equipa.
 Os preços mudam; confirme na tabela da Meta e na do fornecedor antes de contar
 com eles.
 
+**Decisão de 20 Dez 2026 (AUTH-13):** o lançamento usa só o WhatsApp. Sem contrato
+de SMS, a página de entrada não mostra o botão «SMS» e, se o WhatsApp recusar o
+número, a pessoa é convidada a entrar com Google ou Facebook. Quando houver um
+fornecedor de SMS, basta configurá-lo (secção 2): o botão volta sozinho.
+
 ## 1. WhatsApp
 
 Feito por si, na Meta (o Claude não entra em contas por si):

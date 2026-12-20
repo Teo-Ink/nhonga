@@ -8,6 +8,8 @@ export interface SmsResult {
 }
 
 export interface SmsSender {
+  /** True when messages really leave for a gateway (not the mock). */
+  readonly live: boolean;
   send(toE164: string, message: string): Promise<SmsResult>;
 }
 
@@ -16,6 +18,7 @@ export interface SmsSender {
  * auth OTP mock. No real SMS leaves the machine.
  */
 export class MockSmsSender implements SmsSender {
+  readonly live = false;
   private readonly log = new Logger('SMS');
   send(toE164: string, message: string): Promise<SmsResult> {
     this.log.log(`[mock SMS] to ${toE164}: ${message}`);
@@ -31,6 +34,7 @@ export class MockSmsSender implements SmsSender {
  * a gateway outage never breaks the triggering action.
  */
 export class HttpSmsSender implements SmsSender {
+  readonly live = true;
   private readonly log = new Logger('SMS');
   constructor(
     private readonly url: string,
@@ -71,6 +75,7 @@ export class HttpSmsSender implements SmsSender {
  * `username:userid:handle`, so they live in one secret.
  */
 export class BudgetSmsSender implements SmsSender {
+  readonly live = true;
   private readonly log = new Logger('SMS');
   constructor(
     private readonly credentials: string,
