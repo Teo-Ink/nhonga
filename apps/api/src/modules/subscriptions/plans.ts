@@ -119,3 +119,27 @@ export function dailyListingCap(planCode: ProPlan['code'] | null, base: number):
   if (planCode === 'pro_basico') return Math.max(base, 30);
   return base;
 }
+
+/**
+ * Modo IA top 5 (AI-08). A seller without a paid plan appears there at most
+ * this many times a month (each viewer counts once per month).
+ */
+export const FREE_AI_APPEARANCES = 30;
+
+/** "Visibilidade IA": unlimited Modo IA appearances, for sellers without Pro. */
+export const AI_VISIBILITY = {
+  code: 'ia_visivel',
+  namePt: 'Visibilidade IA',
+  nameEn: 'AI Visibility',
+  /** Price for 30 days, VAT included. */
+  priceCents: 20_000,
+  days: 30,
+} as const;
+
+/** Price of Visibilidade IA for 1, 3 or 12 months, with the same discounts. */
+export function aiVisibilityPriceCents(months: number): number | undefined {
+  if (months === 1) return AI_VISIBILITY.priceCents;
+  if (months === 3) return Math.round(AI_VISIBILITY.priceCents * 3 * 0.9);
+  if (months === 12) return AI_VISIBILITY.priceCents * 10;
+  return undefined;
+}

@@ -125,11 +125,12 @@ Regras:
 - "query": só o artigo ou serviço e detalhes como marca e modelo, em palavras-chave curtas. NÃO incluas o local, o preço, nem palavras como "quero", "procuro", "barato", "até".
 - "category": uma destas se encaixar, senão null: ${CATEGORY_SLUGS.join(', ')}.
 - "province": o código da província se o pedido disser um local, senão null. Códigos: MPM (Maputo Cidade), MPT (Maputo Província: Matola, Boane, Marracuene…), GAZ (Gaza: Xai-Xai), INH (Inhambane: Maxixe, Vilankulo), SOF (Sofala: Beira), MAN (Manica: Chimoio), TET (Tete), ZAM (Zambézia: Quelimane), NAM (Nampula: Nacala), NIA (Niassa: Lichinga), CDL (Cabo Delgado: Pemba). "Maputo" sem mais é MPM.
+- "place": o nome da cidade, vila, praia ou distrito se o pedido disser um local mais pequeno que a província (por exemplo "Bilene", "Vilankulo", "Matola", "Tofo"), escrito como se escreve em português; senão null. Preenche também "province".
 - "minPrice" e "maxPrice": números inteiros em meticais se o pedido disser um preço ("até 500 mil" → maxPrice 500000; "entre 10 e 20 mil" → 10000 e 20000), senão null.
 - "sort": "price_asc" se pedir barato ou o mais barato, "price_desc" se pedir o mais caro, "newest" se pedir recentes, senão null.
 - Mantém o idioma do utilizador na "query".
 
-Responde SÓ com JSON válido: {"query": "…", "category": "<slug ou null>", "province": "<código ou null>", "minPrice": <número ou null>, "maxPrice": <número ou null>, "sort": "<valor ou null>"}`;
+Responde SÓ com JSON válido: {"query": "…", "category": "<slug ou null>", "province": "<código ou null>", "minPrice": <número ou null>, "maxPrice": <número ou null>, "sort": "<valor ou null>", "place": "<nome ou null>"}`;
 
 // Turns a photo into a catalogue search for similar listings.
 const SEARCH_IMAGE_PROMPT = `O utilizador quer encontrar anúncios SEMELHANTES a este, no Nhonga (mercado de Moçambique), a partir de uma foto.
@@ -352,6 +353,7 @@ export class AssistantService {
         ...(parsed.minPriceCents !== undefined ? { minPriceCents: parsed.minPriceCents } : {}),
         ...(parsed.maxPriceCents !== undefined ? { maxPriceCents: parsed.maxPriceCents } : {}),
         ...(parsed.sort ? { sort: parsed.sort } : {}),
+        ...(parsed.place ? { place: parsed.place } : {}),
         configured: true,
       };
     } catch (e) {
@@ -421,6 +423,8 @@ export interface ParsedSearch {
   minPriceCents?: number;
   maxPriceCents?: number;
   sort?: string;
+  /** A town or district named in the request, as written by the model. */
+  place?: string;
 }
 
 /** A price in meticais from the model, as cents; undefined unless it is a
@@ -454,8 +458,11 @@ export function parseSearch(text: string): ParsedSearch {
     if (min !== undefined && max !== undefined && min > max) [min, max] = [max, min];
     const sortRaw = typeof obj['sort'] === 'string' ? obj['sort'].trim() : '';
     const sort = (SEARCH_SORTS as readonly string[]).includes(sortRaw) ? sortRaw : undefined;
+    const placeRaw =
+      typeof obj['place'] === 'string' ? obj['place'].replace(/\s+/g, ' ').trim() : '';
+    const place = placeRaw && placeRaw.length <= 60 ? placeRaw : undefined;
     // A request can be filters only ("o mais barato em Tete"): keep it.
-    if (query || category || province || min !== undefined || max !== undefined) {
+    if (query || category || province || place || min !== undefined || max !== undefined) {
       return {
         query,
         ...(category ? { category } : {}),
@@ -463,6 +470,7 @@ export function parseSearch(text: string): ParsedSearch {
         ...(min !== undefined ? { minPriceCents: min } : {}),
         ...(max !== undefined ? { maxPriceCents: max } : {}),
         ...(sort ? { sort } : {}),
+        ...(place ? { place } : {}),
       };
     }
   } catch {

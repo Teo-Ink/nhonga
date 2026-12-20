@@ -8,6 +8,9 @@ import { FounderOffer } from '../../../components/vender/FounderOffer';
 
 export const metadata = { title: 'Planos e destaques · Nhonga' };
 
+// Visibilidade IA for 30 days (mirrors AI_VISIBILITY in the API).
+const AI_PRICE = 20_000;
+
 // Monetization page (PRO-01): listing is free, and sellers pay to promote a
 // listing (per-ad highlights) or subscribe to a Nhonga Pro plan. Plans and
 // prices come from the API; a plan is paid from the wallet balance.
@@ -137,7 +140,7 @@ export default async function PlansPage() {
           </p>
           <p className="plancard__desc">{p.pro_free_desc}</p>
           <ul className="plancard__benefits">
-            {benefits(free).map((b) => (
+            {[...benefits(free), p.b_ai_free].map((b) => (
               <li key={b}>
                 <IconCheck width={16} height={16} aria-hidden /> {b}
               </li>
@@ -162,7 +165,7 @@ export default async function PlansPage() {
               </p>
               <p className="plancard__desc">{desc[plan.code] ?? ''}</p>
               <ul className="plancard__benefits">
-                {[...benefits(plan), p.b_badge].map((b) => (
+                {[...benefits(plan), p.b_ai_unlimited, p.b_badge].map((b) => (
                   <li key={b}>
                     <IconCheck width={16} height={16} aria-hidden /> {b}
                   </li>
@@ -191,6 +194,45 @@ export default async function PlansPage() {
             </article>
           );
         })}
+      </div>
+      {/* Visibilidade IA (AI-08): unlimited Modo IA appearances without Pro. */}
+      <div className="plans__grid plans__grid--one" id="visibilidade-ia">
+        <article className="plancard" data-plan="ia_visivel">
+          <h3 className="plancard__name">{p.ai_name}</h3>
+          <p className="plancard__price">
+            <strong>{formatPrice(AI_PRICE)}</strong> <span>{p.per_month}</span>
+          </p>
+          <p className="plancard__desc">{p.ai_desc}</p>
+          <ul className="plancard__benefits">
+            {[p.ai_b1, p.ai_b2, p.ai_b3].map((b) => (
+              <li key={b}>
+                <IconCheck width={16} height={16} aria-hidden /> {b}
+              </li>
+            ))}
+          </ul>
+          <ProSubscribe
+            planCode="ia_visivel"
+            planName={p.ai_name}
+            endpoint="/api/wallet/ai-visibility"
+            untilField="aiUnlimitedUntil"
+            prices={{ 1: AI_PRICE, 3: Math.round(AI_PRICE * 3 * 0.9), 12: AI_PRICE * 10 }}
+            featured={false}
+            t={{
+              subscribe: p.ai_subscribe,
+              subscribing: p.subscribing,
+              period_label: p.period_label,
+              period_1: p.period_1,
+              period_3: p.period_3,
+              period_12: p.period_12,
+              sub_ok: p.ai_ok,
+              sub_login: p.sub_login,
+              sub_topup: p.sub_topup,
+              sub_error: p.sub_error,
+              start_now: p.start_now,
+              start_now_required: p.start_now_required,
+            }}
+          />
+        </article>
       </div>
       <p className="account__muted plans__note">{p.vat_note}</p>
       <p className="account__muted plans__note">{p.paid_from_balance}</p>

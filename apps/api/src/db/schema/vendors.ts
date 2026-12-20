@@ -49,6 +49,9 @@ export const vendor = pgTable(
     /** Which Nhonga Pro plan (pro_basico | pro_loja | pro_stand); null = none.
      *  Limits come from modules/subscriptions/plans.ts. */
     proPlan: text('pro_plan'),
+    /** "Visibilidade IA" (AI-08): no monthly limit in the Modo IA top 5 while
+     *  this is in the future. Separate from pro_until: it carries no Pro selo. */
+    aiUnlimitedUntil: timestamp('ai_unlimited_until', { withTimezone: true }),
     /** "Loja fundadora" number (GROW-09): 1 for the first shop to join the
      *  launch offer; null for every other shop. */
     founderNumber: integer('founder_number'),

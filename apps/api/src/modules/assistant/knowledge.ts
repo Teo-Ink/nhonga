@@ -6,7 +6,14 @@
 // assistant is told to write plain sentences; `plainReply` removes any
 // formatting that slips through.
 
-import { FREE_LIMITS, GRACE_DAYS, PRO_PLANS, type ProPlan } from '../subscriptions/plans.js';
+import {
+  AI_VISIBILITY,
+  FREE_AI_APPEARANCES,
+  FREE_LIMITS,
+  GRACE_DAYS,
+  PRO_PLANS,
+  type ProPlan,
+} from '../subscriptions/plans.js';
 
 const mt = (cents: number): string =>
   `${Math.round(cents / 100)
@@ -49,6 +56,8 @@ Comprar
 - O pagamento do artigo e a entrega são combinados com o vendedor (M-Pesa, e-Mola ou dinheiro em mão; entrega ou levantamento). O Nhonga não recebe nem guarda esse dinheiro e não garante o negócio.
 - Segurança: encontrar-se em local público, ver o artigo antes de pagar, nunca pagar adiantado, nunca dar códigos nem PIN. Há mais conselhos na página Segurança.
 - Pesquisar: por texto, por voz (ícone do microfone), por fotografia (ícone da câmara), por categoria e com "Perto de mim", que mostra anúncios da sua província.
+- Modo IA: na página inicial, o cliente escreve ou diz o que procura numa frase ("quero alugar uma casa em Bilene até 3000 por dia") e o Nhonga mostra os 5 anúncios que melhor correspondem.
+- Propostas de preço: no anúncio há o botão "Quanto quer pagar?", e no Modo IA pode pedir preço a vários anunciantes de uma vez. O anunciante aceita, recusa ou responde com outro preço, que fica só para esse cliente durante 7 dias. A proposta não obriga ninguém: o negócio continua a ser combinado com o vendedor. O vendedor responde em Propostas de preço, na área do vendedor.
 - Pode guardar anúncios nos Favoritos e guardar uma pesquisa para receber aviso quando aparecerem anúncios novos.
 - Depois de falar com um vendedor pode deixar uma avaliação na loja dele.
 - Anúncio suspeito ou problema com um vendedor: usar "Denunciar" no anúncio ou abrir uma reclamação na página Reclamações.
@@ -60,6 +69,7 @@ Vender
 ${PRO_PLANS.map(planLine).join('\n')}
 - Pagando 3 meses há 10 por cento de desconto; 12 meses custam o preço de 10.
 - Quando o plano acaba há ${GRACE_DAYS} dias de tolerância; depois, os anúncios acima do limite grátis ficam em pausa (não são apagados).
+- No Modo IA, uma loja sem plano pago aparece nos 5 melhores resultados até ${FREE_AI_APPEARANCES} vezes por mês e recebe um aviso de quantas lhe restam. ${AI_VISIBILITY.namePt} custa ${mt(AI_VISIBILITY.priceCents)} por 30 dias e tira esse limite; os planos Pro já o incluem. Os anúncios continuam sempre na pesquisa normal.
 - Destaques põem um anúncio mais acima durante alguns dias. Os preços estão em Planos, na área do vendedor.
 - O plano e os destaques pagam-se com o saldo da carteira Nhonga. A carteira carrega-se com M-Pesa ou e-Mola; o pedido de confirmação aparece no telemóvel.
 - O plano e os destaques começam logo que são activados, e por isso deixam de poder ser cancelados depois de activados. As regras completas de cancelamento e reembolso estão nos Termos de Uso. Não prometas reembolsos: indica os Termos ou o contacto.

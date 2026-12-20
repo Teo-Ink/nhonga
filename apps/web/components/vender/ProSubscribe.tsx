@@ -30,7 +30,13 @@ export function ProSubscribe({
   prices,
   featured,
   t,
+  endpoint = '/api/wallet/pro',
+  untilField = 'proUntil',
 }: {
+  /** Where to buy (AI-08 adds Visibilidade IA, paid the same way). */
+  endpoint?: string;
+  /** The wallet field that holds the new end date. */
+  untilField?: 'proUntil' | 'aiUnlimitedUntil';
   planCode: string;
   planName: string;
   /** Final price in cents for 1, 3 and 12 months. */
@@ -55,7 +61,7 @@ export function ProSubscribe({
     setMsg(null);
     const body = JSON.stringify({ planCode, months, immediateStart: true });
     try {
-      const res = await fetch('/api/wallet/pro', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...key.headers(body) },
         body,
@@ -66,11 +72,13 @@ export function ProSubscribe({
       }
       const d = (await res.json().catch(() => ({}))) as {
         proUntil?: string | null;
+        aiUnlimitedUntil?: string | null;
         detail?: string;
         message?: string;
       };
-      if (res.ok && d.proUntil) {
-        const date = new Date(d.proUntil).toLocaleDateString('pt-PT', {
+      const until = d[untilField];
+      if (res.ok && until) {
+        const date = new Date(until).toLocaleDateString('pt-PT', {
           day: 'numeric',
           month: 'long',
           year: 'numeric',

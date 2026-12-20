@@ -329,6 +329,26 @@ export const AssistantSearchQuery = z.object({
   mediaType: text(32).optional(),
 });
 
+// ── Modo IA top and price offers (AI-08) ────────────
+export const AiTopIn = z.object({ text: required(500) });
+const cents = z.coerce.number().int().positive().max(100_000_000_000);
+export const OffersCreate = z.object({
+  items: z
+    .array(z.object({ productId: id, offerCents: cents, note: text(300).optional() }))
+    .min(1)
+    .max(5),
+});
+export const OfferRespond = z.object({
+  action: z.enum(['accept', 'decline', 'counter']),
+  counterCents: cents.optional(),
+});
+export const WalletAiVisibility = z
+  .object({
+    months: z.union([z.literal(1), z.literal(3), z.literal(12)]).optional(),
+    immediateStart: z.boolean().optional(),
+  })
+  .default({});
+
 /** Every body schema, by name (used to build the OpenAPI document). */
 export const API_BODIES = {
   OtpRequest,
@@ -377,5 +397,9 @@ export const API_BODIES = {
   AssistantListing,
   AssistantListingPhoto,
   AssistantSearchQuery,
+  AiTopIn,
+  OffersCreate,
+  OfferRespond,
+  WalletAiVisibility,
 } as const;
 export type ApiBodyName = keyof typeof API_BODIES;
