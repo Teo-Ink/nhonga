@@ -788,9 +788,10 @@ const enBase: Dictionary = {
     b_photos: '{n} photos per listing',
     b_badge: 'Pro badge and shop page',
     b_ai_unlimited: 'AI mode without limit',
-    b_ai_free: 'Up to 3 appearances a month in the AI mode top 5',
+    b_ai_free: 'Up to 30 appearances a month in the AI mode top 5',
     ai_name: 'AI Visibility',
-    ai_desc: 'For sellers without a Pro plan: your shop appears without limit in the AI mode top 5.',
+    ai_desc:
+      'For sellers without a Pro plan: your shop appears without limit in the AI mode top 5.',
     ai_b1: 'Unlimited appearances in AI mode',
     ai_b2: 'Keeps the free listing and photo limits',
     ai_b3: 'No Pro badge',

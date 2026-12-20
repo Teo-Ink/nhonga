@@ -32,6 +32,7 @@ import {
   mtLabel,
   offerProblem,
   pickTop,
+  shouldNotify,
 } from './deals-rules.js';
 
 const SORTS: readonly SortKey[] = ['price_asc', 'price_desc', 'newest'];
@@ -266,6 +267,7 @@ export class DealsService {
         const a = access.get(vendorId);
         if (inserted.length === 0 || !a || a.paid) continue;
         const used = Math.min(a.used + 1, FREE_AI_APPEARANCES);
+        if (!shouldNotify(used, FREE_AI_APPEARANCES)) continue;
         const notice = appearanceNotice(
           used,
           FREE_AI_APPEARANCES,

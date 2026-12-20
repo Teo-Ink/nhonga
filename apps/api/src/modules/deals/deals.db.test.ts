@@ -141,29 +141,32 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
 
   it('counts a viewer once a month and tells the free seller what is left', async () => {
     await top('10.0.0.1');
-    const forFree = () => notes.filter((n) => n.to === ids.free);
-    expect(forFree().map((n) => n.title)).toEqual([
-      'A sua loja apareceu no Modo IA (1 de 3 este mês)',
-    ]);
+    const forFree = () => notes.filter((n) => n.to === ids.free).map((n) => n.title);
+    expect(forFree()).toEqual(['A sua loja apareceu no Modo IA (1 de 30 este mês)']);
     expect(notes.some((n) => n.to === ids.pro)).toBe(false);
-    await top('10.0.0.2');
-    await top('10.0.0.3');
-    expect(forFree().at(-1)?.title).toBe('Usou as aparições grátis no Modo IA deste mês');
+    for (let i = 2; i <= 30; i++) await top(`10.0.1.${i}`);
+    expect(forFree()).toEqual([
+      'A sua loja apareceu no Modo IA (1 de 30 este mês)',
+      'A sua loja apareceu no Modo IA (10 de 30 este mês)',
+      'A sua loja apareceu no Modo IA (20 de 30 este mês)',
+      'A sua loja apareceu no Modo IA (25 de 30 este mês)',
+      'Usou as aparições grátis no Modo IA deste mês',
+    ]);
   });
 
-  it('leaves a free seller out after three, but not for a viewer already counted', async () => {
+  it('leaves a free seller out after 30, but not for a viewer already counted', async () => {
     const fresh = await top('10.0.0.4');
     expect(fresh.items.map((i) => i.id)).toEqual([ids.p2]);
-    const again = await top('10.0.0.2');
+    const again = await top('10.0.1.2');
     expect(again.items.map((i) => i.id)).toEqual([ids.p1, ids.p2, ids.p3]);
     const rows = await db.select().from(aiAppearance).where(eq(aiAppearance.vendorId, ids.free));
-    expect(rows.length).toBe(3);
+    expect(rows.length).toBe(30);
     expect(rows.every((r) => r.month === monthKey())).toBe(true);
   });
 
   it('shows the seller the count and lifts the limit with Visibilidade IA', async () => {
     const s = await deals.aiStatus('t-seller');
-    expect(s).toMatchObject({ used: 3, limit: 3, unlimited: false, priceCents: 20_000 });
+    expect(s).toMatchObject({ used: 30, limit: 30, unlimited: false, priceCents: 20_000 });
     await db
       .update(vendor)
       .set({ aiUnlimitedUntil: new Date(Date.now() + 86_400_000) })

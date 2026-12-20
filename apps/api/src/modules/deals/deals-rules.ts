@@ -85,6 +85,15 @@ export function pickTop<T extends Candidate>(
   return out;
 }
 
+/**
+ * Whether an appearance earns a notice. With 30 free appearances a notice for
+ * each would be noise: the seller hears at the first, every tenth, when 5 are
+ * left and at the last. The Propostas page always shows the live count.
+ */
+export function shouldNotify(used: number, limit: number): boolean {
+  return used === 1 || used === limit || used % 10 === 0 || limit - used === 5;
+}
+
 /** The notice a free seller gets after appearing in the Modo IA top. */
 export function appearanceNotice(
   used: number,

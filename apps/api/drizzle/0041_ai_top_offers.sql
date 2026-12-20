@@ -1,5 +1,5 @@
 -- AI-08: the "Modo IA" top 5, its free-appearance limit and price offers.
--- 1) A seller without a paid plan appears in the AI top 5 at most 3 times a
+-- 1) A seller without a paid plan appears in the AI top 5 at most 30 times a
 --    month. Each viewer counts once per seller per month, so one person
 --    searching again (or a rival searching on purpose) cannot use them up.
 -- 2) "Visibilidade IA" (200 MT for 30 days) lifts that limit; Pro plans

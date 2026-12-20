@@ -7,6 +7,7 @@ import {
   mtLabel,
   offerProblem,
   pickTop,
+  shouldNotify,
 } from './deals-rules.js';
 
 const districts = [
@@ -44,6 +45,11 @@ describe('Modo IA top (AI-08)', () => {
     ];
     expect(pickTop(ranked, (v) => v !== 'b').map((r) => r.id)).toEqual([1, 2, 5, 6, 7]);
     expect(pickTop(ranked, () => false)).toEqual([]);
+  });
+
+  it('notifies at the first, every tenth, five left and the last of 30', () => {
+    const at = Array.from({ length: 30 }, (_, i) => i + 1).filter((n) => shouldNotify(n, 30));
+    expect(at).toEqual([1, 10, 20, 25, 30]);
   });
 
   it('tells the seller how many appearances are left', () => {

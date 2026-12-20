@@ -124,7 +124,7 @@ export function dailyListingCap(planCode: ProPlan['code'] | null, base: number):
  * Modo IA top 5 (AI-08). A seller without a paid plan appears there at most
  * this many times a month (each viewer counts once per month).
  */
-export const FREE_AI_APPEARANCES = 3;
+export const FREE_AI_APPEARANCES = 30;
 
 /** "Visibilidade IA": unlimited Modo IA appearances, for sellers without Pro. */
 export const AI_VISIBILITY = {

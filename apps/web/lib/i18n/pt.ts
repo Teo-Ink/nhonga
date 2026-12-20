@@ -813,9 +813,10 @@ const ptBase = {
     b_photos: '{n} fotografias por anúncio',
     b_badge: 'Selo Pro e página de loja',
     b_ai_unlimited: 'Modo IA sem limite',
-    b_ai_free: 'Até 3 aparições por mês nos 5 melhores do Modo IA',
+    b_ai_free: 'Até 30 aparições por mês nos 5 melhores do Modo IA',
     ai_name: 'Visibilidade IA',
-    ai_desc: 'Para quem não tem plano Pro: a sua loja aparece sem limite nos 5 melhores resultados do Modo IA.',
+    ai_desc:
+      'Para quem não tem plano Pro: a sua loja aparece sem limite nos 5 melhores resultados do Modo IA.',
     ai_b1: 'Aparições sem limite no Modo IA',
     ai_b2: 'Mantém os limites grátis de anúncios e fotos',
     ai_b3: 'Sem selo Pro',
@@ -1632,7 +1633,8 @@ const ptBase = {
     error: 'Não foi possível procurar agora. Tente de novo ou use a pesquisa normal.',
     none: 'Não encontrámos anúncios para este pedido. Tente com outras palavras ou veja a pesquisa normal.',
     see_all: 'Ver todos os resultados',
-    ai_off: 'O Modo IA não está disponível agora: procurámos as suas palavras tal como as escreveu.',
+    ai_off:
+      'O Modo IA não está disponível agora: procurámos as suas palavras tal como as escreveu.',
     negotiate_title: 'Quer negociar o preço?',
     negotiate_body:
       'Escolha os anúncios e diga quanto quer pagar. Enviamos o pedido aos anunciantes. Quem aceitar ou responder com outro preço, mostra-o só a si durante 7 dias.',

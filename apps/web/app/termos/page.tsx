@@ -92,7 +92,7 @@ export default function TermsPage() {
       </p>
       <p>
         No «Modo IA», o Nhonga mostra os 5 anúncios que melhor correspondem ao pedido. As lojas sem
-        plano pago aparecem nesses 5 resultados até 3 vezes por mês (cada pessoa que vê conta uma
+        plano pago aparecem nesses 5 resultados até 30 vezes por mês (cada pessoa que vê conta uma
         vez por mês); avisamos a loja de quantas vezes lhe restam. Com a «Visibilidade IA» (200 MT
         por 30 dias, paga com o saldo da carteira) ou com um plano «Nhonga Pro», a loja aparece sem
         esse limite. Este limite só se aplica ao «Modo IA»: os anúncios continuam na pesquisa

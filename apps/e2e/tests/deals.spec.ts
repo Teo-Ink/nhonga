@@ -58,8 +58,8 @@ test('the seller answers an offer with a price', async ({ page }) => {
     r.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({
-        used: 3,
-        limit: 3,
+        used: 30,
+        limit: 30,
         unlimited: false,
         via: null,
         until: null,
@@ -81,7 +81,7 @@ test('the seller answers an offer with a price', async ({ page }) => {
     });
   });
   await page.goto('/vender/propostas');
-  await expect(page.locator('.aistatus')).toContainText('apareceu 3 de 3 vezes');
+  await expect(page.locator('.aistatus')).toContainText('apareceu 30 de 30 vezes');
   await expect(page.locator('.aistatus')).toContainText('Não volta a aparecer lá');
   await expect(
     page.getByRole('link', { name: 'Aparecer sem limite por 200 MT/mês' }),
