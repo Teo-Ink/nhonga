@@ -117,6 +117,8 @@ export default function AuthPage() {
       .catch(() => setChannels(['sms']));
   }, []);
   const hasWhatsApp = channels.includes('whatsapp');
+  // AUTH-13: no SMS contract → no "send by SMS" button.
+  const canSms = channels.includes('sms');
   const socialHref = (provider: string) =>
     `/api/auth/social/${provider}/start?next=${encodeURIComponent(next)}`;
 
@@ -362,7 +364,7 @@ export default function AuthPage() {
               <button type="submit" className="btn btn--cta auth__submit" disabled={busy}>
                 {busy ? t.sending : hasWhatsApp ? t.send_code_wa : t.send_code}
               </button>
-              {hasWhatsApp ? (
+              {hasWhatsApp && canSms ? (
                 <button
                   type="button"
                   className="auth__method-toggle"
@@ -488,7 +490,7 @@ export default function AuthPage() {
             >
               {wait > 0 ? t.resend_in.replace('{s}', String(wait)) : t.resend}
             </button>
-            {hasWhatsApp && sentBy === 'whatsapp' ? (
+            {hasWhatsApp && canSms && sentBy === 'whatsapp' ? (
               <button
                 type="button"
                 className="auth__method-toggle"

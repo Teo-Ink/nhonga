@@ -30,6 +30,8 @@ export class AuthError extends Error {
       | 'unauthenticated'
       | 'not_allowed'
       | 'sms_unavailable'
+      // AUTH-13: WhatsApp refused the code and there is no SMS to fall back on.
+      | 'whatsapp_unavailable'
       // AUTH-10: Google/Facebook sign-in and adding a phone to an account.
       | 'phone_in_use'
       | 'phone_required'
@@ -147,7 +149,15 @@ export class AuthService {
 
   /** Channels a person can ask for, in the order the page should offer them. */
   otpChannels(): OtpChannel[] {
-    return this.whatsapp ? ['whatsapp', 'sms'] : ['sms'];
+    if (!this.whatsapp) return ['sms'];
+    // Production without an SMS contract (AUTH-13): WhatsApp only, so nobody
+    // is offered a channel that cannot deliver.
+    return this.smsUsable ? ['whatsapp', 'sms'] : ['whatsapp'];
+  }
+
+  /** SMS can deliver a code: a real gateway, or the simulated one in tests. */
+  private get smsUsable(): boolean {
+    return SMS_MOCK || this.sms.live;
   }
 
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -166,7 +176,9 @@ export class AuthService {
     const review = this.storeReview?.phoneE164 === phoneE164 ? this.storeReview : null;
 
     // WhatsApp first when it is configured, unless the person asked for SMS.
-    let channel: OtpChannel = this.whatsapp && wanted !== 'sms' && !review ? 'whatsapp' : 'sms';
+    // Without an SMS contract, WhatsApp is the only way (AUTH-13).
+    const smsWanted = wanted === 'sms' && this.smsUsable;
+    let channel: OtpChannel = this.whatsapp && !smsWanted && !review ? 'whatsapp' : 'sms';
 
     // The allowlist guards the simulated SMS only: that is the path that hands
     // the code back in the response. A real WhatsApp message goes to the phone.
@@ -225,6 +237,14 @@ export class AuthService {
           throw new AuthError(
             'sms_unavailable',
             'Não foi possível enviar o código por WhatsApp. Tente receber por SMS.',
+          );
+        }
+        if (!this.sms.live) {
+          // No SMS contract (AUTH-13): say what to do instead of failing later.
+          await burn();
+          throw new AuthError(
+            'whatsapp_unavailable',
+            'Não foi possível enviar o código por WhatsApp. Confirme que este número tem WhatsApp, ou entre com Google ou Facebook.',
           );
         }
         this.log.log('otp_fallback from=whatsapp to=sms');
