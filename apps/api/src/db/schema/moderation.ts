@@ -16,7 +16,10 @@ export const moderationCase = pgTable('moderation_case', {
   complaintReference: text('complaint_reference'),
   risk: integer('risk').notNull().default(0),
   verdict: text('verdict').$type<'allow' | 'review' | 'block'>().notNull().default('review'),
-  reasons: text('reasons').array().notNull().default(sql`'{}'`),
+  reasons: text('reasons')
+    .array()
+    .notNull()
+    .default(sql`'{}'`),
   suggestion: text('suggestion'),
   draftReply: text('draft_reply'),
   action: text('action'),
@@ -24,6 +27,10 @@ export const moderationCase = pgTable('moderation_case', {
   status: text('status').$type<CaseStatus>().notNull().default('open'),
   decidedBy: text('decided_by'),
   decidedAt: timestamp('decided_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .default(sql`now()`),
 });
