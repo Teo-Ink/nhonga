@@ -33,12 +33,12 @@ a produção são credenciais, contas e decisões do dono (lista no fim).
 
 ## App móvel
 
-| Verificação      | Resultado                                     |
-| ---------------- | --------------------------------------------- |
-| Testes           | 116 passam                                    |
-| Tipos            | Sem erros                                     |
-| Lint             | 0 erros, 6 avisos (AUD-28; 2 corrigidos aqui) |
-| Vulnerabilidades | 0                                             |
+| Verificação      | Resultado                                    |
+| ---------------- | -------------------------------------------- |
+| Testes           | 116 passam                                   |
+| Tipos            | Sem erros                                    |
+| Lint             | 0 erros, 7 avisos (AUD-28; 1 corrigido aqui) |
+| Vulnerabilidades | 0                                            |
 
 ## Segurança das funcionalidades novas
 

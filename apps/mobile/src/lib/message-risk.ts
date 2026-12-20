@@ -12,7 +12,7 @@
 
 export type MessageRisk = 'advance' | 'code' | 'reversal' | 'link';
 
-const RULES: readonly [MessageRisk, RegExp][] = [
+const RULES: ReadonlyArray<[MessageRisk, RegExp]> = [
   [
     'code',
     /\b(pin|otp|senha|palavra[- ]passe|c[oó]digo (de )?(confirma[cç][aã]o|verifica[cç][aã]o|m-?pesa|e-?mola|secreto)|me (manda|envia|passa) o c[oó]digo)\b/i,
