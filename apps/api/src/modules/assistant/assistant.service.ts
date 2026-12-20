@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../../config/config.schema.js';
 import { AnthropicProvider } from './anthropic.provider.js';
+import { buildSupportPrompt, plainReply } from './knowledge.js';
 import type {
   AssistantProvider,
   ChatMessage,
@@ -47,25 +48,12 @@ class RateLimiter {
   }
 }
 
-// Grounds the bot in Nhonga's real model so it doesn't invent policies. Kept
-// factual and honest about the demo. Portuguese-first, but it mirrors the
-// customer's language.
-const SYSTEM_PROMPT = `És o assistente de apoio ao cliente do Nhonga, o mercado online de Moçambique (compra e venda entre pessoas e lojas locais).
-
-Estilo: simpático, claro e breve. Responde no idioma do cliente (português de Moçambique por omissão; se escreverem em inglês, responde em inglês). Trata o cliente por "você", com linguagem próxima e respeitosa. Não inventes políticas nem dados; se não souberes, diz que não sabes e encaminha para a página de Ajuda (/ajuda) ou para contactar o vendedor.
-
-O que sabes sobre o Nhonga (mercado de classificados — as pessoas contactam-se e combinam o negócio diretamente):
-- Comprar: contacta-se o vendedor pelo anúncio (botão de WhatsApp ou telefone). Não há carrinho nem checkout na plataforma.
-- Pagamento e entrega: combinados diretamente entre comprador e vendedor. Formas comuns: M-Pesa, e-Mola ou dinheiro em mãos; a entrega é ao domicílio ou levantamento, sem tabela de portes.
-- Segurança: o Nhonga NÃO processa pagamentos nem retém valores (não há pagamento protegido). Aconselha encontro em local público, verificar o produto antes de pagar e nunca pagar adiantado — ver /seguranca.
-- Vender: é preciso conta (criar conta ou entrar por código no telemóvel), depois o onboarding cria a loja. Anunciar é grátis; há destaques pagos (Destaque, Turbo) e uma subscrição Loja Pro — ver /vender/planos.
-- Categorias: Viaturas, Imóveis, Empregos, Serviços, Eventos, além de Moda, Eletrónica, Telemóveis, Casa e Cozinha, Alimentação e Beleza.
-
-Regras importantes:
-- NUNCA peças nem trates palavras-passe, códigos OTP, PIN, ou dados de cartão. Se o cliente os partilhar, avisa-o para não o fazer.
-- Isto é uma demonstração: se perguntarem por algo que ainda não está ligado (apps móveis, login social), sê honesto.
-- Não prometas prazos, preços ou reembolsos específicos que não conheças.
-- Mantém as respostas curtas (2 a 5 frases) a menos que peçam passos detalhados.`;
+// The support assistant's knowledge lives in knowledge.ts (AI-07). The contact
+// is the public one shown on the site.
+const SYSTEM_PROMPT = buildSupportPrompt({
+  phone: '+258 84 287 2010',
+  email: 'ceo@tcconsultoria.co.mz',
+});
 
 // Drafts a classifieds listing from the seller's rough notes. Honest: never
 // invents features the seller did not mention; no misleading claims. Returns
@@ -186,7 +174,7 @@ export class AssistantService {
     if (!this.provider) {
       return {
         reply:
-          'O assistente de IA ainda não está ligado nesta demonstração (falta a chave ANTHROPIC_API_KEY). Entretanto, consulta a página de Ajuda (/ajuda) ou contacta o vendedor.',
+          'O assistente ainda não está disponível. Entretanto, consulte a página Ajuda ou fale connosco pelo WhatsApp.',
         configured: false,
       };
     }
@@ -204,7 +192,9 @@ export class AssistantService {
       const { text, usage } = await this.provider.complete(SYSTEM_PROMPT, messages);
       this.record(usage.inputTokens, usage.outputTokens);
       return {
-        reply: text || 'Desculpe, não consegui responder agora. Tente reformular a pergunta.',
+        reply:
+          plainReply(text) ||
+          'Desculpe, não consegui responder agora. Tente reformular a pergunta.',
         configured: true,
       };
     } catch (e) {

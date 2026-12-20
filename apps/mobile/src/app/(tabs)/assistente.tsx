@@ -17,7 +17,7 @@ import { t } from '@/lib/i18n';
 
 const GREETING = () =>
   t(
-    'Olá! Sou o assistente do Nhonga. Posso ajudar com pagamentos, entregas, encomendas ou como vender. Em que posso ajudar?',
+    'Olá! Sou o assistente do Nhonga. Tiro dúvidas sobre comprar, vender, planos e a sua conta. Para falar em vez de escrever, toque no microfone do teclado.',
   );
 
 export default function AssistantScreen() {
