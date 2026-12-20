@@ -37,6 +37,7 @@ export function phoneOperator(formatted: string): string | null {
 }
 
 /** Only digits, at most six: what the code boxes keep. */
-export function cleanCode(raw: string): string {
-  return raw.replace(/\D/g, '').slice(0, 6);
+/** Digits only, at most `length` (8 for Cognito's SMS codes, 6 in tests). */
+export function cleanCode(raw: string, length = 6): string {
+  return raw.replace(/\D/g, '').slice(0, length);
 }

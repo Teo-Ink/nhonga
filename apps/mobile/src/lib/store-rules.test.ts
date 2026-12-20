@@ -9,8 +9,9 @@ describe('store rules', () => {
     assert.equal(sellsDigitalServices('android'), true);
   });
 
-  it('the iPhone app signs in by SMS only (no Google/Facebook without Apple)', () => {
+  it('the iPhone app offers Google/Facebook only beside Sign in with Apple', () => {
     assert.equal(offersSocialSignIn('ios'), false);
+    assert.equal(offersSocialSignIn('ios', true), true);
     assert.equal(offersSocialSignIn('android'), true);
   });
 

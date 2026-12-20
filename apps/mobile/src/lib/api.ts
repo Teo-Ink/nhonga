@@ -85,7 +85,11 @@ export function priceLabel(
 export interface AuthUser {
   id: string;
   displayName: string;
-  phoneE164: string;
+  /** Null until an account opened with Google/Facebook/Apple confirms a number. */
+  phoneE164: string | null;
+  /** False: the number must be confirmed by SMS before the account can be used. */
+  phoneVerified: boolean;
+  providers?: string[];
 }
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -443,8 +447,37 @@ export function applyBanner(bannerId: string): Promise<{ bannerId: string }> {
   return post('/banners/apply', { bannerId }, true);
 }
 
-export function requestOtp(phone: string): Promise<{ challengeId: string; devCode?: string }> {
+/** What the server says after sending a code: always by SMS (Cognito). */
+export interface CodeSent {
+  challengeId: string;
+  /** 8 digits from Cognito's SMS; 6 from the test simulator. */
+  codeLength?: number;
+  devCode?: string;
+}
+export function requestOtp(phone: string): Promise<CodeSent> {
   return post('/auth/otp/request', { phone });
+}
+/**
+ * Confirm a number on the signed-in account (every account needs one: sign-in
+ * standard of 20 Dec 2026). Step 1 sends the SMS code.
+ */
+export function requestPhoneLink(phone: string): Promise<CodeSent> {
+  return post('/auth/phone/request', { phone }, true);
+}
+/**
+ * Step 2. When the number already had a Nhonga account, the Google/Facebook/
+ * Apple sign-in is linked to it and a session for that account comes back:
+ * it replaces the one in use.
+ */
+export async function verifyPhoneLink(challengeId: string, code: string): Promise<AuthUser> {
+  const r = await post<AuthUser & { session?: { sessionToken?: string } }>(
+    '/auth/phone/verify',
+    { challengeId, code },
+    true,
+  );
+  const { session, ...user } = r;
+  if (session && typeof session.sessionToken === 'string') await setToken(session.sessionToken);
+  return user as AuthUser;
 }
 /** `transferConsent`: the box ticked on the sign-in screen (LEGAL-01). */
 export function verifyOtp(
@@ -462,16 +495,31 @@ export function verifyOtp(
 export function recordTransferConsent(): Promise<{ ok: boolean }> {
   return post('/auth/me/consent', { transfer: true }, true);
 }
-/** Google/Facebook, whichever the server has set up (AUTH-13). */
-export async function socialProviders(): Promise<('google' | 'facebook')[]> {
+/** Google/Facebook, whichever the server has set up (AUTH-13), and whether
+ *  Sign in with Apple is (iPhone only). */
+export async function socialProviders(): Promise<{
+  providers: ('google' | 'facebook')[];
+  apple: boolean;
+}> {
   try {
-    const r = await get<{ providers?: string[] }>('/auth/social/providers');
-    return (r.providers ?? []).filter(
-      (p): p is 'google' | 'facebook' => p === 'google' || p === 'facebook',
-    );
+    const r = await get<{ providers?: string[]; apple?: boolean }>('/auth/social/providers');
+    return {
+      providers: (r.providers ?? []).filter(
+        (p): p is 'google' | 'facebook' => p === 'google' || p === 'facebook',
+      ),
+      apple: r.apple === true,
+    };
   } catch {
-    return [];
+    return { providers: [], apple: false };
   }
+}
+/** Sign in with Apple (iPhone): Apple's identity token and the nonce given to Apple. */
+export function signInWithApple(input: {
+  identityToken: string;
+  nonce: string;
+  name?: string | null;
+}): Promise<{ sessionToken: string; user: AuthUser; created: boolean }> {
+  return post('/auth/social/apple/native', input);
 }
 /** Swap the one-time code from the website, with the app's secret, for a session. */
 export function exchangeAppCode(

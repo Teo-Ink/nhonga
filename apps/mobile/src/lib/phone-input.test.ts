@@ -31,5 +31,6 @@ describe('phone input', () => {
   });
   it('keeps six digits of a code', () => {
     assert.equal(cleanCode('12a34 5678'), '123456');
+    assert.equal(cleanCode('12a34 56789', 8), '12345678');
   });
 });

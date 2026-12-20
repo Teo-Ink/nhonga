@@ -145,7 +145,14 @@ export const EN: Readonly<Record<string, string>> = {
   'Cuidado: pedem pagamento antes de ver o produto. Pague só depois de ver e testar, num lugar público.':
     'Careful: they ask for payment before you see the item. Pay only after seeing and testing it, in a public place.',
   Câmara: 'Camera',
-  'Código de 6 dígitos': '6-digit code',
+  'Código recebido por SMS': 'Code received by SMS',
+  'Não foi possível entrar. Tente de novo.': 'We could not sign you in. Please try again.',
+  'Confirme o seu número para continuar': 'Confirm your number to continue',
+  'Todas as contas Nhonga têm um número de telemóvel confirmado. Enviamos um código por SMS.':
+    'Every Nhonga account has a confirmed mobile number. We send a code by SMS.',
+  'A enviar…': 'Sending…',
+  'A confirmar…': 'Confirming…',
+  'Confirmar número': 'Confirm number',
   'Código de teste:': 'Test code:',
   'Deixam de poder trocar mensagens. Pode desbloquear mais tarde nesta conversa.':
     'You will no longer be able to message each other. You can unblock later in this conversation.',

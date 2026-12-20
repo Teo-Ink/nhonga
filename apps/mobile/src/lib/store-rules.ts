@@ -12,9 +12,10 @@ export function sellsDigitalServices(os: string): boolean {
 
 /**
  * Apple asks apps that offer Google or Facebook sign-in to offer Sign in with
- * Apple as well (App Review Guideline 4.8). Until that exists, the iPhone app
- * signs in with the SMS code only; Android keeps Google and Facebook.
+ * Apple as well (App Review Guideline 4.8). The iPhone app shows Google and
+ * Facebook only beside Sign in with Apple, so only when the server has Apple
+ * set up and the device supports it; Android keeps Google and Facebook.
  */
-export function offersSocialSignIn(os: string): boolean {
-  return os !== 'ios';
+export function offersSocialSignIn(os: string, appleReady = false): boolean {
+  return os !== 'ios' || appleReady;
 }

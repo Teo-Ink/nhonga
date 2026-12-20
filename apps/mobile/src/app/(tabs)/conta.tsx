@@ -24,6 +24,7 @@ import { VerificationCard } from '@/components/VerificationCard';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { setDataSaver, useDataSaver } from '@/lib/data-saver';
 import * as WebBrowser from 'expo-web-browser';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import {
   API_URL,
   imageUri,
@@ -45,6 +46,7 @@ import {
   requestOtp,
   setListingStatus,
   setToken,
+  signInWithApple,
   socialProviders,
   verifyOtp,
   type AuthUser,
@@ -69,11 +71,14 @@ import { WalletCard } from '@/components/WalletCard';
 import { offersSocialSignIn, sellsDigitalServices } from '@/lib/store-rules';
 import { PhoneField } from '@/components/auth/PhoneField';
 import { CodeField } from '@/components/auth/CodeField';
+import { PhoneConfirm } from '@/components/auth/PhoneConfirm';
 import { phoneDigits, phoneOperator } from '@/lib/phone-input';
 import { brand, radius, space, shadow } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
-type Step = 'phone' | 'code' | 'done';
+// 'confirm-phone': signed in (Google, Facebook, Apple, or an older account)
+// without a confirmed number; every account needs one (20 Dec 2026).
+type Step = 'phone' | 'code' | 'confirm-phone' | 'done';
 const WEB_URL = webUrlFor(API_URL, process.env.EXPO_PUBLIC_WEB_URL);
 /** Expo's native secure UUID source, for engines without crypto.getRandomValues. */
 const nativeUuid = (globalThis as { expo?: { uuidv4?: () => string } }).expo?.uuidv4;
@@ -85,8 +90,8 @@ type PushState = 'unknown' | 'on' | 'off' | 'unavailable';
 
 // The iPhone app sells no digital services (App Store rules, lib/store-rules).
 const SELLS = sellsDigitalServices(Platform.OS);
-// No Google/Facebook on the iPhone without Sign in with Apple (lib/store-rules).
-const SOCIAL = offersSocialSignIn(Platform.OS);
+// On the iPhone, Google/Facebook only beside Sign in with Apple (lib/store-rules).
+const IOS = Platform.OS === 'ios';
 
 export default function AccountScreen() {
   const payKeys = useRef(new ActionKeys());
@@ -106,6 +111,11 @@ export default function AccountScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [providers, setProviders] = useState<SocialProvider[]>([]);
+  // Sign in with Apple: set up on the server and supported by this iPhone.
+  const [appleReady, setAppleReady] = useState(false);
+  // Digits in the code that was sent (8 from Cognito's SMS, 6 in tests).
+  const [codeLength, setCodeLength] = useState(8);
+  const SOCIAL = offersSocialSignIn(Platform.OS, appleReady);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [push, setPush] = useState<PushState>('unknown');
   const [walletSignal, setWalletSignal] = useState(0);
@@ -190,6 +200,11 @@ export default function AccountScreen() {
 
   function onSignedIn(u: AuthUser) {
     setUser(u);
+    if (!u.phoneVerified) {
+      // Nothing else works until the number is confirmed by SMS.
+      setStep('confirm-phone');
+      return;
+    }
     setStep('done');
     enablePush();
     loadMine();
@@ -244,7 +259,13 @@ export default function AccountScreen() {
 
   useEffect(() => {
     let alive = true;
-    socialProviders().then((p) => alive && setProviders(p));
+    void (async () => {
+      const s = await socialProviders();
+      const device = IOS ? await AppleAuthentication.isAvailableAsync().catch(() => false) : false;
+      if (!alive) return;
+      setProviders(s.providers);
+      setAppleReady(s.apple && device);
+    })();
     return () => {
       alive = false;
     };
@@ -260,6 +281,7 @@ export default function AccountScreen() {
     try {
       const r = await requestOtp(phoneDigits(phone));
       setChallengeId(r.challengeId);
+      setCodeLength(r.codeLength === 6 ? 6 : 8);
       setDevCode(r.devCode ?? '');
       setCode('');
       setStep('code');
@@ -323,6 +345,40 @@ export default function AccountScreen() {
     }
   }
 
+  // Sign in with Apple (iPhone; App Store rule 4.8). A new account then
+  // confirms a number by SMS, like Google and Facebook.
+  async function onApple() {
+    setError('');
+    if (!transferOk) {
+      setError(t(TRANSFER_REQUIRED));
+      return;
+    }
+    setBusy(true);
+    try {
+      const nonce = newVerifier(nativeUuid);
+      const cred = await AppleAuthentication.signInAsync({
+        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME],
+        nonce,
+      });
+      if (!cred.identityToken) throw new Error(t('Não foi possível entrar. Tente de novo.'));
+      const name = [cred.fullName?.givenName, cred.fullName?.familyName].filter(Boolean).join(' ');
+      const r = await signInWithApple({
+        identityToken: cred.identityToken,
+        nonce,
+        name: name || null,
+      });
+      await setToken(r.sessionToken);
+      await recordTransferConsent().catch(() => undefined);
+      onSignedIn(r.user);
+    } catch (e) {
+      // Closing Apple's sheet is not an error.
+      if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return;
+      setError(e instanceof Error ? e.message : t('Erro'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // Account deletion from inside the app (P0-06; required by both stores).
   function onDeleteAccount() {
     Alert.alert(
@@ -363,6 +419,18 @@ export default function AccountScreen() {
     setCode('');
     setStep('phone');
     setPush('unknown');
+  }
+
+  if (step === 'confirm-phone' && user) {
+    return (
+      <ScrollView
+        style={{ backgroundColor: brand.soft }}
+        contentContainerStyle={styles.onb}
+        keyboardShouldPersistTaps="handled"
+      >
+        <PhoneConfirm onDone={onSignedIn} onSignOut={() => void onSignOut()} />
+      </ScrollView>
+    );
   }
 
   if (step === 'done' && user) {
@@ -801,7 +869,7 @@ export default function AccountScreen() {
             >
               <Text style={styles.onbCtaText}>{busy ? 'A enviar…' : t('Enviar código')}</Text>
             </Pressable>
-            {SOCIAL && providers.length > 0 ? (
+            {SOCIAL && (providers.length > 0 || appleReady) ? (
               <>
                 <View style={styles.orRow}>
                   <View style={styles.orLine} />
@@ -824,6 +892,15 @@ export default function AccountScreen() {
                     <Text style={styles.socialText}>{PROVIDER_LABEL()[p]}</Text>
                   </Pressable>
                 ))}
+                {appleReady ? (
+                  <AppleAuthentication.AppleAuthenticationButton
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                    cornerRadius={radius.md}
+                    style={styles.appleBtn}
+                    onPress={() => void onApple()}
+                  />
+                ) : null}
               </>
             ) : null}
           </>
@@ -842,11 +919,12 @@ export default function AccountScreen() {
               onChange={setCode}
               onComplete={(c) => void onVerify(c)}
               invalid={error !== ''}
+              length={codeLength}
             />
             <Pressable
-              style={[styles.onbCta, (busy || code.length !== 6) && styles.onbCtaOff]}
+              style={[styles.onbCta, (busy || code.length !== codeLength) && styles.onbCtaOff]}
               onPress={() => void onVerify()}
-              disabled={busy || code.length !== 6}
+              disabled={busy || code.length !== codeLength}
               accessibilityRole="button"
             >
               <Text style={styles.onbCtaText}>{busy ? 'A verificar…' : t('Entrar')}</Text>
@@ -1239,4 +1317,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   socialText: { color: brand.text, fontWeight: '700', fontSize: 15 },
+  appleBtn: { height: 48, width: '100%' },
 });

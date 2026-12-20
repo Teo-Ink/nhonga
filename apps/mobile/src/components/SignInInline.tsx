@@ -18,6 +18,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
   const [code, setCode] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [devCode, setDevCode] = useState('');
+  const [codeLength, setCodeLength] = useState(8);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [transferOk, setTransferOk] = useState(false);
@@ -28,6 +29,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
     try {
       const r = await requestOtp(phoneDigits(phone));
       setChallengeId(r.challengeId);
+      setCodeLength(r.codeLength === 6 ? 6 : 8);
       setDevCode(r.devCode ?? '');
       setCode('');
       setStep('code');
@@ -91,11 +93,12 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
             onChange={setCode}
             onComplete={(c) => void confirm(c)}
             invalid={error !== ''}
+            length={codeLength}
           />
           <Pressable
-            style={[styles.cta, (busy || code.length !== 6) && styles.ctaBusy]}
+            style={[styles.cta, (busy || code.length !== codeLength) && styles.ctaBusy]}
             onPress={() => void confirm()}
-            disabled={busy || code.length !== 6}
+            disabled={busy || code.length !== codeLength}
             accessibilityRole="button"
           >
             <Text style={styles.ctaText}>{busy ? 'A verificar…' : t('Entrar')}</Text>

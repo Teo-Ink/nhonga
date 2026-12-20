@@ -4,28 +4,30 @@ import { cleanCode } from '@/lib/phone-input';
 import { brand, radius, space } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
-const LENGTH = 6;
-
 /**
- * The sign-in code as six boxes over one real input, so paste and the phone's
- * own code suggestion (iOS "From Messages", Android SMS autofill) still work.
- * The sixth digit calls onComplete, so most people never press a button.
+ * The sign-in code as one box per digit over one real input, so paste and the
+ * phone's own code suggestion (iOS "From Messages", Android SMS autofill)
+ * still work. The last digit calls onComplete, so most people never press a
+ * button. Cognito's SMS codes have 8 digits; the test simulator's have 6.
  */
 export function CodeField({
   value,
   onChange,
   onComplete,
   invalid = false,
+  length = 8,
 }: {
   value: string;
   onChange: (code: string) => void;
   onComplete: (code: string) => void;
   invalid?: boolean;
+  length?: number;
 }) {
+  const LENGTH = length;
   const input = useRef<TextInputInstance>(null);
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{t('Código de 6 dígitos')}</Text>
+      <Text style={styles.label}>{t('Código recebido por SMS')}</Text>
       <Pressable
         onPress={() => input.current?.focus()}
         style={styles.boxes}
@@ -54,7 +56,7 @@ export function CodeField({
         style={styles.hidden}
         value={value}
         onChangeText={(t) => {
-          const v = cleanCode(t);
+          const v = cleanCode(t, LENGTH);
           onChange(v);
           if (v.length === LENGTH) onComplete(v);
         }}
@@ -64,7 +66,7 @@ export function CodeField({
         maxLength={LENGTH}
         autoFocus
         caretHidden
-        accessibilityLabel={t('Código de 6 dígitos')}
+        accessibilityLabel={t('Código recebido por SMS')}
       />
     </View>
   );

@@ -14,7 +14,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "O Nhonga usa a câmara para fotografar produtos para os seus anúncios.",
         "NSPhotoLibraryUsageDescription": "O Nhonga usa as suas fotos para pesquisar produtos por imagem e para os anúncios."
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -69,7 +70,8 @@
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }
-      ]
+      ],
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,
