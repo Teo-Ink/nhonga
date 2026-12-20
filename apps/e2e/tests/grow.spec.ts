@@ -122,9 +122,16 @@ test('Poupar dados makes listing photos lighter', async ({ page, request }) => {
 
   // The switch on the profile page turns it on for this device.
   await page.goto('/conta/perfil');
-  await page.getByRole('switch', { name: 'Poupar dados' }).first().click();
-  const cookies = await page.context().cookies();
-  expect(cookies.find((c) => c.name === 'nhonga_sd')?.value).toBe('1');
+  const saver = page.getByRole('switch', { name: 'Poupar dados' }).first();
+  await expect(saver).toBeVisible();
+  // Firefox can take a moment to hydrate the page and store the cookie.
+  await expect(async () => {
+    if ((await saver.getAttribute('aria-checked')) !== 'true') await saver.click();
+    await expect(saver).toHaveAttribute('aria-checked', 'true', { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await expect
+    .poll(async () => (await page.context().cookies()).find((c) => c.name === 'nhonga_sd')?.value)
+    .toBe('1');
   const viaCookie = await page.request.get(url);
   expect((await viaCookie.body()).length).toBe((await light.body()).length);
 });
