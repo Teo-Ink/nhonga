@@ -18,6 +18,7 @@
     "openapi:write": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && pnpm build && node scripts/write-openapi.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-rekognition": "3.1189.0",
     "@aws-sdk/client-s3": "3.1189.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",

@@ -61,6 +61,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@aws-sdk/client-rekognition':
+        specifier: 3.1189.0
+        version: 3.1189.0
       '@aws-sdk/client-s3':
         specifier: 3.1189.0
         version: 3.1189.0
@@ -198,6 +201,10 @@ packages:
 
   '@aws-sdk/checksums@3.1002.9':
     resolution: {integrity: sha512-p6uSD4qGEqcHhe9nt9Q7j3cLD7WogBXgIN5q8y5puREscQbC182X9ls0BpHlQD0ww1K7M7lOa1N2uXqCJXrQ6A==}
+    engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/client-rekognition@3.1189.0':
+    resolution: {integrity: sha512-iEhtB6fW056rc6Ez6QIfsHwFAPgHpP0rEeeG4upYjlkoLtc1Q1WsM/wm9iNdJIgX273N2MB0zhwRxhcHaDWajQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-s3@3.1189.0':
@@ -3075,6 +3082,17 @@ snapshots:
       '@aws-sdk/core': 3.981.4
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.42.1
+      '@smithy/types': 4.21.0
+      tslib: 2.9.1
+
+  '@aws-sdk/client-rekognition@3.1189.0':
+    dependencies:
+      '@aws-sdk/core': 3.981.4
+      '@aws-sdk/credential-provider-node': 3.972.102
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.42.1
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
       '@smithy/types': 4.21.0
       tslib: 2.9.1
 

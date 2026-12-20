@@ -359,6 +359,7 @@ module "api" {
     CHECKOUT_BACKUP  = "none"
     SMS_MODE         = "live"
     SMS_PROVIDER     = var.sms_provider
+    PHOTO_MODERATION = "rekognition"
     SMS_SENDER_ID    = "Nhonga"
     PUBLIC_WEB_URL   = "https://${var.domain}"
     PUBLIC_API_URL   = "https://api.${var.domain}"
@@ -594,4 +595,21 @@ module "account_security" {
   source          = "../../modules/account-security"
   project         = local.project
   alarm_topic_arn = module.alarms.topic_arn
+}
+
+# AI-09: the API may ask Amazon Rekognition about a photo (PHOTO_MODERATION;
+# the call goes to eu-west-1, as Rekognition is not offered in Cape Town). DetectModerationLabels
+# takes the image bytes in the request and has no resource to scope to.
+resource "aws_iam_role_policy" "api_photo_moderation" {
+  name = "photo-moderation"
+  role = module.api.task_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "rekognition:DetectModerationLabels"
+      Resource = "*"
+    }]
+  })
 }

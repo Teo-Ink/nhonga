@@ -122,6 +122,14 @@ export default function PrivacyPage() {
           Conta → Privacidade e conta <strong>[confirmar termos dos fornecedores]</strong>;
         </li>
         <li>
+          <strong>Verificação de fotografias e de anúncios</strong>: as fotografias que publica são
+          verificadas pelo Amazon Rekognition (Amazon Web Services, na Irlanda), que recebe uma
+          cópia reduzida da imagem para detectar conteúdo proibido e não a guarda; o texto dos
+          anúncios, as denúncias e as reclamações podem ser lidos por inteligência artificial
+          (Anthropic, nos Estados Unidos da América) para ajudar a equipa a decidir. Quem decide é
+          sempre uma pessoa;
+        </li>
+        <li>
           <strong>Registo de erros técnicos</strong>: Sentry (Functional Software, Inc.), com
           alojamento na Alemanha. Recebe dados técnicos de falhas do serviço, do site e da aplicação
           (data, endereço pedido, versão e tipo de dispositivo), sem o seu endereço IP, cookies ou

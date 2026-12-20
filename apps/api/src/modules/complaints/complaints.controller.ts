@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Optional,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { AiModerationService } from '../moderation/ai-moderation.service.js';
 import { ComplaintCreate, ComplaintResolve } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import {
@@ -15,16 +27,24 @@ function bearer(authz: string | undefined): string | null {
 /** Formal complaints to the platform (LEG-02). */
 @Controller('complaints')
 export class ComplaintsController {
-  constructor(private readonly complaints: ComplaintsService) {}
+  constructor(
+    private readonly complaints: ComplaintsService,
+    // AI-09: a new complaint gets a topic, an urgency and a draft reply.
+    @Optional()
+    @Inject(AiModerationService)
+    private readonly aiModeration?: AiModerationService | null,
+  ) {}
 
   /** Anyone may complain; the answer carries the reference to quote. */
   @Post()
   @HttpCode(201)
-  create(
+  async create(
     @Body(new ZodBody(ComplaintCreate)) body: ComplaintInput,
     @Headers('authorization') authz?: string,
   ): Promise<{ reference: string }> {
-    return this.complaints.create(body, bearer(authz));
+    const out = await this.complaints.create(body, bearer(authz));
+    void this.aiModeration?.onComplaint(out.reference);
+    return out;
   }
 
   /** Ops: complaints, newest first. */

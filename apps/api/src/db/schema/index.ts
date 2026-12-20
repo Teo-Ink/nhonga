@@ -26,3 +26,4 @@ export * from './wallet.js';
 export * from './checkout.js';
 export * from './staff.js';
 export * from './deals.js';
+export * from './moderation.js';

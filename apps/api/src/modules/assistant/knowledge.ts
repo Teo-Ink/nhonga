@@ -60,6 +60,7 @@ Comprar
 - Propostas de preço: no anúncio há o botão "Quanto quer pagar?", e no Modo IA pode pedir preço a vários anunciantes de uma vez. O anunciante aceita, recusa ou responde com outro preço, que fica só para esse cliente durante 7 dias. A proposta não obriga ninguém: o negócio continua a ser combinado com o vendedor. O vendedor responde em Propostas de preço, na área do vendedor.
 - Pode guardar anúncios nos Favoritos e guardar uma pesquisa para receber aviso quando aparecerem anúncios novos.
 - Depois de falar com um vendedor pode deixar uma avaliação na loja dele.
+- Os anúncios e as fotos passam por verificações automáticas. Um anúncio com sinais de risco fica "Em revisão", escondido até a equipa o ver, normalmente no mesmo dia; o vendedor é avisado. Retirar um anúncio é sempre decisão de uma pessoa da equipa.
 - Anúncio suspeito ou problema com um vendedor: usar "Denunciar" no anúncio ou abrir uma reclamação na página Reclamações.
 
 Vender

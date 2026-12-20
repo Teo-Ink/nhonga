@@ -310,7 +310,12 @@ export const StaffAuditOut = z.object({
 });
 
 export const IdOut = z.object({ id: z.string() });
-export const ListingCreatedOut = z.object({ id: z.string(), slug: z.string() });
+// AI-09: 'pending_review' when the listing waits for the team before it shows.
+export const ListingCreatedOut = z.object({
+  id: z.string(),
+  slug: z.string(),
+  status: z.enum(['active', 'pending_review']).optional(),
+});
 export const OkOut = z.object({ ok: z.literal(true) });
 
 /** Every response schema, by name (OpenAPI components). */

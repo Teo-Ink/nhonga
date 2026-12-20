@@ -229,6 +229,8 @@ export function MyShopPanel() {
     active: t.st_active,
     sold: t.st_sold,
     archived: t.st_archived,
+    pending_review: t.st_review,
+    suspended: t.st_suspended,
   };
 
   return (

@@ -7,6 +7,7 @@ import type {
   AssistantProvider,
   ChatMessage,
   ChatReply,
+  ImageInput,
   ListingDraft,
   SearchQueryResult,
 } from './assistant.types.js';
@@ -360,6 +361,44 @@ export class AssistantService {
       // Degrade gracefully — the caller falls back to the raw text as the query.
       this.log.warn(`searchQuery upstream error: ${e instanceof Error ? e.message : e}`);
       return { query: text, configured: false };
+    }
+  }
+
+  /**
+   * One JSON judgement for moderation (AI-09): the system prompt carries the
+   * rules, `text` the case, `image` an optional photo. Null when the AI is not
+   * connected, over its monthly cap, slow (`timeoutMs`) or failing; callers
+   * then rely on the rules alone and never block on it.
+   */
+  async judge(
+    system: string,
+    text: string,
+    opts: { image?: ImageInput; timeoutMs?: number } = {},
+  ): Promise<string | null> {
+    if (!this.provider || this.overMonthlyCap()) return null;
+    const provider = this.provider;
+    const call = opts.image
+      ? provider.completeVision(system, text, opts.image)
+      : provider.complete(system, [{ role: 'user', content: text }]);
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const res = await Promise.race([
+        call,
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), opts.timeoutMs ?? 8000);
+        }),
+      ]);
+      if (!res) {
+        this.log.warn('judge timed out');
+        return null;
+      }
+      this.record(res.usage.inputTokens, res.usage.outputTokens);
+      return res.text;
+    } catch (e) {
+      this.log.warn(`judge upstream error: ${e instanceof Error ? e.message : e}`);
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 

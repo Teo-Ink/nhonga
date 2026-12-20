@@ -7,6 +7,8 @@ import {
   Header,
   Headers,
   HttpCode,
+  Inject,
+  Optional,
   Param,
   Patch,
   Post,
@@ -15,6 +17,7 @@ import {
 import { CatalogService } from './catalog.service.js';
 import type { PriceHint } from './price-hint.js';
 import { ModerationService, type ListingAlert } from './moderation.service.js';
+import { AiModerationService } from '../moderation/ai-moderation.service.js';
 import type {
   AttributeFilter,
   CategoryAttributeDto,
@@ -63,6 +66,9 @@ export class CatalogController {
   constructor(
     private readonly catalog: CatalogService,
     private readonly moderation: ModerationService,
+    @Optional()
+    @Inject(AiModerationService)
+    private readonly aiModeration?: AiModerationService | null,
   ) {}
 
   /** Team: listings to look at — reported, suspiciously cheap, or from a
@@ -192,7 +198,7 @@ export class CatalogController {
   create(
     @Body(new ZodBody(ListingInput)) body: CreateListingBody,
     @Headers('authorization') authz?: string,
-  ): Promise<{ id: string; slug: string }> {
+  ): Promise<{ id: string; slug: string; status: string }> {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): number =>
       typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
@@ -361,10 +367,13 @@ export class CatalogController {
   ): Promise<{ id: string }> {
     const reason = typeof body.reason === 'string' ? body.reason : '';
     const note = typeof body.note === 'string' ? body.note : undefined;
-    return this.catalog.createReport(idOrSlug, {
+    const out = await this.catalog.createReport(idOrSlug, {
       reason,
       ...(note !== undefined ? { note } : {}),
     });
+    // AI-09: the AI suggests what the team should do; never delays the reply.
+    void this.aiModeration?.onListingReport(idOrSlug);
+    return out;
   }
 }
 

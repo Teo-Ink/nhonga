@@ -34,6 +34,8 @@ import {
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import { dailyListingCap, limitsFor, RESTRICTED_ROOT_SLUGS } from '../subscriptions/plans.js';
 import { district, province } from '../../db/schema/identity.js';
+import { AiModerationService } from '../moderation/ai-moderation.service.js';
+import type { PhotoCheck } from '../moderation/photo-moderator.js';
 import { MediaService } from '../media/media.service.js';
 import { AuthService, type AuthUser } from '../auth/auth.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -100,6 +102,10 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     @Optional() @Inject(REDIS) redis?: RedisClient | null,
     // The raw Postgres client, for LISTEN/NOTIFY between API tasks.
     @Optional() @Inject(SQL_CLIENT) sqlClient?: Sql,
+    // AI-09: photo checks and the AI reading of new listings (optional in tests).
+    @Optional()
+    @Inject(AiModerationService)
+    private readonly moderation?: AiModerationService | null,
   ) {
     // Public catalogue answers are kept for a few seconds (ARC-01):
     //  - with Redis, in Redis, shared by every API task;
@@ -346,7 +352,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       attributes?: Record<string, string>;
     },
     sessionToken?: string | null,
-  ): Promise<{ id: string; slug: string }> {
+  ): Promise<{ id: string; slug: string; status: 'active' | 'pending_review' }> {
     // Publishing needs a verified account (P0-02): every listing belongs to a
     // person who confirmed their number, which is what makes a scam traceable
     // and a ban stick. The seller's shop is created on their first listing.
@@ -442,8 +448,13 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
 
     const photos = (input.photos ?? []).slice(0, 20);
     let sort = 0;
+    const photoChecks: PhotoCheck[] = [];
     for (const dataUrl of photos) {
       try {
+        // AI-09: a photo the check blocks is never stored or shown.
+        const check = await this.checkPhoto(dataUrl);
+        if (check) photoChecks.push(check);
+        if (check?.verdict === 'block') continue;
         const mediaId = await this.media.storeDataUrl(dataUrl);
         await this.db.insert(productImage).values({
           id: randomUUID(),
@@ -473,7 +484,19 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
 
     // GROW-08: a friend's first listing earns whoever invited them a highlight.
     if (firstListing) await rewardFirstListing(this.db, user.id).catch(() => {});
-    return { id: productId, slug };
+    // AI-09: rules and AI read the listing; high risk hides it until the team looks.
+    const review = this.moderation
+      ? await this.moderation.reviewListing(productId, photoChecks)
+      : { action: 'publish' as const };
+    return { id: productId, slug, status: review.action === 'hold' ? 'pending_review' : 'active' };
+  }
+
+  /** The photo check for a data URL, or null when it cannot be decoded. */
+  private async checkPhoto(dataUrl: string): Promise<PhotoCheck | null> {
+    if (!this.moderation) return null;
+    const m = /^data:[^;,]+;base64,(.+)$/.exec(dataUrl);
+    if (!m?.[1]) return null;
+    return this.moderation.checkPhoto(Buffer.from(m[1], 'base64'));
   }
 
   /** The vendor ids the signed-in user owns/manages (for ownership checks). */
@@ -731,6 +754,14 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     if (!vendorIds.includes(prod.vendorId)) {
       throw new ForbiddenException({ message: 'Este anúncio não é seu.' });
     }
+    // AI-09: a listing in review goes live only by the team's decision.
+    if (prod.status === 'pending_review' && status !== 'archived') {
+      throw new ForbiddenException({
+        message:
+          'Este anúncio está em revisão pela equipa do Nhonga. Será publicado depois de revisto.',
+        code: 'pending_review',
+      });
+    }
     // GROW-03: a listing the team took down stays down.
     if (prod.status === 'suspended') {
       throw new ForbiddenException({
@@ -824,12 +855,16 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
 
     // Full photo replacement: existing URLs are kept as-is; new data URLs are
     // stored as media. An empty list falls back to a generated placeholder.
+    const updateChecks: PhotoCheck[] = [];
     if (input.photos) {
       await this.db.delete(productImage).where(eq(productImage.productId, id));
       let sort = 0;
       for (const p of input.photos.slice(0, 6)) {
         let s3Key = p;
         if (p.startsWith('data:')) {
+          const check = await this.checkPhoto(p);
+          if (check) updateChecks.push(check);
+          if (check?.verdict === 'block') continue;
           try {
             s3Key = `/api/media/${await this.media.storeDataUrl(p)}`;
           } catch {
@@ -859,6 +894,10 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
+    // AI-09: an edit is read again (new words or photos can change the risk).
+    if (this.moderation && (input.title || input.description || updateChecks.length)) {
+      await this.moderation.reviewListing(id, updateChecks);
+    }
     return { slug: prod.slug };
   }
 

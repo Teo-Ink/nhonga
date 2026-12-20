@@ -350,6 +350,7 @@ module "api" {
     PAWAPAY_REQUIRE_SIGNED_CALLBACKS = "true"
     PAWAPAY_METHODS                  = "mpesa,emola"
     SMS_PROVIDER                     = var.sms_provider
+    PHOTO_MODERATION                 = "rekognition"
     SMS_SENDER_ID                    = "Nhonga"
   }
   secret_arns = merge(
@@ -521,4 +522,21 @@ moved {
 moved {
   from = terraform_data.anthropic_api_key_placeholder
   to   = module.secrets.terraform_data.put_optional_placeholder["ANTHROPIC_API_KEY"]
+}
+
+# AI-09: the API may ask Amazon Rekognition about a photo (PHOTO_MODERATION;
+# the call goes to eu-west-1, as Rekognition is not offered in Cape Town). DetectModerationLabels
+# takes the image bytes in the request and has no resource to scope to.
+resource "aws_iam_role_policy" "api_photo_moderation" {
+  name = "photo-moderation"
+  role = module.api.task_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "rekognition:DetectModerationLabels"
+      Resource = "*"
+    }]
+  })
 }

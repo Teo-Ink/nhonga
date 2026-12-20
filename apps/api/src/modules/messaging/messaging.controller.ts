@@ -8,10 +8,13 @@ import {
   Headers,
   HttpCode,
   HttpException,
+  Inject,
   NotFoundException,
+  Optional,
   Param,
   Post,
 } from '@nestjs/common';
+import { AiModerationService } from '../moderation/ai-moderation.service.js';
 import {
   MessagingError,
   MessagingService,
@@ -43,7 +46,13 @@ function toHttp(e: unknown): HttpException {
 /** In-app buyer↔seller messaging (I). */
 @Controller('conversations')
 export class MessagingController {
-  constructor(private readonly messaging: MessagingService) {}
+  constructor(
+    private readonly messaging: MessagingService,
+    // AI-09: reported messages go to the team's queue with the AI's reading.
+    @Optional()
+    @Inject(AiModerationService)
+    private readonly aiModeration?: AiModerationService | null,
+  ) {}
 
   /** Team: messages people reported or the scam rules flagged (AUD-14). */
   @Returns(ReportedMessagesOut)
@@ -193,12 +202,14 @@ export class MessagingController {
     const reason = typeof body.reason === 'string' ? body.reason : '';
     const note = typeof body.note === 'string' ? body.note : undefined;
     try {
-      return await this.messaging.report(
+      const out = await this.messaging.report(
         id,
         messageId,
         { reason, ...(note !== undefined ? { note } : {}) },
         bearer(authz),
       );
+      void this.aiModeration?.onMessageReport(messageId);
+      return out;
     } catch (e) {
       throw toHttp(e);
     }
