@@ -270,6 +270,9 @@ export function MyShopPanel() {
         <a className="accttab" href="/mensagens">
           {dash.tab_messages}
         </a>
+        <a className="accttab" href="/vender/propostas">
+          {dict.deals.menu_offers}
+        </a>
         <a className="accttab" href="/vender/planos">
           {dash.tab_payments}
         </a>

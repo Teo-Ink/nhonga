@@ -120,6 +120,24 @@ export const SHARED_RULES: readonly SharedRule[] = [
     by: 'client',
   },
   {
+    // AI-08: each Modo IA top 5 is a paid AI call and counts appearances.
+    name: 'ai_top',
+    method: 'POST',
+    pattern: /^\/deals\/ai-top\/?$/,
+    limit: 30,
+    windowSeconds: 3600,
+    by: 'ip',
+  },
+  {
+    // AI-08: price offers notify sellers, so they are capped like messages.
+    name: 'offer',
+    method: 'POST',
+    pattern: /^\/deals\/offers\/?$/,
+    limit: 20,
+    windowSeconds: 3600,
+    by: 'client',
+  },
+  {
     name: 'assistant',
     method: 'POST',
     pattern: /^\/assistant\//,

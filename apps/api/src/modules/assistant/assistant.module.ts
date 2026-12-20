@@ -5,5 +5,6 @@ import { AssistantService } from './assistant.service.js';
 @Module({
   controllers: [AssistantController],
   providers: [AssistantService],
+  exports: [AssistantService],
 })
 export class AssistantModule {}

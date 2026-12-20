@@ -10,7 +10,13 @@ import type { AppConfig } from '../../config/config.schema.js';
 import { AuthService } from '../auth/auth.service.js';
 import { PromotionsService } from '../promotions/promotions.service.js';
 import { PACKAGES, packageById, type WalletPackage } from './packages.js';
-import { limitsFor, periodPriceCents, planByCode } from '../subscriptions/plans.js';
+import {
+  AI_VISIBILITY,
+  aiVisibilityPriceCents,
+  limitsFor,
+  periodPriceCents,
+  planByCode,
+} from '../subscriptions/plans.js';
 
 export { packageById, type WalletPackage };
 
@@ -31,6 +37,8 @@ export interface WalletView {
   /** "Loja Pro" subscription: active flag + expiry (ISO) when active. */
   isPro: boolean;
   proUntil: string | null;
+  /** "Visibilidade IA" (AI-08) active until, or null. */
+  aiUnlimitedUntil: string | null;
   transactions: WalletTx[];
   /** Nhonga Pro plan code while the plan is active, else null. */
   proPlan: string | null;
@@ -167,6 +175,7 @@ export class WalletService {
         .select({
           proUntil: vendor.proUntil,
           proPlan: vendor.proPlan,
+          aiUntil: vendor.aiUnlimitedUntil,
           boostCredits: vendor.boostCredits,
           giftBoosts: vendor.giftBoosts,
         })
@@ -188,6 +197,8 @@ export class WalletService {
       points: w?.points ?? 0,
       isPro: proActive,
       proUntil: proActive ? v!.proUntil!.toISOString() : null,
+      aiUnlimitedUntil:
+        v?.aiUntil != null && v.aiUntil.getTime() > Date.now() ? v.aiUntil.toISOString() : null,
       proPlan: proActive ? (planByCode(v!.proPlan ?? 'pro_loja')?.code ?? null) : null,
       boostCredits: (proActive ? (v!.boostCredits ?? 0) : 0) + (v?.giftBoosts ?? 0),
       listingLimit: limits.listingLimit,
@@ -214,6 +225,7 @@ export class WalletService {
         points: 0,
         isPro: false,
         proUntil: null,
+        aiUnlimitedUntil: null,
         proPlan: null,
         boostCredits: 0,
         listingLimit: limitsFor(null, null).listingLimit,
@@ -415,6 +427,45 @@ export class WalletService {
       amountCents: -price,
       points: 0,
       description: `${plan.namePt} (${months * PRO_DAYS} dias)`,
+    });
+    return this.snapshot(v.id, v.name);
+  }
+
+  /**
+   * "Visibilidade IA" (AI-08): no monthly limit in the Modo IA top 5. Paid from
+   * the wallet like a Pro plan; adds 30 days per month bought to what is left.
+   */
+  async buyAiVisibility(
+    token: string | null,
+    months: number = 1,
+    immediateStart = false,
+  ): Promise<WalletView> {
+    const v = await this.requireVendor(token);
+    const price = aiVisibilityPriceCents(months);
+    if (price === undefined) throw new BadRequestException('Período inválido.');
+    await this.ensureWallet(v.id);
+    if (!(await this.debit(v.id, price, 0))) {
+      throw new BadRequestException('Saldo insuficiente. Carregue a sua conta.');
+    }
+    const row = (
+      await this.db
+        .select({ until: vendor.aiUnlimitedUntil })
+        .from(vendor)
+        .where(eq(vendor.id, v.id))
+    )[0];
+    const now = Date.now();
+    const base = row?.until != null && row.until.getTime() > now ? row.until.getTime() : now;
+    await this.db
+      .update(vendor)
+      .set({ aiUnlimitedUntil: new Date(base + months * AI_VISIBILITY.days * 86_400_000) })
+      .where(eq(vendor.id, v.id));
+    await this.db.insert(walletTransaction).values({
+      vendorId: v.id,
+      kind: 'spend',
+      immediateStart,
+      amountCents: -price,
+      points: 0,
+      description: `${AI_VISIBILITY.namePt} (${months * AI_VISIBILITY.days} dias)`,
     });
     return this.snapshot(v.id, v.name);
   }

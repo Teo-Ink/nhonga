@@ -125,8 +125,17 @@ export function SearchBox({
     window.location.href = `/pesquisa?${p.toString()}`;
   }
 
+  // AI-08: AI mode shows the best five on their own page.
+  function goAiTop(sentence: string) {
+    window.location.href = `/ia?q=${encodeURIComponent(sentence.slice(0, 500))}`;
+  }
+
   // Send speech text or a photo to the AI search endpoint and navigate.
   async function runAiSearch(payload: { text?: string; image?: string }) {
+    if (ai && payload.text) {
+      goAiTop(payload.text);
+      return;
+    }
     setAiState('thinking');
     try {
       const res = await fetch('/api/search/ai', {
@@ -281,9 +290,10 @@ export function SearchBox({
         onSubmit={(e) => {
           // AI mode: the sentence goes to the AI, which turns it into a search
           // with filters. An empty box searches as usual.
+          // AI-08: a sentence in AI mode opens the top 5 page.
           if (ai && q.trim()) {
             e.preventDefault();
-            void runAiSearch({ text: q.trim() });
+            goAiTop(q.trim());
           }
         }}
       >

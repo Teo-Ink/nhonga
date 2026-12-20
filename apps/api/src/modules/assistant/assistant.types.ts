@@ -51,6 +51,8 @@ export interface SearchQueryResult {
   readonly maxPriceCents?: number;
   /** price_asc | price_desc | newest, when the request asked for an order. */
   readonly sort?: string;
+  /** A town or district named in the request (e.g. "Bilene"), as written. */
+  readonly place?: string;
   /** False when no ANTHROPIC_API_KEY is set. */
   readonly configured: boolean;
 }

@@ -129,6 +129,7 @@ export const WalletOut = z.object({
   points: z.number().int(),
   isPro: z.boolean(),
   proUntil: iso.nullable(),
+  aiUnlimitedUntil: iso.nullable(),
   proPlan: z.string().nullable(),
   boostCredits: z.number().int(),
   listingLimit: z.number().int().nullable(),

@@ -91,6 +91,14 @@ export default function TermsPage() {
         exemplo, contas criadas pela mesma pessoa).
       </p>
       <p>
+        No «Modo IA», o Nhonga mostra os 5 anúncios que melhor correspondem ao pedido. As lojas sem
+        plano pago aparecem nesses 5 resultados até 3 vezes por mês (cada pessoa que vê conta uma
+        vez por mês); avisamos a loja de quantas vezes lhe restam. Com a «Visibilidade IA» (200 MT
+        por 30 dias, paga com o saldo da carteira) ou com um plano «Nhonga Pro», a loja aparece sem
+        esse limite. Este limite só se aplica ao «Modo IA»: os anúncios continuam na pesquisa
+        normal, nas categorias e na página da loja. A ordem dos resultados não é garantida.
+      </p>
+      <p>
         O saldo da carteira e os pontos só podem ser usados em serviços do Nhonga, não são
         convertíveis em dinheiro e não rendem juros. Os preços são apresentados em meticais (MT),
         com IVA incluído. Pode cancelar a compra de um serviço pago no prazo de 7 dias a contar da
@@ -105,6 +113,16 @@ export default function TermsPage() {
         carregamento; pagamos o reembolso em 30 dias no máximo. Bónus e pontos oferecidos não são
         reembolsáveis. Isto não limita o direito de livre resolução nem outros direitos que a lei
         lhe dê como consumidor.
+      </p>
+
+      <h3>Propostas de preço</h3>
+      <p>
+        Pode propor ao anunciante um preço mais baixo do que o do anúncio. O anunciante pode
+        aceitar, recusar ou responder com outro preço. O preço aceite ou respondido é mostrado só a
+        si, no anúncio, durante 7 dias, e não muda o preço para as outras pessoas. Uma proposta não
+        obriga nenhuma das partes a fazer o negócio: o pagamento, a entrega e as condições continuam
+        a ser combinados diretamente entre si e o anunciante. Não envie propostas em massa nem
+        propostas que não pensa cumprir.
       </p>
 
       <h2>5. Mensagens e conduta</h2>
