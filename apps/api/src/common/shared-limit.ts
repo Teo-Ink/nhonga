@@ -40,6 +40,17 @@ export const SHARED_RULES: readonly SharedRule[] = [
     by: 'client',
   },
   {
+    // AUD-33: every edit that changes photos or text runs the photo check and
+    // the AI reading again, which cost money; a seller fixing a listing needs
+    // far fewer than this.
+    name: 'edit',
+    method: 'PATCH',
+    pattern: /^\/catalog\/products\/[^/]+\/?$/,
+    limit: 60,
+    windowSeconds: 3600,
+    by: 'client',
+  },
+  {
     // GROW-07: one import is up to 100 listings; the daily cap still applies.
     name: 'import',
     method: 'POST',
