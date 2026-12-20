@@ -36,7 +36,7 @@ import { t } from '@/lib/i18n';
 const WA_OFFER_KEY = 'nhonga.wa-offer';
 
 /** Why a message is reported (AUD-14), in the order shown. */
-const REPORT_REASONS: ReadonlyArray<[MessageReportReason, string]> = [
+const REPORT_REASONS: readonly [MessageReportReason, string][] = [
   ['scam', 'Burla'],
   ['offensive', 'Ofensiva'],
   ['spam', 'Spam'],

@@ -125,4 +125,10 @@ describe('limitScale', () => {
     expect(refused.out.headers['RateLimit-Remaining']).toBe('0');
     expect(refused.out.headers['RateLimit-Reset']).toBe(String(wait));
   });
+
+  it('caps listing edits, which run the paid photo and AI checks (AUD-33)', () => {
+    expect(matchRule('PATCH', '/catalog/products/abc')?.name).toBe('edit');
+    expect(matchRule('PATCH', '/catalog/products/abc/status')).toBeNull();
+    expect(matchRule('PATCH', '/catalog/products/abc')?.limit).toBe(60);
+  });
 });
