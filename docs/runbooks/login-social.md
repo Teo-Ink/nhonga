@@ -10,9 +10,13 @@ Google ou Facebook. Os botões só aparecem para os fornecedores configurados.
 - Uma conta Google/Facebook desconhecida abre sempre uma conta Nhonga **nova**.
   Para usar a mesma conta com o telefone e com o Google, a pessoa liga-os em
   Conta → Privacidade e conta → Formas de entrar.
-- Quem entra só com Google/Facebook pode navegar, guardar favoritos e enviar
-  mensagens. Para **publicar anúncios** e para **alertas por SMS** tem de
-  confirmar um número de telefone (código por SMS).
+- **Desde 20 Dez 2026 toda a conta tem número confirmado** (ver
+  `codigo-de-acesso.md`). Na primeira entrada com Google, Facebook ou Apple a
+  pessoa confirma o número por SMS antes de poder usar a conta (a API responde
+  `phone_required` a tudo o resto). Se esse número já tiver conta Nhonga, o
+  Google/Facebook/Apple fica ligado a essa conta e a conta vazia acabada de
+  abrir é fechada. Contas antigas só com Google/Facebook confirmam o número na
+  próxima entrada; nada é apagado.
 - Não se pode desligar a única forma de entrar numa conta.
 - Não guardamos nenhum token do Google ou do Facebook, só o identificador e o
   e-mail.
@@ -74,6 +78,32 @@ aws ecs update-service --region af-south-1 --cluster nhonga-<env> --service api 
 
 Confirmar: `https://api-<env>…/v1/auth/social/providers` devolve
 `{"providers":["google","facebook"]}` e os botões aparecem em `/entrar`.
+
+### Entrar com a Apple (só na app do iPhone)
+
+A App Store exige "Entrar com a Apple" quando a app oferece Google ou Facebook
+(regra 4.8). Na app do iPhone, Google e Facebook só aparecem ao lado do botão
+da Apple.
+
+Feito por si, no Apple Developer (o Claude não entra em contas por si):
+
+1. Em _Certificates, Identifiers & Profiles_ → _Identifiers_ → `mz.co.nhonga.app`,
+   active a capacidade **Sign in with Apple**.
+2. Gere um novo _build_ com EAS (a app já declara `usesAppleSignIn`); o EAS
+   atualiza o perfil de aprovisionamento.
+3. Ponha o identificador da app no segredo da API:
+
+```
+aws secretsmanager put-secret-value --region af-south-1 --secret-id "nhonga-<env>/APPLE_CLIENT_IDS" --secret-string "mz.co.nhonga.app"
+```
+
+Não é precisa chave privada da Apple: a app envia o _identity token_ da Apple
+e a API confere a assinatura com as chaves públicas da Apple
+(`https://appleid.apple.com/auth/keys`), o destinatário (`mz.co.nhonga.app`),
+a validade e o _nonce_. Só se um dia se quiser a Apple no site é que é preciso
+um _Services ID_ e uma chave.
+
+Confirmar: `…/v1/auth/social/providers` devolve `"apple": true`.
 
 ## Diagnóstico
 

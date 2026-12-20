@@ -49,6 +49,9 @@ data "aws_iam_policy_document" "deploy" {
       "dynamodb:*",
       "servicediscovery:*",
       "scheduler:*", # EventBridge Scheduler (production's nightly database stop, OPS-17)
+      # Sign-in codes by SMS and their spend alert (modules/cognito, 20 Dec 2026).
+      "cognito-idp:*",
+      "budgets:*",
     ]
     resources = ["*"]
   }

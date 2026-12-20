@@ -118,6 +118,11 @@ variable "sms_live" {
   default     = false
   description = "true: sign-in codes go out by real SMS (SMS_GATEWAY_TOKEN must be set). false: the code is shown on screen."
 }
+variable "cognito_sms" {
+  type        = bool
+  default     = false
+  description = "true: sign-in codes go by real SMS from the staging Cognito pool (while the account is in the SMS sandbox, only to verified numbers). false: simulated, the code is shown on screen to the team's numbers."
+}
 variable "sms_provider" {
   type        = string
   default     = "generic"
@@ -200,9 +205,12 @@ module "secrets" {
     "GOOGLE_CLIENT_SECRET",
     "FACEBOOK_APP_ID",
     "FACEBOOK_APP_SECRET",
-    # Sign-in code by WhatsApp (AUTH-12); off until real values are put.
+    # WhatsApp Business: alerts and notices only. Sign-in codes come by SMS
+    # from Cognito (module "cognito", 20 Dec 2026).
     "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_ACCESS_TOKEN",
+    # Sign in with Apple on the iPhone app: the app's bundle id.
+    "APPLE_CLIENT_IDS",
     # App Store / Google Play reviewers sign in with one test number and a
     # fixed code, "841234567:123456" (runbooks/lojas-de-apps.md); off while
     # the placeholder is there.
@@ -320,6 +328,12 @@ module "api" {
     PAYMENTS_MODE  = var.payments_live ? "live" : "mock"
     CHECKOUT_MODE  = var.payments_live ? "live" : "mock"
     SMS_MODE       = var.sms_live ? "live" : "mock"
+
+    # Sign-in codes: Cognito SMS or the simulator (var.cognito_sms).
+    OTP_PROVIDER         = var.cognito_sms ? "cognito" : "mock"
+    COGNITO_USER_POOL_ID = module.cognito.user_pool_id
+    COGNITO_CLIENT_ID    = module.cognito.client_id
+
     LOG_LEVEL      = "debug"
     APP_VERSION    = var.image_tag
     MEDIA_BUCKET   = module.media.bucket
@@ -355,9 +369,10 @@ module "api" {
   }
   secret_arns = merge(
     {
-      DATABASE_URL      = module.secrets.database_url_arn
-      ADMIN_API_TOKEN   = module.secrets.admin_api_token_arn
-      OTP_DEV_ALLOWLIST = module.secrets.otp_dev_allowlist_arn
+      DATABASE_URL          = module.secrets.database_url_arn
+      ADMIN_API_TOKEN       = module.secrets.admin_api_token_arn
+      OTP_DEV_ALLOWLIST     = module.secrets.otp_dev_allowlist_arn
+      COGNITO_CLIENT_SECRET = module.cognito.client_secret_arn
     },
     module.secrets.optional_arns,
   )
@@ -410,6 +425,17 @@ module "web" {
     # without a link and marked "em breve". Never set this in production.
     APP_BADGES_PREVIEW = "1"
   }
+}
+
+# Staging's own Cognito pool (never shared with production or other platforms).
+module "cognito" {
+  source          = "../../modules/cognito"
+  project         = local.project
+  environment     = local.env
+  region          = var.region
+  task_role_name  = module.api.task_role_name
+  alarm_topic_arn = module.alarms.topic_arn
+  api_log_group   = module.api.log_group
 }
 
 module "alarms" {

@@ -289,3 +289,24 @@ late sweep exists for is a buyer who approves on their handset after our 3-minut
 money leaves their wallet and our UI said "expired". Without that job, that is a debited customer
 with no order — the worst outcome the system can produce, and the one that generates the story that
 spreads.
+
+### D-27 · Sign-in codes by SMS from Amazon Cognito; every account has a confirmed phone ✅ **DECIDED 2026-12-20**
+
+**Decided (owner):** one sign-in standard for Nhonga, Bequissa and Camilink. Phone number + SMS
+one-time code is the only way to open an account and the main way to sign in; no passwords. The
+codes come from Amazon Cognito passwordless sign-in (`SMS_OTP` first factor, `ALLOW_USER_AUTH`,
+Essentials plan) in a user pool for Nhonga alone, in af-south-1 (same region as the rest of the
+personal data, D-16). The API drives Cognito server-side (admin operations, client secret) and
+keeps issuing Nhonga's own sessions. Google and Facebook stay optional, Sign in with Apple is
+added on the iPhone; an account opened with any of them must confirm a number by SMS before it can
+be used, and when that number already has an account the provider is linked to it. WhatsApp no
+longer sends codes (alerts and notices only). Limits: 3 codes per number per hour, 10 per day, a
+daily platform cap with an alarm, `+258` numbers only. Existing accounts without a confirmed number
+are asked for one at their next sign-in; nothing is deleted.
+**Why:** one identity rule across the three platforms; a phone confirmed by SMS is what makes a
+seller traceable and a ban stick (D-04, P0-02); Cognito handles code generation, delivery and
+checking without an SMS aggregator contract; WhatsApp delivery could not be confirmed.
+**Replaces:** AUTH-12/AUTH-13 (WhatsApp first, SMS by aggregator). Runbook:
+`docs/runbooks/codigo-de-acesso.md`.
+**Reversal cost:** moderate — the API keeps a provider seam (`SmsOtpSender`), so another sender
+can replace Cognito without touching the flows or the clients.

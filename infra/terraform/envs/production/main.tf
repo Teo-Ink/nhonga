@@ -141,6 +141,18 @@ variable "paused" {
   description = "Run nothing in production (0 tasks, no scheduled jobs, database stopped nightly). False to publish."
 }
 
+variable "sms_monthly_spend_limit_usd" {
+  type        = number
+  default     = 0
+  description = "Monthly SMS spend limit for the account in af-south-1 (Cognito sign-in codes). 0: leave AWS's setting (1 USD for a new account) alone. Raise it after AWS approves the quota increase (docs/runbooks/codigo-de-acesso.md)."
+}
+
+variable "sms_budget_usd" {
+  type        = number
+  default     = 50
+  description = "Monthly AWS Budgets alert for SMS charges (e-mail to alarm_email at 80% and 100%)."
+}
+
 variable "alarm_email" {
   type        = string
   default     = ""
@@ -232,9 +244,13 @@ module "secrets" {
     "GOOGLE_CLIENT_SECRET",
     "FACEBOOK_APP_ID",
     "FACEBOOK_APP_SECRET",
-    # Sign-in code by WhatsApp (AUTH-12); off until real values are put.
+    # WhatsApp Business: alerts and notices only. Sign-in codes come by SMS
+    # from Cognito (module "cognito", 20 Dec 2026).
     "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_ACCESS_TOKEN",
+    # Sign in with Apple on the iPhone app: the app's bundle id,
+    # "mz.co.nhonga.app" (docs/runbooks/login-social.md).
+    "APPLE_CLIENT_IDS",
     # App Store / Google Play reviewers sign in with one test number and a
     # fixed code, "841234567:123456" (runbooks/lojas-de-apps.md); off while
     # the placeholder is there.
@@ -380,6 +396,14 @@ module "api" {
     # The scheduled jobs task runs the periodic jobs, not the api (ARC-02).
     JOBS_IN_API = "false"
 
+    # Sign-in codes by SMS from Amazon Cognito (module "cognito"). The client
+    # secret is in secret_arns below. Limits: 3 per number per hour, 10 per
+    # day (code defaults), and this daily cap for the whole platform, which
+    # raises the "otp-daily-cap" alarm.
+    COGNITO_USER_POOL_ID = module.cognito.user_pool_id
+    COGNITO_CLIENT_ID    = module.cognito.client_id
+    OTP_MAX_GLOBAL_DAY   = "3000"
+
     # Retention periods of the privacy policy, in days; 0 or unset keeps the
     # records for ever (PRIV-01). Sign-in codes and sessions that have already
     # expired are technical records. RETAIN_MESSAGES_DAYS stays unset until the
@@ -392,8 +416,9 @@ module "api" {
   }
   secret_arns = merge(
     {
-      DATABASE_URL    = module.secrets.database_url_arn
-      ADMIN_API_TOKEN = module.secrets.admin_api_token_arn
+      DATABASE_URL          = module.secrets.database_url_arn
+      ADMIN_API_TOKEN       = module.secrets.admin_api_token_arn
+      COGNITO_CLIENT_SECRET = module.cognito.client_secret_arn
     },
     module.secrets.external_arns,
     module.secrets.optional_arns,
@@ -462,6 +487,22 @@ module "dashboard" {
   cluster_name                = aws_ecs_cluster.this.name
   db_identifier               = module.database.identifier
   alarm_arns                  = concat(module.alarms.alarm_arns, module.scheduled_jobs.alarm_arns)
+}
+
+# Sign-in codes by SMS from Amazon Cognito (sign-in standard, 20 Dec 2026):
+# Nhonga's own user pool, passwordless, SMS_OTP first factor, in af-south-1.
+module "cognito" {
+  source          = "../../modules/cognito"
+  project         = local.project
+  environment     = local.env
+  region          = var.region
+  task_role_name  = module.api.task_role_name
+  alarm_topic_arn = module.alarms.topic_arn
+  api_log_group   = module.api.log_group
+
+  sms_monthly_spend_limit_usd = var.sms_monthly_spend_limit_usd
+  budget_monthly_usd          = var.sms_budget_usd
+  budget_email                = var.alarm_email
 }
 
 # Scheduled jobs run as one task of the api image, not on timers inside every

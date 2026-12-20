@@ -1,103 +1,106 @@
-# Código de acesso por WhatsApp e SMS (AUTH-12)
+# Código de acesso por SMS (Amazon Cognito)
 
-Quem entra com o número de telemóvel recebe um código de 6 dígitos. O Nhonga
-envia-o **primeiro pelo WhatsApp** e, se a pessoa pedir ou o WhatsApp recusar,
-**por SMS**. Enquanto nada disto estiver configurado, o ambiente de testes
-mostra o código no ecrã e só aceita os números da equipa.
+**Decisão de 20 Dez 2026 (Teofilo):** uma só regra de entrada para o Nhonga, a
+Bequissa e a Camilink.
 
-| Canal    | Custo por código (aprox.)                        | O que é preciso                                   |
-| -------- | ------------------------------------------------ | ------------------------------------------------- |
-| WhatsApp | 0,004 USD (tabela da Meta, "Rest of Africa")     | Conta WhatsApp Business, número, modelo aprovado  |
-| SMS      | 0,04 a 0,25 USD, conforme fornecedor e operadora | Conta num agregador, remetente "Nhonga" registado |
+- Toda a conta tem um número de telemóvel **confirmado por SMS**. Criar conta
+  e entrar faz-se com o número e um código por SMS. **Não há palavras-passe.**
+- O SMS é enviado pelo **Amazon Cognito** (entrada sem palavra-passe, `SMS_OTP`,
+  plano _Essentials_), num _user pool_ só do Nhonga.
+- **Google e Facebook continuam opcionais.** Na primeira entrada com Google ou
+  Facebook pede-se o número e confirma-se por SMS antes de a conta poder ser
+  usada. Se esse número já tiver conta Nhonga, o Google/Facebook fica ligado a
+  essa conta. No iPhone há também **Entrar com a Apple**, com o mesmo passo.
+- **O WhatsApp nunca envia códigos.** Fica só para alertas e avisos.
+- Contas antigas sem número confirmado: na próxima entrada pede-se o número.
+  **Nada é apagado.**
 
-Os preços mudam; confirme na tabela da Meta e na do fornecedor antes de contar
-com eles.
+## 1. Como funciona
 
-**Decisão de 20 Dez 2026 (AUTH-13):** o lançamento usa só o WhatsApp. Sem contrato
-de SMS, a página de entrada não mostra o botão «SMS» e, se o WhatsApp recusar o
-número, a pessoa é convidada a entrar com Google ou Facebook. Quando houver um
-fornecedor de SMS, basta configurá-lo (secção 2): o botão volta sozinho.
+1. A pessoa escreve o número (+258 8x xxx xxxx; números de outros países são
+   recusados).
+2. A API confere os limites (secção 3), cria no Cognito o utilizador desse
+   número se ainda não existir (sem palavra-passe, sem mensagem de convite) e
+   pede ao Cognito o código. O Cognito envia o SMS:
+   `Nhonga: o seu código é 12345678` (8 dígitos).
+3. A pessoa escreve o código; a API pergunta ao Cognito se está certo e, se
+   estiver, abre a sessão do Nhonga como antes. A API guarda só a sessão do
+   Cognito para essa resposta, nunca o código.
 
-## 1. WhatsApp
+Só a API fala com o Cognito (operações _admin_, com o papel IAM da tarefa e o
+segredo do cliente), por isso ninguém consegue pedir SMS sem passar pelos
+limites.
 
-Feito por si, na Meta (o Claude não entra em contas por si):
+Fora de produção, sem Cognito configurado (ou com `OTP_PROVIDER=mock`), o
+código é simulado: aparece no ecrã (6 dígitos) e só os números de
+`OTP_DEV_ALLOWLIST` podem entrar. Em produção a API **recusa arrancar** sem o
+Cognito.
 
-1. Em business.facebook.com, no portfólio usado para o login com Facebook,
-   crie uma **conta WhatsApp Business** e associe um **número de telefone que
-   não esteja em uso na app WhatsApp** (pode ser um número novo da empresa).
-2. No Gestor do WhatsApp, crie um **modelo** com:
-   - Categoria: **Autenticação**
-   - Nome: `codigo_de_acesso`
-   - Idioma: **Português (PT)** (`pt_PT`)
-   - Botão: **Copiar código**
-   - Opcional: aviso de segurança e validade de 10 minutos
-     Aguarde a aprovação (costuma ser rápida para modelos de autenticação).
-3. Crie um **utilizador de sistema** com acesso à conta WhatsApp e gere um
-   **token permanente** com as permissões `whatsapp_business_messaging` e
-   `whatsapp_business_management`.
-4. Copie o **ID do número de telefone** (não é o número; é um identificador
-   numérico mostrado na configuração da API).
+O número de teste das lojas de apps (`STORE_REVIEW_LOGIN`) continua: não
+recebe SMS e usa o código fixo.
 
-Depois, no seu terminal (cmd, aspas duplas), para o staging:
+## 2. O que o Terraform cria (`infra/terraform/modules/cognito`)
 
-```
-aws secretsmanager put-secret-value --region af-south-1 --secret-id "nhonga-staging/WHATSAPP_PHONE_NUMBER_ID" --secret-string "O_ID_DO_NUMERO"
-aws secretsmanager put-secret-value --region af-south-1 --secret-id "nhonga-staging/WHATSAPP_ACCESS_TOKEN" --secret-string "O_TOKEN"
-aws ecs update-service --region af-south-1 --cluster nhonga-staging --service api --force-new-deployment
-```
+- O _user pool_ `nhonga-<ambiente>` em **af-south-1** (Cidade do Cabo): plano
+  _Essentials_, número como nome de utilizador, `SMS_OTP` como primeiro fator,
+  texto do SMS em português.
+- O cliente da API, com segredo, só `ALLOW_USER_AUTH`. O segredo vai para o
+  Secrets Manager (`nhonga-<ambiente>/COGNITO_CLIENT_SECRET`).
+- O papel IAM com que o Cognito envia o SMS e a permissão da API sobre o pool.
+- O alarme `otp-daily-cap` (limite diário da plataforma atingido).
+- Em produção: um orçamento AWS Budgets para o SMS (e-mail para `alarm_email`
+  a 80% e 100%) e, quando `sms_monthly_spend_limit_usd` > 0, o limite mensal de
+  gasto de SMS da conta em af-south-1.
 
-Não cole o token no chat. Os dois segredos só existem depois do primeiro
-`terraform apply` que os cria (o merge deste trabalho faz isso).
+**Porque af-south-1 e não eu-west-1 (como a Bequissa):** o Cognito existe na
+Cidade do Cabo e envia o SMS a partir da mesma região, por isso os números de
+telefone ficam junto dos outros dados pessoais do Nhonga (D-16). A Bequissa usa
+eu-west-1 porque o resto dela está lá. Se ao aplicar a AWS disser que o plano
+_Essentials_ ou a entrada sem palavra-passe não está disponível em af-south-1,
+diga ao Claude: muda-se só a região do módulo.
 
-Se o modelo tiver outro nome ou idioma, defina as variáveis de ambiente
-`WHATSAPP_OTP_TEMPLATE` e `WHATSAPP_OTP_LANGUAGE` no serviço da API.
+Se a AWS recusar o primeiro fator só com `SMS_OTP` (pedindo `PASSWORD`), ponha
+`first_auth_factors = ["PASSWORD", "SMS_OTP"]` no módulo: o cliente da API não
+permite palavras-passe, por isso ninguém fica com uma.
 
-### Como confirmar
+## 3. Limites
 
-- `GET https://api-staging.nhonga.co.mz/v1/auth/otp/channels` devolve
-  `{"channels":["whatsapp","sms"]}`.
-- Em `/entrar` o botão passa a dizer "Receber código no WhatsApp".
-- Nos registos da API aparece `otp_sent channel=whatsapp`; uma recusa aparece
-  como `whatsapp_otp_failed status=… code=…` (o código é o da Meta).
+| Limite                       | Valor            | Variável                      |
+| ---------------------------- | ---------------- | ----------------------------- |
+| Espera entre dois códigos    | 60 s             | `OTP_RESEND_COOLDOWN_SECONDS` |
+| Códigos por número por hora  | 3                | `OTP_MAX_PER_NUMBER_HOUR`     |
+| Códigos por número por dia   | 10               | `OTP_MAX_PER_NUMBER_DAY`      |
+| Códigos por hora, plataforma | 500 (alarme)     | `OTP_MAX_GLOBAL_HOUR`         |
+| Códigos por dia, plataforma  | 3000 (alarme)    | `OTP_MAX_GLOBAL_DAY`          |
+| Pedidos por IP no site       | 20 em 10 minutos | (BFF do site)                 |
+| Tentativas por código        | 5                |                               |
 
-### Limites a conhecer
+Os alarmes chamam-se `otp-global-limit` (por hora) e `otp-daily-cap` (por dia).
+O código nunca é escrito nos registos e o número aparece só pelos três últimos
+dígitos.
 
-- A Meta aceita a mensagem mesmo que o número não tenha WhatsApp; a falha chega
-  mais tarde. Por isso a página mostra sempre "Não chegou? Receber por SMS".
-- Uma conta nova começa com um limite diário de destinatários, que sobe com o
-  uso e com a verificação do negócio.
+## 4. O que só o Teofilo pode fazer (na consola AWS)
 
-## 2. SMS
+O Claude não altera recursos AWS. Antes do lançamento público:
 
-1. Abra conta num agregador com rotas para a Vodacom, a Movitel e a Tmcel.
-2. Peça o registo do remetente alfanumérico **Nhonga**. As operadoras pedem a
-   licença da empresa e demoram cerca de duas semanas.
-3. Guarde as credenciais no Secrets Manager e escolha o adaptador:
+1. **Bootstrap:** aplicar `infra/terraform/bootstrap` (o papel de deploy passa a
+   poder criar `cognito-idp` e `budgets`).
+2. **Terraform apply** do staging e depois da produção (pelo workflow).
+3. **Sair da _sandbox_ de SMS** em af-south-1: consola _AWS End User Messaging
+   SMS_ → pedido de acesso de produção. Enquanto estiver na _sandbox_, só os
+   números verificados recebem SMS.
+4. **Permitir Moçambique** (país de destino +258) nas definições de SMS e, se
+   pedido, registar o remetente.
+5. **Ver o preço por SMS para Moçambique** na tabela de preços do _End User
+   Messaging SMS_ e anotá-lo aqui.
+6. **Subir o limite mensal de gasto de SMS** (começa em 1 USD): pedido de
+   aumento de quota; depois pôr `sms_monthly_spend_limit_usd` no Terraform.
+7. **Staging:** para testar SMS reais, `cognito_sms = true`; para continuar com
+   o código no ecrã, deixar `false`.
 
-| Fornecedor | `SMS_PROVIDER` | `SMS_GATEWAY_TOKEN`         | `SMS_GATEWAY_URL`          |
-| ---------- | -------------- | --------------------------- | -------------------------- |
-| BudgetSMS  | `budgetsms`    | `utilizador:userid:handle`  | não é preciso              |
-| Outro      | `generic`      | token (enviado como Bearer) | endereço que aceita o POST |
+## 5. Privacidade
 
-O adaptador `generic` envia `POST` com `{ "to", "message", "from" }` em JSON. Se
-o fornecedor escolhido usar outro formato (por exemplo a eSMS Africa, cuja
-documentação da API não estava pública quando isto foi escrito), é preciso um
-adaptador próprio: peça-o com a documentação do fornecedor.
-
-Em produção o SMS tem de estar ligado (`SMS_MODE=live`); a API recusa arrancar
-sem o token. No staging o SMS continua simulado até se mudar `SMS_MODE`.
-
-## 3. Proteções que já existem
-
-- 60 segundos entre dois códigos para o mesmo número; 5 por janela de 10
-  minutos e 10 por dia por número; 500 por hora no total (alarme
-  `otp_global_limit_reached`).
-- 20 pedidos por IP em 10 minutos no site.
-- O código nunca é escrito nos registos, e o número aparece só pelos três
-  últimos dígitos.
-
-## 4. Privacidade
-
-Ao ligar o WhatsApp, a Meta passa a tratar o número de telemóvel de quem pede o
-código; ao ligar o SMS, o agregador também. Acrescente os dois à Política de
-Privacidade e ao dossier do INTIC antes de ligar em produção.
+O número de telemóvel de quem pede o código passa a ser tratado pela AWS
+(Cognito e End User Messaging) em af-south-1. Acrescente-o à Política de
+Privacidade e ao dossier do INTIC antes de ligar em produção. A Meta (WhatsApp)
+deixa de receber números para códigos; continua a recebê-los para alertas.
