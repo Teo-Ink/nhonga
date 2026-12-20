@@ -1,5 +1,5 @@
-// BFF: how this environment can send a sign-in code (AUTH-12): WhatsApp, SMS
-// or both. Public and static until the next deploy.
+// BFF: how sign-in codes are sent. SMS only since 20 Dec 2026 (Cognito); kept
+// for pages cached before the change. Public and static until the next deploy.
 import { apiFetch, withApi } from '../../../../lib/bff';
 
 async function handleGET(): Promise<Response> {

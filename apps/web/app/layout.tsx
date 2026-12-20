@@ -7,6 +7,7 @@ import { Footer } from '../components/Footer';
 import { getProvinces, type Province } from '../lib/api';
 import { BottomNav } from '../components/BottomNav';
 import { SessionProvider } from '../components/auth/SessionProvider';
+import { PhoneGate } from '../components/auth/PhoneGate';
 import { DictProvider } from '../components/i18n/DictProvider';
 import { ChatWidget } from '../components/support/ChatWidget';
 import { PwaProvider } from '../components/pwa/PwaProvider';
@@ -121,6 +122,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <ChatWidget t={t.assistant} locale={locale} />
             <PwaProvider t={t.pwa} />
             <ErrorReporter />
+            <PhoneGate />
           </SessionProvider>
         </DictProvider>
       </body>

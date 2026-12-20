@@ -1750,6 +1750,28 @@ a.seller:focus-visible {
 .phoneconfirm {
   margin-top: var(--space-4);
 }
+/* Asks for a confirmed number before the account can be used (PhoneGate). */
+.phonegate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(0 0 0 / 0.55);
+  overflow-y: auto;
+}
+.phonegate__panel {
+  width: min(100%, 440px);
+}
+.phonegate__panel .phoneconfirm {
+  margin-top: 0;
+}
+.phonegate__out {
+  margin-top: var(--space-3);
+  width: 100%;
+  background: var(--surface, #fff);
+}
 .social-btn--google {
   background: #fff;
   color: #1f1f1f;

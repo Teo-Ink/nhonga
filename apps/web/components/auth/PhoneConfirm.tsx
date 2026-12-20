@@ -6,15 +6,19 @@ import { useSession } from './SessionProvider';
 
 /**
  * Confirms a phone number on an account: one that has none (opened with Google
- * or Facebook), or one whose owner is changing it: number, then the SMS code (AUTH-10). Buyers reach sellers by
- * phone, so this is asked before the first listing.
+ * or Facebook), or one whose owner is changing it: number, then the SMS code
+ * (AUTH-10). Every account needs a confirmed number (sign-in standard, 20 Dec
+ * 2026), so an account without one sees this before anything else.
  */
 export function PhoneConfirm({
   onDone,
   title,
   body,
+  headingId,
 }: {
   onDone?: () => void;
+  /** Id for the heading, when a dialog is labelled by it. */
+  headingId?: string;
   /** Other wording, for changing a number the account already has (ACC-02). */
   title?: string;
   body?: string;
@@ -25,6 +29,8 @@ export function PhoneConfirm({
   const [phone, setPhone] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [devCode, setDevCode] = useState('');
+  // 8 digits from Cognito's SMS; 6 from the simulator.
+  const [codeLength, setCodeLength] = useState(8);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +41,10 @@ export function PhoneConfirm({
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const data = (await res.json().catch(() => ({}))) as Record<string, string | undefined>;
+    const data = (await res.json().catch(() => ({}))) as Record<
+      string,
+      string | number | undefined
+    >;
     return { ok: res.ok, data };
   }
 
@@ -49,12 +58,13 @@ export function PhoneConfirm({
     setBusy(true);
     try {
       const { ok, data } = await post('/api/auth/phone/request', { phone });
-      if (!ok || !data['challengeId']) {
-        setError(data['message'] ?? t.failed);
+      if (!ok || typeof data['challengeId'] !== 'string') {
+        setError(typeof data['message'] === 'string' ? data['message'] : t.failed);
         return;
       }
       setChallengeId(data['challengeId']);
-      setDevCode(data['devCode'] ?? '');
+      setDevCode(typeof data['devCode'] === 'string' ? data['devCode'] : '');
+      setCodeLength(data['codeLength'] === 6 ? 6 : 8);
       setStep('code');
     } catch {
       setError(t.failed);
@@ -70,7 +80,7 @@ export function PhoneConfirm({
     try {
       const { ok, data } = await post('/api/auth/phone/verify', { challengeId, code: code.trim() });
       if (!ok) {
-        setError(data['message'] ?? t.failed);
+        setError(typeof data['message'] === 'string' ? data['message'] : t.failed);
         return;
       }
       await refresh();
@@ -84,7 +94,9 @@ export function PhoneConfirm({
 
   return (
     <div className="card phoneconfirm">
-      <h2 className="card__title">{title ?? t.title}</h2>
+      <h2 className="card__title" id={headingId}>
+        {title ?? t.title}
+      </h2>
       <p className="account__muted">{body ?? t.body}</p>
       {step === 'phone' ? (
         <form onSubmit={requestCode} noValidate>
@@ -125,7 +137,7 @@ export function PhoneConfirm({
               onChange={(e) => setCode(e.target.value)}
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
+              maxLength={codeLength}
               aria-invalid={error !== ''}
             />
           </label>
@@ -137,7 +149,7 @@ export function PhoneConfirm({
           <button
             type="submit"
             className="btn btn--primary"
-            disabled={busy || code.trim().length < 4}
+            disabled={busy || code.trim().length !== codeLength}
           >
             {busy ? t.checking : t.confirm}
           </button>{' '}

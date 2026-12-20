@@ -23,6 +23,9 @@ import { TRANSFER_CONSENT_COOKIE, useSession } from '../../components/auth/Sessi
 import { Logo } from '../../components/Logo';
 
 // Sign in / register with the phone number (SMS code), Google or Facebook.
+// Codes always come by SMS (Amazon Cognito, sign-in standard of 20 Dec 2026);
+// WhatsApp is for alerts only. An account opened with Google or Facebook
+// confirms a number by SMS right after (account page, PhoneConfirm).
 // The Google/Facebook buttons appear only for providers that are configured
 // on the server; each is a plain link to our own /api/auth/social/... route,
 // which sends the browser to the provider (AUTH-10).
@@ -30,7 +33,8 @@ type Step = 'phone' | 'code';
 
 /** The API's minimum gap between two codes for one number. */
 const RESEND_SECONDS = 60;
-const CODE_LENGTH = 6;
+/** Cognito's SMS codes have 8 digits; the simulator's (tests) have 6. */
+const DEFAULT_CODE_LENGTH = 8;
 
 /**
  * Keeps what a person types or pastes as the 9-digit national number and
@@ -90,9 +94,8 @@ export default function AuthPage() {
       })
       .catch(() => undefined);
   }, []);
-  // How the code can be sent here, and how the last one was sent (AUTH-12).
-  const [channels, setChannels] = useState<string[]>(['sms']);
-  const [sentBy, setSentBy] = useState<'whatsapp' | 'sms'>('sms');
+  // Digits in the code that was sent (the API says).
+  const [codeLength, setCodeLength] = useState(DEFAULT_CODE_LENGTH);
   // Seconds until another code may be asked for (the API enforces the same gap).
   const [wait, setWait] = useState(0);
   useEffect(() => {
@@ -111,14 +114,7 @@ export default function AuthPage() {
       .then((r) => r.json())
       .then((d: { providers?: string[] }) => setProviders(d.providers ?? []))
       .catch(() => setProviders([]));
-    fetch('/api/auth/channels')
-      .then((r) => r.json())
-      .then((d: { channels?: string[] }) => setChannels(d.channels?.length ? d.channels : ['sms']))
-      .catch(() => setChannels(['sms']));
   }, []);
-  const hasWhatsApp = channels.includes('whatsapp');
-  // AUTH-13: no SMS contract → no "send by SMS" button.
-  const canSms = channels.includes('sms');
   const socialHref = (provider: string) =>
     `/api/auth/social/${provider}/start?next=${encodeURIComponent(next)}`;
 
@@ -140,7 +136,7 @@ export default function AuthPage() {
   const operator = phoneValid ? operatorOf(phone) : null;
   const phoneDigits = phone.replace(/\D/g, '');
 
-  async function requestCode(e: React.SyntheticEvent, channel?: 'whatsapp' | 'sms') {
+  async function requestCode(e: React.SyntheticEvent) {
     e.preventDefault();
     setError('');
     if (needConsent(e)) return;
@@ -153,11 +149,11 @@ export default function AuthPage() {
       const res = await fetch('/api/auth/request', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ phone: phoneDigits, ...(channel ? { channel } : {}) }),
+        body: JSON.stringify({ phone: phoneDigits }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         challengeId?: string;
-        channel?: 'whatsapp' | 'sms';
+        codeLength?: number;
         devCode?: string;
         message?: string;
         detail?: string;
@@ -168,7 +164,7 @@ export default function AuthPage() {
       }
       setChallengeId(data.challengeId);
       setDevCode(data.devCode ?? '');
-      setSentBy(data.channel ?? 'sms');
+      setCodeLength(data.codeLength === 6 ? 6 : DEFAULT_CODE_LENGTH);
       setCode('');
       setWait(RESEND_SECONDS);
       setStep('code');
@@ -184,7 +180,7 @@ export default function AuthPage() {
     if (busy) return;
     setError('');
     const value = (typed ?? code).trim();
-    if (value.length !== CODE_LENGTH) {
+    if (value.length !== codeLength) {
       setError(t.code_required);
       return;
     }
@@ -312,9 +308,7 @@ export default function AuthPage() {
       <div className="auth__card onb__card">
         {step === 'phone' ? (
           <>
-            <p className="auth__subtitle onb__lead">
-              {hasWhatsApp ? t.otp_subtitle_wa : t.otp_subtitle}
-            </p>
+            <p className="auth__subtitle onb__lead">{t.otp_subtitle}</p>
             <form onSubmit={requestCode} noValidate>
               <label className="field">
                 <span className="field__label">{t.phone_label}</span>
@@ -362,18 +356,8 @@ export default function AuthPage() {
                 </p>
               ) : null}
               <button type="submit" className="btn btn--cta auth__submit" disabled={busy}>
-                {busy ? t.sending : hasWhatsApp ? t.send_code_wa : t.send_code}
+                {busy ? t.sending : t.send_code}
               </button>
-              {hasWhatsApp && canSms ? (
-                <button
-                  type="button"
-                  className="auth__method-toggle"
-                  onClick={(e) => requestCode(e, 'sms')}
-                  disabled={busy}
-                >
-                  {t.send_code_sms}
-                </button>
-              ) : null}
             </form>
             {providers.length > 0 ? (
               <>
@@ -427,10 +411,7 @@ export default function AuthPage() {
               {t.code_title}
             </h2>
             <p className="auth__subtitle" style={{ marginTop: 0 }}>
-              {(sentBy === 'whatsapp' ? t.code_sent_wa : t.code_sent_to).replace(
-                '{phone}',
-                `+258 ${phone}`,
-              )}
+              {t.code_sent_to.replace('{phone}', `+258 ${phone}`)}
             </p>
             {devCode ? (
               <p className="auth__notice" role="status">
@@ -441,28 +422,28 @@ export default function AuthPage() {
               <label className="field">
                 <span className="field__label">{t.code_label}</span>
                 {/* One real input (so paste and the phone's code suggestion
-                    work), drawn as six boxes. The sixth digit signs in. */}
+                    work), drawn as one box per digit. The last digit signs in. */}
                 <span className="codefield">
                   <input
                     className="codefield__input"
                     value={code}
                     onChange={(e) => {
-                      const v = e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+                      const v = e.target.value.replace(/\D/g, '').slice(0, codeLength);
                       setCode(v);
-                      if (v.length === CODE_LENGTH) void verify(undefined, v);
+                      if (v.length === codeLength) void verify(undefined, v);
                     }}
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    maxLength={CODE_LENGTH}
+                    maxLength={codeLength}
                     aria-invalid={error !== ''}
                     autoFocus
                   />
                   <span className="codefield__boxes" aria-hidden="true">
-                    {Array.from({ length: CODE_LENGTH }, (_, i) => (
+                    {Array.from({ length: codeLength }, (_, i) => (
                       <span
                         key={i}
                         className={`codefield__box${
-                          i === Math.min(code.length, CODE_LENGTH - 1) ? ' is-next' : ''
+                          i === Math.min(code.length, codeLength - 1) ? ' is-next' : ''
                         }${code[i] ? ' is-filled' : ''}`}
                       >
                         {code[i] ?? ''}
@@ -480,26 +461,16 @@ export default function AuthPage() {
                 {busy ? t.verifying : t.verify}
               </button>
             </form>
-            {/* Asking again is possible after a short wait, by the same channel
-                or, when the WhatsApp message did not arrive, by SMS. */}
+            {/* Asking again is possible after a short wait (the API allows
+                3 codes per number per hour). */}
             <button
               type="button"
               className="auth__method-toggle"
-              onClick={(e) => requestCode(e, sentBy)}
+              onClick={(e) => requestCode(e)}
               disabled={busy || wait > 0}
             >
               {wait > 0 ? t.resend_in.replace('{s}', String(wait)) : t.resend}
             </button>
-            {hasWhatsApp && canSms && sentBy === 'whatsapp' ? (
-              <button
-                type="button"
-                className="auth__method-toggle"
-                onClick={(e) => requestCode(e, 'sms')}
-                disabled={busy || wait > 0}
-              >
-                {t.resend_sms}
-              </button>
-            ) : null}
           </>
         )}
 
