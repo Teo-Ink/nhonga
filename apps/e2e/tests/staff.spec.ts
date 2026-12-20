@@ -50,6 +50,7 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await page.goto('/equipa');
   await expect(page.getByText('Sessão de equipa: Administrador.')).toBeVisible();
   await expect(page.getByRole('tab')).toHaveText([
+    'Moderação',
     'Reclamações',
     'Alertas',
     'Mensagens',
@@ -60,6 +61,13 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
     'Equipa',
     'Registo',
   ]);
+
+  // AI-09: the new complaint is in the moderation queue first (no AI in tests).
+  const queued = page.locator('article.modcase', { hasText: reference });
+  await expect(queued).toBeVisible();
+  await expect(queued).toContainText('Reclamação');
+  await expect(queued).toContainText('Sem leitura da IA');
+  await page.getByRole('tab', { name: 'Reclamações' }).click();
 
   // Answer the complaint.
   const item = page.locator('article', { hasText: reference });
@@ -86,6 +94,7 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
   await theirPage.goto('/equipa');
   await expect(theirPage.getByText('Sessão de equipa: Apoio.')).toBeVisible();
   await expect(theirPage.getByRole('tab')).toHaveText([
+    'Moderação',
     'Reclamações',
     'Alertas',
     'Mensagens',

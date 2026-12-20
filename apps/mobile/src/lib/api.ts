@@ -330,7 +330,8 @@ export interface NewListing {
   shopName?: string;
 }
 export type CreateListingResult =
-  | { ok: true; id: string; slug: string }
+  /** `review`: held by the safety checks until the team looks (AI-09). */
+  | { ok: true; id: string; slug: string; review: boolean }
   /** `status` 0 = the request never reached the server. */
   | { ok: false; status: number; code?: string; message?: string };
 
@@ -359,12 +360,13 @@ export async function createListing(input: NewListing): Promise<CreateListingRes
   const data = (await res.json().catch(() => ({}))) as {
     id?: unknown;
     slug?: unknown;
+    status?: unknown;
     code?: unknown;
     message?: unknown;
     detail?: unknown;
   };
   if (res.ok && typeof data.id === 'string' && typeof data.slug === 'string') {
-    return { ok: true, id: data.id, slug: data.slug };
+    return { ok: true, id: data.id, slug: data.slug, review: data.status === 'pending_review' };
   }
   const message =
     typeof data.detail === 'string'

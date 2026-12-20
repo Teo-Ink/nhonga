@@ -30,6 +30,14 @@ describe('staffRoute (SEC-02)', () => {
       '/catalog/admin/products/iphone-15/suspend',
     );
     expect(staffRoute('POST', ['alerts', 'iphone-15', 'delete'], none)).toBeNull();
+    // AI-09: the moderation queue.
+    expect(staffRoute('GET', ['moderation'], new URLSearchParams('status=removed&x=1'))).toBe(
+      '/moderation/admin/cases?status=removed',
+    );
+    expect(
+      staffRoute('POST', ['moderation', 'c0ffee00-0000-4000-8000-000000000001', 'approve'], none),
+    ).toBe('/moderation/admin/cases/c0ffee00-0000-4000-8000-000000000001/approve');
+    expect(staffRoute('POST', ['moderation', 'abc', 'publish'], none)).toBeNull();
     expect(staffRoute('GET', ['messages'], none)).toBe('/conversations/admin/reports');
     expect(staffRoute('POST', ['messages', 'm-1', 'remove'], none)).toBe(
       '/conversations/admin/messages/m-1/remove',

@@ -369,6 +369,10 @@ export const EN: Readonly<Record<string, string>> = {
   'O que procura?': 'What are you looking for?',
   'O selo mostra aos compradores que a equipa do Nhonga confirmou quem é. Depois de pedir, contactamo-lo por WhatsApp para ver o seu BI ou o registo da loja. Não guardamos cópia dos documentos.':
     "The badge shows buyers that the Nhonga team has confirmed who you are. After you ask, we contact you on WhatsApp to see your ID or the shop's registration. We keep no copy of the documents.",
+  'Anúncio em revisão': 'Listing under review',
+  'O seu anúncio está em revisão': 'Your listing is under review',
+  'Por segurança, a equipa do Nhonga vai vê-lo antes de ficar visível, normalmente no mesmo dia. Avisamos quando for publicado.':
+    'For safety, the Nhonga team will look at it before it goes live, usually the same day. We will let you know when it is published.',
   'O seu anúncio está publicado': 'Your listing is published',
   'O seu plano': 'Your plan',
   'O seu plano não permite publicar este anúncio.': 'Your plan does not allow this listing.',

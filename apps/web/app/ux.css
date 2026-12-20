@@ -2038,3 +2038,38 @@ body:has(.onb) main.container {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── AI-09: moderation queue in the team console ───────────────────── */
+.modcase--block {
+  border-left: 4px solid var(--danger);
+}
+.modcase--review {
+  border-left: 4px solid var(--warning, #b7791f);
+}
+.modcase__risk {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  background: var(--surface-sunken);
+}
+.modcase__risk--block {
+  background: var(--danger-bg, #fde8e8);
+  color: var(--danger);
+}
+.modcase__held {
+  color: var(--danger);
+}
+.modcase__reasons {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--text-sm);
+}
+.modcase__draft {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}

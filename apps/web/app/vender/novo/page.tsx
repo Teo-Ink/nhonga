@@ -68,7 +68,7 @@ export default function NewListingPage() {
   const [districtId, setDistrictId] = useState('');
   const [provinces, setProvinces] = useState<{ code: string; name: string }[]>([]);
   const [districts, setDistricts] = useState<{ id: string; name: string; province: string }[]>([]);
-  const [published, setPublished] = useState<{ slug: string } | null>(null);
+  const [published, setPublished] = useState<{ slug: string; review: boolean } | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const { user, loading: sessionLoading } = useSession();
   const photoLimit = usePhotoLimit(!!user);
@@ -391,7 +391,11 @@ export default function NewListingPage() {
           ...(needsShopName && shopName.trim() ? { shopName: shopName.trim() } : {}),
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { id?: string; slug?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        id?: string;
+        slug?: string;
+        status?: string;
+      };
       if (res.status === 401) {
         window.location.href = `/entrar?next=${encodeURIComponent('/vender/novo')}`;
         return;
@@ -410,7 +414,8 @@ export default function NewListingPage() {
       } catch {
         /* storage unavailable */
       }
-      setPublished({ slug: data.slug });
+      // AI-09: a listing the checks hold waits for the team before it shows.
+      setPublished({ slug: data.slug, review: data.status === 'pending_review' });
       window.scrollTo({ top: 0 });
     } catch {
       setPubError('generic');
@@ -434,23 +439,32 @@ export default function NewListingPage() {
     const share = `https://wa.me/?text=${encodeURIComponent(`${title} — ${previewPrice ?? ''}\n${url}`)}`;
     return (
       <section className="newlisting newlisting--done">
-        <h1 className="section__title">{t.done_title}</h1>
-        <p className="account__muted">{t.done_body}</p>
-        <a className="btn contactbtn contactbtn--wa newlisting__share" href={share}>
-          {t.done_share}
-        </a>
-        <a
-          className="btn btn--ghost"
-          href={`/api/share/${published.slug}.png`}
-          download={`nhonga-${published.slug}.png`}
-          target="_blank"
-          rel="noopener"
-        >
-          {t.done_status}
-        </a>
-        <a className="btn btn--ghost" href={`/produto/${published.slug}`}>
-          {t.done_view}
-        </a>
+        <h1 className="section__title">{published.review ? t.done_review_title : t.done_title}</h1>
+        <p className="account__muted">{published.review ? t.done_review_body : t.done_body}</p>
+        {published.review ? (
+          <a className="btn btn--ghost" href="/vender">
+            {t.done_review_mine}
+          </a>
+        ) : null}
+        {published.review ? null : (
+          <>
+            <a className="btn contactbtn contactbtn--wa newlisting__share" href={share}>
+              {t.done_share}
+            </a>
+            <a
+              className="btn btn--ghost"
+              href={`/api/share/${published.slug}.png`}
+              download={`nhonga-${published.slug}.png`}
+              target="_blank"
+              rel="noopener"
+            >
+              {t.done_status}
+            </a>
+            <a className="btn btn--ghost" href={`/produto/${published.slug}`}>
+              {t.done_view}
+            </a>
+          </>
+        )}
         <p className="newlisting__boost">
           {t.done_boost} <a href="/vender/planos">{t.done_boost_link}</a>
         </p>

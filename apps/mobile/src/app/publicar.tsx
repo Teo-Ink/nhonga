@@ -138,7 +138,11 @@ export default function PublishScreen() {
   const [photoNote, setPhotoNote] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [problem, setProblem] = useState('');
-  const [published, setPublished] = useState<{ slug: string; title: string } | null>(null);
+  const [published, setPublished] = useState<{
+    slug: string;
+    title: string;
+    review: boolean;
+  } | null>(null);
 
   const set = (patch: Partial<ListingDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -303,7 +307,7 @@ export default function PublishScreen() {
     setPublishing(false);
     if (r.ok) {
       clearSavedListing();
-      setPublished({ slug: r.slug, title: draft.title.trim() });
+      setPublished({ slug: r.slug, title: draft.title.trim(), review: r.review });
       scroll.current?.scrollTo({ y: 0, animated: false });
       return;
     }
@@ -362,24 +366,42 @@ export default function PublishScreen() {
   if (published) {
     return (
       <ScrollView ref={scroll} contentContainerStyle={[styles.done, bottomPad]}>
-        <Stack.Screen options={{ title: t('Anúncio publicado') }} />
-        <Ionicons name="checkmark-circle" size={56} color={brand.primary} />
+        <Stack.Screen
+          options={{ title: published.review ? t('Anúncio em revisão') : t('Anúncio publicado') }}
+        />
+        <Ionicons
+          name={published.review ? 'time-outline' : 'checkmark-circle'}
+          size={56}
+          color={brand.primary}
+        />
         <Text style={styles.doneTitle} accessibilityRole="header">
-          {t('O seu anúncio está publicado')}
+          {published.review
+            ? t('O seu anúncio está em revisão')
+            : t('O seu anúncio está publicado')}
         </Text>
-        <Text style={styles.doneBody}>{t('Partilhe-o para receber os primeiros contactos.')}</Text>
-        <Pressable style={styles.cta} onPress={sharePublished} accessibilityRole="button">
-          <Text style={styles.ctaText}>{t('Partilhar')}</Text>
-        </Pressable>
-        <Pressable
-          style={styles.ghost}
-          accessibilityRole="button"
-          onPress={() =>
-            router.replace({ pathname: '/produto/[slug]', params: { slug: published.slug } })
-          }
-        >
-          <Text style={styles.ghostText}>{t('Ver anúncio')}</Text>
-        </Pressable>
+        <Text style={styles.doneBody}>
+          {published.review
+            ? t(
+                'Por segurança, a equipa do Nhonga vai vê-lo antes de ficar visível, normalmente no mesmo dia. Avisamos quando for publicado.',
+              )
+            : t('Partilhe-o para receber os primeiros contactos.')}
+        </Text>
+        {published.review ? null : (
+          <>
+            <Pressable style={styles.cta} onPress={sharePublished} accessibilityRole="button">
+              <Text style={styles.ctaText}>{t('Partilhar')}</Text>
+            </Pressable>
+            <Pressable
+              style={styles.ghost}
+              accessibilityRole="button"
+              onPress={() =>
+                router.replace({ pathname: '/produto/[slug]', params: { slug: published.slug } })
+              }
+            >
+              <Text style={styles.ghostText}>{t('Ver anúncio')}</Text>
+            </Pressable>
+          </>
+        )}
         <Pressable style={styles.ghost} onPress={startAnother} accessibilityRole="button">
           <Text style={styles.ghostText}>{t('Publicar outro')}</Text>
         </Pressable>

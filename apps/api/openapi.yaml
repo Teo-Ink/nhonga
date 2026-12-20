@@ -2791,6 +2791,81 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /moderation/admin/cases:
+    get:
+      tags:
+        - moderation
+      operationId: Moderation_cases
+      summary: GET /moderation/admin/cases
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /moderation/admin/cases/{id}/{action}:
+    post:
+      tags:
+        - moderation
+      operationId: Moderation_decide
+      summary: POST /moderation/admin/cases/{id}/{action}
+      parameters:
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /notifications:
     get:
       tags:
@@ -5826,6 +5901,11 @@ components:
           type: string
         slug:
           type: string
+        status:
+          type: string
+          enum:
+            - active
+            - pending_review
       required:
         - id
         - slug

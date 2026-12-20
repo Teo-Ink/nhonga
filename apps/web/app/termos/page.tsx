@@ -73,6 +73,13 @@ export default function TermsPage() {
         suspender contas em caso de abuso, fraude ou violações repetidas. Pode denunciar um anúncio
         com o botão «Denunciar» na página do anúncio, e bloquear quem lhe envia mensagens.
       </p>
+      <p>
+        Para proteger os utilizadores, os anúncios e as fotografias passam por verificações
+        automáticas, incluindo inteligência artificial. Um anúncio com sinais de risco pode ficar em
+        revisão, sem estar visível, até a equipa do Nhonga o ver, normalmente no mesmo dia. As
+        decisões de retirar um anúncio ou suspender uma conta são sempre tomadas por uma pessoa da
+        equipa. Se discordar de uma decisão, pode pedir que seja revista, pelos contactos abaixo.
+      </p>
 
       <h2>4. Serviços pagos e carteira</h2>
       <p>

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 type Role = 'admin' | 'support' | 'finance';
 type Tab =
+  | 'moderation'
   | 'complaints'
   | 'payments'
   | 'campaigns'
@@ -104,6 +105,7 @@ const SUBJECT_LABEL: Record<string, string> = {
   other: 'Outro',
 };
 const TABS: Array<{ id: Tab; label: string; roles: Role[] }> = [
+  { id: 'moderation', label: 'Moderação', roles: ['admin', 'support'] },
   { id: 'complaints', label: 'Reclamações', roles: ['admin', 'support'] },
   { id: 'alerts', label: 'Alertas', roles: ['admin', 'support'] },
   { id: 'messages', label: 'Mensagens', roles: ['admin', 'support'] },
@@ -176,7 +178,7 @@ async function call<T>(
 
 export function StaffConsole() {
   const [gate, setGate] = useState<Gate>('loading');
-  const [tab, setTab] = useState<Tab>('complaints');
+  const [tab, setTab] = useState<Tab>('moderation');
 
   useEffect(() => {
     void (async () => {
@@ -256,6 +258,7 @@ export function StaffConsole() {
         ))}
       </div>
       <div id="staff-panel" role="tabpanel" aria-labelledby={`staff-tab-${tab}`}>
+        {tab === 'moderation' ? <Moderation /> : null}
         {tab === 'complaints' ? <Complaints /> : null}
         {tab === 'alerts' ? <Alerts /> : null}
         {tab === 'messages' ? <ReportedMessages /> : null}
@@ -408,6 +411,192 @@ const ALERT_LABEL: Record<Alert['kind'], string> = {
 };
 
 /** GROW-03: listings to look at; suspend one, or clear the alert. */
+interface ModerationCase {
+  id: string;
+  kind: 'listing' | 'report' | 'message' | 'complaint';
+  risk: number;
+  verdict: 'allow' | 'review' | 'block';
+  reasons: string[];
+  suggestion: string | null;
+  draftReply: string | null;
+  held: boolean;
+  aiUsed: boolean;
+  createdAt: string;
+  listing: { slug: string; title: string; status: string; shop: string } | null;
+  message: { id: string; body: string } | null;
+  complaint: { reference: string; subject: string } | null;
+}
+const CASE_LABEL: Record<ModerationCase['kind'], string> = {
+  listing: 'Anúncio novo',
+  report: 'Anúncio denunciado',
+  message: 'Mensagem denunciada',
+  complaint: 'Reclamação',
+};
+const SUGGESTION_LABEL: Record<string, string> = {
+  remove: 'Retirar',
+  keep: 'Manter',
+  ask_seller: 'Pedir informação ao vendedor',
+};
+const riskLabel = (r: number): string => (r >= 70 ? 'Alto' : r >= 40 ? 'Médio' : 'Baixo');
+
+/**
+ * AI-09: one queue for photos, words and complaints, most urgent first. The
+ * AI and the photo check suggest; the person decides. A listing marked
+ * "escondido" waits for this decision before anyone can see it.
+ */
+function Moderation() {
+  const [items, setItems] = useState<ModerationCase[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setItems(null);
+    setError(null);
+    const res = await call<{ items: ModerationCase[] }>('moderation');
+    if (res.ok) setItems(res.data.items);
+    else setError(res.message);
+  }, []);
+  useEffect(() => void load(), [load]);
+
+  async function act(c: ModerationCase, action: 'approve' | 'remove' | 'dismiss') {
+    setBusy(c.id);
+    const res = await call(`moderation/${c.id}/${action}`, { method: 'POST' });
+    setBusy(null);
+    if (res.ok) {
+      const what = c.listing?.title ?? c.complaint?.reference ?? 'mensagem';
+      setNote({
+        ok: true,
+        text:
+          action === 'approve'
+            ? `«${what}» publicado.`
+            : action === 'remove'
+              ? `«${what}» retirado.`
+              : `Caso de «${what}» fechado.`,
+      });
+      await load();
+    } else setNote({ ok: false, text: res.message });
+  }
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote({ ok: true, text: 'Resposta copiada. Reveja antes de enviar.' });
+    } catch {
+      setNote({ ok: false, text: 'Não foi possível copiar.' });
+    }
+  }
+
+  return (
+    <div className="staff__panel">
+      <div className="staff__bar">
+        <p className="profile__hint">
+          Casos da verificação de fotos, das regras e da IA, os mais urgentes primeiro. A IA sugere;
+          a decisão é sua. Abra o anúncio ou a mensagem antes de decidir.
+        </p>
+        <Note note={note} />
+      </div>
+      {error ? (
+        <p className="profile__bad" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {items === null && !error ? <p role="status">A carregar…</p> : null}
+      {items?.length === 0 ? <p>Não há casos por decidir.</p> : null}
+      {items?.map((c) => (
+        <article
+          key={c.id}
+          className={`card profile__card staff__item modcase modcase--${c.verdict}`}
+        >
+          <header className="staff__itemhead">
+            <strong>
+              {c.listing ? (
+                <a href={`/produto/${c.listing.slug}`} target="_blank" rel="noreferrer">
+                  {c.listing.title}
+                </a>
+              ) : c.complaint ? (
+                `${c.complaint.reference} · ${SUBJECT_LABEL[c.complaint.subject] ?? c.complaint.subject}`
+              ) : (
+                'Mensagem'
+              )}
+            </strong>
+            <span>{CASE_LABEL[c.kind]}</span>
+            <span className={`modcase__risk modcase__risk--${c.verdict}`}>
+              Risco {riskLabel(c.risk)} ({c.risk})
+            </span>
+            <time dateTime={c.createdAt}>{when(c.createdAt)}</time>
+          </header>
+          {c.listing ? (
+            <p className="staff__who">
+              {c.listing.shop}
+              {c.held ? <strong className="modcase__held"> · Escondido até decidir</strong> : null}
+            </p>
+          ) : null}
+          {c.message ? <p className="staff__body">«{c.message.body}»</p> : null}
+          {c.reasons.length ? (
+            <ul className="modcase__reasons">
+              {c.reasons.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          ) : null}
+          {c.suggestion ? (
+            <p className="staff__body">
+              Sugestão da IA: <strong>{SUGGESTION_LABEL[c.suggestion] ?? c.suggestion}</strong>
+            </p>
+          ) : null}
+          {!c.aiUsed ? (
+            <p className="profile__hint">Sem leitura da IA (só regras e fotos).</p>
+          ) : null}
+          {c.draftReply ? (
+            <div className="modcase__draft">
+              <p className="profile__hint">Rascunho de resposta (revise antes de enviar):</p>
+              <p className="staff__body">{c.draftReply}</p>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => void copy(c.draftReply!)}
+              >
+                Copiar resposta
+              </button>
+            </div>
+          ) : null}
+          <div className="profile__actions">
+            {c.held ? (
+              <button
+                type="button"
+                className="btn btn--cta"
+                disabled={busy !== null}
+                onClick={() => void act(c, 'approve')}
+              >
+                Publicar
+              </button>
+            ) : null}
+            {c.listing || c.message ? (
+              <button
+                type="button"
+                className={c.held ? 'btn btn--ghost' : 'btn btn--cta'}
+                disabled={busy !== null}
+                onClick={() => void act(c, 'remove')}
+              >
+                {c.message ? 'Remover mensagem' : 'Retirar anúncio'}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={busy !== null}
+              onClick={() => void act(c, 'dismiss')}
+            >
+              {c.kind === 'complaint' ? 'Fechar caso' : 'Está bem, fechar'}
+            </button>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 function Alerts() {
   const [items, setItems] = useState<Alert[] | null>(null);
   const [error, setError] = useState<string | null>(null);

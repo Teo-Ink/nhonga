@@ -270,12 +270,24 @@ describe('createListing', () => {
     attributes: { Estado: 'Usado' },
   };
 
+  it('says when the listing is held for review (AI-09)', async () => {
+    const { createListing } = await import('./api.ts');
+    await setToken('tok-1');
+    respond = () => ({ status: 201, json: { id: 'p2', slug: 'mesa-2', status: 'pending_review' } });
+    assert.deepEqual(await createListing(listing), {
+      ok: true,
+      id: 'p2',
+      slug: 'mesa-2',
+      review: true,
+    });
+  });
+
   it('sends the listing with the session and returns the id and slug', async () => {
     const { createListing } = await import('./api.ts');
     await setToken('tok-1');
     respond = () => ({ status: 201, json: { id: 'p1', slug: 'mesa-1' } });
     const r = await createListing(listing);
-    assert.deepEqual(r, { ok: true, id: 'p1', slug: 'mesa-1' });
+    assert.deepEqual(r, { ok: true, id: 'p1', slug: 'mesa-1', review: false });
     assert.equal(calls[0]!.url.endsWith('/v1/catalog/products'), true);
     assert.equal(calls[0]!.method, 'POST');
     assert.equal(calls[0]!.headers['authorization'], 'Bearer tok-1');
