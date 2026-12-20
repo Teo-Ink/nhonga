@@ -37,7 +37,7 @@ test('the sign-in asks for the data-transfer consent before sending a code', asy
   await expect(box).not.toBeChecked();
   await page.getByRole('button', { name: 'Enviar código' }).click();
   await expect(page.getByRole('alert').first()).toContainText(/assinale que aceita/);
-  await expect(page.getByRole('textbox', { name: /Código de 6 dígitos/ })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: /Código recebido por SMS/ })).toHaveCount(0);
 });
 
 test('a paid service is refused without the request to start now', async ({ page }) => {

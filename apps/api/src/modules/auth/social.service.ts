@@ -14,10 +14,14 @@ import {
 import {
   SOCIAL_PROVIDERS,
   SocialError,
+  appleVerify,
   facebookAuthorizeUrl,
   facebookExchange,
   googleAuthorizeUrl,
   googleExchange,
+  type AppleConfig,
+  type AppleTokenInput,
+  type IdentityProvider,
   type ProviderConfig,
   type SocialFetch,
   type SocialProfile,
@@ -63,6 +67,18 @@ export function providerConfigFromEnv(
   return { clientId, clientSecret };
 }
 
+/**
+ * Sign in with Apple, from the iPhone app: on when APPLE_CLIENT_IDS lists the
+ * app's bundle id (default mz.co.nhonga.app is not assumed: set it on purpose).
+ */
+export function appleConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AppleConfig | null {
+  const audiences = (env['APPLE_CLIENT_IDS'] ?? '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter((v) => /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v) && !PLACEHOLDER.test(v));
+  return audiences.length > 0 ? { audiences } : null;
+}
+
 export function isSocialProvider(v: string): v is SocialProvider {
   return (SOCIAL_PROVIDERS as readonly string[]).includes(v);
 }
@@ -99,6 +115,53 @@ export class SocialAuthService {
     return SOCIAL_PROVIDERS.filter((p) => providerConfigFromEnv(p, this.env) !== null);
   }
 
+  /** Whether the iPhone app may offer Sign in with Apple. */
+  appleAvailable(): boolean {
+    return appleConfigFromEnv(this.env) !== null;
+  }
+
+  /**
+   * Sign in with Apple from the iPhone app. Like Google and Facebook: a new
+   * Apple account opens a Nhonga account that must confirm a phone number by
+   * SMS before it can be used.
+   */
+  async signInWithApple(
+    input: AppleTokenInput & { referralCode?: string | undefined },
+  ): Promise<VerifyResult & { created: boolean }> {
+    const cfg = appleConfigFromEnv(this.env);
+    if (!cfg) throw new AuthError('not_available', 'Esta forma de entrar não está disponível.');
+    const profile = await this.guard('apple', () =>
+      appleVerify(cfg, input, this.fetchImpl, Date.now()),
+    );
+    const { user, created } = await this.userFor('apple', profile, input.referralCode);
+    const session = await this.auth.issueSession(user);
+    return { ...session, created };
+  }
+
+  /** Turns a provider failure into the message the person sees. */
+  private async guard(
+    provider: IdentityProvider,
+    fn: () => Promise<SocialProfile>,
+  ): Promise<SocialProfile> {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e instanceof SocialError) {
+        this.log.warn(`${provider} sign-in refused: ${e.reason} (${e.message})`);
+        if (e.reason === 'provider_unavailable')
+          throw new AuthError(
+            'provider_unavailable',
+            'Não foi possível falar com o serviço agora. Tente de novo ou entre com o número.',
+          );
+        throw new AuthError(
+          'social_failed',
+          'Não foi possível confirmar a sua conta. Tente de novo.',
+        );
+      }
+      throw e;
+    }
+  }
+
   private config(provider: SocialProvider): ProviderConfig {
     const cfg = providerConfigFromEnv(provider, this.env);
     if (!cfg) throw new AuthError('not_available', 'Esta forma de entrar não está disponível.');
@@ -133,28 +196,14 @@ export class SocialAuthService {
       nonce: input.nonce,
       codeVerifier: input.codeVerifier,
     };
-    try {
-      return provider === 'google'
-        ? await googleExchange(cfg, exchange, this.fetchImpl, Date.now())
-        : await facebookExchange(cfg, exchange, this.fetchImpl);
-    } catch (e) {
-      if (e instanceof SocialError) {
-        this.log.warn(`${provider} sign-in refused: ${e.reason} (${e.message})`);
-        if (e.reason === 'provider_unavailable')
-          throw new AuthError(
-            'provider_unavailable',
-            'Não foi possível falar com o serviço agora. Tente de novo ou entre com o número.',
-          );
-        throw new AuthError(
-          'social_failed',
-          'Não foi possível confirmar a sua conta. Tente de novo.',
-        );
-      }
-      throw e;
-    }
+    return this.guard(provider, () =>
+      provider === 'google'
+        ? googleExchange(cfg, exchange, this.fetchImpl, Date.now())
+        : facebookExchange(cfg, exchange, this.fetchImpl),
+    );
   }
 
-  private async identityOwner(provider: SocialProvider, subject: string): Promise<string | null> {
+  private async identityOwner(provider: IdentityProvider, subject: string): Promise<string | null> {
     const rows = await this.db
       .select({ userId: userIdentity.userId })
       .from(userIdentity)
@@ -238,6 +287,20 @@ export class SocialAuthService {
     input: SocialComplete,
   ): Promise<{ user: AuthUser; created: boolean }> {
     const profile = await this.profile(provider, input);
+    return this.userFor(provider, profile, input.referralCode);
+  }
+
+  /**
+   * The account a provider identity belongs to. An unknown identity opens a
+   * new account with no number, marked `pending_phone_since`: it can do
+   * nothing until a number is confirmed by SMS, and if that number already has
+   * an account, the identity moves there (AuthService.verifyPhoneLink).
+   */
+  private async userFor(
+    provider: IdentityProvider,
+    profile: SocialProfile,
+    referralCode: string | undefined,
+  ): Promise<{ user: AuthUser; created: boolean }> {
     let userId = await this.identityOwner(provider, profile.subject);
     let created = false;
 
@@ -249,6 +312,7 @@ export class SocialAuthService {
           phoneE164: null,
           displayName: cleanName(profile.name),
           status: 'active',
+          pendingPhoneSince: new Date(),
         });
         await tx
           .insert(userIdentity)
@@ -268,8 +332,7 @@ export class SocialAuthService {
     }
 
     const user = await this.activeUser(userId);
-    if (created && input.referralCode)
-      await this.auth.attributeReferral(user.id, input.referralCode);
+    if (created && referralCode) await this.auth.attributeReferral(user.id, referralCode);
     return { user, created };
   }
 
@@ -294,7 +357,7 @@ export class SocialAuthService {
     provider: SocialProvider,
     input: SocialComplete,
   ): Promise<AuthUser> {
-    const userId = await this.auth.requireUserId(rawToken);
+    const userId = await this.auth.sessionUserId(rawToken);
     const profile = await this.profile(provider, input);
     const inUse = () =>
       new AuthError(
@@ -328,12 +391,12 @@ export class SocialAuthService {
         throw e;
       }
     }
-    return this.auth.me(rawToken);
+    return this.auth.session(rawToken);
   }
 
   /** Detach a provider. Refused when it is the only way left into the account. */
   async unlink(rawToken: string | null, provider: SocialProvider): Promise<AuthUser> {
-    const me = await this.auth.me(rawToken);
+    const me = await this.auth.session(rawToken);
     if (!me.providers.includes(provider)) return me;
     const otherWays =
       (me.phoneVerified ? 1 : 0) + me.providers.filter((p) => p !== provider).length;
@@ -346,6 +409,6 @@ export class SocialAuthService {
     await this.db
       .delete(userIdentity)
       .where(and(eq(userIdentity.userId, me.id), eq(userIdentity.provider, provider)));
-    return this.auth.me(rawToken);
+    return this.auth.session(rawToken);
   }
 }

@@ -103,7 +103,7 @@ export default defineConfig({
         SHARED_LIMIT_SCALE: '100',
         OTP_MAX_PER_NUMBER_DAY: '1000',
         // The staff tests sign the same admin in on every run.
-        OTP_MAX_PER_NUMBER_WINDOW: '1000',
+        OTP_MAX_PER_NUMBER_HOUR: '1000',
         LOG_LEVEL: 'warn',
         // Lets the staff tests make the first admin (SEC-02); it stops working
         // once that admin exists.

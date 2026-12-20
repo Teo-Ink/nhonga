@@ -8,7 +8,8 @@ import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
 import { AccountService } from './account.service.js';
 import { AuthError, AuthService } from './auth.service.js';
-import { SocialAuthService, providerConfigFromEnv } from './social.service.js';
+import { SocialAuthService, appleConfigFromEnv, providerConfigFromEnv } from './social.service.js';
+import { fakeApple } from '../../test/apple.js';
 
 const CLIENT_ID = '123-abc.apps.googleusercontent.com';
 const ENV = {
@@ -17,7 +18,9 @@ const ENV = {
   FACEBOOK_APP_ID: '1234567890',
   FACEBOOK_APP_SECRET: 'facebook-secret-0123456789',
   PUBLIC_WEB_URL: 'https://staging.nhonga.co.mz/',
+  APPLE_CLIENT_IDS: 'mz.co.nhonga.app',
 };
+const apple = fakeApple();
 const jwt = (claims: Record<string, unknown>) =>
   `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`;
 
@@ -43,6 +46,16 @@ describe('provider configuration', () => {
   });
 });
 
+describe('Apple configuration', () => {
+  it('is off until the app bundle id is set', () => {
+    expect(appleConfigFromEnv({})).toBeNull();
+    expect(appleConfigFromEnv({ APPLE_CLIENT_IDS: 'definir-depois' })).toBeNull();
+    expect(appleConfigFromEnv({ APPLE_CLIENT_IDS: 'mz.co.nhonga.app' })).toEqual({
+      audiences: ['mz.co.nhonga.app'],
+    });
+  });
+});
+
 describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
   let db: Db;
   let close: () => Promise<void>;
@@ -60,6 +73,9 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
     social = new SocialAuthService(db, auth);
     social.env = ENV;
     social.fetchImpl = async (url) => {
+      if (url === 'https://appleid.apple.com/auth/keys') {
+        return { status: 200, text: async () => JSON.stringify({ keys: apple.keys }) };
+      }
       if (url.includes('googleapis.com/token')) {
         return {
           status: 200,
@@ -132,7 +148,7 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
       const { handoffCode } = await startApp(`g-${unique()}`, challenge);
       const out = await social.exchangeAppHandoff(handoffCode, verifier);
       expect(out.created).toBe(true);
-      expect((await auth.me(out.sessionToken)).id).toBe(out.user.id);
+      expect((await auth.session(out.sessionToken)).id).toBe(out.user.id);
       await expect(social.exchangeAppHandoff(handoffCode, verifier)).rejects.toMatchObject({
         code: 'invalid_handoff',
       });
@@ -177,7 +193,9 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
     });
   });
 
-  it('opens a new account without a phone on the first sign-in', async () => {
+  // Sign-in standard (20 Dec 2026): the first Google sign-in opens an account
+  // that can do nothing until a number is confirmed by SMS.
+  it('opens a new account on the first sign-in, held until a phone is confirmed', async () => {
     const out = await signInAs(`g-${unique()}`);
     expect(out.created).toBe(true);
     expect(out.user).toMatchObject({
@@ -186,7 +204,21 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
       displayName: 'Ana Macuácua',
       providers: ['google'],
     });
-    expect((await auth.me(out.sessionToken)).id).toBe(out.user.id);
+    expect((await auth.session(out.sessionToken)).id).toBe(out.user.id);
+    await expect(auth.me(out.sessionToken)).rejects.toMatchObject({ code: 'phone_required' });
+    await expect(auth.requireUserId(out.sessionToken)).rejects.toMatchObject({
+      code: 'phone_required',
+    });
+    const [row] = await db.select().from(appUser).where(eq(appUser.id, out.user.id));
+    expect(row?.pendingPhoneSince).toBeInstanceOf(Date);
+
+    const phone = freshPhone();
+    const { challengeId, devCode } = await auth.requestPhoneLink(out.sessionToken, phone);
+    const linked = await auth.verifyPhoneLink(out.sessionToken, challengeId, devCode ?? '');
+    expect(linked.session).toBeUndefined();
+    expect((await auth.me(out.sessionToken)).phoneE164).toBe(`+258${phone}`);
+    const [after] = await db.select().from(appUser).where(eq(appUser.id, out.user.id));
+    expect(after?.pendingPhoneSince).toBeNull();
   });
 
   it('signs the same person into the same account next time', async () => {
@@ -248,18 +280,45 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
       expect(session.user.providers).toEqual(['google']);
     });
 
-    it('refuses a number that already has a Nhonga account', async () => {
+    it('links a new Google sign-in to the account its number already has', async () => {
+      const phone = freshPhone();
+      const login = await auth.requestOtp(phone);
+      const owner = await auth.verifyOtp(login.challengeId, login.devCode ?? '');
+
+      const sub = `g-${unique()}`;
+      const g = await signInAs(sub);
+      await waitOutCooldown(phone);
+      const { challengeId, devCode } = await auth.requestPhoneLink(g.sessionToken, phone);
+      const out = await auth.verifyPhoneLink(g.sessionToken, challengeId, devCode ?? '');
+      expect(out).toMatchObject({ id: owner.user.id, providers: ['google'], phoneVerified: true });
+      expect(out.session?.sessionToken).toBeTruthy();
+
+      // The new session opens the number's account; the empty one is closed,
+      // its session ended, and Google now opens the number's account.
+      expect((await auth.me(out.session!.sessionToken)).id).toBe(owner.user.id);
+      await expect(auth.session(g.sessionToken)).rejects.toMatchObject({
+        code: 'unauthenticated',
+      });
+      const [closed] = await db.select().from(appUser).where(eq(appUser.id, g.user.id));
+      expect(closed?.status).toBe('deleted');
+      expect((await signInAs(sub)).user.id).toBe(owner.user.id);
+    });
+
+    it('refuses the number of another account for an account opened before the change', async () => {
       const phone = freshPhone();
       const login = await auth.requestOtp(phone);
       await auth.verifyOtp(login.challengeId, login.devCode ?? '');
 
       const g = await signInAs(`g-${unique()}`);
+      // Accounts opened before 20 Dec 2026 have no pending_phone_since: they
+      // may hold listings and messages, so they are never folded into another.
+      await db.update(appUser).set({ pendingPhoneSince: null }).where(eq(appUser.id, g.user.id));
       await waitOutCooldown(phone);
       const { challengeId, devCode } = await auth.requestPhoneLink(g.sessionToken, phone);
       await expect(
         auth.verifyPhoneLink(g.sessionToken, challengeId, devCode ?? ''),
       ).rejects.toMatchObject({ code: 'phone_in_use' });
-      expect((await auth.me(g.sessionToken)).phoneE164).toBeNull();
+      expect((await auth.session(g.sessionToken)).phoneE164).toBeNull();
     });
 
     it('a code sent to confirm a number cannot be used to sign in, or the reverse', async () => {
@@ -272,7 +331,7 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
       await expect(
         auth.verifyPhoneLink(g.sessionToken, login.challengeId, login.devCode ?? ''),
       ).rejects.toBeInstanceOf(AuthError);
-      expect((await auth.me(g.sessionToken)).phoneE164).toBeNull();
+      expect((await auth.session(g.sessionToken)).phoneE164).toBeNull();
       // The right code still works for what it was issued for.
       expect(
         (await auth.verifyOtp(login.challengeId, login.devCode ?? '')).user.phoneVerified,
@@ -383,5 +442,57 @@ describe.skipIf(!hasTestDb)('Google/Facebook sign-in (Postgres)', () => {
     const again = await signInAs(sub);
     expect(again.created).toBe(true);
     expect(again.user.id).not.toBe(g.user.id);
+  });
+
+  // App Store rule 4.8: Sign in with Apple beside Google on the iPhone, with
+  // the same phone step as every other provider.
+  describe('Sign in with Apple (iPhone app)', () => {
+    const NONCE = 'apple-nonce-apple-nonce';
+    const appleToken = (sub: string) =>
+      apple.token({
+        iss: 'https://appleid.apple.com',
+        aud: 'mz.co.nhonga.app',
+        exp: Math.floor(Date.now() / 1000) + 600,
+        sub,
+        nonce: NONCE,
+      });
+
+    it('is offered when configured', () => {
+      expect(social.appleAvailable()).toBe(true);
+    });
+
+    it('opens an account held until a phone is confirmed, then the same Apple id opens it', async () => {
+      const sub = `a-${unique()}`;
+      const first = await social.signInWithApple({
+        identityToken: appleToken(sub),
+        nonce: NONCE,
+        name: 'Ana',
+      });
+      expect(first.created).toBe(true);
+      expect(first.user).toMatchObject({ providers: ['apple'], phoneVerified: false });
+      await expect(auth.me(first.sessionToken)).rejects.toMatchObject({ code: 'phone_required' });
+
+      const phone = freshPhone();
+      const { challengeId, devCode } = await auth.requestPhoneLink(first.sessionToken, phone);
+      await auth.verifyPhoneLink(first.sessionToken, challengeId, devCode ?? '');
+      expect((await auth.me(first.sessionToken)).phoneVerified).toBe(true);
+
+      const again = await social.signInWithApple({ identityToken: appleToken(sub), nonce: NONCE });
+      expect(again.created).toBe(false);
+      expect(again.user.id).toBe(first.user.id);
+    });
+
+    it('refuses a token from another key', async () => {
+      const forged = fakeApple().token({
+        iss: 'https://appleid.apple.com',
+        aud: 'mz.co.nhonga.app',
+        exp: Math.floor(Date.now() / 1000) + 600,
+        sub: 'x',
+        nonce: NONCE,
+      });
+      await expect(
+        social.signInWithApple({ identityToken: forged, nonce: NONCE }),
+      ).rejects.toMatchObject({ code: 'social_failed' });
+    });
   });
 });

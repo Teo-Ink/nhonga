@@ -117,11 +117,11 @@ export class AlertsController {
     const token = authz?.startsWith('Bearer ') ? authz.slice(7).trim() : null;
     let me: AuthUser;
     try {
-      me = await this.auth.me(token);
+      me = await this.auth.session(token);
     } catch {
       throw new UnauthorizedException({ message: 'Inicie sessão para criar alertas.' });
     }
-    if (me.phoneE164 === null) {
+    if (me.phoneE164 === null || !me.phoneVerified) {
       throw new HttpException(
         {
           code: 'phone_required',

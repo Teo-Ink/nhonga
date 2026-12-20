@@ -358,7 +358,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     // and a ban stick. The seller's shop is created on their first listing.
     let user: AuthUser;
     try {
-      user = await this.auth.me(sessionToken ?? null);
+      // session(), not me(): a missing number gets its own message below.
+      user = await this.auth.session(sessionToken ?? null);
     } catch {
       throw new UnauthorizedException({
         message: 'Inicie sessão para publicar o anúncio.',

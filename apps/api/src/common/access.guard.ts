@@ -1,6 +1,7 @@
 import {
   type CanActivate,
   type ExecutionContext,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -9,7 +10,11 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
-import { AuthService } from '../modules/auth/auth.service.js';
+import {
+  AuthService,
+  PHONE_REQUIRED_MESSAGE,
+  type AuthUser,
+} from '../modules/auth/auth.service.js';
 import { type StaffActor, type StaffRole, StaffService } from '../modules/staff/staff.service.js';
 import { ADMIN_HEADER, isAdminToken } from './admin.js';
 import { currentRequestId } from './request-context.js';
@@ -19,8 +24,15 @@ const REQUIRE_SESSION = 'access:require-session';
 export const STAFF_ONLY = 'access:staff-only';
 export const STAFF_OR_SESSION = 'access:staff-or-session';
 
-/** The route needs a signed-in person. Without a valid session the answer is 401. */
-export const RequireSession = (): MethodDecorator => SetMetadata(REQUIRE_SESSION, true);
+/**
+ * The route needs a signed-in person. Without a valid session the answer is
+ * 401. The account must also have a confirmed phone number (sign-in standard
+ * of 20 Dec 2026), or the answer is 403 with code `phone_required`, which the
+ * apps take as "ask for the number now". `withoutPhone` is for the few routes
+ * such an account may still use (see AuthService.session).
+ */
+export const RequireSession = (opts?: { withoutPhone?: boolean }): MethodDecorator =>
+  SetMetadata(REQUIRE_SESSION, opts?.withoutPhone ? 'without_phone' : true);
 
 /**
  * Ops route (SEC-02): a signed-in staff member with one of these roles, or an
@@ -98,16 +110,25 @@ export class AccessGuard implements CanActivate {
       return true;
     }
 
-    if (this.reflector.get<boolean>(REQUIRE_SESSION, handler)) await this.session(req);
+    const required = this.reflector.get<boolean | 'without_phone' | undefined>(
+      REQUIRE_SESSION,
+      handler,
+    );
+    if (required) await this.session(req, required !== 'without_phone');
     return true;
   }
 
-  private async session(req: Request): Promise<string> {
+  private async session(req: Request, needsPhone = true): Promise<string> {
+    let user: AuthUser;
     try {
-      return await this.auth.requireUserId(bearer(req.headers.authorization));
+      user = await this.auth.session(bearer(req.headers.authorization));
     } catch {
       throw new UnauthorizedException({ message: 'Inicie sessão para continuar.' });
     }
+    if (needsPhone && !user.phoneVerified) {
+      throw new ForbiddenException({ code: 'phone_required', message: PHONE_REQUIRED_MESSAGE });
+    }
+    return user.id;
   }
 
   /** The staff member or bootstrap token allowed on a route with these roles. */

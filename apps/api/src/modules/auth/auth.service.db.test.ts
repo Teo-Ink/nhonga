@@ -123,7 +123,7 @@ describe.skipIf(!hasTestDb)('AuthService.requestOtp limits (Postgres)', () => {
     const phone = freshPhone();
     process.env['OTP_RESEND_COOLDOWN_SECONDS'] = '1';
     process.env['OTP_MAX_PER_NUMBER_DAY'] = '2';
-    process.env['OTP_MAX_PER_NUMBER_WINDOW'] = '50';
+    process.env['OTP_MAX_PER_NUMBER_HOUR'] = '50';
     try {
       const auth = new AuthService(db);
       // Backdate earlier codes past the cooldown instead of sleeping.
@@ -142,7 +142,7 @@ describe.skipIf(!hasTestDb)('AuthService.requestOtp limits (Postgres)', () => {
     } finally {
       delete process.env['OTP_RESEND_COOLDOWN_SECONDS'];
       delete process.env['OTP_MAX_PER_NUMBER_DAY'];
-      delete process.env['OTP_MAX_PER_NUMBER_WINDOW'];
+      delete process.env['OTP_MAX_PER_NUMBER_HOUR'];
     }
   });
 

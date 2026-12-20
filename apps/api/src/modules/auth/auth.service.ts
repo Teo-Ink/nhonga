@@ -14,8 +14,12 @@ import {
   verifyOtpCode,
 } from './auth-crypto.js';
 import { breachMessage, checkOtpLimits, otpLimitsFromEnv, type OtpLimits } from './otp-limits.js';
-import { createSmsSender, type SmsSender } from '../notifications/sms.sender.js';
-import { WhatsAppOtpSender, whatsAppConfigFromEnv } from '../notifications/whatsapp.sender.js';
+import {
+  CognitoSmsOtp,
+  SmsOtpUnavailable,
+  cognitoConfigFromEnv,
+  type SmsOtpSender,
+} from './cognito-otp.js';
 
 export class AuthError extends Error {
   constructor(
@@ -30,8 +34,6 @@ export class AuthError extends Error {
       | 'unauthenticated'
       | 'not_allowed'
       | 'sms_unavailable'
-      // AUTH-13: WhatsApp refused the code and there is no SMS to fall back on.
-      | 'whatsapp_unavailable'
       // AUTH-10: Google/Facebook sign-in and adding a phone to an account.
       | 'phone_in_use'
       | 'phone_required'
@@ -50,8 +52,9 @@ export class AuthError extends Error {
 
 export interface AuthUser {
   readonly id: string;
-  /** Null for an account opened with Google/Facebook that has not confirmed a
-   *  number yet (AUTH-10). Selling and SMS alerts need one. */
+  /** Null for an account opened with Google/Facebook/Apple that has not
+   *  confirmed a number yet. Such an account can do nothing else until it does
+   *  (sign-in standard of 20 Dec 2026). */
   readonly phoneE164: string | null;
   readonly displayName: string;
   readonly email: string | null;
@@ -62,14 +65,17 @@ export interface AuthUser {
 
 export type OtpPurpose = 'login' | 'verify_phone';
 
-export type OtpChannel = 'whatsapp' | 'sms';
+/** Codes go by SMS only. WhatsApp is for alerts and notices, never for codes. */
+export type OtpChannel = 'sms';
 
 export interface OtpRequestResult {
   readonly challengeId: string;
   readonly expiresInSeconds: number;
   /** How the code was sent, so the page can say where to look for it. */
   readonly channel: OtpChannel;
-  /** Present only in mock SMS mode, so the flow is testable without a gateway. */
+  /** Digits in the code: 8 from Cognito, 6 from the simulated sender. */
+  readonly codeLength: number;
+  /** Present only in mock mode, so the flow is testable without Cognito. */
   readonly devCode?: string;
 }
 
@@ -79,18 +85,42 @@ export interface VerifyResult {
   readonly user: AuthUser;
 }
 
-const OTP_TTL_SECONDS = 600; // 10 minutes
+/** Confirming a number can move the person to the account that number already
+ *  has (a Google/Facebook/Apple sign-in linked to it): then a new session comes
+ *  back and replaces the one in use. */
+export type PhoneLinkResult = AuthUser & {
+  readonly session?: { readonly sessionToken: string; readonly expiresAt: string };
+};
+
+const OTP_TTL_SECONDS = 600; // 10 minutes; the Cognito pool's session lasts as long
 const SESSION_TTL_DAYS = 7;
 const MAX_ATTEMPTS = 5;
 
-/** Whether SMS is mocked. In mock mode we log the code and return it for testing. */
-// Never mock in production, whatever SMS_MODE says (config validation also
-// refuses to boot production with SMS_MODE=mock; this is a second lock).
-const SMS_MOCK =
-  process.env['NODE_ENV'] !== 'production' && (process.env['SMS_MODE'] ?? 'mock') !== 'live';
+export const PHONE_REQUIRED_MESSAGE =
+  'Confirme o seu número de telemóvel por SMS para continuar a usar a conta.';
 
 /**
- * Test environments (staging) with mocked SMS hand the login code back in the
+ * Where sign-in codes come from:
+ *  - 'cognito': Amazon Cognito sends the SMS and checks the code (production,
+ *    and staging once its pool is set up);
+ *  - 'mock': the API makes the code and hands it back in the response, for a
+ *    developer's machine, CI and staging without Cognito. Never in production,
+ *    whatever the environment says (config validation also refuses to boot
+ *    production without Cognito; this is a second lock).
+ * OTP_PROVIDER=mock forces the mock outside production even with Cognito set.
+ */
+export function otpProviderFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): 'cognito' | 'mock' | 'none' {
+  const production = env['NODE_ENV'] === 'production';
+  const cognito = cognitoConfigFromEnv(env) !== null;
+  if (!production && (env['OTP_PROVIDER'] ?? '').trim().toLowerCase() === 'mock') return 'mock';
+  if (cognito) return 'cognito';
+  return production ? 'none' : 'mock';
+}
+
+/**
+ * Test environments with simulated codes hand the login code back in the
  * response, which lets anyone sign in as any number. OTP_DEV_ALLOWLIST limits
  * that to the team's own numbers (P0-05): any other number is refused before a
  * code exists. Empty = no restriction, for a developer's own machine.
@@ -123,9 +153,9 @@ export function parseStoreReviewLogin(
   return { phoneE164, code };
 }
 
-export function otpSmsText(code: string): string {
-  return `Nhonga: o seu código é ${code}. Válido 10 minutos. Não o partilhe com ninguém.`;
-}
+/** The SMS text, set in the Cognito pool (infra/terraform/modules/cognito):
+ *  Portuguese, and it names the platform. Kept here for the docs and tests. */
+export const OTP_SMS_TEMPLATE = 'Nhonga: o seu código é {####}';
 
 @Injectable()
 export class AuthService {
@@ -134,39 +164,27 @@ export class AuthService {
   private readonly limits: OtpLimits = otpLimitsFromEnv();
   private readonly devAllowlist = parseAllowlist(process.env['OTP_DEV_ALLOWLIST']);
   private readonly storeReview = parseStoreReviewLogin(process.env['STORE_REVIEW_LOGIN']);
-  private readonly sms: SmsSender = createSmsSender({
-    mode: SMS_MOCK ? 'mock' : 'live',
-    gatewayUrl: process.env['SMS_GATEWAY_URL'] ?? null,
-    gatewayToken: process.env['SMS_GATEWAY_TOKEN'] ?? null,
-    senderId: process.env['SMS_SENDER_ID'] ?? null,
-    provider: process.env['SMS_PROVIDER'] ?? null,
-  });
-  /** WhatsApp is offered only when its credentials and template are set. */
-  private readonly whatsapp: WhatsAppOtpSender | null = (() => {
-    const cfg = whatsAppConfigFromEnv();
-    return cfg ? new WhatsAppOtpSender(cfg) : null;
+  private readonly provider = otpProviderFromEnv();
+  /** Cognito, when configured. Replaced in tests with a fake. */
+  otpSender: SmsOtpSender | null = (() => {
+    const cfg = cognitoConfigFromEnv();
+    return cfg && this.provider === 'cognito' ? new CognitoSmsOtp(cfg) : null;
   })();
 
-  /** Channels a person can ask for, in the order the page should offer them. */
+  /** Channels a person can ask for: SMS only (kept for older app versions). */
   otpChannels(): OtpChannel[] {
-    if (!this.whatsapp) return ['sms'];
-    // Production without an SMS contract (AUTH-13): WhatsApp only, so nobody
-    // is offered a channel that cannot deliver.
-    return this.smsUsable ? ['whatsapp', 'sms'] : ['whatsapp'];
+    return ['sms'];
   }
 
-  /** SMS can deliver a code: a real gateway, or the simulated one in tests. */
-  private get smsUsable(): boolean {
-    return SMS_MOCK || this.sms.live;
+  private get mock(): boolean {
+    return this.provider === 'mock' && process.env['NODE_ENV'] !== 'production';
   }
 
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  async requestOtp(
-    phone: string,
-    purpose: OtpPurpose = 'login',
-    wanted?: OtpChannel,
-  ): Promise<OtpRequestResult> {
+  async requestOtp(phone: string, purpose: OtpPurpose = 'login'): Promise<OtpRequestResult> {
+    // Mozambican mobile numbers only (+258 8x): normaliseMzMsisdn refuses
+    // every other country, so no code is ever sent abroad.
     const phoneE164 = normaliseMzMsisdn(phone);
     if (phoneE164 === null) {
       throw new AuthError('invalid_phone', 'O número deve ter 9 dígitos e começar por 8.');
@@ -175,20 +193,9 @@ export class AuthService {
     // The stores' review number: fixed code, nothing sent (see parseStoreReviewLogin).
     const review = this.storeReview?.phoneE164 === phoneE164 ? this.storeReview : null;
 
-    // WhatsApp first when it is configured, unless the person asked for SMS.
-    // Without an SMS contract, WhatsApp is the only way (AUTH-13).
-    const smsWanted = wanted === 'sms' && this.smsUsable;
-    let channel: OtpChannel = this.whatsapp && !smsWanted && !review ? 'whatsapp' : 'sms';
-
-    // The allowlist guards the simulated SMS only: that is the path that hands
-    // the code back in the response. A real WhatsApp message goes to the phone.
-    if (
-      channel === 'sms' &&
-      SMS_MOCK &&
-      !review &&
-      this.devAllowlist.size > 0 &&
-      !this.devAllowlist.has(phoneE164)
-    ) {
+    // The allowlist guards the simulated codes only: that is the path that
+    // hands the code back in the response.
+    if (this.mock && !review && this.devAllowlist.size > 0 && !this.devAllowlist.has(phoneE164)) {
       throw new AuthError(
         'not_allowed',
         'Este ambiente de testes só aceita números autorizados pela equipa Nhonga.',
@@ -202,79 +209,88 @@ export class AuthService {
       if (breach.kind === 'global_hour') {
         // Stable marker for a CloudWatch metric filter and alarm (SMS pumping).
         this.log.warn(`ALERT otp_global_limit_reached count=${usage.globalLastHour}`);
+      } else if (breach.kind === 'global_day') {
+        // The platform's daily ceiling (CloudWatch alarm "otp-daily-cap").
+        this.log.warn(`ALERT otp_daily_cap_reached count=${usage.globalToday}`);
       } else {
         this.log.log(`otp_limited kind=${breach.kind}`);
       }
       throw new AuthError('rate_limited', breachMessage(breach));
     }
 
-    const code = review ? review.code : generateOtpCode();
     const challengeId = randomUUID();
+    const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000);
+
+    // Review number and simulated codes: the API's own code, hashed.
+    if (review || this.mock) {
+      const code = review ? review.code : generateOtpCode();
+      await this.db.insert(otpChallenge).values({
+        id: challengeId,
+        phoneE164,
+        codeHash: hashOtpCode(code),
+        purpose,
+        provider: 'local',
+        maxAttempts: MAX_ATTEMPTS,
+        expiresAt,
+      });
+      this.log.log(
+        review
+          ? 'otp_store_review code issued without SMS'
+          : `[mock SMS] login code issued for …${phoneE164.slice(-3)}`,
+      );
+      return {
+        challengeId,
+        expiresInSeconds: OTP_TTL_SECONDS,
+        channel: 'sms',
+        codeLength: 6,
+        ...(this.mock && !review ? { devCode: code } : {}),
+      };
+    }
+
+    // Real SMS from Cognito. The row is written first, so the limits count
+    // every attempt to send, even one Cognito refuses.
+    const unavailable = () =>
+      new AuthError(
+        'sms_unavailable',
+        'Não foi possível enviar o SMS agora. Tente de novo dentro de alguns minutos.',
+      );
     await this.db.insert(otpChallenge).values({
       id: challengeId,
       phoneE164,
-      codeHash: hashOtpCode(code),
+      codeHash: '',
       purpose,
+      provider: 'cognito',
       maxAttempts: MAX_ATTEMPTS,
-      expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000),
+      expiresAt,
     });
-
-    const burn = async (): Promise<void> => {
-      // Nothing reached the phone: burn the challenge so it cannot be guessed.
-      await this.db
+    const burn = () =>
+      this.db
         .update(otpChallenge)
         .set({ consumedAt: new Date() })
         .where(eq(otpChallenge.id, challengeId));
-    };
-
-    if (channel === 'whatsapp' && this.whatsapp) {
-      const wa = await this.whatsapp.sendCode(phoneE164, code);
-      if (!wa.sent) {
-        // Meta refused it. With a real SMS gateway, send the same code by SMS;
-        // without one, say so instead of leaving the person waiting.
-        if (SMS_MOCK) {
-          await burn();
-          throw new AuthError(
-            'sms_unavailable',
-            'Não foi possível enviar o código por WhatsApp. Tente receber por SMS.',
-          );
-        }
-        if (!this.sms.live) {
-          // No SMS contract (AUTH-13): say what to do instead of failing later.
-          await burn();
-          throw new AuthError(
-            'whatsapp_unavailable',
-            'Não foi possível enviar o código por WhatsApp. Confirme que este número tem WhatsApp, ou entre com Google ou Facebook.',
-          );
-        }
-        this.log.log('otp_fallback from=whatsapp to=sms');
-        channel = 'sms';
-      }
+    if (!this.otpSender) {
+      await burn();
+      this.log.error('otp_unavailable Cognito is not configured');
+      throw unavailable();
     }
-
-    if (review) {
-      this.log.log('otp_store_review code issued without SMS');
-    } else if (channel === 'sms') {
-      if (SMS_MOCK) {
-        this.log.log(`[mock SMS] login code issued for …${phoneE164.slice(-3)}`);
-      } else {
-        const res = await this.sms.send(phoneE164, otpSmsText(code));
-        if (!res.sent || res.channel !== 'live') {
-          await burn();
-          throw new AuthError(
-            'sms_unavailable',
-            'Não foi possível enviar o SMS agora. Tente de novo dentro de alguns minutos.',
-          );
-        }
-      }
+    let sent: { session: string; codeLength: number };
+    try {
+      sent = await this.otpSender.start(phoneE164);
+    } catch (e) {
+      await burn();
+      this.log.warn(`otp_send_failed ${e instanceof SmsOtpUnavailable ? e.message : 'error'}`);
+      throw unavailable();
     }
-    this.log.log(`otp_sent channel=${channel}`);
-
+    await this.db
+      .update(otpChallenge)
+      .set({ providerSession: sent.session })
+      .where(eq(otpChallenge.id, challengeId));
+    this.log.log('otp_sent channel=sms provider=cognito');
     return {
       challengeId,
       expiresInSeconds: OTP_TTL_SECONDS,
-      channel,
-      ...(SMS_MOCK && channel === 'sms' && !review ? { devCode: code } : {}),
+      channel: 'sms',
+      codeLength: sent.codeLength,
     };
   }
 
@@ -303,11 +319,38 @@ export class AuthService {
           gt(otpChallenge.expiresAt, sql`now()`),
         ),
       )
-      .returning({ phoneE164: otpChallenge.phoneE164, codeHash: otpChallenge.codeHash });
+      .returning({
+        phoneE164: otpChallenge.phoneE164,
+        codeHash: otpChallenge.codeHash,
+        provider: otpChallenge.provider,
+        providerSession: otpChallenge.providerSession,
+      });
     const ch = claimed[0];
     if (ch === undefined) throw await this.whyNoAttempt(challengeId);
 
-    if (!verifyOtpCode(code.trim(), ch.codeHash)) {
+    const typed = code.trim();
+    if (ch.provider === 'cognito') {
+      if (!this.otpSender || !ch.providerSession) {
+        throw new AuthError('expired', 'O código expirou. Peça um novo.');
+      }
+      const r = await this.otpSender.check(ch.phoneE164, ch.providerSession, typed);
+      if (!r.ok) {
+        if (r.reason === 'wrong_code') {
+          throw new AuthError('wrong_code', 'Código incorreto. Verifique e tente novamente.');
+        }
+        // Cognito will not take another answer for this session.
+        await this.db
+          .update(otpChallenge)
+          .set({ consumedAt: sql`now()` })
+          .where(eq(otpChallenge.id, challengeId));
+        if (r.reason === 'expired')
+          throw new AuthError('expired', 'O código expirou. Peça um novo.');
+        throw new AuthError(
+          'sms_unavailable',
+          'Não foi possível confirmar o código agora. Peça um novo dentro de alguns minutos.',
+        );
+      }
+    } else if (!verifyOtpCode(typed, ch.codeHash)) {
       throw new AuthError('wrong_code', 'Código incorreto. Verifique e tente novamente.');
     }
 
@@ -315,7 +358,7 @@ export class AuthService {
     // and only that one gets a session.
     const consumed = await this.db
       .update(otpChallenge)
-      .set({ consumedAt: sql`now()` })
+      .set({ consumedAt: sql`now()`, providerSession: null })
       .where(and(eq(otpChallenge.id, challengeId), isNull(otpChallenge.consumedAt)))
       .returning({ id: otpChallenge.id });
     if (consumed.length === 0) {
@@ -375,9 +418,10 @@ export class AuthService {
     const rows = await this.db
       .select({
         lastAt: sql<Date | null>`max(${otpChallenge.createdAt}) filter (where ${otpChallenge.phoneE164} = ${phoneE164})`,
-        inWindow: sql<number>`count(*) filter (where ${otpChallenge.phoneE164} = ${phoneE164} and ${otpChallenge.createdAt} > now() - make_interval(secs => ${OTP_TTL_SECONDS}))::int`,
-        today: sql<number>`count(*) filter (where ${otpChallenge.phoneE164} = ${phoneE164} and ${otpChallenge.createdAt} > now() - interval '24 hours')::int`,
+        lastHour: sql<number>`count(*) filter (where ${otpChallenge.phoneE164} = ${phoneE164} and ${otpChallenge.createdAt} > now() - interval '1 hour')::int`,
+        today: sql<number>`count(*) filter (where ${otpChallenge.phoneE164} = ${phoneE164})::int`,
         globalHour: sql<number>`count(*) filter (where ${otpChallenge.createdAt} > now() - interval '1 hour')::int`,
+        globalDay: sql<number>`count(*)::int`,
       })
       .from(otpChallenge)
       .where(gt(otpChallenge.createdAt, sql`now() - interval '24 hours'`));
@@ -385,9 +429,10 @@ export class AuthService {
     const lastAt = r?.lastAt ? new Date(r.lastAt) : null;
     return {
       secondsSinceLast: lastAt === null ? null : (Date.now() - lastAt.getTime()) / 1000,
-      perNumberInWindow: r?.inWindow ?? 0,
+      perNumberLastHour: r?.lastHour ?? 0,
       perNumberToday: r?.today ?? 0,
       globalLastHour: r?.globalHour ?? 0,
+      globalToday: r?.globalDay ?? 0,
     };
   }
 
@@ -416,7 +461,24 @@ export class AuthService {
     return new AuthError('expired', 'O código expirou. Peça um novo.');
   }
 
+  /**
+   * The signed-in user, who must have a confirmed number (sign-in standard of
+   * 20 Dec 2026). Every feature resolves the user through here, so an account
+   * without one (opened with Google/Facebook/Apple, or older) can do nothing
+   * until it confirms one: `phone_required`.
+   */
   async me(rawToken: string | null): Promise<AuthUser> {
+    const user = await this.session(rawToken);
+    if (!user.phoneVerified) throw new AuthError('phone_required', PHONE_REQUIRED_MESSAGE);
+    return user;
+  }
+
+  /**
+   * The signed-in user, with or without a confirmed number. Only for what such
+   * an account may still do: see itself, confirm a number, link or unlink a
+   * provider, agree to the terms, download or delete its data, sign out.
+   */
+  async session(rawToken: string | null): Promise<AuthUser> {
     const userId = await this.userIdForToken(rawToken);
     const rows = await this.db
       .select()
@@ -436,28 +498,39 @@ export class AuthService {
     return rows.map((r) => r.provider).sort();
   }
 
-  /** The signed-in user's id, for the sibling services of this module. */
+  /** The signed-in user's id; the account must have a confirmed number. */
   async requireUserId(rawToken: string | null): Promise<string> {
-    return this.userIdForToken(rawToken);
+    return (await this.me(rawToken)).id;
+  }
+
+  /** The signed-in user's id, confirmed number or not (see session()). */
+  async sessionUserId(rawToken: string | null): Promise<string> {
+    return (await this.session(rawToken)).id;
   }
 
   /** Step 1 of adding a number to an account, or changing the one it has
    *  (AUTH-10, ACC-02). */
   async requestPhoneLink(rawToken: string | null, phone: string): Promise<OtpRequestResult> {
-    await this.userIdForToken(rawToken);
+    await this.session(rawToken);
     return this.requestOtp(phone, 'verify_phone');
   }
 
   /**
-   * Step 2: the code proves the number is theirs. A number that already has a
-   * Nhonga account is refused: joining two accounts is not something a code
-   * sent to one of them should be able to do.
+   * Step 2: the code proves the number is theirs.
+   *
+   * When the number already has a Nhonga account:
+   *  - an account just opened with Google/Facebook/Apple (pending_phone_since
+   *    set, nothing in it yet, since it could do nothing without a number) is
+   *    folded into the number's account: its provider is linked there, it is
+   *    closed, and a session for the number's account comes back;
+   *  - any other account is refused, as before: joining two accounts that
+   *    both have a history is not something one code should do.
    */
   async verifyPhoneLink(
     rawToken: string | null,
     challengeId: string,
     code: string,
-  ): Promise<AuthUser> {
+  ): Promise<PhoneLinkResult> {
     const userId = await this.userIdForToken(rawToken);
     const phoneE164 = await this.consumeChallenge(challengeId, code, 'verify_phone');
     const inUse = () =>
@@ -465,23 +538,33 @@ export class AuthService {
         'phone_in_use',
         'Este número já tem uma conta Nhonga. Termine a sessão e entre com o número, ou use outro.',
       );
-    const owner = await this.db
-      .select({ id: appUser.id })
-      .from(appUser)
-      .where(eq(appUser.phoneE164, phoneE164))
-      .limit(1);
-    if (owner[0] && owner[0].id !== userId) throw inUse();
+    const owner = (
+      await this.db
+        .select({ id: appUser.id, status: appUser.status })
+        .from(appUser)
+        .where(eq(appUser.phoneE164, phoneE164))
+        .limit(1)
+    )[0];
     const before = (
       await this.db
-        .select({ phoneE164: appUser.phoneE164 })
+        .select({ phoneE164: appUser.phoneE164, pendingPhoneSince: appUser.pendingPhoneSince })
         .from(appUser)
         .where(eq(appUser.id, userId))
         .limit(1)
     )[0];
+    if (owner && owner.id !== userId) {
+      if (before?.pendingPhoneSince == null || before.phoneE164 !== null) throw inUse();
+      return this.foldIntoPhoneAccount(userId, owner);
+    }
     try {
       await this.db
         .update(appUser)
-        .set({ phoneE164, phoneVerifiedAt: new Date(), updatedAt: new Date() })
+        .set({
+          phoneE164,
+          phoneVerifiedAt: new Date(),
+          pendingPhoneSince: null,
+          updatedAt: new Date(),
+        })
         .where(eq(appUser.id, userId));
     } catch (e) {
       // Two accounts confirming the same number at once: the unique index decides.
@@ -504,7 +587,79 @@ export class AuthService {
         );
       this.log.log(`phone_changed user=${userId}`);
     }
-    return this.me(rawToken);
+    return this.session(rawToken);
+  }
+
+  /** See verifyPhoneLink: the provider moves to the number's account. */
+  private async foldIntoPhoneAccount(
+    pendingId: string,
+    owner: { id: string; status: string },
+  ): Promise<PhoneLinkResult> {
+    if (owner.status !== 'active') {
+      throw new AuthError(
+        'not_allowed',
+        'Esta conta está suspensa. Contacte o apoio da Nhonga se acha que é um engano.',
+      );
+    }
+    await this.db.transaction(async (tx) => {
+      const mine = await tx
+        .select({ provider: userIdentity.provider })
+        .from(userIdentity)
+        .where(eq(userIdentity.userId, pendingId));
+      const theirs = new Set(
+        (
+          await tx
+            .select({ provider: userIdentity.provider })
+            .from(userIdentity)
+            .where(eq(userIdentity.userId, owner.id))
+        ).map((r) => r.provider),
+      );
+      if (mine.some((m) => theirs.has(m.provider))) {
+        throw new AuthError(
+          'identity_in_use',
+          'Este número já tem uma conta Nhonga ligada a outra conta deste serviço. Entre com o número.',
+        );
+      }
+      await tx
+        .update(userIdentity)
+        .set({ userId: owner.id })
+        .where(eq(userIdentity.userId, pendingId));
+      const consent = (
+        await tx
+          .select({ at: appUser.dataTransferConsentAt })
+          .from(appUser)
+          .where(eq(appUser.id, pendingId))
+      )[0]?.at;
+      if (consent) {
+        await tx
+          .update(appUser)
+          .set({
+            dataTransferConsentAt: sql`coalesce(${appUser.dataTransferConsentAt}, ${consent})`,
+          })
+          .where(eq(appUser.id, owner.id));
+      }
+      // The empty account is closed, not erased (it never held anything).
+      await tx
+        .update(appUser)
+        .set({
+          status: 'deleted',
+          deletedAt: new Date(),
+          pendingPhoneSince: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(appUser.id, pendingId));
+      await tx
+        .update(refreshToken)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(refreshToken.userId, pendingId), isNull(refreshToken.revokedAt)));
+    });
+    this.log.log(`provider_linked_to_phone_account from=${pendingId} to=${owner.id}`);
+    const user = toAuthUser(
+      (await this.db.select().from(appUser).where(eq(appUser.id, owner.id)).limit(1))[0]!,
+      await this.providersOf(owner.id),
+    );
+    const s = await this.issueSession(user);
+    return { ...user, session: { sessionToken: s.sessionToken, expiresAt: s.expiresAt } };
   }
 
   async logout(rawToken: string | null): Promise<void> {

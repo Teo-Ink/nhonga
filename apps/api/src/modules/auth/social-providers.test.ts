@@ -192,3 +192,71 @@ describe('Facebook', () => {
     expect(p.email).toBeNull();
   });
 });
+
+// ── Sign in with Apple (iPhone app) ─────────────────────────────────────────
+import { appleVerify } from './social-providers';
+import { fakeApple, sha256Hex } from '../../test/apple';
+
+describe('appleVerify', () => {
+  const apple = fakeApple();
+  const CFG = { audiences: ['mz.co.nhonga.app'] };
+  const NONCE = 'raw-nonce-raw-nonce-1';
+  const claims = {
+    iss: 'https://appleid.apple.com',
+    aud: 'mz.co.nhonga.app',
+    exp: NOW / 1000 + 600,
+    sub: '001234.abcdef.1234',
+    nonce: sha256Hex(NONCE),
+    email: 'x@privaterelay.appleid.com',
+    email_verified: 'true',
+  };
+  const keysFetch: SocialFetch = async () => ({
+    status: 200,
+    text: async () => JSON.stringify({ keys: apple.keys }),
+  });
+  const verify = (token: string, nonce = NONCE) =>
+    appleVerify(CFG, { identityToken: token, nonce, name: 'Ana' }, keysFetch, NOW);
+
+  it('accepts a token signed by Apple for this app, with the nonce (raw or hashed)', async () => {
+    await expect(verify(apple.token(claims))).resolves.toEqual({
+      subject: '001234.abcdef.1234',
+      email: 'x@privaterelay.appleid.com',
+      name: 'Ana',
+    });
+    await expect(verify(apple.token({ ...claims, nonce: NONCE }))).resolves.toMatchObject({
+      subject: '001234.abcdef.1234',
+    });
+  });
+
+  it('refuses a forged signature, another app, an old token or another nonce', async () => {
+    const other = fakeApple();
+    await expect(verify(other.token(claims))).rejects.toMatchObject({
+      reason: 'invalid_identity',
+    });
+    await expect(verify(apple.token({ ...claims, aud: 'com.other.app' }))).rejects.toMatchObject({
+      reason: 'invalid_identity',
+    });
+    await expect(verify(apple.token({ ...claims, iss: 'https://evil.example' }))).rejects.toThrow(
+      SocialError,
+    );
+    await expect(verify(apple.token({ ...claims, exp: NOW / 1000 - 1 }))).rejects.toMatchObject({
+      reason: 'invalid_identity',
+    });
+    await expect(verify(apple.token(claims), 'another-nonce-12345')).rejects.toMatchObject({
+      reason: 'invalid_identity',
+    });
+    // A token whose payload was edited after signing.
+    const [h, , s] = apple.token(claims).split('.');
+    const body = Buffer.from(JSON.stringify({ ...claims, sub: 'someone-else' })).toString(
+      'base64url',
+    );
+    await expect(verify(`${h}.${body}.${s}`)).rejects.toMatchObject({ reason: 'invalid_identity' });
+  });
+
+  it('says Apple is unreachable when its keys cannot be read', async () => {
+    const down: SocialFetch = async () => ({ status: 503, text: async () => '' });
+    await expect(
+      appleVerify(CFG, { identityToken: apple.token(claims), nonce: NONCE }, down, NOW),
+    ).rejects.toMatchObject({ reason: 'provider_unavailable' });
+  });
+});

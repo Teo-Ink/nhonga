@@ -86,7 +86,11 @@ export const AuthUserOut = z.object({
   providers: z.array(z.string()),
 });
 
-export const SocialProvidersOut = z.object({ providers: z.array(z.enum(['google', 'facebook'])) });
+export const SocialProvidersOut = z.object({
+  providers: z.array(z.enum(['google', 'facebook'])),
+  /** Sign in with Apple is offered (iPhone app only). */
+  apple: z.boolean().optional(),
+});
 export const SocialStartOut = z.object({
   url: z.string(),
   state: z.string(),
@@ -97,12 +101,19 @@ export const SocialStartOut = z.object({
 export const OtpRequestOut = z.object({
   challengeId: z.string(),
   expiresInSeconds: z.number().int(),
-  channel: z.enum(['whatsapp', 'sms']).describe('Por onde o código foi enviado'),
+  channel: z.literal('sms').describe('Por onde o código foi enviado: sempre SMS'),
+  codeLength: z.number().int().describe('Dígitos do código: 8 por SMS (Cognito), 6 no simulador'),
   devCode: z.string().optional().describe('Só em ambientes de teste com SMS simulado'),
 });
 
 export const OtpChannelsOut = z.object({
-  channels: z.array(z.enum(['whatsapp', 'sms'])),
+  channels: z.array(z.literal('sms')),
+});
+
+/** Confirming a number; `session` comes back when the person moved to the
+ *  account that number already had, and replaces the session in use. */
+export const PhoneVerifyOut = AuthUserOut.extend({
+  session: z.object({ sessionToken: z.string(), expiresAt: z.string() }).optional(),
 });
 
 export const SocialSessionOut = z.object({
@@ -329,6 +340,7 @@ export const API_RESPONSES = {
   AppHandoffOut,
   OtpRequestOut,
   OtpChannelsOut,
+  PhoneVerifyOut,
   SessionOut,
   WalletOut,
   CheckoutOut,

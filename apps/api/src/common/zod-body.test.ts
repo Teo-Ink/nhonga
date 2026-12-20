@@ -38,7 +38,7 @@ describe('ZodBody (P2-01)', () => {
     });
     expect(
       errorsOf(() => new ZodBody(OtpVerify).transform({ challengeId: 'c', code: '12ab56' }))[0],
-    ).toMatchObject({ field: 'code', message: 'o código tem 6 dígitos' });
+    ).toMatchObject({ field: 'code', message: 'o código tem 6 ou 8 dígitos' });
   });
 
   it('treats a missing body as empty, not as a crash', () => {

@@ -647,7 +647,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthUserOut"
+                $ref: "#/components/schemas/PhoneVerifyOut"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -817,6 +817,32 @@ paths:
         "400":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/social/apple/native:
+    post:
+      tags:
+        - auth
+      operationId: SocialAuth_apple
+      summary: POST /auth/social/apple/native
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppleSignIn"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialSessionOut"
+        "400":
           $ref: "#/components/responses/Problem"
         "429":
           $ref: "#/components/responses/Problem"
@@ -3949,7 +3975,7 @@ components:
           maxLength: 64
         code:
           type: string
-          pattern: ^\d{6}$
+          pattern: ^(\d{6}|\d{8})$
         referralCode:
           type: string
           maxLength: 32
@@ -4027,6 +4053,28 @@ components:
       required:
         - code
         - verifier
+    AppleSignIn:
+      type: object
+      properties:
+        identityToken:
+          type: string
+          minLength: 20
+          maxLength: 8192
+        nonce:
+          type: string
+          minLength: 16
+          maxLength: 128
+        name:
+          anyOf:
+            - type: string
+              maxLength: 120
+            - type: "null"
+        referralCode:
+          type: string
+          maxLength: 32
+      required:
+        - identityToken
+        - nonce
     ListingInput:
       type: object
       properties:
@@ -5081,6 +5129,8 @@ components:
             enum:
               - google
               - facebook
+        apple:
+          type: boolean
       required:
         - providers
       additionalProperties: false
@@ -5164,10 +5214,13 @@ components:
           maximum: 9007199254740991
         channel:
           type: string
-          enum:
-            - whatsapp
-            - sms
-          description: Por onde o código foi enviado
+          const: sms
+          description: "Por onde o código foi enviado: sempre SMS"
+        codeLength:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: "Dígitos do código: 8 por SMS (Cognito), 6 no simulador"
         devCode:
           description: Só em ambientes de teste com SMS simulado
           type: string
@@ -5175,6 +5228,7 @@ components:
         - challengeId
         - expiresInSeconds
         - channel
+        - codeLength
       additionalProperties: false
     OtpChannelsOut:
       type: object
@@ -5183,11 +5237,49 @@ components:
           type: array
           items:
             type: string
-            enum:
-              - whatsapp
-              - sms
+            const: sms
       required:
         - channels
+      additionalProperties: false
+    PhoneVerifyOut:
+      type: object
+      properties:
+        id:
+          type: string
+        phoneE164:
+          type:
+            - string
+            - "null"
+        displayName:
+          type: string
+        email:
+          type:
+            - string
+            - "null"
+        phoneVerified:
+          type: boolean
+        providers:
+          type: array
+          items:
+            type: string
+        session:
+          type: object
+          properties:
+            sessionToken:
+              type: string
+            expiresAt:
+              type: string
+          required:
+            - sessionToken
+            - expiresAt
+          additionalProperties: false
+      required:
+        - id
+        - phoneE164
+        - displayName
+        - email
+        - phoneVerified
+        - providers
       additionalProperties: false
     SessionOut:
       type: object

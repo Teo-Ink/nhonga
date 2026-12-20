@@ -11,6 +11,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
+import { cognitoConfigFromEnv } from '../modules/auth/cognito-otp.js';
 
 export type NodeEnv = 'development' | 'staging' | 'production' | 'test';
 export type PaymentsMode = 'mock' | 'live';
@@ -192,6 +193,15 @@ export function assertProductionSafe(
   }
   if (config.smsMode === 'live' && !budget && !config.smsGatewayUrl) {
     problems.push('SMS_GATEWAY_URL is required (or SMS_PROVIDER=budgetsms)');
+  }
+  // Sign-in codes come by SMS from Amazon Cognito (sign-in standard, 20 Dec 2026).
+  if (cognitoConfigFromEnv(raw) === null) {
+    problems.push(
+      'COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID and COGNITO_CLIENT_SECRET are required (sign-in codes by SMS)',
+    );
+  }
+  if ((raw['OTP_PROVIDER'] ?? '').trim().toLowerCase() === 'mock') {
+    problems.push('OTP_PROVIDER must not be "mock"');
   }
   if (config.paymentsMode !== 'live') problems.push('PAYMENTS_MODE must be "live"');
   if ((raw['CHECKOUT_MODE'] ?? 'live').toLowerCase() !== 'live') {

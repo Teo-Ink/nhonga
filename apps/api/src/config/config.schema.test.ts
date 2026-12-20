@@ -11,9 +11,21 @@ const SAFE_PROD = {
   CHECKOUT_MODE: 'live',
   CORS_ORIGINS: 'https://nhonga.co.mz',
   ASSISTANT_MONTHLY_TOKEN_CAP: '5000000',
+  COGNITO_USER_POOL_ID: 'af-south-1_AbCdEf123',
+  COGNITO_CLIENT_ID: '1example23456789',
+  COGNITO_CLIENT_SECRET: 'a-client-secret-from-cognito',
 };
 
 describe('production safety', () => {
+  it('refuses to boot without Cognito for the sign-in codes', () => {
+    const { COGNITO_CLIENT_SECRET: _s, ...noCognito } = SAFE_PROD;
+    expect(() => validateEnv(noCognito)).toThrow(/COGNITO_/);
+    expect(() => validateEnv({ ...SAFE_PROD, COGNITO_CLIENT_SECRET: 'definir-depois' })).toThrow(
+      /COGNITO_/,
+    );
+    expect(() => validateEnv({ ...SAFE_PROD, OTP_PROVIDER: 'mock' })).toThrow(/OTP_PROVIDER/);
+  });
+
   it('boots with a complete live configuration', () => {
     const c = validateEnv(SAFE_PROD);
     expect(c.nodeEnv).toBe('production');

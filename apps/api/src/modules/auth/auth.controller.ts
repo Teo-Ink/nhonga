@@ -12,7 +12,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { AccountService } from './account.service.js';
-import { AuthError, AuthService, type AuthUser } from './auth.service.js';
+import { AuthError, AuthService, type AuthUser, type OtpRequestResult } from './auth.service.js';
 import { ConsentIn, OtpRequest, OtpVerify } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { AuthUserOut, OkOut, OtpRequestOut, OtpChannelsOut, SessionOut } from '@nhonga/shared';
@@ -21,7 +21,6 @@ import { RequireSession } from '../../common/access.guard.js';
 
 interface RequestBody {
   phone?: unknown;
-  channel?: unknown;
 }
 interface VerifyBody {
   challengeId?: unknown;
@@ -41,28 +40,22 @@ export class AuthController {
   @Returns(OtpRequestOut)
   @Post('otp/request')
   @HttpCode(200)
-  async request(@Body(new ZodBody(OtpRequest)) body: RequestBody): Promise<{
-    challengeId: string;
-    expiresInSeconds: number;
-    channel: 'whatsapp' | 'sms';
-    devCode?: string;
-  }> {
+  async request(@Body(new ZodBody(OtpRequest)) body: RequestBody): Promise<OtpRequestResult> {
     if (typeof body.phone !== 'string' || body.phone.trim() === '') {
       throw new BadRequestException({ message: 'Indique o número de telemóvel.' });
     }
     try {
-      const channel =
-        body.channel === 'sms' || body.channel === 'whatsapp' ? body.channel : undefined;
-      return await this.auth.requestOtp(body.phone.trim(), 'login', channel);
+      // Codes always go by SMS (Cognito). A `channel` sent by an older app is ignored.
+      return await this.auth.requestOtp(body.phone.trim(), 'login');
     } catch (e) {
       throw toHttp(e);
     }
   }
 
-  /** Which ways of receiving the code this environment offers (AUTH-12). */
+  /** Ways of receiving the code: SMS only since 20 Dec 2026 (kept for older apps). */
   @Returns(OtpChannelsOut)
   @Get('otp/channels')
-  channels(): { channels: ('whatsapp' | 'sms')[] } {
+  channels(): { channels: 'sms'[] } {
     return { channels: this.auth.otpChannels() };
   }
 
@@ -90,7 +83,7 @@ export class AuthController {
 
   /** Record a consent after signing in, for accounts opened with Google or Facebook (LEGAL-01). */
   @Returns(OkOut)
-  @RequireSession()
+  @RequireSession({ withoutPhone: true })
   @Post('me/consent')
   @HttpCode(200)
   async consent(
@@ -98,19 +91,21 @@ export class AuthController {
     @Headers('authorization') authz?: string,
   ): Promise<{ ok: true }> {
     try {
-      await this.auth.recordTransferConsent(await this.auth.requireUserId(bearer(authz)));
+      await this.auth.recordTransferConsent(await this.auth.sessionUserId(bearer(authz)));
       return { ok: true };
     } catch (e) {
       throw toHttp(e);
     }
   }
 
+  /** Answers for an account without a confirmed number too: `phoneVerified`
+   *  false tells the app to ask for one before anything else. */
   @Returns(AuthUserOut)
-  @RequireSession()
+  @RequireSession({ withoutPhone: true })
   @Get('me')
   async me(@Headers('authorization') authz?: string): Promise<AuthUser> {
     try {
-      return await this.auth.me(bearer(authz));
+      return await this.auth.session(bearer(authz));
     } catch (e) {
       throw toHttp(e);
     }
@@ -118,7 +113,7 @@ export class AuthController {
 
   /** Delete my account (P0-06): immediate, every session ends. */
   @Returns(OkOut)
-  @RequireSession()
+  @RequireSession({ withoutPhone: true })
   @Delete('me')
   @HttpCode(200)
   async deleteMe(@Headers('authorization') authz?: string): Promise<{ ok: true }> {
@@ -130,7 +125,7 @@ export class AuthController {
   }
 
   /** Download my data as JSON (P0-06). */
-  @RequireSession()
+  @RequireSession({ withoutPhone: true })
   @Get('me/export')
   async exportMe(@Headers('authorization') authz?: string): Promise<Record<string, unknown>> {
     try {
@@ -162,11 +157,7 @@ export function toHttp(e: unknown): HttpException {
     if (e.code === 'invalid_handoff') return new UnauthorizedException(payload);
     if (e.code === 'rate_limited') return new HttpException(payload, HttpStatus.TOO_MANY_REQUESTS);
     if (e.code === 'not_allowed') return new HttpException(payload, HttpStatus.FORBIDDEN);
-    if (
-      e.code === 'sms_unavailable' ||
-      e.code === 'whatsapp_unavailable' ||
-      e.code === 'provider_unavailable'
-    ) {
+    if (e.code === 'sms_unavailable' || e.code === 'provider_unavailable') {
       return new HttpException(payload, HttpStatus.SERVICE_UNAVAILABLE);
     }
     if (e.code === 'phone_required') return new HttpException(payload, HttpStatus.FORBIDDEN);

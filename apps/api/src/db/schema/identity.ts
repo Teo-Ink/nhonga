@@ -39,6 +39,9 @@ export const appUser = pgTable(
     status: text('status').notNull().default('active'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),
+    /** Opened with Google, Facebook or Apple and no number confirmed yet (migration 0043).
+     *  Such an account is held until a number is confirmed by SMS. */
+    pendingPhoneSince: timestamp('pending_phone_since', { withTimezone: true }),
     /** When the person agreed that their data is handled outside Mozambique (LEGAL-01). */
     dataTransferConsentAt: timestamp('data_transfer_consent_at', { withTimezone: true }),
     /** Soft delete. PII is anonymised 30 days later; orders are retained — a deletion that
@@ -62,7 +65,7 @@ export const appUser = pgTable(
 );
 
 /**
- * Provider accounts (Google, Facebook) linked to a Nhonga account (AUTH-10).
+ * Provider accounts (Google, Facebook, Apple) linked to a Nhonga account (AUTH-10).
  * `subject` is the provider's stable id for the person. The e-mail is for the
  * owner's reference only and is never used to find or merge accounts.
  */
@@ -81,7 +84,7 @@ export const userIdentity = pgTable(
   (table) => [
     uniqueIndex('user_identity_provider_subject_key').on(table.provider, table.subject),
     uniqueIndex('user_identity_user_provider_key').on(table.userId, table.provider),
-    check('user_identity_provider_check', sql`${table.provider} in ('google','facebook')`),
+    check('user_identity_provider_check', sql`${table.provider} in ('google','facebook','apple')`),
   ],
 );
 
@@ -103,6 +106,10 @@ export const otpChallenge = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     consumedAt: timestamp('consumed_at', { withTimezone: true }),
     createdIp: inet('created_ip'),
+    /** 'local': the API's own hashed code. 'cognito': Cognito made and sent the
+     *  code; `providerSession` is Cognito's session for the answer (0043). */
+    provider: text('provider').notNull().default('local'),
+    providerSession: text('provider_session'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
   (table) => [
@@ -113,6 +120,7 @@ export const otpChallenge = pgTable(
       'otp_challenge_purpose_check',
       sql`${table.purpose} in ('login','verify_phone','payout_change')`,
     ),
+    check('otp_challenge_provider_check', sql`${table.provider} in ('local','cognito')`),
   ],
 );
 

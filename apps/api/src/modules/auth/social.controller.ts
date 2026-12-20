@@ -11,11 +11,13 @@ import {
 } from '@nestjs/common';
 import {
   AppHandoffExchange,
+  AppleSignIn,
   AppHandoffOut,
   AuthUserOut,
   OtpRequest,
   OtpRequestOut,
   OtpVerify,
+  PhoneVerifyOut,
   SocialComplete,
   SocialProvidersOut,
   SocialSessionOut,
@@ -29,6 +31,7 @@ import {
   AuthService,
   type AuthUser,
   type OtpRequestResult,
+  type PhoneLinkResult,
   type VerifyResult,
 } from './auth.service.js';
 import { SocialAuthService, isSocialProvider, type SocialStart } from './social.service.js';
@@ -55,8 +58,26 @@ export class SocialAuthController {
   /** Which providers are configured, so the sign-in page shows only those. */
   @Returns(SocialProvidersOut)
   @Get('social/providers')
-  providers(): { providers: SocialProvider[] } {
-    return { providers: this.social.providers() };
+  providers(): { providers: SocialProvider[]; apple: boolean } {
+    return { providers: this.social.providers(), apple: this.social.appleAvailable() };
+  }
+
+  /**
+   * Sign in with Apple from the iPhone app (App Store rule 4.8 when Google is
+   * offered). A new account must then confirm a phone number by SMS, as with
+   * Google and Facebook.
+   */
+  @Returns(SocialSessionOut)
+  @Post('social/apple/native')
+  @HttpCode(200)
+  async apple(
+    @Body(new ZodBody(AppleSignIn)) body: AppleSignIn,
+  ): Promise<VerifyResult & { created: boolean }> {
+    try {
+      return await this.social.signInWithApple(body);
+    } catch (e) {
+      throw toHttp(e);
+    }
   }
 
   @Returns(SocialStartOut)
@@ -120,7 +141,7 @@ export class SocialAuthController {
 
   /** Attach a provider to the signed-in account. */
   @Returns(AuthUserOut)
-  @RequireSession()
+  @RequireSession({ withoutPhone: true })
   @Post('social/:provider/link')
   @HttpCode(200)
   async link(
@@ -136,7 +157,7 @@ export class SocialAuthController {
   }
 
   @Returns(AuthUserOut)
-  @RequireSession()
+  @RequireSession({ withoutPhone: true })
   @Delete('social/:provider')
   @HttpCode(200)
   async unlink(
@@ -152,7 +173,7 @@ export class SocialAuthController {
 
   /** Send a code to a number the signed-in user wants on their account. */
   @Returns(OtpRequestOut)
-  @RequireSession()
+  @RequireSession({ withoutPhone: true })
   @Post('phone/request')
   @HttpCode(200)
   async phoneRequest(
@@ -166,14 +187,16 @@ export class SocialAuthController {
     }
   }
 
-  @Returns(AuthUserOut)
-  @RequireSession()
+  /** Confirms the number. When it moves the person to the account that number
+   *  already has, `session` carries the new session to use from now on. */
+  @Returns(PhoneVerifyOut)
+  @RequireSession({ withoutPhone: true })
   @Post('phone/verify')
   @HttpCode(200)
   async phoneVerify(
     @Body(new ZodBody(OtpVerify)) body: { challengeId: string; code: string },
     @Headers('authorization') authz?: string,
-  ): Promise<AuthUser> {
+  ): Promise<PhoneLinkResult> {
     try {
       return await this.auth.verifyPhoneLink(bearer(authz), body.challengeId, body.code);
     } catch (e) {

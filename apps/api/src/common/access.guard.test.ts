@@ -19,6 +19,8 @@ const ADMIN = 'a'.repeat(40);
 class Routes {
   @RequireSession()
   mine(): void {}
+  @RequireSession({ withoutPhone: true })
+  addPhone(): void {}
   @AdminOnly()
   ops(): void {}
   @AdminOnly('finance')
@@ -62,9 +64,11 @@ function ctx(
   } as unknown as ExecutionContext & { req: Record<string, unknown>; res: FakeRes };
 }
 
-// Sessions: "good" is an ordinary person; the others are staff.
+// Sessions: "good" is an ordinary person; "nophone" opened the account with
+// Google and has not confirmed a number; the others are staff.
 const SESSIONS: Record<string, string> = {
   good: 'user-1',
+  nophone: 'user-no-phone',
   boss: 'user-admin',
   helper: 'user-support',
   money: 'user-finance',
@@ -75,10 +79,19 @@ const ROLES: Record<string, StaffRole> = {
   'user-finance': 'finance',
 };
 
+const lookup = (token: string | null): string => {
+  const id = token ? SESSIONS[token] : undefined;
+  if (!id) throw new Error('unauthenticated');
+  return id;
+};
 const auth = {
+  session: async (token: string | null) => {
+    const id = lookup(token);
+    return { id, phoneVerified: id !== 'user-no-phone' };
+  },
   requireUserId: async (token: string | null) => {
-    const id = token ? SESSIONS[token] : undefined;
-    if (!id) throw new Error('unauthenticated');
+    const id = lookup(token);
+    if (id === 'user-no-phone') throw new Error('phone_required');
     return id;
   },
 } as unknown as AuthService;
@@ -105,6 +118,18 @@ describe('AccessGuard (API-01, API-02)', () => {
     await expect(guard.canActivate(ctx(r.mine, { authorization: 'Bearer good' }))).resolves.toBe(
       true,
     );
+  });
+
+  // Sign-in standard (20 Dec 2026): an account without a confirmed number can
+  // only reach the routes that let it confirm one.
+  it('an account without a confirmed number gets 403 phone_required', async () => {
+    await expect(
+      guard.canActivate(ctx(r.mine, { authorization: 'Bearer nophone' })),
+    ).rejects.toMatchObject({ status: 403, response: { code: 'phone_required' } });
+    await expect(
+      guard.canActivate(ctx(r.addPhone, { authorization: 'Bearer nophone' })),
+    ).resolves.toBe(true);
+    await expect(guard.canActivate(ctx(r.addPhone, {}))).rejects.toMatchObject({ status: 401 });
   });
 
   it('a public route is left alone, whatever token is sent', async () => {
@@ -244,7 +269,7 @@ describe('every controller route declares its access rule', () => {
         if (ops) {
           if (!marked('@AdminOnly(')) missing.push(key);
         } else if (body.includes("'authorization'") || body.includes('staffActor(')) {
-          if (!marked('@RequireSession()') && !marked('@StaffOrSession(')) missing.push(key);
+          if (!marked('@RequireSession(') && !marked('@StaffOrSession(')) missing.push(key);
         }
       }
     }

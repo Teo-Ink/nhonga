@@ -13,10 +13,13 @@
  * claims (issuer, audience, expiry, nonce) are checked here and its signature
  * is not re-verified, as OpenID Connect Core §3.1.3.7 allows for that case.
  */
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey, verify as cryptoVerify } from 'node:crypto';
 
+/** Providers signed in through the website's redirect (and, for the app, the hand-off). */
 export type SocialProvider = 'google' | 'facebook';
 export const SOCIAL_PROVIDERS: readonly SocialProvider[] = ['google', 'facebook'];
+/** Every provider an account can be linked to; Apple only from the iPhone app. */
+export type IdentityProvider = SocialProvider | 'apple';
 
 export interface SocialProfile {
   /** The provider's stable id for the person. */
@@ -227,4 +230,101 @@ export async function facebookExchange(
   if (me.status !== 200 || !subject || subject !== String(data['user_id']))
     throw new SocialError('invalid_identity', 'facebook profile does not match the token');
   return { subject, email: str(me.json['email']), name: str(me.json['name']) };
+}
+
+// ── Apple (iPhone app only) ─────────────────────────────────────────────────
+//
+// Sign in with Apple runs natively in the iPhone app (expo-apple-authentication);
+// the app sends Apple's identity token here. Unlike Google's id_token above,
+// this token comes from the app, so its RS256 signature IS checked against
+// Apple's published keys, as are issuer, audience (the app's bundle id),
+// expiry and the nonce the app chose for this sign-in.
+
+const APPLE_ISSUER = 'https://appleid.apple.com';
+const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys';
+
+export interface AppleConfig {
+  /** Bundle ids (and Services ids) the token may be issued for. */
+  readonly audiences: readonly string[];
+}
+
+export interface AppleTokenInput {
+  readonly identityToken: string;
+  /** The raw nonce the app gave Apple. The token carries it, or its SHA-256. */
+  readonly nonce: string;
+  /** Apple sends the name to the app only on the first sign-in. */
+  readonly name?: string | null | undefined;
+}
+
+interface Jwk {
+  kid?: string;
+  kty?: string;
+  alg?: string;
+  n?: string;
+  e?: string;
+}
+
+/** Verifies an RS256 JWT with one of the given JWKs; returns its claims. */
+export function verifyRs256(jwt: string, keys: readonly Jwk[]): Record<string, unknown> | null {
+  const parts = jwt.split('.');
+  if (parts.length !== 3) return null;
+  let header: { alg?: string; kid?: string };
+  try {
+    header = JSON.parse(Buffer.from(parts[0]!, 'base64url').toString('utf8')) as typeof header;
+  } catch {
+    return null;
+  }
+  if (header.alg !== 'RS256') return null;
+  const jwk = keys.find((k) => k.kid === header.kid && k.kty === 'RSA');
+  if (!jwk?.n || !jwk.e) return null;
+  try {
+    const key = createPublicKey({ key: { kty: 'RSA', n: jwk.n, e: jwk.e }, format: 'jwk' });
+    const ok = cryptoVerify(
+      'RSA-SHA256',
+      Buffer.from(`${parts[0]}.${parts[1]}`),
+      key,
+      Buffer.from(parts[2]!, 'base64url'),
+    );
+    return ok ? decodeJwtClaims(jwt) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function appleVerify(
+  cfg: AppleConfig,
+  input: AppleTokenInput,
+  fetchImpl: SocialFetch,
+  nowMs: number,
+): Promise<SocialProfile> {
+  const { status, json } = await call(fetchImpl, APPLE_KEYS_URL, { method: 'GET' });
+  const keys = Array.isArray(json['keys']) ? (json['keys'] as Jwk[]) : [];
+  if (status !== 200 || keys.length === 0) {
+    throw new SocialError('provider_unavailable', `apple keys ${status}`);
+  }
+  const c = verifyRs256(input.identityToken, keys);
+  if (!c) throw new SocialError('invalid_identity', 'apple token signature');
+  const aud = c['aud'];
+  const audOk =
+    typeof aud === 'string'
+      ? cfg.audiences.includes(aud)
+      : Array.isArray(aud) && aud.some((a) => cfg.audiences.includes(String(a)));
+  if (c['iss'] !== APPLE_ISSUER || !audOk) {
+    throw new SocialError('invalid_identity', 'apple token for another issuer or app');
+  }
+  if (typeof c['exp'] !== 'number' || c['exp'] * 1000 < nowMs) {
+    throw new SocialError('invalid_identity', 'expired apple token');
+  }
+  const hashed = createHash('sha256').update(input.nonce).digest('hex');
+  if (!input.nonce || (c['nonce'] !== input.nonce && c['nonce'] !== hashed)) {
+    throw new SocialError('invalid_identity', 'nonce mismatch');
+  }
+  const subject = str(c['sub']);
+  if (!subject) throw new SocialError('invalid_identity', 'no subject');
+  const verified = c['email_verified'] === true || c['email_verified'] === 'true';
+  return {
+    subject,
+    email: verified ? str(c['email']) : null,
+    name: str(input.name ?? null),
+  };
 }

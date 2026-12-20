@@ -35,7 +35,7 @@ export class AccountService {
   ) {}
 
   async deleteAccount(rawToken: string | null): Promise<{ ok: true }> {
-    const me = await this.auth.me(rawToken);
+    const me = await this.auth.session(rawToken);
     const now = new Date();
 
     await this.db.transaction(async (tx) => {
@@ -117,7 +117,7 @@ export class AccountService {
 
   /** Everything we hold about the signed-in person, as one JSON document. */
   async exportData(rawToken: string | null): Promise<Record<string, unknown>> {
-    const me = await this.auth.me(rawToken);
+    const me = await this.auth.session(rawToken);
     const [user] = await this.db.select().from(appUser).where(eq(appUser.id, me.id));
     const shops = await this.db
       .select({ id: vendor.id, slug: vendor.slug, name: vendor.displayName, role: vendorUser.role })

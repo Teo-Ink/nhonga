@@ -27,15 +27,18 @@ const paymentMethod = required(32);
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export const OtpRequest = z.object({
   phone: required(32),
-  /** How to receive the code; omitted = the environment's first choice. */
+  /** Ignored since 20 Dec 2026: codes always go by SMS. Accepted so older
+   *  versions of the app keep working. */
   channel: z.enum(['whatsapp', 'sms']).optional(),
 });
 export const OtpVerify = z.object({
   challengeId: id,
+  /** 8 digits from Cognito's SMS; 6 from the simulated sender and the app
+   *  stores' review number. */
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, 'o código tem 6 dígitos'),
+    .regex(/^(\d{6}|\d{8})$/, 'o código tem 6 ou 8 dígitos'),
   referralCode: text(32).optional(),
   /** The box ticked at sign-in: data may be handled outside Mozambique (LEGAL-01). */
   transferConsent: z.literal(true).optional(),
@@ -150,6 +153,16 @@ export const AppHandoffExchange = z.object({
   verifier: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/),
 });
 export type AppHandoffExchange = z.infer<typeof AppHandoffExchange>;
+
+/** Sign in with Apple from the iPhone app: Apple's identity token, the nonce
+ *  the app gave Apple, and the name Apple shares on the first sign-in only. */
+export const AppleSignIn = z.object({
+  identityToken: z.string().min(20).max(8192),
+  nonce: z.string().min(16).max(128),
+  name: z.string().max(120).nullable().optional(),
+  referralCode: z.string().max(32).optional(),
+});
+export type AppleSignIn = z.infer<typeof AppleSignIn>;
 
 /** A crash or unhandled error seen by the site or the app (OPS-06). Only
  *  technical fields; the server never stores who sent it. */
@@ -357,6 +370,7 @@ export const API_BODIES = {
   SocialComplete,
   SocialCompleteApp,
   AppHandoffExchange,
+  AppleSignIn,
   ListingInput,
   ListingImport,
   ListingStatus,
