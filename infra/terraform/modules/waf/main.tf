@@ -20,6 +20,13 @@ variable "managed_rules_mode" {
     error_message = "managed_rules_mode must be \"count\" or \"block\"."
   }
 }
+variable "guest_host_suffix" {
+  # Another product that shares this load balancer (Camilink on staging).
+  # Its requests get a tighter sign-in limit and are blocked on the managed
+  # rules' labels, which stay in count mode for Nhonga. Empty: no such rules.
+  type    = string
+  default = ""
+}
 variable "rate_limit_per_5min" {
   # Generous: mobile networks put many people behind one IP (CGNAT).
   type    = number
@@ -123,6 +130,166 @@ resource "aws_wafv2_web_acl" "this" {
       visibility_config {
         cloudwatch_metrics_enabled = true
         metric_name                = "${local.name}-${rule.key}"
+        sampled_requests_enabled   = true
+      }
+    }
+  }
+
+  # ── Guest product on the same load balancer (guest_host_suffix) ──────────
+  # Kept shallow: the provider cannot read statements nested more than three
+  # deep, which broke every staging plan on 21 Dec 2026.
+  dynamic "rule" {
+    for_each = var.guest_host_suffix == "" ? [] : [var.guest_host_suffix]
+    content {
+      name     = "camilink-auth-rate-limit"
+      priority = 2
+      action {
+        block {}
+      }
+      statement {
+        rate_based_statement {
+          limit                 = 100
+          evaluation_window_sec = 300
+          aggregate_key_type    = "IP"
+          scope_down_statement {
+            and_statement {
+              statement {
+                byte_match_statement {
+                  search_string         = rule.value
+                  positional_constraint = "ENDS_WITH"
+                  field_to_match {
+                    single_header {
+                      name = "host"
+                    }
+                  }
+                  text_transformation {
+                    priority = 0
+                    type     = "LOWERCASE"
+                  }
+                }
+              }
+              statement {
+                byte_match_statement {
+                  search_string         = "/api/auth"
+                  positional_constraint = "STARTS_WITH"
+                  field_to_match {
+                    uri_path {}
+                  }
+                  text_transformation {
+                    priority = 0
+                    type     = "LOWERCASE"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = "camilink-auth-rate-limit"
+        sampled_requests_enabled   = true
+      }
+    }
+  }
+
+  dynamic "rule" {
+    for_each = var.guest_host_suffix == "" ? [] : [var.guest_host_suffix]
+    content {
+      name     = "camilink-block-flagged"
+      priority = 20
+      action {
+        block {}
+      }
+      statement {
+        and_statement {
+          statement {
+            byte_match_statement {
+              search_string         = rule.value
+              positional_constraint = "ENDS_WITH"
+              field_to_match {
+                single_header {
+                  name = "host"
+                }
+              }
+              text_transformation {
+                priority = 0
+                type     = "LOWERCASE"
+              }
+            }
+          }
+          statement {
+            or_statement {
+              statement {
+                label_match_statement {
+                  scope = "NAMESPACE"
+                  key   = "awswaf:managed:aws:known-bad-inputs:"
+                }
+              }
+              statement {
+                label_match_statement {
+                  scope = "NAMESPACE"
+                  key   = "awswaf:managed:aws:amazon-ip-list:"
+                }
+              }
+            }
+          }
+        }
+      }
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = "camilink-block-flagged"
+        sampled_requests_enabled   = true
+      }
+    }
+  }
+
+  dynamic "rule" {
+    for_each = var.guest_host_suffix == "" ? [] : [var.guest_host_suffix]
+    content {
+      name     = "camilink-block-flagged-core"
+      priority = 21
+      action {
+        block {}
+      }
+      statement {
+        and_statement {
+          statement {
+            byte_match_statement {
+              search_string         = rule.value
+              positional_constraint = "ENDS_WITH"
+              field_to_match {
+                single_header {
+                  name = "host"
+                }
+              }
+              text_transformation {
+                priority = 0
+                type     = "LOWERCASE"
+              }
+            }
+          }
+          statement {
+            label_match_statement {
+              scope = "NAMESPACE"
+              key   = "awswaf:managed:aws:core-rule-set:"
+            }
+          }
+          statement {
+            not_statement {
+              statement {
+                label_match_statement {
+                  scope = "LABEL"
+                  key   = "awswaf:managed:aws:core-rule-set:SizeRestrictions_Body"
+                }
+              }
+            }
+          }
+        }
+      }
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = "camilink-block-flagged-core"
         sampled_requests_enabled   = true
       }
     }

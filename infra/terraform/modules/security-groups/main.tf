@@ -11,6 +11,14 @@
 variable "project" { type = string }
 variable "environment" { type = string }
 variable "vpc_id" { type = string }
+variable "extra_database_clients" {
+  # Other products' tasks that share this database server (staging only).
+  type = list(object({
+    description       = string
+    security_group_id = string
+  }))
+  default = []
+}
 variable "app_port" {
   type    = number
   default = 3000
@@ -108,6 +116,16 @@ resource "aws_security_group" "database" {
     to_port         = 5432
     protocol        = "tcp"
     security_groups = [aws_security_group.tasks.id]
+  }
+  dynamic "ingress" {
+    for_each = var.extra_database_clients
+    content {
+      description     = ingress.value.description
+      from_port       = 5432
+      to_port         = 5432
+      protocol        = "tcp"
+      security_groups = [ingress.value.security_group_id]
+    }
   }
   # No egress rule: the database initiates nothing.
   tags = { Name = "${local.name}-database" }
