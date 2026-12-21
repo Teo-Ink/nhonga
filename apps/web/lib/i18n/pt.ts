@@ -96,7 +96,7 @@ const ptBase = {
     link_privacy: 'Privacidade',
     link_complaints: 'Reclamações',
     payments: 'Pagamentos: M-Pesa · e-Mola · Dinheiro na entrega',
-    rights: '© {year} Nhonga',
+    rights: 'Nhonga foi desenvolvido por © {year} TC Consultoria e Soluções, SU, Lda.',
     demo_suffix: 'Loja de demonstração',
   },
   trust: {
