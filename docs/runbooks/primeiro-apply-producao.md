@@ -150,7 +150,7 @@ base de dados para duas zonas decide-se com o tráfego real; com `lean_start`,
 ## Produção em pausa
 
 Lançamento público: 30 de Janeiro de 2027 (decisão do dono a 21 de Dezembro de
-2026). Produção liga a 10 de Janeiro, para haver tempo de testar com dinheiro
+2026). Produção liga a 23 de Janeiro, uma semana antes, para testar com dinheiro
 real.
 
 Produção foi criada a 9 de Dezembro de 2026, antes de haver credenciais reais de
