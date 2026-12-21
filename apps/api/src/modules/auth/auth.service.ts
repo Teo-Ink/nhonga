@@ -15,6 +15,7 @@ import {
 } from './auth-crypto.js';
 import { breachMessage, checkOtpLimits, otpLimitsFromEnv, type OtpLimits } from './otp-limits.js';
 import { createSmsSender, type SmsSender } from '../notifications/sms.sender.js';
+import { smsValue } from '../../config/config.schema.js';
 import { WhatsAppOtpSender, whatsAppConfigFromEnv } from '../notifications/whatsapp.sender.js';
 
 export class AuthError extends Error {
@@ -136,8 +137,8 @@ export class AuthService {
   private readonly storeReview = parseStoreReviewLogin(process.env['STORE_REVIEW_LOGIN']);
   private readonly sms: SmsSender = createSmsSender({
     mode: SMS_MOCK ? 'mock' : 'live',
-    gatewayUrl: process.env['SMS_GATEWAY_URL'] ?? null,
-    gatewayToken: process.env['SMS_GATEWAY_TOKEN'] ?? null,
+    gatewayUrl: smsValue(process.env['SMS_GATEWAY_URL']),
+    gatewayToken: smsValue(process.env['SMS_GATEWAY_TOKEN']),
     senderId: process.env['SMS_SENDER_ID'] ?? null,
     provider: process.env['SMS_PROVIDER'] ?? null,
   });
@@ -179,6 +180,15 @@ export class AuthService {
     // Without an SMS contract, WhatsApp is the only way (AUTH-13).
     const smsWanted = wanted === 'sms' && this.smsUsable;
     let channel: OtpChannel = this.whatsapp && !smsWanted && !review ? 'whatsapp' : 'sms';
+
+    // No SMS contract and no WhatsApp yet (AUTH-13): say so before anything is
+    // stored, and point to the sign-ins that work.
+    if (channel === 'sms' && !review && !SMS_MOCK && !this.sms.live) {
+      throw new AuthError(
+        'sms_unavailable',
+        'A entrada com o número de telemóvel ainda não está disponível. Entre com Google ou Facebook.',
+      );
+    }
 
     // The allowlist guards the simulated SMS only: that is the path that hands
     // the code back in the response. A real WhatsApp message goes to the phone.

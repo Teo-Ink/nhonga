@@ -51,13 +51,17 @@ Num terminal, nunca num ficheiro do repositório nem num chat:
 ```bash
 aws secretsmanager put-secret-value --secret-id nhonga-production/PAYSUITE_API_TOKEN      --secret-string "<token de produção da PaySuite>"
 aws secretsmanager put-secret-value --secret-id nhonga-production/PAYSUITE_WEBHOOK_SECRET --secret-string "<segredo do webhook da PaySuite>"
-aws secretsmanager put-secret-value --secret-id nhonga-production/SMS_GATEWAY_URL   --secret-string "<URL do gateway>"
-aws secretsmanager put-secret-value --secret-id nhonga-production/SMS_GATEWAY_TOKEN --secret-string "<token do gateway>"
 ```
 
 Opcionais, quando houver valores (`docs/runbooks/segredos.md`):
-`ANTHROPIC_API_KEY`, `SENTRY_DSN`, Google, Facebook, WhatsApp. O token do
+`ANTHROPIC_API_KEY`, `SENTRY_DSN`, Google, Facebook, WhatsApp, SMS. O token do
 PawaPay fica opcional: a PaySuite é o meio de pagamento (PAY-12).
+
+Sem contrato de SMS (decisão de 20 de Dezembro de 2026, AUTH-13), os segredos
+`SMS_GATEWAY_URL` e `SMS_GATEWAY_TOKEN` ficam com o valor provisório e a API
+arranca na mesma: o código vai por WhatsApp. Sem WhatsApp também, a entrada pelo
+telemóvel diz que ainda não está disponível e manda entrar com Google ou
+Facebook.
 
 Os valores da PaySuite são os da conta de **produção** (`docs/runbooks/paysuite.md`).
 
@@ -145,8 +149,12 @@ base de dados para duas zonas decide-se com o tráfego real; com `lean_start`,
 
 ## Produção em pausa
 
+Lançamento público: 30 de Janeiro de 2027 (decisão do dono a 21 de Dezembro de
+2026). Produção liga a 10 de Janeiro, para haver tempo de testar com dinheiro
+real.
+
 Produção foi criada a 9 de Dezembro de 2026, antes de haver credenciais reais de
-SMS e PaySuite (sem elas a API não arranca). Para não pagar servidores parados, a
+SMS e PaySuite. Para não pagar servidores parados, a
 variável `paused` (por omissão `true`) deixa produção a correr nada: zero
 tarefas da API e do site, nenhuma tarefa agendada, e um agendamento AWS
 (`nhonga-production-db-sleep`) que pára a base de dados todas as noites às 3h
@@ -156,7 +164,7 @@ registos e o disco da base de dados).
 
 Para publicar:
 
-1. Pôr as credenciais nos segredos (SMS e PaySuite, secção 3).
+1. Pôr as credenciais nos segredos (PaySuite, secção 3; WhatsApp quando houver).
 2. PR com `paused = false`, juntar, e Terraform → `production` com aprovação.
    Isto apaga o agendamento que pára a base de dados e põe as tarefas a 1.
 3. Ligar a base de dados:

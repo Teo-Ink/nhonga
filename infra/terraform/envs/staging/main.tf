@@ -165,6 +165,14 @@ module "security_groups" {
 
   web_port        = local.web_port
   api_public_port = local.api_public_port
+
+  # Camilink and Feito test servers share this database server (added by hand
+  # in Dec 2026; kept here so an apply does not cut them off).
+  extra_database_clients = [
+    { description = "Camilink staging: Postgres from camilink API tasks", security_group_id = "sg-0fa3cd17f51737c52" },
+    { description = "camilink-prod beta tasks", security_group_id = "sg-0eaa3b06cb3172127" },
+    { description = "feito staging api", security_group_id = "sg-04d154be199af2c65" },
+  ]
 }
 
 module "database" {
@@ -510,6 +518,9 @@ module "waf" {
   project     = local.project
   environment = local.env
   alb_arn     = module.alb.arn
+
+  # Camilink's test site uses this load balancer (Dec 2026).
+  guest_host_suffix = "camilink.co.mz"
 }
 
 # The assistant key was created at the top level by the demo hotfix (AI-00):

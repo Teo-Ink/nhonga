@@ -157,8 +157,8 @@ export function validateEnv(raw: Record<string, string | undefined>): AppConfig 
       .map((o) => o.trim())
       .filter((o) => o.length > 0),
     smsMode: oneOf(raw, 'SMS_MODE', ['mock', 'live'] as const, 'mock'),
-    smsGatewayUrl: raw['SMS_GATEWAY_URL']?.trim() ? raw['SMS_GATEWAY_URL']!.trim() : null,
-    smsGatewayToken: raw['SMS_GATEWAY_TOKEN']?.trim() ? raw['SMS_GATEWAY_TOKEN']!.trim() : null,
+    smsGatewayUrl: smsValue(raw['SMS_GATEWAY_URL']),
+    smsGatewayToken: smsValue(raw['SMS_GATEWAY_TOKEN']),
     smsSenderId: raw['SMS_SENDER_ID']?.trim() ? raw['SMS_SENDER_ID']!.trim() : null,
     pushMode: oneOf(raw, 'PUSH_MODE', ['mock', 'live'] as const, 'live'),
     expoAccessToken: raw['EXPO_ACCESS_TOKEN']?.trim() ? raw['EXPO_ACCESS_TOKEN']!.trim() : null,
@@ -179,19 +179,32 @@ function isTruthy(v: string | undefined): boolean {
   return v !== undefined && ['1', 'true', 'yes', 'on'].includes(v.trim().toLowerCase());
 }
 
+/**
+ * An SMS gateway value, or null when it is empty or still the placeholder a
+ * new secret starts with ("definir-chave"): no SMS contract yet (AUTH-13).
+ */
+export function smsValue(v: string | undefined): string | null {
+  const t = v?.trim();
+  return t && !/^(definir|changeme|todo|xxx|unset)/i.test(t) ? t : null;
+}
+
 export function assertProductionSafe(
   config: AppConfig,
   raw: Record<string, string | undefined>,
 ): void {
   const problems: string[] = [];
   if (config.smsMode !== 'live') problems.push('SMS_MODE must be "live"');
-  // BudgetSMS has a fixed endpoint; every other gateway needs its URL.
+  // AUTH-13: production may run with no SMS contract. Codes then go by
+  // WhatsApp only, or phone sign-in is off and people use Google or Facebook;
+  // nothing is ever simulated, because SMS_MODE stays "live". A gateway that
+  // is half set up is still refused. BudgetSMS has a fixed endpoint; every
+  // other gateway needs its URL.
   const budget = (raw['SMS_PROVIDER'] ?? '').toLowerCase() === 'budgetsms';
-  if (config.smsMode === 'live' && !config.smsGatewayToken) {
-    problems.push('SMS_GATEWAY_TOKEN is required');
+  if (config.smsMode === 'live' && config.smsGatewayUrl && !config.smsGatewayToken) {
+    problems.push('SMS_GATEWAY_TOKEN is required with SMS_GATEWAY_URL');
   }
-  if (config.smsMode === 'live' && !budget && !config.smsGatewayUrl) {
-    problems.push('SMS_GATEWAY_URL is required (or SMS_PROVIDER=budgetsms)');
+  if (config.smsMode === 'live' && budget && !config.smsGatewayToken) {
+    problems.push('SMS_GATEWAY_TOKEN is required with SMS_PROVIDER=budgetsms');
   }
   if (config.paymentsMode !== 'live') problems.push('PAYMENTS_MODE must be "live"');
   if ((raw['CHECKOUT_MODE'] ?? 'live').toLowerCase() !== 'live') {
