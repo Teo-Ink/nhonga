@@ -30,8 +30,30 @@ describe('production safety', () => {
     expect(() => validateEnv(noSms)).toThrow(/SMS_MODE/);
   });
 
-  it('refuses live SMS without gateway credentials', () => {
+  it('refuses a gateway that is half set up', () => {
     expect(() => validateEnv({ ...SAFE_PROD, SMS_GATEWAY_TOKEN: '' })).toThrow(/SMS_GATEWAY/);
+    expect(() =>
+      validateEnv({
+        ...SAFE_PROD,
+        SMS_GATEWAY_URL: '',
+        SMS_PROVIDER: 'budgetsms',
+        SMS_GATEWAY_TOKEN: '',
+      }),
+    ).toThrow(/budgetsms/);
+  });
+
+  it('boots with no SMS contract; the placeholder counts as not set (AUTH-13)', () => {
+    const c = validateEnv({
+      ...SAFE_PROD,
+      SMS_GATEWAY_URL: 'definir-chave',
+      SMS_GATEWAY_TOKEN: 'definir-chave',
+    });
+    expect(c.smsGatewayUrl).toBeNull();
+    expect(c.smsGatewayToken).toBeNull();
+    const { SMS_GATEWAY_URL: _u, SMS_GATEWAY_TOKEN: _t, ...noGateway } = SAFE_PROD;
+    void _u;
+    void _t;
+    expect(() => validateEnv(noGateway)).not.toThrow();
   });
 
   it('refuses mock payments or mock checkout in production', () => {

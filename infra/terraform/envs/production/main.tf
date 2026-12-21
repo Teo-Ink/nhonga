@@ -242,9 +242,24 @@ module "secrets" {
     # PawaPay is not used while PaySuite is the gateway (PAY-12): its token
     # may stay a placeholder.
     "PAWAPAY_API_TOKEN",
+    # No SMS contract (AUTH-13): codes go by WhatsApp, or people sign in with
+    # Google or Facebook. The placeholder means "no SMS".
+    "SMS_GATEWAY_URL",
+    "SMS_GATEWAY_TOKEN",
   ]
   # PaySuite collects M-Pesa and e-Mola (PAY-12); runbooks/paysuite.md.
-  external = ["PAYSUITE_API_TOKEN", "PAYSUITE_WEBHOOK_SECRET", "SMS_GATEWAY_URL", "SMS_GATEWAY_TOKEN"]
+  external = ["PAYSUITE_API_TOKEN", "PAYSUITE_WEBHOOK_SECRET"]
+}
+
+# AUTH-13: the SMS secrets are optional now. Keep the same secrets, so a value
+# put later by the owner is not lost.
+moved {
+  from = module.secrets.aws_secretsmanager_secret.external["SMS_GATEWAY_URL"]
+  to   = module.secrets.aws_secretsmanager_secret.optional["SMS_GATEWAY_URL"]
+}
+moved {
+  from = module.secrets.aws_secretsmanager_secret.external["SMS_GATEWAY_TOKEN"]
+  to   = module.secrets.aws_secretsmanager_secret.optional["SMS_GATEWAY_TOKEN"]
 }
 
 # PAY-12: the PawaPay token is optional now. Keep the same secret, so a value
@@ -281,7 +296,7 @@ locals {
   # At most 1024 bytes (ALB fixed response); the module checks it. The button
   # opens WhatsApp to reserve a Loja fundadora place before launch (AUD-07).
   holding_page_html = <<-HTML
-    <!doctype html><html lang=pt><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>Nhonga — brevemente</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;font:17px/1.5 system-ui,sans-serif;background:#eefcf4;color:#062e22"><div><p style="margin:0;font:800 46px system-ui,sans-serif;color:#0a7a4b">Nhonga</p><h1 style="font-size:26px;line-height:1.2;margin:14px auto;max-width:20ch">Compre e venda em Moçambique a partir de 15 de Janeiro de 2027.</h1><p>Publicar será grátis. As primeiras 100 lojas têm 6 meses de Pro grátis.</p><p><a style="display:inline-block;padding:14px 22px;border-radius:99px;background:#1fd884;color:#062e22;font-weight:700;text-decoration:none" href="https://wa.me/258842872010?text=Quero%20ser%20Loja%20fundadora%20no%20Nhonga">Reservar lugar de Loja fundadora</a></p><p>ceo@tcconsultoria.co.mz · +258&nbsp;84&nbsp;287&nbsp;2010</p></div>
+    <!doctype html><html lang=pt><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>Nhonga — brevemente</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;font:17px/1.5 system-ui,sans-serif;background:#eefcf4;color:#062e22"><div><p style="margin:0;font:800 46px system-ui,sans-serif;color:#0a7a4b">Nhonga</p><h1 style="font-size:26px;line-height:1.2;margin:14px auto;max-width:20ch">Compre e venda em Moçambique a partir de 30 de Janeiro de 2027.</h1><p>Publicar será grátis. As primeiras 100 lojas têm 6 meses de Pro grátis.</p><p><a style="display:inline-block;padding:14px 22px;border-radius:99px;background:#1fd884;color:#062e22;font-weight:700;text-decoration:none" href="https://wa.me/258842872010?text=Quero%20ser%20Loja%20fundadora%20no%20Nhonga">Reservar lugar de Loja fundadora</a></p><p>ceo@tcconsultoria.co.mz · +258&nbsp;84&nbsp;287&nbsp;2010</p></div>
   HTML
 }
 
