@@ -96,7 +96,7 @@ const enBase: Dictionary = {
     link_privacy: 'Privacy',
     link_complaints: 'Complaints',
     payments: 'Payments: M-Pesa · e-Mola · Cash on delivery',
-    rights: '© {year} Nhonga',
+    rights: 'Nhonga was developed by © {year} TC Consultoria e Soluções, SU, Lda.',
     demo_suffix: 'Demo store',
   },
   trust: {
