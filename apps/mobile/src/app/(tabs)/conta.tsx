@@ -768,7 +768,7 @@ export default function AccountScreen() {
           </View>
           <View style={[styles.onbStep, step === 'code' && styles.onbStepOn]}>
             <Text style={[styles.onbStepText, step === 'code' && styles.onbStepTextOn]}>
-              {t('2. Código por SMS')}
+              {t('2. Código')}
             </Text>
           </View>
         </View>
@@ -778,7 +778,7 @@ export default function AccountScreen() {
         {step === 'phone' ? (
           <>
             <Text style={styles.onbLead}>
-              {t('Introduza o seu número e enviamos um código por SMS.')}
+              {t('Introduza o seu número e enviamos um código pelo WhatsApp.')}
             </Text>
             <PhoneField
               value={phone}
@@ -830,7 +830,7 @@ export default function AccountScreen() {
         ) : (
           <>
             <Text style={styles.onbLead}>
-              {t('Enviámos um código por SMS para +258')} {phone}.
+              {t('Enviámos um código pelo WhatsApp para +258')} {phone}.
             </Text>
             {devCode ? (
               <Text style={styles.dev}>

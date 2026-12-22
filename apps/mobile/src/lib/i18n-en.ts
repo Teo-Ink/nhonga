@@ -8,7 +8,7 @@ export const EN: Readonly<Record<string, string>> = {
   '1 visualização': '1 view',
   '1. O seu número': '1. Your number',
   '12 meses': '12 months',
-  '2. Código por SMS': '2. Code by SMS',
+  '2. Código': '2. Code',
   '3 meses': '3 months',
   '9 dígitos, começa por 82 a 87': '9 digits, starting with 82 to 87',
   'A aguardar o pagamento…': 'Waiting for the payment…',
@@ -197,7 +197,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Enviar código': 'Send code',
   'Enviar mensagem': 'Send message',
   'Enviar mensagem a {name}': 'Send a message to {name}',
-  'Enviámos um código por SMS para +258': 'We sent a code by SMS to +258',
+  'Enviámos um código pelo WhatsApp para +258': 'We sent a code on WhatsApp to +258',
   Erro: 'Error',
   'Escolha como quer pagar.': 'Choose how you want to pay.',
   'Escolha o seu preferido': 'Pick your favourite',
@@ -253,8 +253,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Indique um montante entre 10 MT e 100 000 MT.': 'Enter an amount between 10 MT and 100,000 MT.',
   'Indique um preço válido.': 'Enter a valid price.',
   'Inicie sessão como vendedor para criar banners.': 'Sign in as a seller to make banners.',
-  'Introduza o seu número e enviamos um código por SMS.':
-    'Enter your number and we will send a code by SMS.',
+  'Introduza o seu número e enviamos um código pelo WhatsApp.':
+    'Enter your number and we will send a code on WhatsApp.',
   Início: 'Home',
   'Juntar fotografias da galeria': 'Add photos from the gallery',
   Ligar: 'Call',
@@ -396,8 +396,8 @@ export const EN: Readonly<Record<string, string>> = {
     'Free banners carry the Nhonga mark. Pro Shop removes it.',
   'Os compradores contactam-no pelo número confirmado na sua conta, por WhatsApp ou chamada.':
     'Buyers contact you on the number confirmed in your account, by WhatsApp or a call.',
-  'Os compradores contactam-no por este número. Enviamos um código por SMS.':
-    'Buyers contact you on this number. We will send a code by SMS.',
+  'Os compradores contactam-no por este número. Enviamos um código pelo WhatsApp.':
+    'Buyers contact you on this number. We will send a code on WhatsApp.',
   'Os meus anúncios': 'My listings',
   'Os meus favoritos (': 'My favourites (',
   'Outras apps': 'Other apps',

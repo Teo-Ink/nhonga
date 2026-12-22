@@ -25,9 +25,9 @@ export default function TermsPage() {
       <h2>1. Quem pode usar o Nhonga</h2>
       <p>
         Para criar conta, publicar anúncios ou pagar serviços tem de ter pelo menos 18 anos e um
-        número de telemóvel moçambicano válido, que confirmamos por SMS. É responsável pela
-        segurança do seu telemóvel e por tudo o que for feito na sua conta. Cada pessoa ou empresa
-        deve usar uma única conta.
+        número de telemóvel moçambicano válido, que confirmamos com um código enviado por WhatsApp.
+        É responsável pela segurança do seu telemóvel e por tudo o que for feito na sua conta. Cada
+        pessoa ou empresa deve usar uma única conta.
       </p>
 
       <h2>2. O papel do Nhonga</h2>
@@ -65,7 +65,7 @@ export default function TermsPage() {
         <li>apostas, jogos de fortuna e azar e lotarias.</li>
       </ul>
       <p>
-        Para publicar é preciso uma conta confirmada por SMS. Cada loja pode publicar até 10
+        Para publicar é preciso uma conta com o telemóvel confirmado. Cada loja pode publicar até 10
         anúncios por dia; para mais, contacte-nos.
       </p>
       <p>
