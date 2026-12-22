@@ -29,9 +29,9 @@ export default function PrivacyPage() {
       <h2>1. Dados que recolhemos</h2>
       <ul>
         <li>
-          <strong>Conta:</strong> número de telemóvel (confirmado por SMS), nome e, se for vendedor,
-          o nome da loja. Se entrar com Google ou Facebook, o nome e o e-mail dessa conta; o número
-          só é pedido quando quiser vender.
+          <strong>Conta:</strong> número de telemóvel (confirmado por código), nome e, se for
+          vendedor, o nome da loja. Se entrar com Google ou Facebook, o nome e o e-mail dessa conta;
+          o número só é pedido quando quiser vender.
         </li>
         <li>
           <strong>Anúncios:</strong> títulos, descrições, preços, fotografias, categoria e a
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
 
       <h2>2. Para que os usamos</h2>
       <ul>
-        <li>criar e proteger a sua conta (incluindo os códigos de acesso por SMS);</li>
+        <li>criar e proteger a sua conta (incluindo os códigos de acesso);</li>
         <li>publicar os seus anúncios e permitir o contacto entre compradores e vendedores;</li>
         <li>processar pagamentos e manter o registo da carteira;</li>
         <li>prevenir fraude, spam e anúncios proibidos, e responder a denúncias;</li>
@@ -89,9 +89,6 @@ export default function PrivacyPage() {
         <li>
           <strong>Prestadores de pagamento</strong> (PaySuite e, como alternativa, PawaPay) e as
           operadoras móveis (M-Pesa, e-Mola), para processar pagamentos;
-        </li>
-        <li>
-          <strong>Fornecedor de SMS</strong> <strong>[nome]</strong>, para enviar códigos e avisos;
         </li>
         <li>
           <strong>WhatsApp</strong> (Meta Platforms), para enviar o código de acesso, os alertas de
@@ -181,8 +178,8 @@ export default function PrivacyPage() {
         pode descarregar os seus dados e eliminar a conta em{' '}
         <a href="/conta/privacidade">Conta → Privacidade e conta</a> (e na app, em Conta). Para o
         resto, escreva para <strong>ceo@tcconsultoria.co.mz</strong>; respondemos em até{' '}
-        <strong>[30]</strong> dias. Podemos pedir uma confirmação por SMS para garantir que o pedido
-        é seu.
+        <strong>[30]</strong> dias. Podemos pedir uma confirmação por código para garantir que o
+        pedido é seu.
       </p>
 
       <h2>8. Segurança</h2>
@@ -308,10 +305,10 @@ export default function PrivacyPage() {
       <h2>18. Se houver uma violação de dados</h2>
       <p>
         Se detetarmos um acesso indevido, perda ou divulgação de dados pessoais, contemos o
-        incidente, avaliamos o risco e avisamos os utilizadores afetados por SMS ou no Nhonga, sem
-        demora injustificada, dizendo o que aconteceu, que dados foram afetados e o que deve fazer.
-        Comunicamos os incidentes com impacto significativo à autoridade nacional de segurança
-        cibernética, através do CSIRT Nacional, no prazo que a lei fixar.
+        incidente, avaliamos o risco e avisamos os utilizadores afetados por WhatsApp ou no Nhonga,
+        sem demora injustificada, dizendo o que aconteceu, que dados foram afetados e o que deve
+        fazer. Comunicamos os incidentes com impacto significativo à autoridade nacional de
+        segurança cibernética, através do CSIRT Nacional, no prazo que a lei fixar.
       </p>
 
       <h2>19. Alterações e contactos</h2>

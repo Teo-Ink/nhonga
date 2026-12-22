@@ -59,7 +59,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
       {step === 'phone' ? (
         <>
           <Text style={styles.lead}>
-            {t('Os compradores contactam-no por este número. Enviamos um código por SMS.')}
+            {t('Os compradores contactam-no por este número. Enviamos um código pelo WhatsApp.')}
           </Text>
           <PhoneField
             value={phone}
@@ -79,7 +79,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
       ) : (
         <>
           <Text style={styles.lead}>
-            {t('Enviámos um código por SMS para +258')} {phone}.
+            {t('Enviámos um código pelo WhatsApp para +258')} {phone}.
           </Text>
           {devCode ? (
             <Text style={styles.dev}>

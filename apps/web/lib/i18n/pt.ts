@@ -355,8 +355,7 @@ const ptBase = {
     save_search: 'Guardar pesquisa',
     search_saved: 'Pesquisa guardada',
     alert_title: 'Receber alertas no WhatsApp',
-    alert_sub:
-      'Avisamos no WhatsApp quando houver novos anúncios para esta pesquisa. Se o número não tiver WhatsApp, vai por SMS.',
+    alert_sub: 'Avisamos no WhatsApp quando houver novos anúncios para esta pesquisa.',
     alert_phone_ph: 'Ex.: 84 123 4567',
     alert_cta: 'Activar alertas',
     alert_sending: 'A activar…',
@@ -379,7 +378,7 @@ const ptBase = {
     sellers_title: 'Para quem vende',
     s1: 'Combine a entrega num local seguro.',
     s2: 'Confirme que recebeu o pagamento antes de entregar.',
-    s3: 'Não partilhe códigos de confirmação recebidos por SMS.',
+    s3: 'Não partilhe códigos de confirmação recebidos por WhatsApp ou SMS.',
     never_title: 'Nunca partilhe',
     never_body:
       'A sua palavra-passe, código OTP, PIN ou dados do cartão. O Nhonga nunca lhe pede estes dados.',
@@ -1294,7 +1293,7 @@ const ptBase = {
   },
   phoneConfirm: {
     title: 'Confirme o seu número de telefone',
-    body: 'Os compradores contactam os vendedores por telefone ou WhatsApp. Enviamos um código por SMS para confirmar que o número é seu.',
+    body: 'Os compradores contactam os vendedores por telefone ou WhatsApp. Enviamos um código para confirmar que o número é seu.',
     phone_label: 'Número de telemóvel',
     invalid: 'O número deve ter 9 dígitos e começar por 8.',
     failed: 'Não foi possível confirmar o número. Tente de novo.',
@@ -1302,7 +1301,7 @@ const ptBase = {
     sending: 'A enviar…',
     sent_to: 'Enviámos um código para {phone}.',
     dev_code: 'Código de teste',
-    code_label: 'Código recebido por SMS',
+    code_label: 'Código recebido',
     confirm: 'Confirmar número',
     checking: 'A confirmar…',
     change: 'Mudar o número',
@@ -1359,7 +1358,7 @@ const ptBase = {
     phone_cancel: 'Cancelar',
     phone_change_title: 'Mudar o número da conta',
     phone_change_body:
-      'Enviamos um código por SMS para o número novo. Depois de confirmar, passa a entrar com esse número e as sessões abertas noutros aparelhos terminam.',
+      'Enviamos um código para o número novo. Depois de confirmar, passa a entrar com esse número e as sessões abertas noutros aparelhos terminam.',
     phone_changed: 'Número alterado.',
     phone_none: 'Sem número confirmado',
     save: 'Guardar',

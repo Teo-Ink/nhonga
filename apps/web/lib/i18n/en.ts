@@ -338,8 +338,7 @@ const enBase: Dictionary = {
     crumb: 'Search',
     save_search: 'Save search',
     alert_title: 'Get WhatsApp alerts',
-    alert_sub:
-      'We message you on WhatsApp when new listings match this search. If the number has no WhatsApp, we send an SMS.',
+    alert_sub: 'We message you on WhatsApp when new listings match this search.',
     alert_phone_ph: 'e.g. 84 123 4567',
     alert_cta: 'Turn on alerts',
     alert_sending: 'Turning on…',
@@ -362,7 +361,7 @@ const enBase: Dictionary = {
     sellers_title: 'For sellers',
     s1: 'Arrange the handover in a safe place.',
     s2: 'Confirm you have received payment before handing over.',
-    s3: 'Never share confirmation codes you receive by SMS.',
+    s3: 'Never share confirmation codes you receive by WhatsApp or SMS.',
     never_title: 'Never share',
     never_body:
       'Your password, OTP code, PIN or card details. Nhonga will never ask you for these.',
@@ -1262,7 +1261,7 @@ const enBase: Dictionary = {
   },
   phoneConfirm: {
     title: 'Confirm your phone number',
-    body: 'Buyers reach sellers by phone or WhatsApp. We send a code by SMS to confirm the number is yours.',
+    body: 'Buyers reach sellers by phone or WhatsApp. We send a code to confirm the number is yours.',
     phone_label: 'Mobile number',
     invalid: 'The number must have 9 digits and start with 8.',
     failed: 'We could not confirm the number. Please try again.',
@@ -1270,7 +1269,7 @@ const enBase: Dictionary = {
     sending: 'Sending…',
     sent_to: 'We sent a code to {phone}.',
     dev_code: 'Test code',
-    code_label: 'Code received by SMS',
+    code_label: 'Code received',
     confirm: 'Confirm number',
     checking: 'Confirming…',
     change: 'Change number',
@@ -1327,7 +1326,7 @@ const enBase: Dictionary = {
     phone_cancel: 'Cancel',
     phone_change_title: 'Change the account number',
     phone_change_body:
-      'We send a code by SMS to the new number. Once confirmed, you sign in with that number and sessions open on other devices end.',
+      'We send a code to the new number. Once confirmed, you sign in with that number and sessions open on other devices end.',
     phone_changed: 'Number changed.',
     phone_none: 'No confirmed number',
     save: 'Save',

@@ -50,7 +50,7 @@ test('change the sign-in number with a code sent to the new one', async ({ page 
     page.getByRole('button', { name: 'Enviar código' }).click(),
   ]);
   const { devCode } = (await res.json()) as { devCode?: string };
-  await page.getByRole('textbox', { name: 'Código recebido por SMS' }).fill(devCode ?? '');
+  await page.getByRole('textbox', { name: 'Código recebido' }).fill(devCode ?? '');
   await page.getByRole('button', { name: 'Confirmar número' }).click();
   await expect(page.getByText('Número alterado.')).toBeVisible();
   await expect(page.locator('#perfil-telefone')).toHaveValue(`+258${newPhone}`);
