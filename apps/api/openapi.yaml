@@ -3670,6 +3670,8 @@ paths:
         - wallet
       operationId: Wallet_buyAiVisibility
       summary: POST /wallet/ai-visibility
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       security:
         - bearerAuth: []
         - {}
@@ -3689,6 +3691,10 @@ paths:
         "400":
           $ref: "#/components/responses/Problem"
         "401":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         "429":
           $ref: "#/components/responses/Problem"

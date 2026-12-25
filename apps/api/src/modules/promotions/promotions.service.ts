@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
-import type { Db } from '../../db/types.js';
+import type { Db, Tx } from '../../db/types.js';
 import { product } from '../../db/schema/catalog.js';
 import { productPromotion, promotionPlan } from '../../db/schema/promotions.js';
 
@@ -83,19 +83,30 @@ export class PromotionsService {
     productId: string,
     planCode: string,
     paymentMethod: string,
+    /** The purchase it belongs to, so the charge and the highlight stand together. */
+    tx?: Tx,
   ): Promise<{ endsAt: Date | null; planName: string }> {
+    const db = tx ?? this.db;
     const plan = (
-      await this.db.select().from(promotionPlan).where(eq(promotionPlan.code, planCode)).limit(1)
+      await db.select().from(promotionPlan).where(eq(promotionPlan.code, planCode)).limit(1)
     )[0];
     if (!plan || !plan.isActive)
       throw new PromotionError('Plano de destaque não encontrado.', 'not_found');
     const id = randomUUID();
     const startsAt = new Date();
-    const endsAt =
+    // A highlight bought while another still runs adds its days to what is left.
+    const current =
       plan.kind === 'feature'
-        ? new Date(startsAt.getTime() + plan.durationDays * 86_400_000)
+        ? (
+            await db
+              .select({ until: product.featuredUntil })
+              .from(product)
+              .where(eq(product.id, productId))
+          )[0]?.until
         : null;
-    await this.db.insert(productPromotion).values({
+    const base = Math.max(startsAt.getTime(), current?.getTime() ?? 0);
+    const endsAt = plan.kind === 'feature' ? new Date(base + plan.durationDays * 86_400_000) : null;
+    await db.insert(productPromotion).values({
       id,
       productId,
       planCode: plan.code,
@@ -106,12 +117,12 @@ export class PromotionsService {
       endsAt,
     });
     if (plan.kind === 'feature') {
-      await this.db
+      await db
         .update(product)
         .set({ featuredUntil: endsAt, bumpedAt: startsAt })
         .where(eq(product.id, productId));
     } else {
-      await this.db.update(product).set({ bumpedAt: startsAt }).where(eq(product.id, productId));
+      await db.update(product).set({ bumpedAt: startsAt }).where(eq(product.id, productId));
     }
     return { endsAt, planName: plan.namePt };
   }
