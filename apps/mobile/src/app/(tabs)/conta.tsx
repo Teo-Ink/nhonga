@@ -202,7 +202,8 @@ export default function AccountScreen() {
       d ? { ...d, items: d.items.map((i) => (i.id === id ? { ...i, status } : i)) } : d,
     );
     try {
-      await setListingStatus(id, status);
+      const why = await setListingStatus(id, status);
+      if (why) Alert.alert(t('Anúncio não alterado'), t(why));
     } finally {
       loadMine();
       setBusyId(null);
@@ -223,7 +224,8 @@ export default function AccountScreen() {
     setBusyId(id);
     setMine((d) => (d ? { ...d, items: d.items.filter((i) => i.id !== id) } : d));
     try {
-      await removeListing(id);
+      const why = await removeListing(id);
+      if (why) Alert.alert(t('Anúncio não alterado'), t(why));
     } finally {
       loadMine();
       setBusyId(null);

@@ -383,27 +383,37 @@ export async function createListing(input: NewListing): Promise<CreateListingRes
   };
 }
 
+/** Why the server refused, for the seller to read; null when it worked. */
+async function refusal(res: Response): Promise<string | null> {
+  if (res.ok) return null;
+  const d = (await res.json().catch(() => ({}))) as { message?: unknown; detail?: unknown };
+  const m = d.detail ?? d.message;
+  return typeof m === 'string' ? m : 'Não foi possível guardar. Tente novamente.';
+}
+
 export async function setListingStatus(
   id: string,
   status: 'active' | 'sold' | 'archived',
-): Promise<void> {
+): Promise<string | null> {
   const token = await getToken();
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (token) headers['authorization'] = `Bearer ${token}`;
-  await fetch(`${API}/catalog/products/${encodeURIComponent(id)}/status`, {
+  const res = await fetch(`${API}/catalog/products/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
     headers,
     body: JSON.stringify({ status }),
   });
+  return refusal(res);
 }
-export async function removeListing(id: string): Promise<void> {
+export async function removeListing(id: string): Promise<string | null> {
   const token = await getToken();
   const headers: Record<string, string> = {};
   if (token) headers['authorization'] = `Bearer ${token}`;
-  await fetch(`${API}/catalog/products/${encodeURIComponent(id)}`, {
+  const res = await fetch(`${API}/catalog/products/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers,
   });
+  return refusal(res);
 }
 // ── AI Banner Studio ──────────────────────────────────────────────
 export interface BannerQuota {
