@@ -149,6 +149,20 @@ locals {
   api_public_port = local.https_on ? 0 : local.api_http_port
 }
 
+# Staging runs only when it is needed (owner's decision, 26 Dec 2026): off at
+# 20:00 and again at 02:00 (for the evenings someone switched it back on), and
+# on every morning at 08:00 from 10 January 2027. Any other time it is switched
+# on and off by hand: docs/runbooks/horario-staging.md. The database and the
+# scheduled jobs stay on. Set to null for the days the app stores review the
+# app: the store build talks to staging until the launch.
+locals {
+  office_hours = {
+    sleep     = "cron(0 2,20 * * ? *)"
+    wake      = "cron(0 8 * * ? *)"
+    wake_from = "2027-01-10T00:00:00Z"
+  }
+}
+
 module "network" {
   source      = "../../modules/network"
   project     = local.project
@@ -311,6 +325,7 @@ module "api" {
   desired_count = 1
   min_count     = 1
   max_count     = 4
+  office_hours  = local.office_hours
 
   # A revision registered by terraform carries the image that is running, so
   # the scheduled jobs (which use the latest revision) can always start.
@@ -388,6 +403,7 @@ module "web" {
   desired_count     = 1
   min_count         = 1
   max_count         = 3
+  office_hours      = local.office_hours
   cpu_target        = 45 # next task sooner: one is full near 14 pages a second (PERF-03-B)
 
   environment_vars = {
@@ -432,6 +448,7 @@ module "alarms" {
   db_identifier             = module.database.identifier
   db_allocated_storage_gb   = module.database.allocated_storage_gb
   api_log_group             = module.api.log_group
+  sleeps                    = true
 }
 
 # One page with what the alarms watch (OBS-04). Free: see the module.
@@ -506,6 +523,7 @@ module "uptime" {
   project     = local.project
   environment = local.env
   alarm_email = var.alarm_email
+  notify      = false # staging sleeps on purpose (see local.office_hours)
 
   checks = {
     site = { fqdn = local.web_host, path = "/api/health" }
