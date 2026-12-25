@@ -335,8 +335,9 @@ resource "aws_service_discovery_private_dns_namespace" "internal" {
 resource "aws_ecs_cluster" "this" {
   name = "${local.project}-${local.env}"
   setting {
+    # Off since 26 Dec 2026 (cost): the alarms use the free AWS/ECS metrics.
     name  = "containerInsights"
-    value = "enabled"
+    value = "disabled"
   }
 }
 
