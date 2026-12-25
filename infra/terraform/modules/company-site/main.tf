@@ -2,8 +2,8 @@
 # Company website of TC Consultoria e Soluções (the company behind Nhonga).
 #
 # One static page in a private S3 bucket, served only through CloudFront
-# (origin access control). Until tcconsultoria.co.mz is registered and its
-# certificate exists, the page answers on the default *.cloudfront.net address.
+# (origin access control), at tcconsultoria.co.mz and www. DNS for the domain is
+# on Cloudflare: both names are CNAMEs to this distribution, "DNS only".
 # The page itself lives in the repo (sites/tcconsultoria/), so a change to it
 # goes through a pull request and is published by the next Terraform apply.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -20,8 +20,20 @@ variable "price_class" {
   default = "PriceClass_All"
 }
 
+variable "domain_names" {
+  # The first one is the main address. Empty: only *.cloudfront.net answers.
+  type    = list(string)
+  default = []
+}
+variable "certificate_arn" {
+  description = "ACM certificate in us-east-1 that covers domain_names."
+  type        = string
+  default     = null
+}
+
 locals {
-  name = "${var.project}-${var.environment}-tc-site"
+  name          = "${var.project}-${var.environment}-tc-site"
+  custom_domain = length(var.domain_names) > 0
 }
 
 data "aws_caller_identity" "current" {}
@@ -132,8 +144,7 @@ resource "aws_cloudfront_response_headers_policy" "site" {
 }
 
 # A public, read-only static page (GET/HEAD) from a private bucket: no WAF
-# needed, and the default *.cloudfront.net certificate is used until the
-# company domain and its certificate exist.
+# needed.
 #trivy:ignore:AWS-0011
 #trivy:ignore:AWS-0013
 #trivy:ignore:AWS-0010
@@ -143,6 +154,7 @@ resource "aws_cloudfront_distribution" "site" {
   price_class         = var.price_class
   is_ipv6_enabled     = true
   default_root_object = "index.html"
+  aliases             = var.domain_names
 
   origin {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
@@ -174,7 +186,10 @@ resource "aws_cloudfront_distribution" "site" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = local.custom_domain ? null : true
+    acm_certificate_arn            = local.custom_domain ? var.certificate_arn : null
+    ssl_support_method             = local.custom_domain ? "sni-only" : null
+    minimum_protocol_version       = local.custom_domain ? "TLSv1.2_2021" : null
   }
 }
 
@@ -223,6 +238,6 @@ resource "aws_s3_bucket_policy" "site" {
 }
 
 output "url" {
-  description = "Address of the company website until the domain is connected."
-  value       = "https://${aws_cloudfront_distribution.site.domain_name}"
+  description = "Address of the company website."
+  value       = "https://${local.custom_domain ? var.domain_names[0] : aws_cloudfront_distribution.site.domain_name}"
 }

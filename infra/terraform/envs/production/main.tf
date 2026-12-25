@@ -571,12 +571,23 @@ module "media" {
   task_role_name = module.api.task_role_name
 }
 
+# The certificate was requested by hand in us-east-1 (CloudFront needs it
+# there); its validation records are on Cloudflare, so ACM renews it by itself.
+data "aws_acm_certificate" "company_site" {
+  provider    = aws.us_east_1
+  domain      = "tcconsultoria.co.mz"
+  statuses    = ["ISSUED"]
+  most_recent = true
+}
+
 # Company website of TC Consultoria e Soluções, on CloudFront (sites/tcconsultoria).
 module "company_site" {
-  source      = "../../modules/company-site"
-  project     = local.project
-  environment = local.env
-  site_dir    = "${path.root}/../../../../sites/tcconsultoria"
+  source          = "../../modules/company-site"
+  project         = local.project
+  environment     = local.env
+  site_dir        = "${path.root}/../../../../sites/tcconsultoria"
+  domain_names    = ["tcconsultoria.co.mz", "www.tcconsultoria.co.mz"]
+  certificate_arn = data.aws_acm_certificate.company_site.arn
 }
 
 output "company_site_url" { value = module.company_site.url }
