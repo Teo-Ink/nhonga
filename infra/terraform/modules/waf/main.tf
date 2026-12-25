@@ -148,7 +148,7 @@ resource "aws_wafv2_web_acl" "this" {
       }
       statement {
         rate_based_statement {
-          limit                 = 100
+          limit                 = 200
           evaluation_window_sec = 300
           aggregate_key_type    = "IP"
           scope_down_statement {
@@ -170,8 +170,8 @@ resource "aws_wafv2_web_acl" "this" {
               }
               statement {
                 byte_match_statement {
-                  search_string         = "/api/auth"
-                  positional_constraint = "STARTS_WITH"
+                  search_string         = "/auth/"
+                  positional_constraint = "CONTAINS"
                   field_to_match {
                     uri_path {}
                   }
