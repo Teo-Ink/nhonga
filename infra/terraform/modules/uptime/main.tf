@@ -21,6 +21,11 @@ variable "enabled" {
   default     = true
   description = "False creates nothing (production while paused)."
 }
+variable "notify" {
+  type        = bool
+  default     = true
+  description = "False keeps the checks but sends no email (staging, which sleeps on purpose)."
+}
 variable "alarm_email" {
   type    = string
   default = ""
@@ -81,6 +86,7 @@ resource "aws_cloudwatch_metric_alarm" "down" {
   threshold           = 1
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
+  actions_enabled     = var.notify
   alarm_actions       = [aws_sns_topic.uptime[0].arn]
   ok_actions          = [aws_sns_topic.uptime[0].arn]
 }

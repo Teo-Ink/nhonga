@@ -26,6 +26,11 @@ variable "api_log_group" {
   type        = string
   description = "CloudWatch log group of the api service (for log-based alarms)."
 }
+variable "sleeps" {
+  type        = bool
+  default     = false
+  description = "The services are switched off on purpose at times: the load balancer then answers 503, which is no reason for an email."
+}
 variable "latency_p95_seconds" {
   type    = number
   default = 2
@@ -83,6 +88,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_elb_5xx" {
   threshold           = 5
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
+  actions_enabled     = !var.sleeps
   alarm_actions       = local.actions
   ok_actions          = local.actions
 }

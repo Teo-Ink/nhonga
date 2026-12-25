@@ -32,6 +32,15 @@ variable "max_count" {
   type    = number
   default = 8
 }
+variable "office_hours" {
+  description = "When the service is switched off and on (Maputo time). Null: always on."
+  type = object({
+    sleep     = string
+    wake      = string
+    wake_from = string
+  })
+  default = null
+}
 variable "cpu_target" {
   description = "Average CPU (percent) the service is kept at. Lower asks for the next task sooner."
   type        = number
@@ -298,6 +307,40 @@ resource "aws_appautoscaling_policy" "cpu" {
     scale_in_cooldown  = 120
     scale_out_cooldown = 30
   }
+}
+
+# ── Switched off when nobody is using it (staging only) ──
+# "sleep" takes the service to zero tasks. "wake" brings it back every morning
+# from `wake_from` on; before that date it is only switched on by hand.
+resource "aws_appautoscaling_scheduled_action" "sleep" {
+  count              = var.office_hours == null ? 0 : 1
+  name               = "${local.name}-sleep"
+  resource_id        = aws_appautoscaling_target.this.resource_id
+  scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.this.service_namespace
+  schedule           = var.office_hours.sleep
+  timezone           = "Africa/Maputo"
+  scalable_target_action {
+    min_capacity = 0
+    max_capacity = 0
+  }
+}
+
+resource "aws_appautoscaling_scheduled_action" "wake" {
+  count              = var.office_hours == null ? 0 : 1
+  name               = "${local.name}-wake"
+  resource_id        = aws_appautoscaling_target.this.resource_id
+  scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.this.service_namespace
+  schedule           = var.office_hours.wake
+  start_time         = var.office_hours.wake_from
+  timezone           = "Africa/Maputo"
+  scalable_target_action {
+    min_capacity = var.min_count
+    max_capacity = var.max_count
+  }
+  # Two scheduled actions of one service cannot be created at the same time.
+  depends_on = [aws_appautoscaling_scheduled_action.sleep]
 }
 
 output "service_name" { value = aws_ecs_service.this.name }
