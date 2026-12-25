@@ -318,6 +318,23 @@ export class AiModerationService {
     }
   }
 
+  /** True while the team has not decided on a listing that was held (AUD-42). */
+  async isHeld(productId: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: moderationCase.id })
+      .from(moderationCase)
+      .where(
+        and(
+          eq(moderationCase.kind, 'listing'),
+          eq(moderationCase.productId, productId),
+          eq(moderationCase.status, 'open'),
+          eq(moderationCase.action, 'hold'),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+
   // ── The team's queue ────────────────────────────────────────────
 
   async cases(status: CaseStatus = 'open'): Promise<CaseView[]> {
@@ -394,7 +411,10 @@ export class AiModerationService {
           .from(product)
           .where(eq(product.id, c.productId))
       )[0];
-      if (p && action === 'approve' && p.status === 'pending_review') {
+      // "Está bem, fechar" on a held listing means it is fine: publish it, or it
+      // would stay hidden with no case left to decide (AUD-42).
+      const publish = action === 'approve' || (action === 'dismiss' && c.kind === 'listing');
+      if (p && publish && p.status === 'pending_review') {
         await this.db
           .update(product)
           .set({ status: 'active', updatedAt: now })

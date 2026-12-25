@@ -258,6 +258,21 @@ describe('priceLabel', () => {
   });
 });
 
+describe('changing a listing', () => {
+  it('tells the seller why the server refused (AUD-44)', async () => {
+    const { removeListing, setListingStatus } = await import('./api.ts');
+    await setToken('tok-1');
+    respond = () => ({ status: 200, json: { ok: true, status: 'sold' } });
+    assert.equal(await setListingStatus('p1', 'sold'), null);
+    respond = () => ({
+      status: 403,
+      json: { code: 'suspended', detail: 'Este anúncio foi retirado.' },
+    });
+    assert.equal(await setListingStatus('p1', 'active'), 'Este anúncio foi retirado.');
+    assert.equal(await removeListing('p1'), 'Este anúncio foi retirado.');
+  });
+});
+
 describe('createListing', () => {
   const listing = {
     title: 'Mesa',

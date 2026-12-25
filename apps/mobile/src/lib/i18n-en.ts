@@ -57,7 +57,13 @@ export const EN: Readonly<Record<string, string>> = {
   'Alterações guardadas.': 'Changes saved.',
   'Anunciar grátis': 'Post for free',
   Anúncio: 'Listing',
+  'Não foi possível guardar. Tente novamente.': 'Could not save. Please try again.',
+  'Anúncio não alterado': 'Listing not changed',
   'Anúncio não encontrado.': 'Listing not found.',
+  'Este anúncio está em revisão pela equipa do Nhonga. Será publicado depois de revisto.':
+    'The Nhonga team is reviewing this listing. It will be published after the review.',
+  'Este anúncio foi retirado pela equipa do Nhonga. Fale com o apoio.':
+    'The Nhonga team removed this listing. Please contact support.',
   'Anúncio promovido': 'Listing promoted',
   'Anúncio publicado': 'Listing published',
   Anúncios: 'Listings',

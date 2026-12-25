@@ -745,7 +745,11 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const vendorIds = await this.userVendorIds(sessionToken);
     const prod = (
       await this.db
-        .select({ vendorId: product.vendorId, status: product.status })
+        .select({
+          vendorId: product.vendorId,
+          status: product.status,
+          categoryId: product.categoryId,
+        })
         .from(product)
         .where(eq(product.id, id))
         .limit(1)
@@ -768,6 +772,23 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         message: 'Este anúncio foi retirado pela equipa do Nhonga. Fale com o apoio.',
         code: 'suspended',
       });
+    }
+    if (status === 'active' && prod.status !== 'active') {
+      // AUD-42: archiving a held listing, or editing it while archived, must
+      // not be a way around the team's review: it goes back to their queue.
+      if (await this.moderation?.isHeld(id)) {
+        await this.db
+          .update(product)
+          .set({ status: 'pending_review', updatedAt: new Date() })
+          .where(eq(product.id, id));
+        throw new ForbiddenException({
+          message:
+            'Este anúncio está em revisão pela equipa do Nhonga. Será publicado depois de revisto.',
+          code: 'pending_review',
+        });
+      }
+      // AUD-43: publishing again counts for the plan, like a new listing.
+      await this.assertWithinPlan(prod.vendorId, prod.categoryId, 0);
     }
     await this.db.update(product).set({ status, updatedAt: new Date() }).where(eq(product.id, id));
     return { ok: true, status };
@@ -907,7 +928,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const vendorIds = await this.userVendorIds(sessionToken);
     const prod = (
       await this.db
-        .select({ vendorId: product.vendorId })
+        .select({ vendorId: product.vendorId, status: product.status })
         .from(product)
         .where(eq(product.id, id))
         .limit(1)
@@ -915,6 +936,13 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     if (!prod) throw new NotFoundException({ message: 'Anúncio não encontrado.' });
     if (!vendorIds.includes(prod.vendorId)) {
       throw new ForbiddenException({ message: 'Este anúncio não é seu.' });
+    }
+    // AUD-42: archived, it could be published again; removed means removed.
+    if (prod.status === 'suspended') {
+      throw new ForbiddenException({
+        message: 'Este anúncio foi retirado pela equipa do Nhonga. Fale com o apoio.',
+        code: 'suspended',
+      });
     }
     await this.db
       .update(product)
