@@ -33,6 +33,7 @@ corrigidas aqui. O que segura a nota são tarefas de operação e contas externa
 | AUD-42 | Alta      | Um vendedor conseguia repor um anúncio retido ou retirado pela equipa      |
 | AUD-43 | Média     | Repor anúncios arquivados não contava para o limite do plano grátis        |
 | AUD-44 | Baixa     | A app ignorava em silêncio a recusa do servidor ao mudar ou apagar anúncio |
+| AUD-51 | Alta      | Compras com a carteira cobravam sem entregar o tempo todo                  |
 
 AUD-42 tinha quatro caminhos, todos provados com testes que falhavam antes:
 
@@ -41,6 +42,13 @@ AUD-42 tinha quatro caminhos, todos provados com testes que falhavam antes:
 - apagar um anúncio retirado pela equipa e activá-lo;
 - a equipa carregar em «Está bem, fechar» num anúncio retido: ficava escondido
   para sempre, sem caso para decidir. Agora é publicado.
+
+AUD-51 (26 de Dezembro, segunda passagem): cobrar, entregar e registar eram
+passos separados. Cinco compras de Pro ao mesmo tempo cobravam cinco meses e
+davam três; o mesmo na Visibilidade IA. Um segundo destaque no mesmo anúncio
+apagava os dias que restavam do primeiro. Se a entrega falhasse, o dinheiro já
+tinha saído. Agora tudo acontece numa só transacção, uma compra de cada vez por
+loja, e a Visibilidade IA também aceita `Idempotency-Key`.
 
 ## Achados de operação (dono)
 

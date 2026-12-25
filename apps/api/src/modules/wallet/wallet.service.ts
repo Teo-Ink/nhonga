@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Inject, Injectable } from '@ne
 import { ConfigService } from '@nestjs/config';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
-import type { Db } from '../../db/types.js';
+import type { Db, Tx } from '../../db/types.js';
 import { wallet, walletTransaction } from '../../db/schema/wallet.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import { product } from '../../db/schema/catalog.js';
@@ -107,8 +107,8 @@ export class WalletService {
    * Take `cents` of balance and/or `points` in one conditional UPDATE, so two
    * concurrent purchases can never push the wallet below zero.
    */
-  private async debit(vendorId: string, cents: number, points: number): Promise<boolean> {
-    const rows = await this.db
+  private async debit(tx: Tx, vendorId: string, cents: number, points: number): Promise<boolean> {
+    const rows = await tx
       .update(wallet)
       .set({
         balanceCents: sql`${wallet.balanceCents} - ${cents}`,
@@ -124,6 +124,20 @@ export class WalletService {
       )
       .returning({ vendorId: wallet.vendorId });
     return rows.length > 0;
+  }
+
+  /**
+   * One purchase paid from the wallet: charge, delivery and the line in the
+   * statement are saved together or not at all. The shop's row is locked first,
+   * so purchases made at the same moment (two tabs, two phones) run one after
+   * the other and each adds its own days.
+   */
+  private async purchaseTx(vendorId: string, work: (tx: Tx) => Promise<void>): Promise<void> {
+    await this.ensureWallet(vendorId);
+    await this.db.transaction(async (tx) => {
+      await tx.select({ id: vendor.id }).from(vendor).where(eq(vendor.id, vendorId)).for('update');
+      await work(tx);
+    });
   }
 
   packages(): readonly WalletPackage[] {
@@ -303,50 +317,54 @@ export class WalletService {
     if (!owned) throw new BadRequestException('Esse anúncio não é da sua loja.');
     const plan = await this.promotions.planFor(planCode);
     if (!plan) throw new BadRequestException('Plano de destaque inválido.');
-    await this.ensureWallet(v.id);
-    if (plan.kind === 'bump') {
-      // "Subir ao topo" is paid with loyalty points (1 point ≈ 1 MT of price).
-      const pts = pointsCostOf(plan.priceCents);
-      if (!(await this.debit(v.id, 0, pts))) {
-        throw new BadRequestException('Pontos insuficientes. Compra um pacote para ganhar pontos.');
+    let applied: { endsAt: Date | null; planName: string } | undefined;
+    await this.purchaseTx(v.id, async (tx) => {
+      if (plan.kind === 'bump') {
+        // "Subir ao topo" is paid with loyalty points (1 point ≈ 1 MT of price).
+        const pts = pointsCostOf(plan.priceCents);
+        if (!(await this.debit(tx, v.id, 0, pts))) {
+          throw new BadRequestException(
+            'Pontos insuficientes. Compra um pacote para ganhar pontos.',
+          );
+        }
+        await tx.insert(walletTransaction).values({
+          vendorId: v.id,
+          kind: 'spend',
+          immediateStart,
+          amountCents: 0,
+          points: -pts,
+          description: `Subir ao topo: ${plan.name}`,
+        });
+      } else if (plan.code === CREDIT_PLAN_CODE && (await this.spendBoostCredit(tx, v.id))) {
+        // A Nhonga Pro plan includes 7-day highlights: use one before balance.
+        await tx.insert(walletTransaction).values({
+          vendorId: v.id,
+          kind: 'spend',
+          immediateStart,
+          amountCents: 0,
+          points: 0,
+          description: `Destaque incluído (plano ou convite): ${plan.name}`,
+        });
+      } else {
+        // "Destaque"/"Turbo" are paid with balance.
+        if (!(await this.debit(tx, v.id, plan.priceCents, 0))) {
+          throw new BadRequestException('Saldo insuficiente. Carregue a sua conta.');
+        }
+        await tx.insert(walletTransaction).values({
+          vendorId: v.id,
+          kind: 'spend',
+          immediateStart,
+          amountCents: -plan.priceCents,
+          points: 0,
+          description: `Destaque: ${plan.name}`,
+        });
       }
-      await this.db.insert(walletTransaction).values({
-        vendorId: v.id,
-        kind: 'spend',
-        immediateStart,
-        amountCents: 0,
-        points: -pts,
-        description: `Subir ao topo: ${plan.name}`,
-      });
-    } else if (plan.code === CREDIT_PLAN_CODE && (await this.spendBoostCredit(v.id))) {
-      // A Nhonga Pro plan includes 7-day highlights: use one before balance.
-      await this.db.insert(walletTransaction).values({
-        vendorId: v.id,
-        kind: 'spend',
-        immediateStart,
-        amountCents: 0,
-        points: 0,
-        description: `Destaque incluído (plano ou convite): ${plan.name}`,
-      });
-    } else {
-      // "Destaque"/"Turbo" are paid with balance.
-      if (!(await this.debit(v.id, plan.priceCents, 0))) {
-        throw new BadRequestException('Saldo insuficiente. Carregue a sua conta.');
-      }
-      await this.db.insert(walletTransaction).values({
-        vendorId: v.id,
-        kind: 'spend',
-        immediateStart,
-        amountCents: -plan.priceCents,
-        points: 0,
-        description: `Destaque: ${plan.name}`,
-      });
-    }
-    const applied = await this.promotions.applyToProduct(productId, planCode, 'wallet');
+      applied = await this.promotions.applyToProduct(productId, planCode, 'wallet', tx);
+    });
     return {
       wallet: await this.snapshot(v.id, v.name),
-      planName: applied.planName,
-      endsAt: applied.endsAt ? applied.endsAt.toISOString() : null,
+      planName: applied?.planName ?? plan.name,
+      endsAt: applied?.endsAt ? applied.endsAt.toISOString() : null,
     };
   }
 
@@ -354,15 +372,15 @@ export class WalletService {
    * Take one included highlight, only while the plan is active. One conditional
    * UPDATE, so two requests can never spend the same credit.
    */
-  private async spendBoostCredit(vendorId: string): Promise<boolean> {
+  private async spendBoostCredit(tx: Tx, vendorId: string): Promise<boolean> {
     // GROW-08: a highlight earned by inviting a friend goes first, Pro or not.
-    const gift = await this.db
+    const gift = await tx
       .update(vendor)
       .set({ giftBoosts: sql`${vendor.giftBoosts} - 1` })
       .where(and(eq(vendor.id, vendorId), sql`${vendor.giftBoosts} > 0`))
       .returning({ id: vendor.id });
     if (gift.length > 0) return true;
-    const rows = await this.db
+    const rows = await tx
       .update(vendor)
       .set({ boostCredits: sql`${vendor.boostCredits} - 1` })
       .where(
@@ -393,40 +411,40 @@ export class WalletService {
     if (!plan) throw new BadRequestException('Plano inválido.');
     const price = periodPriceCents(plan, months);
     if (price === undefined) throw new BadRequestException('Período inválido.');
-    await this.ensureWallet(v.id);
-    // Charge first (atomically); only then extend the subscription.
-    if (!(await this.debit(v.id, price, 0))) {
-      throw new BadRequestException('Saldo insuficiente. Carregue a sua conta.');
-    }
-    const row = (
-      await this.db
-        .select({ proUntil: vendor.proUntil, proPlan: vendor.proPlan })
-        .from(vendor)
-        .where(eq(vendor.id, v.id))
-    )[0];
-    const now = Date.now();
-    const active = row?.proUntil != null && row.proUntil.getTime() > now;
-    const samePlan = active && planByCode(row?.proPlan ?? 'pro_loja')?.code === plan.code;
-    const base = samePlan ? row!.proUntil!.getTime() : now;
-    const newUntil = new Date(base + months * PRO_DAYS * 86_400_000);
-    await this.db
-      .update(vendor)
-      .set({
-        proUntil: newUntil,
-        proPlan: plan.code,
-        // Highlights of a lapsed plan are gone; those of an active one carry over.
-        boostCredits: active
-          ? sql`${vendor.boostCredits} + ${plan.monthlyBoosts * months}`
-          : plan.monthlyBoosts * months,
-      })
-      .where(eq(vendor.id, v.id));
-    await this.db.insert(walletTransaction).values({
-      vendorId: v.id,
-      kind: 'spend',
-      immediateStart,
-      amountCents: -price,
-      points: 0,
-      description: `${plan.namePt} (${months * PRO_DAYS} dias)`,
+    await this.purchaseTx(v.id, async (tx) => {
+      if (!(await this.debit(tx, v.id, price, 0))) {
+        throw new BadRequestException('Saldo insuficiente. Carregue a sua conta.');
+      }
+      const row = (
+        await tx
+          .select({ proUntil: vendor.proUntil, proPlan: vendor.proPlan })
+          .from(vendor)
+          .where(eq(vendor.id, v.id))
+      )[0];
+      const now = Date.now();
+      const active = row?.proUntil != null && row.proUntil.getTime() > now;
+      const samePlan = active && planByCode(row?.proPlan ?? 'pro_loja')?.code === plan.code;
+      const base = samePlan ? row!.proUntil!.getTime() : now;
+      const newUntil = new Date(base + months * PRO_DAYS * 86_400_000);
+      await tx
+        .update(vendor)
+        .set({
+          proUntil: newUntil,
+          proPlan: plan.code,
+          // Highlights of a lapsed plan are gone; those of an active one carry over.
+          boostCredits: active
+            ? sql`${vendor.boostCredits} + ${plan.monthlyBoosts * months}`
+            : plan.monthlyBoosts * months,
+        })
+        .where(eq(vendor.id, v.id));
+      await tx.insert(walletTransaction).values({
+        vendorId: v.id,
+        kind: 'spend',
+        immediateStart,
+        amountCents: -price,
+        points: 0,
+        description: `${plan.namePt} (${months * PRO_DAYS} dias)`,
+      });
     });
     return this.snapshot(v.id, v.name);
   }
@@ -443,29 +461,27 @@ export class WalletService {
     const v = await this.requireVendor(token);
     const price = aiVisibilityPriceCents(months);
     if (price === undefined) throw new BadRequestException('Período inválido.');
-    await this.ensureWallet(v.id);
-    if (!(await this.debit(v.id, price, 0))) {
-      throw new BadRequestException('Saldo insuficiente. Carregue a sua conta.');
-    }
-    const row = (
-      await this.db
-        .select({ until: vendor.aiUnlimitedUntil })
-        .from(vendor)
-        .where(eq(vendor.id, v.id))
-    )[0];
-    const now = Date.now();
-    const base = row?.until != null && row.until.getTime() > now ? row.until.getTime() : now;
-    await this.db
-      .update(vendor)
-      .set({ aiUnlimitedUntil: new Date(base + months * AI_VISIBILITY.days * 86_400_000) })
-      .where(eq(vendor.id, v.id));
-    await this.db.insert(walletTransaction).values({
-      vendorId: v.id,
-      kind: 'spend',
-      immediateStart,
-      amountCents: -price,
-      points: 0,
-      description: `${AI_VISIBILITY.namePt} (${months * AI_VISIBILITY.days} dias)`,
+    await this.purchaseTx(v.id, async (tx) => {
+      if (!(await this.debit(tx, v.id, price, 0))) {
+        throw new BadRequestException('Saldo insuficiente. Carregue a sua conta.');
+      }
+      const row = (
+        await tx.select({ until: vendor.aiUnlimitedUntil }).from(vendor).where(eq(vendor.id, v.id))
+      )[0];
+      const now = Date.now();
+      const base = row?.until != null && row.until.getTime() > now ? row.until.getTime() : now;
+      await tx
+        .update(vendor)
+        .set({ aiUnlimitedUntil: new Date(base + months * AI_VISIBILITY.days * 86_400_000) })
+        .where(eq(vendor.id, v.id));
+      await tx.insert(walletTransaction).values({
+        vendorId: v.id,
+        kind: 'spend',
+        immediateStart,
+        amountCents: -price,
+        points: 0,
+        description: `${AI_VISIBILITY.namePt} (${months * AI_VISIBILITY.days} dias)`,
+      });
     });
     return this.snapshot(v.id, v.name);
   }

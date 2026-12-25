@@ -19,7 +19,7 @@ import type { Db } from '../db/types.js';
  */
 export const IDEMPOTENT_ROUTES: readonly RegExp[] = [
   /^\/(v1\/)?checkout\/(topup|package)\/?$/,
-  /^\/(v1\/)?wallet\/(topup|purchase|boost|pro)\/?$/,
+  /^\/(v1\/)?wallet\/(topup|purchase|boost|pro|ai-visibility)\/?$/,
   /^\/(v1\/)?promotions\/?$/,
   /^\/(v1\/)?ads\/?$/,
 ];

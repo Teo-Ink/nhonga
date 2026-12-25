@@ -131,6 +131,8 @@ export class FoundersService {
           .from(vendor)
           .where(eq(vendor.id, shop.id))
           .limit(1)
+          // A Pro plan bought at the same moment must not lose its days.
+          .for('update')
       )[0]!;
       const taken = await this.taken(tx as unknown as Db);
       const now = new Date();
