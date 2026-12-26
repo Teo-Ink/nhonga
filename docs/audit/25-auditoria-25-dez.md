@@ -34,6 +34,7 @@ corrigidas aqui. O que segura a nota são tarefas de operação e contas externa
 | AUD-43 | Média     | Repor anúncios arquivados não contava para o limite do plano grátis        |
 | AUD-44 | Baixa     | A app ignorava em silêncio a recusa do servidor ao mudar ou apagar anúncio |
 | AUD-51 | Alta      | Compras com a carteira cobravam sem entregar o tempo todo                  |
+| AUD-52 | Média     | A app do Google Play não recebia actualizações (código de 14 de Dezembro)  |
 
 AUD-42 tinha quatro caminhos, todos provados com testes que falhavam antes:
 
@@ -49,6 +50,10 @@ davam três; o mesmo na Visibilidade IA. Um segundo destaque no mesmo anúncio
 apagava os dias que restavam do primeiro. Se a entrega falhasse, o dinheiro já
 tinha saído. Agora tudo acontece numa só transacção, uma compra de cada vez por
 loja, e a Visibilidade IA também aceita `Idempotency-Key`.
+
+AUD-52 (26 de Dezembro): o script de actualização só publicava no canal
+`preview`. Passa a publicar também no `store`. O plano da app para o dia do
+lançamento está em `docs/runbooks/lojas-de-apps.md`.
 
 ## Achados de operação (dono)
 
