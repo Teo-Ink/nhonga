@@ -131,6 +131,7 @@ export const product = pgTable(
       .on(table.categoryId)
       .where(sql`${table.status} = 'active'`),
     index('product_attributes_gin').using('gin', table.attributes),
+    index('product_banner_idx').on(table.bannerId),
     check(
       'product_status_check',
       sql`${table.status} in ('draft','pending_review','active','suspended','archived','sold')`,

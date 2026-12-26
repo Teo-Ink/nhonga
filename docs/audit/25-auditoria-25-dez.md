@@ -35,6 +35,12 @@ corrigidas aqui. O que segura a nota são tarefas de operação e contas externa
 | AUD-44 | Baixa     | A app ignorava em silêncio a recusa do servidor ao mudar ou apagar anúncio |
 | AUD-51 | Alta      | Compras com a carteira cobravam sem entregar o tempo todo                  |
 | AUD-52 | Média     | A app do Google Play não recebia actualizações (código de 14 de Dezembro)  |
+| AUD-53 | Alta      | Um pagamento pago depois de uma tentativa falhada não era creditado        |
+| AUD-54 | Alta      | Reembolso feito no painel da PaySuite deixava o saldo na carteira          |
+| AUD-55 | Média     | Sem resposta da PawaPay a um reembolso, o saldo era reposto                |
+| AUD-56 | Média     | Banners pedidos ao mesmo tempo gastavam pontos que não havia               |
+| AUD-57 | Baixa     | Um vendedor podia avaliar a própria loja                                   |
+| AUD-58 | Baixa     | 14 ligações entre tabelas em uso sem índice                                |
 
 AUD-42 tinha quatro caminhos, todos provados com testes que falhavam antes:
 
@@ -54,6 +60,12 @@ loja, e a Visibilidade IA também aceita `Idempotency-Key`.
 AUD-52 (26 de Dezembro): o script de actualização só publicava no canal
 `preview`. Passa a publicar também no `store`. O plano da app para o dia do
 lançamento está em `docs/runbooks/lojas-de-apps.md`.
+
+AUD-53 a AUD-57 (26 de Dezembro, terceira passagem): cada um tem testes que
+falhavam antes da correcção. O reembolso da PaySuite passa a começar na consola
+da equipa, que retém o saldo, e uma pessoa confirma como acabou
+(`docs/runbooks/reembolsos.md`). A verificação de acessibilidade do CI passa a
+WCAG 2.2 AA, com todas as gravidades, em telemóvel e computador: 0 falhas.
 
 ## Achados de operação (dono)
 

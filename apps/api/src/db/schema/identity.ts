@@ -235,5 +235,8 @@ export const appHandoff = pgTable(
     usedAt: timestamp('used_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
-  (table) => [index('app_handoff_expires_idx').on(table.expiresAt)],
+  (table) => [
+    index('app_handoff_expires_idx').on(table.expiresAt),
+    index('app_handoff_user_idx').on(table.userId),
+  ],
 );

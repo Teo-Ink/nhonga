@@ -32,6 +32,7 @@ export const complaint = pgTable(
   },
   (table) => [
     index('complaint_status_idx').on(table.status, table.createdAt),
+    index('complaint_user_idx').on(table.userId),
     check(
       'complaint_subject_check',
       sql`${table.subject} in ('payment','listing','account','privacy','advertising','other')`,

@@ -27,6 +27,7 @@ export const aiAppearance = pgTable(
   },
   (t) => [
     uniqueIndex('ai_appearance_vendor_month_viewer_key').on(t.vendorId, t.month, t.viewerKey),
+    index('ai_appearance_product_idx').on(t.productId),
   ],
 );
 

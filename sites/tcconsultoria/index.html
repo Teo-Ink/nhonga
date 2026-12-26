@@ -60,6 +60,11 @@ p{margin:0}
 .menu{display:none;background:none;border:0;padding:8px;border-radius:50%;cursor:pointer;color:#fff}
 .menu svg{width:24px;height:24px}
 
+.lang{display:inline-flex;align-items:center;gap:2px;margin-left:8px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;cursor:pointer;font:inherit}
+.lang b{font-size:12px;font-weight:600;letter-spacing:.04em;color:#c4cbd6;padding:5px 9px;border-radius:999px;line-height:1}
+.lang b.on{background:#fff;color:#05080f}
+.lang:hover{border-color:#fff}
+
 /* Jumbotron */
 .jumbo{position:relative;background:#05080f;color:#fff;overflow:hidden;isolation:isolate}
 .jumbo__track{display:flex;transition:transform .9s cubic-bezier(.77,0,.18,1);will-change:transform}
@@ -90,7 +95,7 @@ p{margin:0}
 /* controlos */
 .jumbo__ui{position:absolute;left:0;right:0;bottom:40px;z-index:3}
 .jumbo__ui .wrap{display:flex;align-items:flex-end;gap:28px}
-.tabs-h{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;flex:1;list-style:none;margin:0;padding:0}
+.tabs-h{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;flex:1;list-style:none;margin:0;padding:0}
 .tabs-h button{all:unset;cursor:pointer;display:block;width:100%;padding-top:14px;position:relative;color:#8a93a3;font-size:13px;font-weight:500;line-height:1.35;transition:color .3s}
 .tabs-h button::before,.tabs-h button i{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:rgba(255,255,255,.18);border-radius:2px}
 .tabs-h button i{background:var(--blue);width:0}
@@ -209,6 +214,40 @@ p{margin:0}
 .nbar{display:flex;align-items:center;gap:.5em;height:2.8em;padding:0 1em;border-radius:.5em;background:#f1f3f4;color:#80868b}
 .nbar svg{width:1.2em;height:1.2em;stroke:#5f6368;fill:none;stroke-width:2.4}
 
+.show--ck{background:radial-gradient(60% 80% at 0% 100%,rgba(255,210,63,.16),transparent 60%),linear-gradient(135deg,#20232e 0%,#173f2e 60%,#13693f 100%);grid-template-columns:1.1fr .9fr}
+.show--ck .show__txt{order:2}
+.show--ck::after{mask-image:linear-gradient(270deg,#000,transparent 70%)}
+.show--ck .stage{padding:0 0 14% 6%}
+.show--ck .ph{right:auto;left:0}
+.show--ck .brand i{background:#2eb872;color:#fff;position:relative}
+.show--ck .brand i::after{content:"";position:absolute;right:9px;top:9px;width:9px;height:9px;border-radius:50%;background:#ffd23f}
+.show--ck .brand span{color:#a9e6c6}
+.show--ck h3 em{font-style:normal;color:#ffd23f}
+.show--ck .fl svg{stroke:#5fd69b}
+.btn--ck{background:#2eb872;color:#fff}
+.btn--ck:hover{background:#27a565}
+.ck{display:grid;grid-template-columns:42% 1fr;min-height:24em}
+.ck__p{padding:1.6em;display:flex;flex-direction:column;gap:1em}
+.ck__p h5{margin:0;font-size:1.9em;font-weight:800;letter-spacing:-.03em;line-height:1.05;color:#20232e}
+.svc{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em;text-align:center;font-weight:600;color:#3c4043}
+.svc div{background:#f1f3f4;border-radius:.8em;padding:.7em .2em}
+.svc .on{background:#e3f7ec;color:#13693f;box-shadow:inset 0 0 0 1.5px #2eb872}
+.svc svg{width:1.9em;height:1.9em;margin:0 auto .3em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rt{background:#f1f3f4;border-radius:.8em;padding:.9em 1em;display:flex;align-items:center;gap:.8em;font-weight:500;color:#20232e}
+.rt i{width:.8em;height:.8em;border-radius:50%;background:#20232e;flex:none}
+.rt i.sq{border-radius:.15em;background:#2eb872}
+.ck__go{background:#20232e;color:#fff;text-align:center;font-weight:700;padding:1em;border-radius:2em}
+.ck__m{position:relative;background:#e8efe9;overflow:hidden}
+.ck__m svg{position:absolute;inset:0;width:100%;height:100%}
+.opt{display:flex;align-items:center;gap:.7em;padding:.6em .7em;border:1px solid #e8eaed;border-radius:1em}
+.opt.on{border-color:#2eb872;background:#f1fbf5;box-shadow:inset 0 0 0 1px #2eb872}
+.opt svg{width:2.4em;height:2.4em;flex:none;stroke:#20232e;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.opt b{display:block}
+.opt small{color:#5f6368}
+.opt strong{margin-left:auto;white-space:nowrap}
+.show--ck .ck{grid-template-columns:1fr 42%}
+.show--ck .ck__p{order:2}
+
 /* Ecrãs de demonstração */
 .stage{position:relative;padding:0 6% 14% 0}
 .show--ft .stage{padding:0 0 14% 6%}
@@ -287,15 +326,15 @@ p{margin:0}
 
 .art--ui .flt{display:none}
 @media (max-width:980px){
-  .show,.show--ft{grid-template-columns:1fr;padding:40px 28px;gap:40px;border-radius:28px}
-  .show--ft .show__txt{order:0}
+  .show,.show--ft,.show--ck{grid-template-columns:1fr;padding:40px 28px;gap:40px;border-radius:28px}
+  .show--ft .show__txt,.show--ck .show__txt{order:0}
   .lap,.ph{font-size:clamp(6px,1.6vw,10px)}
   .flt{font-size:clamp(9px,2.2vw,12px)}
 }
 @media (max-width:760px){
   .art.art--ui{width:118vw;right:-34vw;top:34%}
-  .show,.show--ft{padding:32px 20px;margin-left:-8px;margin-right:-8px}
-  .stage{padding:0 4% 18% 0}.show--ft .stage{padding:0 0 18% 4%}
+  .show,.show--ft,.show--ck{padding:32px 20px;margin-left:-8px;margin-right:-8px}
+  .stage{padding:0 4% 18% 0}.show--ft .stage,.show--ck .stage{padding:0 0 18% 4%}
   .ph{width:36%}
   .flt{display:none}
 }
@@ -394,6 +433,7 @@ footer .lg-shape{fill:#fff}footer .lg-tc,footer .lg-dot{fill:#05080f}footer .lg-
   .nav.open{display:flex}
   .nav a:not(.btn){padding:12px 14px}
   .nav .btn{margin:8px 0 0;justify-content:center}
+  .nav .lang{margin:8px 0 0;align-self:flex-start}
   .menu{display:block}
 }
 @media (max-width:980px){
@@ -440,6 +480,7 @@ footer .lg-shape{fill:#fff}footer .lg-tc,footer .lg-dot{fill:#05080f}footer .lg-
       <a href="#portfolio">Portfólio</a>
       <a href="#metodo">Como trabalhamos</a>
       <a href="#empresa">A empresa</a>
+      <button class="lang" id="lang" type="button" aria-label="Mudar idioma"><b data-l="pt" class="on">PT</b><b data-l="en">EN</b></button>
       <a class="btn" href="#contacto">Contacto</a>
     </nav>
   </div>
@@ -501,6 +542,16 @@ footer .lg-shape{fill:#fff}footer .lg-tc,footer .lg-dot{fill:#05080f}footer .lg-
       </div></div>
     </article>
 
+    <article class="slide" id="sC" role="group" aria-roledescription="destaque" aria-hidden="true">
+      <div class="slide__bg" aria-hidden="true"><div class="art art--ui" data-clone="stage-ck"></div></div>
+      <div class="wrap"><div class="slide__txt">
+        <span class="kicker">Camilink · Mobilidade e entregas</span>
+        <h2 style="font-size:clamp(38px,4.5vw,64px)">Viagens e entregas,<br><em>numa só app.</em></h2>
+        <p>Viagens, comida, encomendas e transporte de carga em todo o país, com pagamento por M-Pesa e e-Mola.</p>
+        <div class="acts"><a class="btn" href="#camilink">Conhecer o Camilink</a><a class="btn btn--line" href="#contacto">Quero ser parceiro</a></div>
+      </div></div>
+    </article>
+
     <article class="slide" id="s2" role="group" aria-roledescription="destaque" aria-label="2 de 4" aria-hidden="true">
       <div class="slide__bg" aria-hidden="true">
         <div class="art"><svg viewBox="0 0 800 800" fill="none">
@@ -556,6 +607,7 @@ footer .lg-shape{fill:#fff}footer .lg-tc,footer .lg-dot{fill:#05080f}footer .lg-
         <li><button role="tab" aria-selected="false" aria-controls="sB"><b>02</b>Bequissa<i></i></button></li>
         <li><button role="tab" aria-selected="false" aria-controls="sF"><b>03</b>Feito<i></i></button></li>
         <li><button role="tab" aria-selected="false" aria-controls="s4"><b>04</b>Nhonga<i></i></button></li>
+        <li><button role="tab" aria-selected="false" aria-controls="sC"><b>05</b>Camilink<i></i></button></li>
         <li><button role="tab" aria-selected="false" aria-controls="s2"><b>02</b>Do papel ao digital<i></i></button></li>
         <li><button role="tab" aria-selected="false" aria-controls="s3"><b>03</b>Segurança e dados<i></i></button></li>
       </ol>
@@ -729,6 +781,59 @@ footer .lg-shape{fill:#fff}footer .lg-tc,footer .lg-dot{fill:#05080f}footer .lg-
         <div class="flt" style="left:-6%;top:58%"><span class="ic" style="background:#eafff3"><svg viewBox="0 0 24 24" style="stroke:#0dcc6c"><use href="#i-chk"/></svg></span><div><b>Anúncio publicado</b><small>Grátis · 3 contactos hoje</small></div></div>
       </div>
     </article>
+
+    <article class="show show--ck rv" id="camilink" aria-labelledby="pf-ck">
+      <div class="show__txt">
+        <div class="brand"><i>c</i><div><b id="pf-ck">Camilink</b><span>camilink.co.mz</span></div></div>
+        <h3>Viagens, entregas e carga <em>numa só app.</em></h3>
+        <p class="show__lead">Uma super-aplicação de mobilidade para todo o país: peça uma viagem, receba comida e compras, envie encomendas ou contrate transporte de carga.</p>
+        <ul class="fl">
+          <li><svg viewBox="0 0 24 24"><path d="M3 15h18M5 15l2-5h10l2 5M4 15v3h3v-1.5h10V18h3v-3"/></svg><div><b>Quatro serviços</b>Viagens, entregas de comida e compras, encomendas e carga.</div></li>
+          <li><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><div><b>Pagamento local</b>M-Pesa e e-Mola, com o preço à vista antes de confirmar.</div></li>
+          <li><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><div><b>Ganhe como parceiro</b>Motoristas, estafetas e transportadores com conta própria.</div></li>
+        </ul>
+        <div class="pills"><span class="st st--t">Brevemente</span><span>Viagens</span><span>Comida</span><span>Encomendas</span><span>Carga</span></div>
+        <div class="acts"><a class="btn btn--ck" href="#contacto">Quero ser parceiro</a><a class="btn btn--line" href="#contacto">Falar connosco</a></div>
+      </div>
+      <div class="stage" id="stage-ck" aria-hidden="true">
+        <div class="lap">
+          <div class="lap__bar"><i></i><i></i><i></i><span>camilink.co.mz</span></div>
+          <div class="ck">
+            <div class="ck__p">
+              <span class="wm" style="color:#20232e">camilink<i style="background:#ffd23f;width:.42em;height:.42em;border-radius:50%;margin-left:-.25em;align-self:flex-start"></i></span>
+              <h5>Para onde vamos?</h5>
+              <div class="svc">
+                <div class="on"><svg viewBox="0 0 24 24"><path d="M3 15h18M5 15l2-5h10l2 5M4 15v3h3v-1.5h10V18h3v-3"/></svg>Viagem</div>
+                <div><svg viewBox="0 0 24 24"><path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M17 3c-2 1-3 4-3 7h3zm0 7v11"/></svg>Comida</div>
+                <div><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Encomenda</div>
+                <div><svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l4 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Carga</div>
+              </div>
+              <div class="rt"><i></i>Bairro Chingodzi, Tete</div>
+              <div class="rt"><i class="sq"></i>Aeroporto de Chingozi</div>
+              <div class="ck__go">Ver preços</div>
+            </div>
+            <div class="ck__m"><svg viewBox="0 0 300 260" preserveAspectRatio="xMidYMid slice">
+              <g stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"><path d="M-10 60H310M-10 150H310M-10 225H310M50 -10V270M140 -10V270M235 -10V270"/><path d="M-10 250L120 100L310 20" stroke-width="12"/></g>
+              <path d="M210 -10c20 60-10 110 30 160s40 90 30 120" stroke="#b9dcf2" stroke-width="22" fill="none"/>
+              <g fill="#d5e6d8"><rect x="62" y="72" width="66" height="66" rx="6"/><rect x="152" y="162" width="70" height="52" rx="6"/><rect x="-4" y="162" width="42" height="52" rx="6"/></g>
+              <path d="M50 225V150H140V60H235" stroke="#2eb872" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="50" cy="225" r="9" fill="#20232e"/><circle cx="50" cy="225" r="3.5" fill="#fff"/>
+              <rect x="226" y="51" width="18" height="18" rx="3" fill="#2eb872"/><rect x="232" y="57" width="6" height="6" fill="#fff"/>
+              <g transform="translate(140 108)"><circle r="13" fill="#ffd23f"/><path d="M-6 2h12M-4.5 2l1.5-4h6l1.5 4M-5 2v2.5h2.5M5 2v2.5H2.5" stroke="#20232e" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+            </svg></div>
+          </div>
+        </div>
+        <div class="ph"><div class="ph__s">
+          <h6 style="color:#20232e">Escolha a viagem</h6>
+          <div class="opt on"><svg viewBox="0 0 24 24"><path d="M3 15h18M5 15l2-5h10l2 5M4 15v3h3v-1.5h10V18h3v-3"/></svg><div><b>Económico</b><small>3 min · 4 lugares</small></div><strong>180 MT</strong></div>
+          <div class="opt"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3"/><circle cx="18" cy="16" r="3"/><path d="M6 16l4-7h4l4 7M10 9l3 7"/></svg><div><b>Mota</b><small>2 min · 1 lugar</small></div><strong>90 MT</strong></div>
+          <div class="opt"><svg viewBox="0 0 24 24"><path d="M2 15h20M4 15l2-6h12l2 6M3 15v3h3v-1.5h12V18h3v-3"/></svg><div><b>Conforto</b><small>5 min · 4 lugares</small></div><strong>260 MT</strong></div>
+          <div class="mp">Pagar com <i>M-Pesa</i></div>
+          <div class="pill" style="background:#2eb872">Pedir viagem</div>
+        </div></div>
+        <div class="flt" style="right:-6%;top:76%"><span class="ic" style="background:#fff7d6"><svg viewBox="0 0 24 24" style="stroke:#13693f"><use href="#i-chk"/></svg></span><div><b>Motorista a caminho</b><small>Chega em 3 min</small></div></div>
+      </div>
+    </article>
     <p class="note2">Ecrãs ilustrativos, com dados de exemplo.</p>
   </div>
 </section>
@@ -890,13 +995,161 @@ document.querySelectorAll('.rv').forEach((el, k) => { el.style.transitionDelay =
 const nome = document.getElementById('f-nome'), area = document.getElementById('f-area'), msg = document.getElementById('f-msg');
 const wa = document.getElementById('go-wa'), mail = document.getElementById('go-mail');
 const build = () => {
-  const txt = `Olá, TC Consultoria. ${nome.value ? 'Sou ' + nome.value + '. ' : ''}Assunto: ${area.value}.${msg.value ? '\n\n' + msg.value : ''}`;
+  const en = document.documentElement.lang === 'en';
+  const txt = `${en ? 'Hello' : 'Olá'}, TC Consultoria. ${nome.value ? (en ? 'I am ' : 'Sou ') + nome.value + '. ' : ''}${en ? 'Subject' : 'Assunto'}: ${area.value}.${msg.value ? '\n\n' + msg.value : ''}`;
   wa.href = 'https://wa.me/258842872010?text=' + encodeURIComponent(txt);
-  mail.href = 'mailto:ceo@tcconsultoria.co.mz?subject=' + encodeURIComponent('Pedido: ' + area.value) + '&body=' + encodeURIComponent(txt);
+  mail.href = 'mailto:ceo@tcconsultoria.co.mz?subject=' + encodeURIComponent((en ? 'Request: ' : 'Pedido: ') + area.value) + '&body=' + encodeURIComponent(txt);
 };
 [nome, area, msg].forEach(el => el.addEventListener('input', build));
 document.getElementById('form').addEventListener('submit', e => e.preventDefault());
 build();
+
+/* Idioma: PT / EN */
+const EN = {
+"Saltar para o conteúdo":"Skip to content","Serviços":"Services","Portfólio":"Portfolio","Como trabalhamos":"How we work","A empresa":"Company","Contacto":"Contact",
+"Tecnologia e gestão,":"Technology and management,","feitas em Moçambique.":"made in Mozambique.",
+"Consultoria e software para empresas moçambicanas, a partir de Tete. Também construímos e gerimos o Nhonga, uma plataforma de classificados para todo o país.":"Consulting and software for Mozambican businesses, based in Tete. We also build and run our own digital platforms for the whole country.",
+"Falar connosco":"Talk to us","Ver o que fazemos":"See what we do",
+"Experiências":"Experiences","Anunciar casa":"List your place","Entrar":"Sign in","Para onde?":"Where to?","Datas":"Dates","Hóspedes":"Guests","4 pessoas":"4 guests",
+"Praia":"Beach","Ilha":"Island","Cidade":"City","Quinta":"Farm","✦ Modo IA":"✦ AI mode",
+"Casa de praia, Bilene":"Beach house, Bilene","Até 6 hóspedes · Vista mar":"Up to 6 guests · Sea view","3 000 MT / noite":"3 000 MT / night",
+"Safari com guia certificado":"Safari with a certified guide","7 500 MT / noite":"7 500 MT / night",
+"Bangalô, Ilha de Moç.":"Bungalow, Ilha de Moç.","Pequeno-almoço incluído":"Breakfast included","4 200 MT / noite":"4 200 MT / night",
+"casa em Bilene até 3000 por dia":"house in Bilene up to 3000 a day","Encontrei 5 estadias para si:":"I found 5 stays for you:",
+"Pagar com":"Pay with","Pedir preço ao anfitrião":"Ask the host for a price","Reserva confirmada":"Booking confirmed","Pago com M-Pesa":"Paid with M-Pesa",
+"Bequissa · Turismo e estadias":"Bequissa · Travel and stays","A sua casa em":"Your home in","Moçambique.":"Mozambique.",
+"Casas de praia, lodges de safari, ilhas e cidade, verificados e com pagamento por M-Pesa, e-Mola ou cartão. Com Modo IA para encontrar as 5 melhores estadias.":"Beach houses, safari lodges, islands and city stays, verified and paid by M-Pesa, e-Mola or card. With an AI mode that finds the 5 best stays.",
+"Visitar o Bequissa":"Visit Bequissa","Ver no portfólio":"See in portfolio",
+"Categorias ▾":"Categories ▾","Torne-se Feito":"Become a Feito","Que serviço precisa?":"What service do you need?","Reparar torneira":"Fix a tap","Onde?":"Where?",
+"Limpeza":"Cleaning","Canalização":"Plumbing","Electricidade":"Electrical","Montagem":"Assembly",
+"Limpeza · ★ 4,9 (120)":"Cleaning · ★ 4.9 (120)","Canalização · ★ 4,8 (86)":"Plumbing · ★ 4.8 (86)","Electricidade · ★ 5,0 (41)":"Electrical · ★ 5.0 (41)","desde":"from",
+"Reserva #2481":"Booking #2481","João C. · Hoje, 14:00":"João C. · Today, 14:00","1 500 MT retidos com segurança":"1 500 MT held securely","Pago com e-Mola":"Paid with e-Mola",
+"Trabalho em curso":"Job in progress","Confirmar trabalho":"Confirm the job","Liberta o pagamento":"Releases the payment","Confirmar e pagar":"Confirm and pay",
+"Trabalho concluído":"Job completed","★★★★★ \"Rápido e limpo\"":"★★★★★ \"Fast and tidy\"",
+"Feito · Serviços ao domicílio":"Feito · Home services","Ajuda em casa?":"Need help at home?","Está feito.":"Consider it done.",
+"Pessoas locais verificadas para limpeza, canalização, electricidade e montagem, em Maputo e na Matola. Só paga quando o trabalho estiver feito.":"Verified local people for cleaning, plumbing, electrical work and assembly, in Maputo and Matola. You only pay once the job is done.",
+"Ver o Feito":"See Feito",
+"Espaço publicitário · Anuncie aqui a sua marca":"Ad space · Advertise your brand here","Favoritos":"Favourites","Publicar anúncio":"Post an ad","Todas ▾":"All ▾",
+"Procurar viaturas, casas, telemóveis…":"Search vehicles, homes, phones…","Procurar":"Search","Viaturas":"Vehicles","Imóveis":"Property","Telemóveis":"Phones","Empregos":"Jobs",
+"Casa T3 · Chingodzi":"3-bed house · Chingodzi","Televisor 43 polegadas":"43-inch TV","O que procura?":"What are you looking for?","+ Publicar grátis":"+ Post for free",
+"Anúncio publicado":"Ad published","Grátis · 3 contactos hoje":"Free · 3 contacts today",
+"Nhonga · Classificados":"Nhonga · Classifieds","Compre e venda":"Buy and sell","perto de si.":"near you.",
+"Viaturas, imóveis, telemóveis, empregos e serviços em todo o país. Publicar é grátis, com pesquisa por texto, voz e imagem.":"Vehicles, property, phones, jobs and services across the country. Posting is free, with search by text, voice and image.",
+"Conhecer o Nhonga":"Discover Nhonga","Planos Pro para lojas":"Pro plans for shops",
+"Para onde vamos?":"Where are we going?","Viagem":"Ride","Comida":"Food","Encomenda":"Parcel","Carga":"Freight","Aeroporto de Chingozi":"Chingozi Airport","Ver preços":"See prices",
+"Escolha a viagem":"Choose your ride","Económico":"Economy","3 min · 4 lugares":"3 min · 4 seats","Mota":"Motorbike","2 min · 1 lugar":"2 min · 1 seat","Conforto":"Comfort","5 min · 4 lugares":"5 min · 4 seats",
+"Pedir viagem":"Request ride","Motorista a caminho":"Driver on the way","Chega em 3 min":"Arrives in 3 min",
+"Camilink · Mobilidade e entregas":"Camilink · Mobility and delivery","Viagens e entregas,":"Rides and deliveries,","numa só app.":"in one app.",
+"Viagens, comida, encomendas e transporte de carga em todo o país, com pagamento por M-Pesa e e-Mola.":"Rides, food, parcels and freight across the country, paid by M-Pesa and e-Mola.",
+"Conhecer o Camilink":"Discover Camilink","Quero ser parceiro":"Become a partner",
+"Transformação digital":"Digital transformation","Do papel para o":"From paper to","digital.":"digital.",
+"Passamos os processos da sua empresa para sistemas simples de usar, e automatizamos o que hoje se faz à mão.":"We move your company's processes into systems that are simple to use, and automate what is done by hand today.",
+"Consultoria e software":"Consulting and software","Segurança e dados":"Security and data","Sistemas protegidos,":"Protected systems,","dados em ordem.":"data in order.",
+"Auditamos o que existe, corrigimos primeiro o que mais importa e protegemos sistemas, contas, redes e dados pessoais.":"We audit what exists, fix what matters most first, and protect systems, accounts, networks and personal data.",
+"Auditoria e protecção":"Audit and protection","Pedir um diagnóstico":"Request an assessment",
+"Tecnologia e gestão":"Technology and management","Do papel ao digital":"From paper to digital",
+"Nhonga chega a 30 de Janeiro de 2027 em nhonga.co.mz":"Nhonga arrives on 30 January 2027 at nhonga.co.mz","A primeira conversa é sem custos":"The first conversation is free",
+"Software, consultoria, segurança e suporte, a partir de Tete":"Software, consulting, security and support, from Tete",
+"Respondemos com o que podemos fazer, em quanto tempo e por quanto":"We reply with what we can do, how long it takes and what it costs",
+"O que fazemos":"What we do","Quatro áreas de trabalho, para empresas, organizações e instituições.":"Four areas of work, for companies, organisations and institutions.",
+"Sites, sistemas e aplicações":"Websites, systems and apps","Software e plataformas digitais":"Software and digital platforms",
+"Construímos as ferramentas que o negócio usa todos os dias, da ideia ao sistema em produção.":"We build the tools the business uses every day, from the idea to the system in production.",
+"Desenvolvimento de software":"Software development","Desenho, implementação, manutenção e comercialização.":"Design, implementation, maintenance and commercialisation.",
+"Plataformas e portais":"Platforms and portals","Criação, gestão e exploração de plataformas digitais e portais electrónicos.":"Creating, managing and operating digital platforms and web portals.",
+"Aplicações móveis":"Mobile apps","Para Android e iOS, ligadas aos sistemas da empresa.":"For Android and iOS, connected to the company's systems.",
+"Consultoria":"Consulting","Ajudamos a decidir e a organizar: que tecnologia usar, como trabalhar melhor e por onde começar.":"We help you decide and organise: which technology to use, how to work better and where to start.",
+"Tecnologias de informação":"Information technology","Escolher, planear e pôr a funcionar a tecnologia certa.":"Choosing, planning and rolling out the right technology.",
+"Gestão empresarial":"Business management","Organização, processos e apoio à decisão.":"Organisation, processes and decision support.",
+"Passar processos do papel para o digital e automatizá-los.":"Moving processes from paper to digital and automating them.",
+"Assessoria, estudos e projectos":"Advisory, studies and projects","Com assistência técnica durante a execução.":"With technical assistance during delivery.",
+"Sabemos o que pode correr mal e tratamos disso antes que aconteça.":"We know what can go wrong and deal with it before it happens.",
+"Auditoria de sistemas de informação":"Information systems audit","Saber o que existe, o que falha e o que corrigir primeiro.":"Knowing what exists, what fails and what to fix first.",
+"Segurança informática":"IT security","Proteger sistemas, contas e redes.":"Protecting systems, accounts and networks.",
+"Protecção de dados":"Data protection","Tratar dados pessoais como a lei e os clientes esperam.":"Handling personal data the way the law and your customers expect.",
+"No dia-a-dia":"Day to day","Suporte, formação e equipamento":"Support, training and equipment",
+"Estamos por perto depois da entrega, com pessoas formadas e equipamento a funcionar.":"We stay close after delivery, with trained people and working equipment.",
+"Suporte técnico":"Technical support","Assistência informática no dia-a-dia.":"Day-to-day IT assistance.",
+"Formação profissional":"Professional training","Gestão, tecnologia e desenvolvimento organizacional.":"Management, technology and organisational development.",
+"Marketing digital":"Digital marketing","Publicidade electrónica e gestão de conteúdos.":"Online advertising and content management.",
+"Equipamento informático":"IT equipment","Computadores, acessórios, consumíveis e material tecnológico.":"Computers, accessories, consumables and technology supplies.",
+"Os nossos produtos":"Our products",
+"Plataformas desenhadas, construídas e geridas pela TC Consultoria e Soluções. Pagamentos locais, perfis verificados e pensadas de raiz para Moçambique.":"Platforms designed, built and run by TC Consultoria e Soluções. Local payments, verified profiles and made from the ground up for Mozambique.",
+"Reservas de alojamento e experiências verificadas: casas de praia, lodges de safari, ilhas e cidade, de norte a sul do país.":"Bookings for verified stays and experiences: beach houses, safari lodges, islands and city, from north to south.",
+"Modo IA":"AI mode","Diga o que procura e recebe as 5 melhores estadias, com pedido de preço ao anfitrião.":"Say what you are looking for and get the 5 best stays, with a price request to the host.",
+"Pagamento local":"Local payment","M-Pesa, e-Mola ou cartão, com protecção da reserva.":"M-Pesa, e-Mola or card, with booking protection.",
+"Alojamentos verificados":"Verified stays","Experiências com guias certificados, concierge e pacotes.":"Experiences with certified guides, concierge and packages.",
+"App Android disponível":"Android app available","Ilhas":"Islands","Maputo e Matola":"Maputo and Matola",
+"Pessoas locais verificadas para limpeza, canalização, electricidade e montagem de móveis. O preço é combinado antes e o pagamento só sai quando o trabalho está feito.":"Verified local people for cleaning, plumbing, electrical work and furniture assembly. The price is agreed up front and payment is only released when the job is done.",
+"Prestadores verificados":"Verified providers","Documento de identidade e selfie confirmados, avaliações de trabalhos reais.":"ID document and selfie confirmed, ratings from real jobs.",
+"Pagamento retido":"Payment held","Paga com M-Pesa ou e-Mola; o dinheiro só é libertado quando confirma.":"Pay with M-Pesa or e-Mola; the money is only released when you confirm.",
+"Torne-se um Feito":"Become a Feito","Profissionais independentes ganham com os seus serviços.":"Independent professionals earn from their services.","Em testes":"In testing",
+"Site e aplicação de classificados para todo o país: viaturas, imóveis, telemóveis, empregos e serviços, perto de quem procura.":"A classifieds website and app for the whole country: vehicles, property, phones, jobs and services, close to those looking.",
+"Publicar é grátis":"Posting is free","Anúncios grátis e contacto directo com o vendedor.":"Free ads and direct contact with the seller.",
+"Pesquisa por texto, voz e imagem":"Search by text, voice and image","E Modo IA para chegar aos 5 melhores anúncios.":"Plus an AI mode that gets you to the 5 best ads.",
+"Planos para lojas e espaços publicitários para marcas.":"Plans for shops and ad space for brands.","Brevemente":"Coming soon","Planos Pro e publicidade":"Pro plans and advertising",
+"Viagens, entregas e carga":"Rides, deliveries and freight",
+"Uma super-aplicação de mobilidade para todo o país: peça uma viagem, receba comida e compras, envie encomendas ou contrate transporte de carga.":"A mobility super-app for the whole country: request a ride, get food and groceries delivered, send parcels or book freight transport.",
+"Quatro serviços":"Four services","Viagens, entregas de comida e compras, encomendas e carga.":"Rides, food and grocery delivery, parcels and freight.",
+"M-Pesa e e-Mola, com o preço à vista antes de confirmar.":"M-Pesa and e-Mola, with the price shown before you confirm.",
+"Ganhe como parceiro":"Earn as a partner","Motoristas, estafetas e transportadores com conta própria.":"Drivers, couriers and carriers with their own account.",
+"Viagens":"Rides","Encomendas":"Parcels","Ecrãs ilustrativos, com dados de exemplo.":"Illustrative screens, with sample data.",
+"Método":"Method","Do primeiro contacto até ao sistema a funcionar, sempre com o mesmo interlocutor.":"From first contact to a working system, always with the same point of contact.",
+"Ouvir":"Listen","Percebemos o negócio, o problema e o que já existe. Sem custos nesta conversa.":"We understand the business, the problem and what already exists. This conversation is free.","Grátis":"Free",
+"Diagnosticar":"Assess","Dizemos o que falha, o que corrigir primeiro, em quanto tempo e por quanto.":"We tell you what is failing, what to fix first, how long it takes and what it costs.",
+"Construir":"Build","Pomos em prática: processos, software, segurança ou formação, por etapas que se vêem.":"We put it into practice: processes, software, security or training, in stages you can see.",
+"Acompanhar":"Support","Ficamos por perto com suporte e melhorias enquanto o sistema cresce.":"We stay close with support and improvements as the system grows.",
+"Uma empresa moçambicana, registada e com sede em Tete":"A Mozambican company, registered and based in Tete",
+"Uma sociedade moçambicana, constituída ao abrigo do Código Comercial da República de Moçambique.":"A Mozambican company, incorporated under the Commercial Code of the Republic of Mozambique.",
+"Denominação":"Company name","Forma":"Legal form","Sociedade unipessoal por quotas":"Single-member private limited company","Sede":"Registered office","Bairro Chingodzi, Cidade de Tete":"Bairro Chingodzi, Tete City",
+"Gerência":"Management","Contrato de sociedade":"Articles of association","23 de Novembro de 2026":"23 November 2026","Domínio":"Domain","Plataforma":"Platform",
+"Fale connosco":"Get in touch","Diga-nos o que precisa de resolver. Respondemos com o que podemos fazer, em quanto tempo e por quanto.":"Tell us what you need solved. We reply with what we can do, how long it takes and what it costs.",
+"Telefone e WhatsApp":"Phone and WhatsApp","Morada":"Address","Bairro Chingodzi, Cidade de Tete, Moçambique":"Bairro Chingodzi, Tete City, Mozambique",
+"Envie-nos uma mensagem":"Send us a message","O seu nome e empresa":"Your name and company","Outro assunto":"Something else","Área":"Area",
+"O que precisa? Conte-nos em poucas linhas":"What do you need? Tell us in a few lines","Enviar por WhatsApp":"Send via WhatsApp","Enviar por email":"Send by email",
+"A mensagem abre no WhatsApp ou no seu email, pronta a enviar.":"The message opens in WhatsApp or your email app, ready to send.",
+"© 2026 TC Consultoria e Soluções, SU, Lda. · tcconsultoria.co.mz · Tete, Moçambique":"© 2026 TC Consultoria e Soluções, SU, Lda. · tcconsultoria.co.mz · Tete, Mozambique"
+};
+const ENA = {"TC Consultoria e Soluções, início":"TC Consultoria e Soluções, home","Abrir menu":"Open menu","Secções":"Sections","Destaques":"Highlights","Escolher destaque":"Choose highlight","Destaque anterior":"Previous highlight","Destaque seguinte":"Next highlight","Pausar destaques":"Pause highlights","Retomar destaques":"Resume highlights","Novidades":"News","Mudar idioma":"Change language"};
+const PTA = Object.fromEntries(Object.entries(ENA).map(([k, v]) => [v, k]));
+const TITLES = { pt: "TC Consultoria e Soluções — tecnologia e gestão, feitas em Moçambique", en: "TC Consultoria e Soluções — technology and management, made in Mozambique" };
+const orig = new WeakMap(), langBtn = document.getElementById("lang");
+let lang = "pt";
+const setLang = (l, keep) => {
+  lang = l === "en" ? "en" : "pt";
+  const en = lang === "en";
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    const p = n.parentElement;
+    if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+    if (!orig.has(n)) orig.set(n, n.nodeValue);
+    const o = orig.get(n), t = o.trim();
+    const v = en && EN[t] ? o.replace(t, () => EN[t]) : o;
+    if (n.nodeValue !== v) n.nodeValue = v;
+  }
+  document.querySelectorAll("[aria-label]").forEach(e => {
+    const a = e.getAttribute("aria-label"), m = a.match(/^(\d+) (de|of) (\d+)$/);
+    const v = m ? m[1] + (en ? " of " : " de ") + m[3] : (en ? ENA[a] : PTA[a]);
+    if (v) e.setAttribute("aria-label", v);
+  });
+  document.documentElement.lang = lang;
+  document.title = TITLES[lang];
+  langBtn.querySelectorAll("b").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+  if (keep) { try { localStorage.setItem("tc-lang", lang); } catch (e) {} }
+  build();
+};
+langBtn.addEventListener("click", () => setLang(lang === "en" ? "pt" : "en", true));
+playBtn.addEventListener("click", () => setLang(lang));
+/* ?lang= > escolha guardada > Moçambique (fuso horário) > idioma do navegador. Por omissão: português. */
+let saved = null;
+try { saved = localStorage.getItem("tc-lang"); } catch (e) {}
+const q = new URLSearchParams(location.search).get("lang");
+let tz = "";
+try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+const nav1 = ((navigator.languages && navigator.languages[0]) || navigator.language || "pt").toLowerCase();
+const auto = tz === "Africa/Maputo" || nav1.startsWith("pt") ? "pt" : "en";
+const first = q === "en" || q === "pt" ? q : saved === "en" || saved === "pt" ? saved : auto;
+if (first === "en") setLang("en");
 }
 </script>
 </body>

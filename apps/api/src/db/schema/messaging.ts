@@ -36,6 +36,7 @@ export const conversation = pgTable(
   (t) => [
     index('conversation_buyer_idx').on(t.buyerUserId),
     index('conversation_vendor_idx').on(t.vendorId),
+    index('conversation_product_idx').on(t.productId),
   ],
 );
 
@@ -54,7 +55,10 @@ export const message = pgTable(
     removedAt: timestamp('removed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
   },
-  (t) => [index('message_conversation_idx').on(t.conversationId, t.createdAt)],
+  (t) => [
+    index('message_conversation_idx').on(t.conversationId, t.createdAt),
+    index('message_sender_idx').on(t.senderUserId),
+  ],
 );
 
 /**
@@ -82,6 +86,8 @@ export const messageReport = pgTable(
   (t) => [
     index('message_report_status_idx').on(t.status),
     index('message_report_message_idx').on(t.messageId),
+    index('message_report_conversation_idx').on(t.conversationId),
+    index('message_report_reporter_idx').on(t.reporterUserId),
     uniqueIndex('message_report_once_key')
       .on(t.messageId, t.reporterUserId)
       .where(sql`${t.reporterUserId} is not null`),

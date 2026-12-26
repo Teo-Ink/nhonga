@@ -83,6 +83,7 @@ export const vendor = pgTable(
   (table) => [
     uniqueIndex('vendor_slug_key').on(table.slug),
     index('vendor_status_idx').on(table.status),
+    index('vendor_district_idx').on(table.districtId),
     check('vendor_type_check', sql`${table.vendorType} in ('individual','company')`),
     check(
       'vendor_status_check',
