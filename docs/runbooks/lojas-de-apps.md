@@ -200,6 +200,42 @@ ajuda no preço); mensagens com o aviso contra burlas; conta com a loja
 verificada. Tirar no telemóvel de teste, com anúncios verdadeiros das lojas
 fundadoras (os de demonstração usam fotografias de terceiros).
 
+## A app no dia do lançamento (AUD-27)
+
+A app que está em teste nas lojas (perfil `store`) fala com o staging. A que o
+público instala tem de ser **outra versão**, feita com o perfil `production`.
+
+Uma actualização pelo ar não chega: na primeira abertura, a app usa o código
+que veio na instalação e só depois descarrega o novo. Com a versão de teste,
+cada pessoa nova abriria primeiro o staging.
+
+| Até quando     | O que se faz                                                                | Quem             |
+| -------------- | --------------------------------------------------------------------------- | ---------------- |
+| 8 de Janeiro   | 12 pessoas aceites no teste fechado do Google Play (14 dias seguidos)       | Dono             |
+| Antes do envio | Staging sempre ligado (`office_hours = null`): os revisores abrem a app     | Código           |
+| 15 de Janeiro  | Primeiro envio à Apple, com a publicação em «manual»                        | Dono             |
+| 22 de Janeiro  | Pedir acesso à produção no Google Play (a resposta pode levar 7 dias)       | Dono             |
+| 23 de Janeiro  | Ligar a produção e confirmar com `node scripts/smoke.mjs`                   | Dono aprova      |
+| 23 de Janeiro  | Build `production` para Android e iOS, e envio às duas lojas                | Script           |
+| 23 de Janeiro  | `app-producao.cmd`: passa os telemóveis dos testadores para a produção      | Dono escreve SIM |
+| 30 de Janeiro  | Publicar nas duas lojas; pôr os endereços na página de entrada (ver abaixo) | Dono             |
+
+O prazo dos 12 testadores só existe para contas de programador **pessoais**
+criadas depois de 13 de Novembro de 2023; uma conta de empresa não o tem.
+
+Se uma loja atrasar, o lançamento faz-se na mesma no site, que diz «em breve»
+para essa loja.
+
+## Actualizar os telemóveis dos testadores
+
+`app-update.cmd` manda o código do `main` para dois canais: `preview` (o APK
+de testes) e `store` (a app instalada pelo Google Play). Até 26 de Dezembro só
+ia para o primeiro, e quem instalasse pelo Google Play ficava com o código de
+14 de Dezembro (AUD-52).
+
+As actualizações pelo ar levam só JavaScript. Uma biblioteca nativa nova pede
+um build novo e outro número em `version` no `app.json`.
+
 ## Depois de publicar: ligar as apps na página de entrada
 
 A página de entrada do site anuncia as apps. Enquanto não estão nas lojas

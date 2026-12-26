@@ -14,7 +14,7 @@ Tudo isto tem de estar verdadeiro. Se alguma linha falhar, pare aí.
 | ------------------------------------------------------------ | --------------------------------------------------------------- |
 | Staging aplicado e saudável                                  | `https://api-staging.nhonga.co.mz/v1/health/ready` devolve 200  |
 | Pagamento real testado em staging (sandbox e um valor baixo) | `docs/runbooks/pagamentos-sms-reais.md`, secções 1.2 e 1.3      |
-| SMS real testado em staging                                  | o mesmo runbook, secção 2                                       |
+| Código de acesso por WhatsApp testado em staging             | `docs/runbooks/codigo-de-acesso.md`                             |
 | Ensaio de restauro da base de dados feito                    | `docs/runbooks/backups-restauro.md`                             |
 | Zona `nhonga.co.mz` no Route 53 e certificado emitido        | `aws acm list-certificates --region af-south-1` mostra `ISSUED` |
 | Ambiente `production` no GitHub com revisor obrigatório      | Settings → Environments → production → Required reviewers       |
@@ -89,7 +89,7 @@ curl -sI http://nhonga.co.mz | head -1                     # 301 para https
 
 Depois, à mão, num telefone:
 
-1. Entrar com um número real (chega o código por SMS).
+1. Entrar com um número real (chega o código por WhatsApp).
 2. Publicar um anúncio com fotografia.
 3. Carregar a carteira com o valor mínimo e confirmar o saldo.
 4. Pedir o reembolso desse carregamento (`docs/runbooks/reembolsos.md`).

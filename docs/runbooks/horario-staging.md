@@ -15,7 +15,7 @@ As horas são as de Maputo. O horário está em `local.office_hours`, em
 
 ## Ligar ou desligar à mão
 
-Duplo clique em `testes.cmd` e escolher **L** ou **D**. Demora 2 a 4 minutos a
+Duplo clique em `testes.cmd`, escolher a plataforma e depois **L** ou **D**. Demora 2 a 4 minutos a
 ligar. Sem o script:
 
 ```
@@ -34,4 +34,6 @@ O mesmo para `web`, com máximo 3. Para desligar: mínimo 0, máximo 0, `--desir
 - **Antes de enviar a app para revisão na Apple ou na Google**, pôr
   `office_hours = null` nos dois serviços: a versão das lojas fala com o staging
   e quem a revê pode abri-la à noite.
-- O Camilink e o Feito usam o mesmo cluster e não são afectados.
+- O Camilink e o Feito, no mesmo cluster, seguem o mesmo horário desde 26 de Dezembro.
+  Os serviços deles não estão neste Terraform: o horário foi criado directamente no
+  Application Auto Scaling (acções `<serviço>-sleep` e `<serviço>-wake`).
