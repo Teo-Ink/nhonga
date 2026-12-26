@@ -149,13 +149,35 @@ export class BannersService {
 
     // Enforce the free monthly quota; beyond it, charge loyalty points (Pro is
     // unlimited and free of charge).
-    if (!isPro) {
-      const used = await this.usedThisMonth(v.id);
-      if (used >= this.freeQuota) {
-        await this.chargePoints(v.id);
-      }
+    const charged = !isPro && (await this.usedThisMonth(v.id)) >= this.freeQuota;
+    if (charged) await this.chargePoints(v.id);
+    try {
+      return await this.render(token, v.id, p, { ratio, preset, prompt, wantAiBg, isPro });
+    } catch (e) {
+      // Nothing was delivered, so nothing is paid (AUD-56).
+      if (charged) await this.returnPoints(v.id);
+      throw e;
     }
+  }
 
+  private async render(
+    token: string | null,
+    vendorId: string,
+    p: OwnedProduct,
+    o: {
+      ratio: BannerRatio;
+      preset: BannerPreset;
+      prompt: string;
+      wantAiBg: boolean;
+      isPro: boolean;
+    },
+  ): Promise<{
+    variants: BannerVariant[];
+    aiUsed: boolean;
+    aiBackground: boolean;
+    quota: QuotaView;
+  }> {
+    const { ratio, preset, prompt, wantAiBg, isPro } = o;
     const { specs, aiUsed } = await this.artDirection(p, preset, prompt);
     // AI background (optional): a generated backdrop replaces the listing photo.
     // Falls back to the photo if generation is unavailable (e.g. fal unfunded).
@@ -180,7 +202,7 @@ export class BannersService {
       await this.db.insert(listingBanner).values({
         id,
         productId: p.productId,
-        vendorId: v.id,
+        vendorId,
         preset,
         ratio,
         spec,
@@ -515,26 +537,48 @@ export class BannersService {
     return v?.proUntil != null && v.proUntil.getTime() > Date.now();
   }
 
+  /** Takes the points only if they are there, in one step: requests sent at the
+   *  same time cannot take more than the shop has (AUD-56). */
   private async chargePoints(vendorId: string): Promise<void> {
-    await this.db.insert(wallet).values({ vendorId }).onConflictDoNothing();
-    const w = (await this.db.select().from(wallet).where(eq(wallet.vendorId, vendorId)))[0];
-    if ((w?.points ?? 0) < this.pointCost) {
+    const paid = await this.db.transaction(async (tx) => {
+      const taken = await tx
+        .update(wallet)
+        .set({ points: sql`${wallet.points} - ${this.pointCost}`, updatedAt: sql`now()` })
+        .where(and(eq(wallet.vendorId, vendorId), gte(wallet.points, this.pointCost)))
+        .returning({ v: wallet.vendorId });
+      if (taken.length === 0) return false;
+      await tx.insert(walletTransaction).values({
+        id: randomUUID(),
+        vendorId,
+        kind: 'purchase',
+        amountCents: 0,
+        points: -this.pointCost,
+        description: 'Banner IA (extra)',
+      });
+      return true;
+    });
+    if (!paid) {
       throw new BannerError(
         `Sem pontos suficientes. Cada banner extra custa ${this.pointCost} pontos este mês. Adira à Loja Pro para gerar sem limites.`,
         'quota',
       );
     }
-    await this.db
-      .update(wallet)
-      .set({ points: sql`${wallet.points} - ${this.pointCost}`, updatedAt: sql`now()` })
-      .where(eq(wallet.vendorId, vendorId));
-    await this.db.insert(walletTransaction).values({
-      id: randomUUID(),
-      vendorId,
-      kind: 'purchase',
-      amountCents: 0,
-      points: -this.pointCost,
-      description: 'Banner IA (extra)',
+  }
+
+  private async returnPoints(vendorId: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(wallet)
+        .set({ points: sql`${wallet.points} + ${this.pointCost}`, updatedAt: sql`now()` })
+        .where(eq(wallet.vendorId, vendorId));
+      await tx.insert(walletTransaction).values({
+        id: randomUUID(),
+        vendorId,
+        kind: 'refund_reversal',
+        amountCents: 0,
+        points: this.pointCost,
+        description: 'Banner não criado: pontos repostos',
+      });
     });
   }
 

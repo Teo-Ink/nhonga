@@ -40,6 +40,9 @@ export function staffRoute(
     if (n === 2 && a === 'diagnostics' && b === 'error-test') return '/health/admin/error-test';
     if (n === 3 && a === 'complaints' && c === 'resolve') return `/complaints/admin/${b}/resolve`;
     if (n === 3 && a === 'payments' && c === 'refund') return `/checkout/admin/${b}/refund`;
+    if (n === 4 && a === 'payments' && c === 'refund' && path[3] === 'confirm') {
+      return `/checkout/admin/${b}/refund/confirm`;
+    }
     if (n === 3 && a === 'campaigns' && c === 'end') return `/ads/admin/${b}/end`;
     if (n === 2 && a === 'verification') return `/profile/admin/verification/${b}`;
     if (n === 3 && a === 'alerts' && (c === 'suspend' || c === 'dismiss')) {

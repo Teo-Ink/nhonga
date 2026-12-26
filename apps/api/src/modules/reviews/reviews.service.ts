@@ -4,14 +4,14 @@ import { and, desc, eq } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
 import { review } from '../../db/schema/reviews.js';
-import { vendor } from '../../db/schema/vendors.js';
+import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import { product } from '../../db/schema/catalog.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
 export class ReviewError extends Error {
   constructor(
     message: string,
-    readonly code: 'invalid_input' | 'not_found',
+    readonly code: 'invalid_input' | 'not_found' | 'own_shop',
   ) {
     super(message);
     this.name = 'ReviewError';
@@ -96,6 +96,16 @@ export class ReviewsService {
       .where(eq(vendor.id, vendorId))
       .limit(1);
     if (v[0] === undefined) throw new ReviewError('Vendedor não encontrado.', 'not_found');
+
+    // Nobody rates their own shop (AUD-57).
+    const mine = await this.db
+      .select({ id: vendorUser.id })
+      .from(vendorUser)
+      .where(and(eq(vendorUser.vendorId, vendorId), eq(vendorUser.userId, authorUserId)))
+      .limit(1);
+    if (mine[0] !== undefined) {
+      throw new ReviewError('Não pode avaliar a sua própria loja.', 'own_shop');
+    }
 
     // Optional listing reference — only if it belongs to this vendor.
     let productId: string | null = null;

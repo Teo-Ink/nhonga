@@ -1845,6 +1845,48 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /checkout/admin/{id}/refund/confirm:
+    post:
+      tags:
+        - checkout
+      operationId: Checkout_confirmRefund
+      summary: POST /checkout/admin/{id}/refund/confirm
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutRefundConfirm"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /checkout/methods:
     get:
       tags:
@@ -4468,6 +4510,16 @@ components:
           maxLength: 500
       required:
         - reason
+    CheckoutRefundConfirm:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+            - returned
+            - not_returned
+      required:
+        - outcome
     StaffGrant:
       type: object
       properties:
@@ -5425,6 +5477,8 @@ components:
             - type: string
               description: ISO 8601
             - type: "null"
+        manual:
+          type: boolean
       required:
         - id
         - status
@@ -5433,6 +5487,7 @@ components:
         - refundAmountCents
         - refundReason
         - refundedAt
+        - manual
       additionalProperties: false
     ConversationListOut:
       type: object

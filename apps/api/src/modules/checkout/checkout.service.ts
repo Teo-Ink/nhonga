@@ -277,9 +277,10 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
       this.log.warn(`webhook ${gatewayId}: unknown ref ${parsed.gatewayRef}`);
       return 'ok';
     }
-    // A late payment on an expired intent still has to be credited.
-    if (intent.status === 'pending' || intent.status === 'expired')
-      await this.refresh(intent, true);
+    // A payment that arrives late still has to be credited: after the intent
+    // expired, or after a first try failed and the payer tried again on the
+    // gateway's page (AUD-53).
+    if (LATE_OK.includes(intent.status)) await this.refresh(intent, true);
     return 'ok';
   }
 
@@ -343,7 +344,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Ask the gateway, then settle / fail / expire. Never throws on gateway outages. */
-  private async refresh(intent: Intent, allowExpired = false): Promise<Intent> {
+  private async refresh(intent: Intent, allowLate = false): Promise<Intent> {
     const gw = this.setup.byId.get(intent.gateway as GatewayId);
     const expired = Date.now() - intent.createdAt.getTime() > INTENT_TTL_MS;
     if (!gw || !intent.gatewayRef) {
@@ -357,7 +358,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
       return intent; // try again on the next poll / sweep
     }
     if (s.status === 'paid') {
-      return this.settle(intent, s.amountCents, allowExpired);
+      return this.settle(intent, s.amountCents, allowLate);
     }
     if (s.status === 'failed') return this.transition(intent, 'failed', s.failureReason);
     return expired ? this.transition(intent, 'expired', 'Tempo esgotado') : intent;
@@ -391,16 +392,14 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     const intent = await this.find(id);
     if (!intent) throw new NotFoundException('Pagamento não encontrado.');
     if (intent.refundStatus === 'pending' || intent.refundStatus === 'refunded') {
-      return refundView(intent);
+      return this.refundOf(intent);
     }
     if (intent.status !== 'paid' && intent.status !== 'review') {
       throw new ConflictException('Só se reembolsa um pagamento recebido.');
     }
     const gateway = this.setup.byId.get(intent.gateway as GatewayId);
-    if (!gateway?.refund || !intent.gatewayRef) {
-      throw new ConflictException(
-        `O gateway ${intent.gateway} não reembolsa por API: faça o reembolso no painel dele.`,
-      );
+    if (!gateway || !intent.gatewayRef) {
+      throw new ConflictException('Este pagamento não tem um gateway que o possa devolver.');
     }
     const credit = intent.status === 'paid' ? creditFor(intent) : null;
     const amount = Number(intent.amountCents);
@@ -458,7 +457,14 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
         }
         throw e;
       });
-    if (!claimed) return refundView((await this.find(id)) as Intent);
+    if (!claimed) return this.refundOf((await this.find(id)) as Intent);
+
+    // No refund API (PaySuite): the credit is held here and a person returns the
+    // money in the gateway's dashboard, then says so with confirmRefund (AUD-54).
+    if (!gateway.refund) {
+      this.log.log(`refund held for a person intent=${intent.id} amount=${amount}`);
+      return this.refundOf(claimed);
+    }
 
     let result: RefundResult;
     try {
@@ -468,6 +474,12 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
         amountCents: amount,
       });
     } catch (e) {
+      // No answer is not a refusal: the money may be on its way, so the credit
+      // stays held until the gateway says what happened (AUD-55).
+      if (e instanceof GatewayUnavailableError) {
+        this.log.error(`ALERT refund_failed intent=${intent.id} reason=no answer, still pending`);
+        return this.refundOf(claimed);
+      }
       result = { status: 'rejected', reason: errText(e) };
     }
     if (result.status === 'rejected') {
@@ -485,7 +497,42 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
       .where(eq(checkoutIntent.id, intent.id))
       .returning();
     this.log.log(`refund ${result.status} intent=${intent.id} amount=${amount}`);
-    return refundView(done ?? claimed);
+    return this.refundOf(done ?? claimed);
+  }
+
+  /**
+   * A person says how a refund made in the gateway's dashboard ended. Only for
+   * gateways without a refund API; the others answer for themselves.
+   */
+  async confirmRefund(id: string, outcome: 'returned' | 'not_returned'): Promise<RefundView> {
+    const intent = await this.find(id);
+    if (!intent) throw new NotFoundException('Pagamento não encontrado.');
+    if (intent.refundStatus !== 'pending' || !this.isManual(intent)) {
+      throw new ConflictException('Este pagamento não tem um reembolso à espera de confirmação.');
+    }
+    if (outcome === 'not_returned') {
+      await this.failRefund(
+        intent,
+        intent.status === 'paid' ? creditFor(intent) : null,
+        intent.refundReason ?? 'não devolvido',
+      );
+    } else {
+      await this.db
+        .update(checkoutIntent)
+        .set({ refundStatus: 'refunded', refundedAt: sql`now()`, updatedAt: sql`now()` })
+        .where(and(eq(checkoutIntent.id, id), eq(checkoutIntent.refundStatus, 'pending')));
+    }
+    this.log.log(`refund confirmed intent=${id} outcome=${outcome}`);
+    return this.refundOf((await this.find(id)) as Intent);
+  }
+
+  private isManual(i: Intent): boolean {
+    const gw = this.setup.byId.get(i.gateway as GatewayId);
+    return gw !== undefined && !gw.refund;
+  }
+
+  private refundOf(i: Intent): RefundView {
+    return refundView(i, this.isManual(i));
   }
 
   /** Re-reads a pending refund from the gateway (ops view, sweep). */
@@ -501,7 +548,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
           .set({ refundStatus: 'refunded', refundedAt: sql`now()`, updatedAt: sql`now()` })
           .where(and(eq(checkoutIntent.id, id), eq(checkoutIntent.refundStatus, 'pending')))
           .returning();
-        return refundView(row ?? intent);
+        return this.refundOf(row ?? intent);
       }
       if (r.status === 'rejected') {
         await this.failRefund(
@@ -510,10 +557,10 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
           r.reason ?? 'FAILED',
         );
         this.log.error(`ALERT refund_failed intent=${id} reason=${r.reason}`);
-        return refundView((await this.find(id)) as Intent);
+        return this.refundOf((await this.find(id)) as Intent);
       }
     }
-    return refundView(intent);
+    return this.refundOf(intent);
   }
 
   /** The gateway will not return the money: give the credit back. */
@@ -551,7 +598,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
   private async settle(
     intent: Intent,
     paidCents: number | null,
-    allowExpired: boolean,
+    allowLate: boolean,
   ): Promise<Intent> {
     const amountOk = paidCents === null || paidCents === Number(intent.amountCents);
     // A paid intent we cannot map to a credit (unknown package) is never
@@ -563,7 +610,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
       : credit === null
         ? 'Pagamento recebido sem crédito associado'
         : null;
-    const from = allowExpired ? ['pending', 'expired'] : ['pending'];
+    const from = allowLate ? [...LATE_OK] : ['pending'];
     const row = await this.db.transaction(async (tx) => {
       const [updated] = await tx
         .update(checkoutIntent)
@@ -627,6 +674,9 @@ export function view(i: Intent): CheckoutView {
 
 class RefundBlocked extends Error {}
 
+/** Statuses a payment confirmed by the gateway may still be credited from. */
+const LATE_OK: readonly string[] = ['pending', 'expired', 'failed'];
+
 export interface RefundView {
   readonly id: string;
   readonly status: string;
@@ -635,9 +685,11 @@ export interface RefundView {
   readonly refundAmountCents: number | null;
   readonly refundReason: string | null;
   readonly refundedAt: string | null;
+  /** A person returns the money in the gateway's dashboard, then confirms. */
+  readonly manual: boolean;
 }
 
-export function refundView(i: Intent): RefundView {
+export function refundView(i: Intent, manual = false): RefundView {
   return {
     id: i.id,
     status: i.status,
@@ -646,5 +698,6 @@ export function refundView(i: Intent): RefundView {
     refundAmountCents: i.refundAmountCents === null ? null : Number(i.refundAmountCents),
     refundReason: i.refundReason ?? null,
     refundedAt: i.refundedAt ? new Date(i.refundedAt).toISOString() : null,
+    manual,
   };
 }

@@ -11,8 +11,21 @@ ou e-Mola (PawaPay). Regras:
   creditado: só o dinheiro volta.
 - Se o gateway recusar, o crédito é reposto (`refund_reversal`) e dispara o
   alarme `*-refund-failed`.
-- PaySuite não tem reembolso por API: a API responde 409 e o reembolso faz-se
-  no painel da PaySuite.
+- Se o gateway não responder, o reembolso fica `pending` e o crédito fica
+  retido, porque o dinheiro pode já ter saído. Procure o pagamento de novo mais
+  tarde: o estado é lido outra vez.
+- PaySuite não tem reembolso por API: ver a secção seguinte.
+
+## Pagamentos da PaySuite
+
+**Comece sempre na consola do Nhonga, nunca no painel da PaySuite.** Se o
+dinheiro for devolvido só na PaySuite, o vendedor fica com ele e com o saldo.
+
+1. Na consola, **Reembolsar**: o saldo sai da carteira. Se já foi gasto, a
+   consola recusa e não se devolve nada.
+2. No painel da PaySuite, devolva o valor.
+3. Na consola, **Dinheiro devolvido**. Se a PaySuite recusar, escolha **Não foi
+   devolvido: repor saldo**.
 
 ## Fazer um reembolso
 

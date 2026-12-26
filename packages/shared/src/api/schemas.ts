@@ -228,6 +228,8 @@ export const CheckoutTopup = z.object({
 export const CheckoutPackage = z.object({ packageId: id, method: paymentMethod, returnTo });
 export const CheckoutMockDecide = z.object({ outcome: z.enum(['paid', 'failed']).optional() });
 export const CheckoutRefund = z.object({ reason: required(500) });
+/** What happened to a refund a person made in the gateway's dashboard. */
+export const CheckoutRefundConfirm = z.object({ outcome: z.enum(['returned', 'not_returned']) });
 /** Make an existing account staff, or change its role (SEC-02). */
 export const StaffGrant = z.object({
   phone: required(20),
@@ -382,6 +384,7 @@ export const API_BODIES = {
   CheckoutPackage,
   CheckoutMockDecide,
   CheckoutRefund,
+  CheckoutRefundConfirm,
   StaffGrant,
   WalletBoost,
   WalletPro,

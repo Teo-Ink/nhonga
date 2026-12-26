@@ -37,6 +37,8 @@ interface Payment {
   refundAmountCents: number | null;
   refundReason: string | null;
   refundedAt: string | null;
+  /** The money goes back in PaySuite's dashboard and is confirmed here. */
+  manual?: boolean;
 }
 interface Campaign {
   id: string;
@@ -1413,7 +1415,27 @@ function Payments({ canRefund }: { canRefund: boolean }) {
     if (res.ok) {
       setPayment(res.data);
       setReason('');
-      setNote({ ok: true, text: 'Reembolso pedido.' });
+      setNote({
+        ok: true,
+        text: res.data.manual ? 'Saldo retirado. Falta devolver o dinheiro.' : 'Reembolso pedido.',
+      });
+    } else setNote({ ok: false, text: res.message });
+  }
+
+  async function confirm(outcome: 'returned' | 'not_returned') {
+    if (!payment) return;
+    setBusy(true);
+    const res = await call<Payment>(`payments/${payment.id}/refund/confirm`, {
+      method: 'POST',
+      body: { outcome },
+    });
+    setBusy(false);
+    if (res.ok) {
+      setPayment(res.data);
+      setNote({
+        ok: true,
+        text: outcome === 'returned' ? 'Reembolso concluído.' : 'Saldo reposto na carteira.',
+      });
     } else setNote({ ok: false, text: res.message });
   }
 
@@ -1460,7 +1482,35 @@ function Payments({ canRefund }: { canRefund: boolean }) {
               </>
             ) : null}
           </dl>
-          {canRefund && payment.status === 'paid' && payment.refundStatus === null ? (
+          {canRefund && payment.manual && payment.refundStatus === 'pending' ? (
+            <div>
+              <p>
+                O saldo já saiu da carteira. Devolva agora {mt(payment.amountCents)} no painel da
+                PaySuite e diga aqui como correu.
+              </p>
+              <div className="profile__actions">
+                <button
+                  type="button"
+                  className="btn btn--cta"
+                  disabled={busy}
+                  onClick={() => void confirm('returned')}
+                >
+                  Dinheiro devolvido
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  disabled={busy}
+                  onClick={() => void confirm('not_returned')}
+                >
+                  Não foi devolvido: repor saldo
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {canRefund &&
+          (payment.status === 'paid' || payment.status === 'review') &&
+          (payment.refundStatus === null || payment.refundStatus === 'failed') ? (
             <form onSubmit={(e) => void refund(e)}>
               <label className="field">
                 <span className="field__label">Motivo do reembolso</span>

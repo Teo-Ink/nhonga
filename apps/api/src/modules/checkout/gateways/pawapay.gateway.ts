@@ -208,9 +208,15 @@ export class PawaPayGateway implements CheckoutGateway {
     );
     if (status >= 400)
       throw new GatewayUnavailableError(this.id, `PawaPay refund status (${status})`);
-    const d = (
-      json as { data?: { status?: string; failureReason?: { failureMessage?: string } } } | null
-    )?.data;
+    const body = json as {
+      status?: string;
+      data?: { status?: string; failureReason?: { failureMessage?: string } };
+    } | null;
+    // The request never arrived, so no money will move (AUD-55).
+    if (body?.status === 'NOT_FOUND') {
+      return { status: 'rejected', reason: 'O pedido não chegou à PawaPay' };
+    }
+    const d = body?.data;
     if (d?.status === 'COMPLETED') return { status: 'completed', reason: null };
     if (d?.status === 'FAILED') {
       return { status: 'rejected', reason: d.failureReason?.failureMessage ?? 'FAILED' };
