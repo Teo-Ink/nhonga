@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Body,
   Controller,
   Get,
@@ -76,9 +77,9 @@ export class ReviewsController {
 function toHttp(e: unknown): HttpException {
   if (e instanceof ReviewError) {
     const payload = { error: 'Review', message: e.message, code: e.code };
-    return e.code === 'not_found'
-      ? new NotFoundException(payload)
-      : new BadRequestException(payload);
+    if (e.code === 'not_found') return new NotFoundException(payload);
+    if (e.code === 'own_shop') return new ForbiddenException(payload);
+    return new BadRequestException(payload);
   }
   return e instanceof HttpException
     ? e

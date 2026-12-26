@@ -16,6 +16,9 @@ describe('staffRoute (SEC-02)', () => {
       '/complaints/admin/R-2026-ABCDEF/resolve',
     );
     expect(staffRoute('GET', ['payments', 'abc'], none)).toBe('/checkout/admin/abc');
+    expect(staffRoute('POST', ['payments', 'abc', 'refund', 'confirm'], none)).toBe(
+      '/checkout/admin/abc/refund/confirm',
+    );
     expect(staffRoute('POST', ['payments', 'abc', 'refund'], none)).toBe(
       '/checkout/admin/abc/refund',
     );

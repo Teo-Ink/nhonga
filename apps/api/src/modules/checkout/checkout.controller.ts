@@ -2,7 +2,13 @@ import { Body, Controller, Get, Headers, HttpCode, Param, Post, Req } from '@nes
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { CheckoutService, type CheckoutView, type RefundView } from './checkout.service.js';
-import { CheckoutMockDecide, CheckoutRefund, CheckoutPackage, CheckoutTopup } from '@nhonga/shared';
+import {
+  CheckoutMockDecide,
+  CheckoutRefund,
+  CheckoutRefundConfirm,
+  CheckoutPackage,
+  CheckoutTopup,
+} from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
 import { CheckoutOut, RefundOut } from '@nhonga/shared';
 import { Returns } from '../../common/returns.js';
@@ -86,6 +92,18 @@ export class CheckoutController {
     @Body(new ZodBody(CheckoutRefund)) body: { reason: string },
   ): Promise<RefundView> {
     return this.checkout.refund(id, body.reason);
+  }
+
+  /** Ops: how a refund made in the gateway's dashboard ended (AUD-54). */
+  @Returns(RefundOut)
+  @AdminOnly('finance')
+  @Post('admin/:id/refund/confirm')
+  @HttpCode(200)
+  confirmRefund(
+    @Param('id') id: string,
+    @Body(new ZodBody(CheckoutRefundConfirm)) body: { outcome: 'returned' | 'not_returned' },
+  ): Promise<RefundView> {
+    return this.checkout.confirmRefund(id, body.outcome);
   }
 
   /** Ops: payment and refund state, refreshed from the gateway. */

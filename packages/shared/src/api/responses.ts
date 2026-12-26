@@ -168,6 +168,8 @@ export const RefundOut = z.object({
   refundAmountCents: cents.nullable(),
   refundReason: z.string().nullable(),
   refundedAt: iso.nullable(),
+  /** A person returns the money and then confirms it. */
+  manual: z.boolean(),
 });
 
 export const ConversationListOut = z.object({

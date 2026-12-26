@@ -252,4 +252,78 @@ describe.skipIf(!hasTestDb)('CheckoutService (Postgres)', () => {
     await expect(svc.refund(v.id, 'x')).rejects.toMatchObject({ status: 409 });
     await expect(svc.refund(randomUUID(), 'x')).rejects.toMatchObject({ status: 404 });
   });
+
+  // AUD-53: a payer whose first try failed can pay on the same page later.
+  it('credits a payment that is paid after it was marked as failed', async () => {
+    const v = await svc.startTopup('token', 20_000, 'mpesa');
+    const ref = `pawapay-${v.id}`;
+    primary.answers.set(ref, { status: 'failed', amountCents: null, failureReason: 'PIN errado' });
+    await webhook(primary, ref);
+    expect((await svc.get('token', v.id)).status).toBe('failed');
+    primary.pay(ref, 20_000);
+    await Promise.all([webhook(primary, ref), webhook(primary, ref)]);
+    const after = await svc.get('token', v.id);
+    expect(after).toMatchObject({ status: 'paid', failureReason: null });
+    expect((await walletRow())?.balanceCents).toBe(20_000);
+    expect(await txCount()).toBe(1);
+  });
+
+  // AUD-54: PaySuite has no refund API, so a person returns the money.
+  describe('a gateway without a refund API', () => {
+    const paidOnBackup = async (cents: number) => {
+      primary.down = true;
+      (backup as { refund?: unknown }).refund = undefined;
+      const v = await svc.startTopup('token', cents, 'mpesa');
+      backup.pay(`paysuite-${v.id}`, cents);
+      await webhook(backup, `paysuite-${v.id}`);
+      return v.id;
+    };
+
+    it('holds the credit first, and closes when the money was returned', async () => {
+      const id = await paidOnBackup(30_000);
+      const held = await svc.refund(id, 'pedido do cliente');
+      expect(held).toMatchObject({ refundStatus: 'pending', manual: true });
+      expect((await walletRow())?.balanceCents).toBe(0);
+      const done = await svc.confirmRefund(id, 'returned');
+      expect(() => RefundOut.parse(done)).not.toThrow();
+      expect(done.refundStatus).toBe('refunded');
+      expect(done.refundedAt).not.toBeNull();
+      await expect(svc.confirmRefund(id, 'not_returned')).rejects.toMatchObject({ status: 409 });
+      expect((await walletRow())?.balanceCents).toBe(0);
+    });
+
+    it('puts the credit back once when the money was not returned', async () => {
+      const id = await paidOnBackup(30_000);
+      await svc.refund(id, 'x');
+      await Promise.allSettled([
+        svc.confirmRefund(id, 'not_returned'),
+        svc.confirmRefund(id, 'not_returned'),
+      ]);
+      expect((await walletRow())?.balanceCents).toBe(30_000);
+    });
+
+    it('refuses when the credit was already spent', async () => {
+      const id = await paidOnBackup(30_000);
+      await db.update(wallet).set({ balanceCents: 1_000 }).where(eq(wallet.vendorId, vendorId));
+      await expect(svc.refund(id, 'x')).rejects.toMatchObject({ status: 409 });
+    });
+  });
+
+  it('only lets people confirm refunds that people make', async () => {
+    const id = await paidTopup(30_000);
+    primary.refundAnswer = { status: 'accepted', reason: null };
+    await svc.refund(id, 'x');
+    await expect(svc.confirmRefund(id, 'not_returned')).rejects.toMatchObject({ status: 409 });
+    expect((await walletRow())?.balanceCents).toBe(0);
+  });
+
+  // AUD-55: no answer is not a refusal. The money may already be on its way.
+  it('keeps the credit held when the gateway does not answer a refund', async () => {
+    const id = await paidTopup(30_000);
+    primary.refund = async () => {
+      throw new GatewayUnavailableError('pawapay', 'timeout');
+    };
+    expect((await svc.refund(id, 'x')).refundStatus).toBe('pending');
+    expect((await walletRow())?.balanceCents).toBe(0);
+  });
 });

@@ -46,6 +46,8 @@ export const review = pgTable(
   },
   (table) => [
     index('review_vendor_idx').on(table.vendorId),
+    index('review_product_idx').on(table.productId),
+    index('review_author_idx').on(table.authorUserId),
     // One review per author per vendor — a repeat POST edits the existing one.
     uniqueIndex('review_vendor_author_key').on(table.vendorId, table.authorUserId),
     check('review_rating_check', sql`${table.rating} >= 1 and ${table.rating} <= 5`),

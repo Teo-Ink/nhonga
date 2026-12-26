@@ -30,6 +30,7 @@ export const listingReport = pgTable(
   (table) => [
     index('listing_report_status_idx').on(table.status),
     index('listing_report_product_idx').on(table.productId),
+    index('listing_report_reporter_idx').on(table.reporterUserId),
     check(
       'listing_report_reason_check',
       sql`${table.reason} in ('fraud','prohibited','spam','wrong_category','offensive','other')`,
