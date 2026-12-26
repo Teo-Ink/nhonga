@@ -149,17 +149,17 @@ locals {
   api_public_port = local.https_on ? 0 : local.api_http_port
 }
 
-# Staging runs only when it is needed (owner's decision, 26 Dec 2026): off at
-# 20:00 and again at 02:00 (for the evenings someone switched it back on), and
-# on every morning at 08:00 from 10 January 2027. Any other time it is switched
-# on and off by hand: docs/runbooks/horario-staging.md. The database and the
-# scheduled jobs stay on. Set to null for the days the app stores review the
-# app: the store build talks to staging until the launch.
+# Staging is always on from 1 January 2027 (owner's decision, 26 Dec 2026): the
+# testers and the app stores open an app that talks to it. Until then it is off
+# at 20:00 and at 02:00 and only switched on by hand. The last switch-off is on
+# 31 December at 02:00; it comes on that morning at 08:00 and stays on.
+# docs/runbooks/horario-staging.md.
 locals {
   office_hours = {
-    sleep     = "cron(0 2,20 * * ? *)"
-    wake      = "cron(0 8 * * ? *)"
-    wake_from = "2027-01-10T00:00:00Z"
+    sleep       = "cron(0 2,20 * * ? *)"
+    sleep_until = "2026-12-31T04:00:00Z"
+    wake        = "cron(0 8 * * ? *)"
+    wake_from   = "2026-12-31T04:00:00Z"
   }
 }
 
@@ -524,7 +524,7 @@ module "uptime" {
   project     = local.project
   environment = local.env
   alarm_email = var.alarm_email
-  notify      = false # staging sleeps on purpose (see local.office_hours)
+  notify      = false # staging sleeps on purpose until 31 December (see local.office_hours)
 
   checks = {
     site = { fqdn = local.web_host, path = "/api/health" }

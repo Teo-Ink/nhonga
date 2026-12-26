@@ -1,14 +1,16 @@
 # Horário do staging
 
-O site e a API do staging só estão ligados quando são precisos (decisão do dono,
-26 de Dezembro de 2026). A base de dados e as tarefas agendadas ficam sempre
-ligadas, porque são partilhadas ou porque acertam pagamentos pendentes.
+A partir de 1 de Janeiro de 2027 o site e a API do staging estão **sempre
+ligados** (decisão do dono, 26 de Dezembro de 2026), porque os testadores e as
+lojas abrem uma app que fala com ele. Até lá, só se ligam quando são precisos.
+A base de dados e as tarefas agendadas ficam sempre ligadas.
 
-| Quando                       | O que acontece                             |
-| ---------------------------- | ------------------------------------------ |
-| Até 9 de Janeiro de 2027     | Só se liga à mão                           |
-| A partir de 10 de Janeiro    | Liga sozinho às 08:00                      |
-| Todos os dias, 20:00 e 02:00 | Desliga, também se tiver sido ligado à mão |
+| Quando                              | O que acontece                             |
+| ----------------------------------- | ------------------------------------------ |
+| Até 30 de Dezembro                  | Só se liga à mão                           |
+| Todos os dias até lá, 20:00 e 02:00 | Desliga, também se tiver sido ligado à mão |
+| 31 de Dezembro, 02:00               | Desliga pela última vez                    |
+| 31 de Dezembro, 08:00               | Liga sozinho e fica ligado                 |
 
 As horas são as de Maputo. O horário está em `local.office_hours`, em
 `infra/terraform/envs/staging/main.tf`.
@@ -31,9 +33,7 @@ O mesmo para `web`, com máximo 3. Para desligar: mínimo 0, máximo 0, `--desir
   hora de desligar.
 - Desligado, o site e a app de testes respondem com erro 503. Os alarmes de
   disponibilidade do staging não enviam e-mail por isso.
-- **Antes de enviar a app para revisão na Apple ou na Google**, pôr
-  `office_hours = null` nos dois serviços: a versão das lojas fala com o staging
-  e quem a revê pode abri-la à noite.
-- O Camilink e o Feito, no mesmo cluster, seguem o mesmo horário desde 26 de Dezembro.
-  Os serviços deles não estão neste Terraform: o horário foi criado directamente no
-  Application Auto Scaling (acções `<serviço>-sleep` e `<serviço>-wake`).
+- Se for desligado à mão depois de 31 de Dezembro, volta a ligar às 08:00.
+- O Camilink e o Feito, no mesmo cluster, têm horário próprio, criado
+  directamente no Application Auto Scaling (acções `<serviço>-sleep` e
+  `<serviço>-wake`). Não estão neste Terraform.

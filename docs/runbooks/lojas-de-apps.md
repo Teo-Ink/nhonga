@@ -212,7 +212,7 @@ cada pessoa nova abriria primeiro o staging.
 | Até quando     | O que se faz                                                                | Quem             |
 | -------------- | --------------------------------------------------------------------------- | ---------------- |
 | 8 de Janeiro   | 12 pessoas aceites no teste fechado do Google Play (14 dias seguidos)       | Dono             |
-| Antes do envio | Staging sempre ligado (`office_hours = null`): os revisores abrem a app     | Código           |
+| 31 de Dezembro | Staging sempre ligado: testadores e revisores abrem a app                   | Código           |
 | 15 de Janeiro  | Primeiro envio à Apple, com a publicação em «manual»                        | Dono             |
 | 22 de Janeiro  | Pedir acesso à produção no Google Play (a resposta pode levar 7 dias)       | Dono             |
 | 23 de Janeiro  | Ligar a produção e confirmar com `node scripts/smoke.mjs`                   | Dono aprova      |

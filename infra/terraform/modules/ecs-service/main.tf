@@ -35,9 +35,10 @@ variable "max_count" {
 variable "office_hours" {
   description = "When the service is switched off and on (Maputo time). Null: always on."
   type = object({
-    sleep     = string
-    wake      = string
-    wake_from = string
+    sleep       = string
+    sleep_until = optional(string) # last moment it is switched off; null: no end
+    wake        = string
+    wake_from   = string
   })
   default = null
 }
@@ -319,6 +320,7 @@ resource "aws_appautoscaling_scheduled_action" "sleep" {
   scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
   service_namespace  = aws_appautoscaling_target.this.service_namespace
   schedule           = var.office_hours.sleep
+  end_time           = var.office_hours.sleep_until
   timezone           = "Africa/Maputo"
   scalable_target_action {
     min_capacity = 0
