@@ -17,6 +17,8 @@ import {
   ProfileUpdate,
   ShopProfileOut,
   ShopProfileUpdate,
+  ShopStatusOut,
+  ShopSuspend,
   VerificationDecision,
   VerificationListOut,
 } from '@nhonga/shared';
@@ -107,5 +109,26 @@ export class ProfileController {
       body.approve,
       body.reason,
     );
+  }
+
+  /** Team: takes a seller off Nhonga: shop, listings and account (AUD-62). */
+  @Returns(ShopStatusOut)
+  @AdminOnly('support')
+  @Post('admin/shops/:slug/suspend')
+  @HttpCode(200)
+  suspendShop(
+    @Param('slug') slug: string,
+    @Body(new ZodBody(ShopSuspend)) body: { reason: string },
+  ): Promise<{ slug: string; status: string }> {
+    return this.profile.suspendShop(slug, body.reason);
+  }
+
+  /** Team: undoes a suspension. */
+  @Returns(ShopStatusOut)
+  @AdminOnly('support')
+  @Post('admin/shops/:slug/restore')
+  @HttpCode(200)
+  restoreShop(@Param('slug') slug: string): Promise<{ slug: string; status: string }> {
+    return this.profile.restoreShop(slug);
   }
 }

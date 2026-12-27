@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
 import { MESSAGE_BLOCKED_TEXT, messageBlocked, messageRisk } from '@nhonga/shared';
@@ -108,7 +108,13 @@ export class MessagingService {
       await this.db
         .select({ id: vendor.id })
         .from(vendor)
-        .where(eq(vendor.slug, input.vendorSlug))
+        .where(
+          and(
+            eq(vendor.slug, input.vendorSlug),
+            // Nobody can reach a shop the team suspended, or one that closed.
+            notInArray(vendor.status, ['suspended', 'closed']),
+          ),
+        )
         .limit(1)
     )[0];
     if (!shop) throw new MessagingError('Loja não encontrada.', 'not_found');
@@ -468,12 +474,16 @@ export class MessagingService {
     ]);
     const counterpart = role === 'buyer' ? (vrow[0]?.name ?? '') : (brow[0]?.name ?? '');
 
-    const rows = await this.db
-      .select()
-      .from(message)
-      .where(eq(message.conversationId, id))
-      .orderBy(asc(message.createdAt))
-      .limit(500);
+    // The newest 500, shown oldest first: in a longer conversation the latest
+    // messages are the ones people came to read (AUD-59).
+    const rows = (
+      await this.db
+        .select()
+        .from(message)
+        .where(eq(message.conversationId, id))
+        .orderBy(desc(message.createdAt))
+        .limit(500)
+    ).reverse();
 
     // Mark this side read.
     await this.db

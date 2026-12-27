@@ -1,5 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { sql } from 'drizzle-orm';
+import { DB } from '../../db/database.module.js';
+import type { Db } from '../../db/types.js';
 import type { AppConfig } from '../../config/config.schema.js';
 import { AnthropicProvider } from './anthropic.provider.js';
 import { buildSupportPrompt, plainReply } from './knowledge.js';
@@ -144,7 +147,7 @@ Regras:
 Responde SÓ com JSON válido: {"query": "…", "category": "<slug ou null>"}`;
 
 @Injectable()
-export class AssistantService {
+export class AssistantService implements OnModuleInit {
   private readonly log = new Logger('Assistant');
   private readonly provider: AssistantProvider | null;
   private readonly limiter: RateLimiter;
@@ -152,12 +155,21 @@ export class AssistantService {
   private monthKey = AssistantService.monthKey();
   private monthTokens = 0;
 
-  constructor(config: ConfigService<AppConfig, true>) {
+  constructor(
+    config: ConfigService<AppConfig, true>,
+    // AUD-65: the month's total lives in the database, so a deploy or a second
+    // task does not start the ceiling from zero.
+    @Optional() @Inject(DB) private readonly db: Db | null = null,
+  ) {
     const key = config.get('assistantApiKey', { infer: true });
     const model = config.get('assistantModel', { infer: true });
     this.provider = key ? new AnthropicProvider(key, model) : null;
     this.limiter = new RateLimiter(config.get('assistantRatePerMin', { infer: true }));
     this.monthlyTokenCap = config.get('assistantMonthlyTokenCap', { infer: true });
+  }
+
+  async onModuleInit(): Promise<void> {
+    await this.addUsage(0);
   }
 
   get configured(): boolean {
@@ -412,10 +424,29 @@ export class AssistantService {
   private record(inputTokens: number, outputTokens: number): void {
     this.rollMonth();
     this.monthTokens += inputTokens + outputTokens;
+    void this.addUsage(inputTokens + outputTokens);
     const costUsd = (inputTokens * USD_PER_M_INPUT + outputTokens * USD_PER_M_OUTPUT) / 1_000_000;
     this.log.log(
       `usage in=${inputTokens} out=${outputTokens} ~$${costUsd.toFixed(4)} monthTotal=${this.monthTokens}`,
     );
+  }
+
+  /** Adds to the month's shared total and takes in what other tasks spent. */
+  private async addUsage(tokens: number): Promise<void> {
+    if (!this.db || !this.provider) return;
+    const month = this.monthKey;
+    try {
+      const rows = (await this.db.execute(sql`
+        insert into ai_usage_month (month, tokens) values (${month}, ${tokens})
+        on conflict (month) do update set tokens = ai_usage_month.tokens + excluded.tokens
+        returning tokens`)) as unknown as Array<{ tokens: string | number }>;
+      if (month === this.monthKey) {
+        this.monthTokens = Math.max(this.monthTokens, Number(rows[0]?.tokens ?? 0));
+      }
+    } catch (e) {
+      // The count in memory still holds the line for this task.
+      this.log.warn(`ai usage not saved: ${e instanceof Error ? e.message : e}`);
+    }
   }
 
   private rollMonth(): void {

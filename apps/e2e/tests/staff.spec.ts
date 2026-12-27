@@ -55,6 +55,7 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
     'Alertas',
     'Mensagens',
     'Verificações',
+    'Suspender',
     'Pagamentos',
     'Publicidade',
     'Destaques',
@@ -99,6 +100,7 @@ test('an admin answers a complaint, manages the team, and it is all on record', 
     'Alertas',
     'Mensagens',
     'Verificações',
+    'Suspender',
     'Pagamentos',
     'Publicidade',
     'Destaques',
@@ -281,4 +283,47 @@ test('a sold campaign goes live from the console with an honest report', async (
   await row.getByRole('button', { name: `Terminar a campanha de ${advertiser}` }).click();
   await row.getByRole('button', { name: 'Sim, terminar' }).click();
   await expect(row).toContainText('Terminada');
+});
+
+// AUD-62: the team takes a seller off Nhonga from the console, and can undo it.
+test('an admin suspends a shop and puts it back', async ({ page, request, browser }) => {
+  const seller = freshPhone();
+  const theirs = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'pt-MZ' });
+  const theirPage = await theirs.newPage();
+  await signIn(theirPage, seller);
+  const shopName = `Loja Suspensa ${Date.now()}`;
+  const made = await theirPage.request.post('/api/listings', {
+    data: { title: 'Bicicleta usada', category: 'eventos', priceCents: 100000, shopName },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+  const slug = shopName.toLowerCase().replace(/ /g, '-');
+  expect((await request.get(`http://localhost:3101/loja/${slug}`)).status()).toBe(200);
+
+  await signIn(page, ADMIN_PHONE);
+  await request.post(`${API}/staff`, {
+    headers: { 'x-admin-token': E2E_ADMIN_TOKEN },
+    data: { phone: ADMIN_PHONE, role: 'admin' },
+  });
+  await page.goto('/equipa');
+  await page.getByRole('tab', { name: 'Suspender' }).click();
+  await page.getByLabel('Endereço da loja').fill(`https://nhonga.co.mz/loja/${slug}`);
+  await page.getByRole('button', { name: 'Suspender loja' }).click();
+  await expect(page.getByText('Escreva o motivo.')).toBeVisible();
+  await page.getByLabel('Motivo (só a equipa lê)').fill('Burla confirmada por três pessoas');
+  await page.getByRole('button', { name: 'Suspender loja' }).click();
+  await page.getByRole('button', { name: 'Sim, suspender' }).click();
+  await expect(page.getByText(`A loja ${slug} foi suspensa`)).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include('.staff__panel').analyze();
+  expect(axe.violations).toEqual([]);
+
+  // Their session is over at once.
+  const after = await theirPage.request.post('/api/listings', {
+    data: { title: 'Outra bicicleta', category: 'eventos', priceCents: 100000 },
+  });
+  expect(after.status()).toBe(401);
+  await theirs.close();
+
+  await page.getByLabel('Endereço da loja').fill(slug);
+  await page.getByRole('button', { name: 'Repor loja' }).click();
+  await expect(page.getByText(`A loja ${slug} foi reposta`)).toBeVisible();
 });

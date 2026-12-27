@@ -45,6 +45,9 @@ export function staffRoute(
     }
     if (n === 3 && a === 'campaigns' && c === 'end') return `/ads/admin/${b}/end`;
     if (n === 2 && a === 'verification') return `/profile/admin/verification/${b}`;
+    if (n === 3 && a === 'shops' && (c === 'suspend' || c === 'restore')) {
+      return `/profile/admin/shops/${b}/${c}`;
+    }
     if (n === 3 && a === 'alerts' && (c === 'suspend' || c === 'dismiss')) {
       return `/catalog/admin/products/${b}/${c}`;
     }

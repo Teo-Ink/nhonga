@@ -87,6 +87,20 @@ describe.skipIf(!hasTestDb)('MessagingService moderation (Postgres)', () => {
     expect(item?.context[0]?.fromSender).toBe(false);
   });
 
+  // AUD-59: a long conversation must open on its latest messages.
+  it('shows the newest messages of a conversation longer than 500', async () => {
+    const { sessionToken } = await signIn(auth, freshPhone());
+    const { id } = await messaging.start({ vendorSlug: shop.slug, body: 'Olá' }, sessionToken);
+    await db.execute(sql`
+      insert into message (id, conversation_id, sender_user_id, body, created_at)
+      select gen_random_uuid(), ${id}, buyer_user_id, 'm' || n, now() + n * interval '1 second'
+      from conversation, generate_series(1, 510) n where conversation.id = ${id}`);
+    const bodies = (await messaging.thread(id, sessionToken)).messages.map((m) => m.body);
+    expect(bodies).toHaveLength(500);
+    expect(bodies.at(-1)).toBe('m510');
+    expect(bodies[0]).toBe('m11');
+  });
+
   it('the team removes the message: both sides see it gone and the queue is clear', async () => {
     const id = await lastMessageId();
     await messaging.removeMessage(id);

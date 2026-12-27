@@ -291,6 +291,7 @@ export const FounderStatusOut = z.object({
   refusal: z.enum(['closed', 'full', 'already', 'no_listing']).nullable(),
 });
 export const VerificationListOut = z.object({ items: z.array(VerificationRequestOut) });
+export const ShopStatusOut = z.object({ slug: z.string(), status: z.string() });
 export const StaffMeOut = z.object({ role: staffRole });
 export const StaffAuditOut = z.object({
   items: z.array(
@@ -349,6 +350,7 @@ export const API_RESPONSES = {
   OkOut,
   VerificationRequestOut,
   VerificationListOut,
+  ShopStatusOut,
   PriceHintOut,
   ListingImportOut,
   FounderStatusOut,
