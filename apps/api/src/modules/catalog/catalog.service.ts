@@ -21,7 +21,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { DB, SQL as SQL_CLIENT, type Sql } from '../../db/database.module.js';
 import { listingReport } from '../../db/schema/reports.js';
 import {
@@ -282,6 +282,9 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     vendorId: string,
     categoryId: string,
     photoCount: number,
+    /** Editing: this listing is already counted, and keeps the photos it has. */
+    edit?: { productId: string; hadPhotos: number },
+    photosOnly = false,
   ): Promise<void> {
     const shop = (
       await this.db
@@ -294,10 +297,10 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const deny = (code: string, message: string): never => {
       throw new HttpException({ code, message }, HttpStatus.FORBIDDEN);
     };
-    if (photoCount > limits.photoLimit) {
+    if (photoCount > Math.max(limits.photoLimit, edit?.hadPhotos ?? 0)) {
       deny('photo_limit', `O seu plano aceita até ${limits.photoLimit} fotografias por anúncio.`);
     }
-    if (limits.listingLimit === null && limits.restrictedLimit === null) return;
+    if (photosOnly || (limits.listingLimit === null && limits.restrictedLimit === null)) return;
     const slugs = sql.join(
       RESTRICTED_ROOT_SLUGS.map((x) => sql`${x}`),
       sql`, `,
@@ -313,12 +316,13 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
           where p.vendor_id = ${vendorId} and p.status = 'active') as total,
         (select count(*)::int from product p join tree t on t.id = p.category_id
           where p.vendor_id = ${vendorId} and p.status = 'active'
+            and p.id is distinct from ${edit?.productId ?? null}::uuid
             and t.root_slug in (${slugs})) as restricted,
         exists (select 1 from tree t
           where t.id = ${categoryId} and t.root_slug in (${slugs})) as is_restricted
     `)) as unknown as Array<{ total: number; restricted: number; is_restricted: boolean }>;
     const r = rows[0] ?? { total: 0, restricted: 0, is_restricted: false };
-    if (limits.listingLimit !== null && Number(r.total) >= limits.listingLimit) {
+    if (!edit && limits.listingLimit !== null && Number(r.total) >= limits.listingLimit) {
       deny(
         'listing_limit',
         `Tem ${limits.listingLimit} anúncios activos, o limite do seu plano. Marque um como vendido ou veja os planos Nhonga Pro.`,
@@ -556,7 +560,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         .where(eq(vendor.slug, slug))
         .limit(1)
     )[0];
-    if (!v) return null;
+    if (!v || v.status === 'suspended') return null;
 
     const counts = await this.db
       .select({ status: product.status, n: sql<number>`count(*)::int` })
@@ -619,7 +623,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
           await this.db
             .select(cols)
             .from(vendor)
-            .where(eq(vendor.slug, input.vendorSlug ?? ''))
+            .where(and(eq(vendor.slug, input.vendorSlug ?? ''), ne(vendor.status, 'suspended')))
             .limit(1)
         )[0];
     if (!row) throw new NotFoundException({ message: 'Anúncio ou loja não encontrados.' });
@@ -811,7 +815,13 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const vendorIds = await this.userVendorIds(sessionToken);
     const prod = (
       await this.db
-        .select({ id: product.id, slug: product.slug, vendorId: product.vendorId })
+        .select({
+          id: product.id,
+          slug: product.slug,
+          vendorId: product.vendorId,
+          categoryId: product.categoryId,
+          status: product.status,
+        })
         .from(product)
         .where(eq(product.id, id))
         .limit(1)
@@ -835,6 +845,24 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
           .limit(1)
       )[0];
       if (cat) set['categoryId'] = cat.id;
+    }
+    const current = await this.db
+      .select({ s3Key: productImage.s3Key })
+      .from(productImage)
+      .where(eq(productImage.productId, id));
+    const movedTo = set['categoryId'] as string | undefined;
+    const moved = movedTo !== undefined && movedTo !== prod.categoryId && prod.status === 'active';
+    if (moved || input.photos) {
+      // AUD-63: moving a listing to Vehicles or Real estate counts for the plan
+      // like publishing it there, and so do photos added on an edit.
+      await this.assertWithinPlan(
+        prod.vendorId,
+        moved ? movedTo : prod.categoryId,
+        input.photos?.length ?? 0,
+        // Not moved: the category it is already in is never refused.
+        { productId: id, hadPhotos: current.length },
+        !moved,
+      );
     }
     await this.db.update(product).set(set).where(eq(product.id, id));
 
@@ -878,41 +906,42 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     // stored as media. An empty list falls back to a generated placeholder.
     const updateChecks: PhotoCheck[] = [];
     if (input.photos) {
-      await this.db.delete(productImage).where(eq(productImage.productId, id));
-      let sort = 0;
-      for (const p of input.photos.slice(0, 6)) {
-        let s3Key = p;
-        if (p.startsWith('data:')) {
-          const check = await this.checkPhoto(p);
-          if (check) updateChecks.push(check);
-          if (check?.verdict === 'block') continue;
-          try {
-            s3Key = `/api/media/${await this.media.storeDataUrl(p)}`;
-          } catch {
-            continue;
-          }
+      // Photos kept are the listing's own: an address from anywhere else would
+      // show a picture nobody checked, and that can change later (AUD-63).
+      const own = new Map(current.map((i) => [photoKey(i.s3Key), i.s3Key]));
+      const keys: string[] = [];
+      for (const p of input.photos) {
+        if (!p.startsWith('data:')) {
+          const kept = own.get(photoKey(p));
+          if (kept) keys.push(kept);
+          continue;
         }
-        await this.db.insert(productImage).values({
-          id: randomUUID(),
-          productId: id,
-          s3Key,
-          width: 1024,
-          height: 768,
-          altText: (input.title ?? '').slice(0, 140) || null,
-          sortOrder: sort++,
-        });
+        const check = await this.checkPhoto(p);
+        if (check) updateChecks.push(check);
+        if (check?.verdict === 'block') continue;
+        try {
+          keys.push(`/api/media/${await this.media.storeDataUrl(p)}`);
+        } catch {
+          // Skip an unparseable/oversized photo rather than failing the edit.
+        }
       }
-      if (sort === 0) {
-        await this.db.insert(productImage).values({
-          id: randomUUID(),
-          productId: id,
-          s3Key: `/ph?t=${encodeURIComponent(input.title ?? prod.slug)}`,
-          width: 640,
-          height: 480,
-          altText: null,
-          sortOrder: 0,
-        });
-      }
+      const placeholder = keys.length === 0;
+      if (placeholder) keys.push(`/ph?t=${encodeURIComponent(input.title ?? prod.slug)}`);
+      // The old photos go only when the new ones are in.
+      await this.db.transaction(async (tx) => {
+        await tx.delete(productImage).where(eq(productImage.productId, id));
+        await tx.insert(productImage).values(
+          keys.map((s3Key, sortOrder) => ({
+            id: randomUUID(),
+            productId: id,
+            s3Key,
+            width: placeholder ? 640 : 1024,
+            height: placeholder ? 480 : 768,
+            altText: placeholder ? null : (input.title ?? '').slice(0, 140) || null,
+            sortOrder,
+          })),
+        );
+      });
     }
 
     // AI-09: an edit is read again (new words or photos can change the risk).
@@ -1951,4 +1980,9 @@ export function cleanAttributes(input: Record<string, string> | undefined): Reco
     if (key && val) out[key] = val;
   }
   return out;
+}
+
+/** The same photo written as a path or as a full address: its media id. */
+function photoKey(url: string): string {
+  return /\/api\/media\/([0-9a-f-]{36})/i.exec(url)?.[1]?.toLowerCase() ?? url;
 }

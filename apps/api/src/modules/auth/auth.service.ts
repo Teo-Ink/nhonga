@@ -205,9 +205,28 @@ export class AuthService {
       );
     }
 
+    const code = review ? review.code : generateOtpCode();
+    const challengeId = randomUUID();
     // Limits counted in Postgres, so they hold across every API instance (SEC-02).
-    const usage = await this.otpUsage(phoneE164);
-    const breach = checkOtpLimits(usage, this.limits);
+    // One request at a time per number: requests sent together each saw the
+    // count before the others and all got a code, each one a paid message to
+    // somebody's phone (AUD-60).
+    const { usage, breach } = await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`otp:${phoneE164}`}))`);
+      const seen = await this.otpUsage(phoneE164, tx as unknown as Db);
+      const over = checkOtpLimits(seen, this.limits);
+      if (over === null) {
+        await tx.insert(otpChallenge).values({
+          id: challengeId,
+          phoneE164,
+          codeHash: hashOtpCode(code),
+          purpose,
+          maxAttempts: MAX_ATTEMPTS,
+          expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000),
+        });
+      }
+      return { usage: seen, breach: over };
+    });
     if (breach !== null) {
       if (breach.kind === 'global_hour') {
         // Stable marker for a CloudWatch metric filter and alarm (SMS pumping).
@@ -217,17 +236,6 @@ export class AuthService {
       }
       throw new AuthError('rate_limited', breachMessage(breach));
     }
-
-    const code = review ? review.code : generateOtpCode();
-    const challengeId = randomUUID();
-    await this.db.insert(otpChallenge).values({
-      id: challengeId,
-      phoneE164,
-      codeHash: hashOtpCode(code),
-      purpose,
-      maxAttempts: MAX_ATTEMPTS,
-      expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000),
-    });
 
     const burn = async (): Promise<void> => {
       // Nothing reached the phone: burn the challenge so it cannot be guessed.
@@ -381,8 +389,8 @@ export class AuthService {
     return { sessionToken: token.raw, expiresAt: expiresAt.toISOString(), user };
   }
 
-  private async otpUsage(phoneE164: string) {
-    const rows = await this.db
+  private async otpUsage(phoneE164: string, db: Db = this.db) {
+    const rows = await db
       .select({
         lastAt: sql<Date | null>`max(${otpChallenge.createdAt}) filter (where ${otpChallenge.phoneE164} = ${phoneE164})`,
         inWindow: sql<number>`count(*) filter (where ${otpChallenge.phoneE164} = ${phoneE164} and ${otpChallenge.createdAt} > now() - make_interval(secs => ${OTP_TTL_SECONDS}))::int`,
@@ -531,6 +539,8 @@ export class AuthService {
     const rows = await this.db
       .select({ userId: refreshToken.userId })
       .from(refreshToken)
+      // A suspended account has no session, even one opened before (AUD-62).
+      .innerJoin(appUser, and(eq(appUser.id, refreshToken.userId), eq(appUser.status, 'active')))
       .where(
         and(
           eq(refreshToken.tokenHash, hash),

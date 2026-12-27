@@ -15,6 +15,7 @@ type Tab =
   | 'members'
   | 'audit'
   | 'verification'
+  | 'shops'
   | 'alerts'
   | 'messages';
 type Gate = 'loading' | 'signin' | 'absent' | 'failed' | Role;
@@ -112,6 +113,7 @@ const TABS: Array<{ id: Tab; label: string; roles: Role[] }> = [
   { id: 'alerts', label: 'Alertas', roles: ['admin', 'support'] },
   { id: 'messages', label: 'Mensagens', roles: ['admin', 'support'] },
   { id: 'verification', label: 'Verificações', roles: ['admin', 'support'] },
+  { id: 'shops', label: 'Suspender', roles: ['admin', 'support'] },
   { id: 'payments', label: 'Pagamentos', roles: ['admin', 'finance', 'support'] },
   { id: 'campaigns', label: 'Publicidade', roles: ['admin', 'support', 'finance'] },
   { id: 'promotions', label: 'Destaques', roles: ['admin', 'support', 'finance'] },
@@ -265,6 +267,7 @@ export function StaffConsole() {
         {tab === 'alerts' ? <Alerts /> : null}
         {tab === 'messages' ? <ReportedMessages /> : null}
         {tab === 'verification' ? <Verifications /> : null}
+        {tab === 'shops' ? <Shops /> : null}
         {tab === 'payments' ? <Payments canRefund={role !== 'support'} /> : null}
         {tab === 'campaigns' ? <Campaigns canEnd={role !== 'finance'} /> : null}
         {tab === 'promotions' ? <Promotions /> : null}
@@ -932,6 +935,122 @@ function Verifications() {
           </div>
         </article>
       ))}
+    </div>
+  );
+}
+
+/** AUD-62: take a seller off Nhonga, or undo it. */
+function Shops() {
+  const [shop, setShop] = useState('');
+  const [reason, setReason] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  // The team pastes the shop's address, or just its last part.
+  const slug = /([a-z0-9-]+)\/?(?:[?#].*)?$/i.exec(shop.trim())?.[1]?.toLowerCase() ?? '';
+
+  async function act(action: 'suspend' | 'restore') {
+    setBusy(true);
+    const res = await call(`shops/${slug}/${action}`, {
+      method: 'POST',
+      ...(action === 'suspend' ? { body: { reason: reason.trim() } } : {}),
+    });
+    setBusy(false);
+    setAsking(false);
+    if (res.ok) {
+      setNote({
+        ok: true,
+        text:
+          action === 'suspend'
+            ? `A loja ${slug} foi suspensa e o dono já não consegue entrar.`
+            : `A loja ${slug} foi reposta. O vendedor tem de publicar de novo os anúncios.`,
+      });
+      setShop('');
+      setReason('');
+    } else setNote({ ok: false, text: res.message });
+  }
+
+  function ask() {
+    if (!slug) return setNote({ ok: false, text: 'Cole o endereço da loja.' });
+    if (reason.trim().length < 5) return setNote({ ok: false, text: 'Escreva o motivo.' });
+    setNote(null);
+    setAsking(true);
+  }
+
+  return (
+    <div className="staff__panel">
+      <div className="staff__bar">
+        <p className="profile__hint">
+          Para burlas e abusos repetidos. A loja e os anúncios saem do site, o dono deixa de
+          conseguir entrar e o número não pode abrir outra conta. Fica no registo.
+        </p>
+        <Note note={note} />
+      </div>
+      <div className="card profile__card staff__item">
+        <label className="field">
+          <span className="field__label">Endereço da loja</span>
+          <input
+            className="field__input"
+            placeholder="nhonga.co.mz/loja/nome-da-loja"
+            maxLength={300}
+            value={shop}
+            onChange={(e) => {
+              setShop(e.target.value);
+              setAsking(false);
+            }}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">Motivo (só a equipa lê)</span>
+          <input
+            className="field__input"
+            maxLength={500}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </label>
+        {asking ? (
+          <p role="status">
+            Suspender a loja <strong>{slug}</strong> e o dono?
+          </p>
+        ) : null}
+        <div className="profile__actions">
+          {asking ? (
+            <>
+              <button
+                type="button"
+                className="btn btn--cta"
+                disabled={busy}
+                onClick={() => void act('suspend')}
+              >
+                Sim, suspender
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                disabled={busy}
+                onClick={() => setAsking(false)}
+              >
+                Cancelar
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn btn--cta" disabled={busy} onClick={ask}>
+                Suspender loja
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                disabled={busy || !slug}
+                onClick={() => void act('restore')}
+              >
+                Repor loja
+              </button>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -40,26 +40,30 @@ async function shopOf(db: Db, userId: string): Promise<string | null> {
 }
 
 async function give(db: Db, referralId: string, vendorId: string): Promise<boolean> {
-  // The status change is the lock: a row is rewarded once.
-  const done = await db
-    .update(referral)
-    .set({ status: 'rewarded', rewardedAt: new Date() })
-    .where(and(eq(referral.id, referralId), inArray(referral.status, ['joined', 'earned'])))
-    .returning({ id: referral.id });
-  if (done.length === 0) return false;
-  await db
-    .update(vendor)
-    .set({ giftBoosts: sql`${vendor.giftBoosts} + 1` })
-    .where(eq(vendor.id, vendorId));
-  await db.insert(walletTransaction).values({
-    id: randomUUID(),
-    vendorId,
-    kind: 'purchase',
-    amountCents: 0,
-    points: 0,
-    description: 'Convite: 1 destaque grátis',
+  // All or nothing (AUD-64): marked as rewarded without the gift, a failure
+  // halfway would lose the reward for good.
+  return db.transaction(async (tx) => {
+    // The status change is the lock: a row is rewarded once.
+    const done = await tx
+      .update(referral)
+      .set({ status: 'rewarded', rewardedAt: new Date() })
+      .where(and(eq(referral.id, referralId), inArray(referral.status, ['joined', 'earned'])))
+      .returning({ id: referral.id });
+    if (done.length === 0) return false;
+    await tx
+      .update(vendor)
+      .set({ giftBoosts: sql`${vendor.giftBoosts} + 1` })
+      .where(eq(vendor.id, vendorId));
+    await tx.insert(walletTransaction).values({
+      id: randomUUID(),
+      vendorId,
+      kind: 'purchase',
+      amountCents: 0,
+      points: 0,
+      description: 'Convite: 1 destaque grátis',
+    });
+    return true;
   });
-  return true;
 }
 
 /** A friend just published their first listing: reward who invited them. */

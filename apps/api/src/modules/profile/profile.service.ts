@@ -7,9 +7,10 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
-import { appUser, district } from '../../db/schema/identity.js';
+import { appUser, district, refreshToken } from '../../db/schema/identity.js';
+import { staffMember } from '../../db/schema/staff.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import type { Db } from '../../db/types.js';
 import { AuthError, AuthService, type AuthUser } from '../auth/auth.service.js';
@@ -252,6 +253,98 @@ export class ProfileService {
         .limit(1)
     )[0]!;
     return { slug, verification: verificationOf(after) };
+  }
+
+  /**
+   * Team: takes a seller off Nhonga (AUD-62). The shop and its listings leave
+   * the site, its owner cannot sign in, and every open session ends. The
+   * number stays taken, so the same phone cannot open a new account.
+   */
+  async suspendShop(slug: string, reason: string): Promise<{ slug: string; status: string }> {
+    const v = await this.shopForTeam(slug);
+    if (v.status === 'closed') {
+      throw new ConflictException({ message: 'Esta loja já foi fechada pelo dono.' });
+    }
+    const now = new Date();
+    await this.db.transaction(async (tx) => {
+      const owners = await this.ownersOf(tx as unknown as Db, v.id);
+      const staff = await tx
+        .select({ id: staffMember.userId })
+        .from(staffMember)
+        .where(and(inArray(staffMember.userId, owners), isNull(staffMember.disabledAt)))
+        .limit(1);
+      if (staff.length > 0) {
+        throw new ConflictException({
+          message: 'O dono desta loja faz parte da equipa. Retire-lhe primeiro esse acesso.',
+        });
+      }
+      await tx
+        .update(vendor)
+        .set({
+          status: 'suspended',
+          kycReason: reason.trim().slice(0, 500),
+          verificationRequestedAt: null,
+          updatedAt: now,
+        })
+        .where(eq(vendor.id, v.id));
+      await tx
+        .update(product)
+        .set({ status: 'archived', updatedAt: now })
+        .where(
+          and(eq(product.vendorId, v.id), inArray(product.status, ['active', 'pending_review'])),
+        );
+      await tx
+        .update(appUser)
+        .set({ status: 'suspended', updatedAt: now })
+        .where(and(inArray(appUser.id, owners), eq(appUser.status, 'active')));
+      await tx
+        .update(refreshToken)
+        .set({ revokedAt: now })
+        .where(and(inArray(refreshToken.userId, owners), isNull(refreshToken.revokedAt)));
+    });
+    return { slug, status: 'suspended' };
+  }
+
+  /** Team: undoes a suspension. The listings stay archived until the seller
+   *  publishes them again, and the selo has to be asked for again. */
+  async restoreShop(slug: string): Promise<{ slug: string; status: string }> {
+    const v = await this.shopForTeam(slug);
+    if (v.status !== 'suspended') {
+      throw new ConflictException({ message: 'Esta loja não está suspensa.' });
+    }
+    const now = new Date();
+    await this.db.transaction(async (tx) => {
+      const owners = await this.ownersOf(tx as unknown as Db, v.id);
+      await tx
+        .update(vendor)
+        .set({ status: 'pending_kyc', kycReason: null, updatedAt: now })
+        .where(eq(vendor.id, v.id));
+      await tx
+        .update(appUser)
+        .set({ status: 'active', updatedAt: now })
+        .where(and(inArray(appUser.id, owners), eq(appUser.status, 'suspended')));
+    });
+    return { slug, status: 'pending_kyc' };
+  }
+
+  private async shopForTeam(slug: string): Promise<{ id: string; status: string }> {
+    const v = (
+      await this.db
+        .select({ id: vendor.id, status: vendor.status })
+        .from(vendor)
+        .where(eq(vendor.slug, slug))
+        .limit(1)
+    )[0];
+    if (!v) throw new NotFoundException({ message: 'Loja não encontrada.' });
+    return v;
+  }
+
+  private async ownersOf(db: Db, vendorId: string): Promise<string[]> {
+    const rows = await db
+      .select({ id: vendorUser.userId })
+      .from(vendorUser)
+      .where(and(eq(vendorUser.vendorId, vendorId), eq(vendorUser.role, 'owner')));
+    return rows.length > 0 ? rows.map((r) => r.id) : ['00000000-0000-0000-0000-000000000000'];
   }
 
   async get(token: string | null): Promise<{ user: AuthUser; shop: ShopProfile | null }> {

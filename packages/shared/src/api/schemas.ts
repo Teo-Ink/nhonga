@@ -243,6 +243,10 @@ export const VerificationDecision = z
     message: 'Diga ao vendedor porque não foi aprovado.',
     path: ['reason'],
   });
+/** Staff take a seller off Nhonga; the reason stays on the record (AUD-62). */
+export const ShopSuspend = z.object({
+  reason: z.string().trim().min(5, 'Escreva o motivo.').max(500),
+});
 /** `immediateStart`: the buyer asks for the service to start now and so gives up
  *  the 7-day cooling-off period. The API refuses a paid service without it. */
 export const WalletBoost = z.object({
@@ -368,6 +372,7 @@ export const API_BODIES = {
   ProfileUpdate,
   ShopProfileUpdate,
   VerificationDecision,
+  ShopSuspend,
   ClientErrorReport,
   ComplaintCreate,
   ComplaintResolve,

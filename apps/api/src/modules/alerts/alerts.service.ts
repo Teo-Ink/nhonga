@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
@@ -39,10 +39,15 @@ export interface AlertRunResult {
   inApp: boolean;
 }
 
+/** Saved searches per number: each one runs on every pass (AUD-61). */
+export const MAX_SEARCHES = 20;
+
 const SORTS: readonly SortKey[] = ['relevance', 'newest', 'price_asc', 'price_desc', 'rating'];
 
 @Injectable()
 export class AlertsService {
+  private readonly log = new Logger('Alerts');
+
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly catalog: CatalogService,
@@ -61,6 +66,16 @@ export class AlertsService {
     }
     if (!input.label.trim() || !input.href.trim()) {
       throw new AlertError('Falta o nome ou o endereço da pesquisa.', 'invalid_input');
+    }
+    const mine = await this.db
+      .select({ id: savedSearch.id })
+      .from(savedSearch)
+      .where(eq(savedSearch.phoneE164, phone));
+    if (mine.length >= MAX_SEARCHES) {
+      throw new AlertError(
+        `Pode ter até ${MAX_SEARCHES} alertas. Apague um para criar outro.`,
+        'invalid_input',
+      );
     }
     const id = randomUUID();
     await this.db.insert(savedSearch).values({
@@ -149,7 +164,12 @@ export class AlertsService {
         .returning({ id: savedSearch.id });
       if (claimed.length === 0) continue;
       searches += 1;
-      if ((await this.check(r)).newCount > 0) alerted += 1;
+      // One search that fails must not stop the ones after it (AUD-61).
+      try {
+        if ((await this.check(r)).newCount > 0) alerted += 1;
+      } catch (e) {
+        this.log.error(`alert_failed search=${r.id} error=${e instanceof Error ? e.message : e}`);
+      }
     }
     return { searches, alerted };
   }
@@ -157,7 +177,13 @@ export class AlertsService {
   /** Looks for matches newer than the search's last run and delivers the alert. */
   private async check(r: typeof savedSearch.$inferSelect): Promise<AlertRunResult> {
     const filters = toFilters(r.query);
-    const res = await this.catalog.listProducts('pt', { ...filters, limit: 60 });
+    const res = await this.catalog.listProducts('pt', {
+      ...filters,
+      // Newest first, whatever order the person was looking at: with "cheapest
+      // first" a new listing past the first page was never announced (AUD-61).
+      sort: 'newest',
+      limit: 60,
+    });
     const since = r.lastRunAt?.getTime() ?? null;
     const newCount =
       since === null

@@ -49,6 +49,13 @@ describe('staffRoute (SEC-02)', () => {
     expect(staffRoute('POST', ['verification', 'loja-da-ana'], none)).toBe(
       '/profile/admin/verification/loja-da-ana',
     );
+    expect(staffRoute('POST', ['shops', 'loja-x', 'suspend'], none)).toBe(
+      '/profile/admin/shops/loja-x/suspend',
+    );
+    expect(staffRoute('POST', ['shops', 'loja-x', 'restore'], none)).toBe(
+      '/profile/admin/shops/loja-x/restore',
+    );
+    expect(staffRoute('POST', ['shops', 'loja-x', 'delete'], none)).toBeNull();
     expect(staffRoute('POST', ['diagnostics', 'error-test'], none)).toBe(
       '/health/admin/error-test',
     );

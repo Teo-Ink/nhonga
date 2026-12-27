@@ -3075,6 +3075,84 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /profile/admin/shops/{slug}/restore:
+    post:
+      tags:
+        - profile
+      operationId: Profile_restoreShop
+      summary: POST /profile/admin/shops/{slug}/restore
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStatusOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /profile/admin/shops/{slug}/suspend:
+    post:
+      tags:
+        - profile
+      operationId: Profile_suspendShop
+      summary: POST /profile/admin/shops/{slug}/suspend
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopSuspend"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStatusOut"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /profile/admin/verification:
     get:
       tags:
@@ -4261,6 +4339,15 @@ components:
           maxLength: 500
       required:
         - approve
+    ShopSuspend:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+      required:
+        - reason
     ClientErrorReport:
       type: object
       properties:
@@ -6061,6 +6148,17 @@ components:
             additionalProperties: false
       required:
         - items
+      additionalProperties: false
+    ShopStatusOut:
+      type: object
+      properties:
+        slug:
+          type: string
+        status:
+          type: string
+      required:
+        - slug
+        - status
       additionalProperties: false
     PriceHintOut:
       type: object
