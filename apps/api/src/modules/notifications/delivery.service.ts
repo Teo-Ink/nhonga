@@ -34,6 +34,7 @@ export class DeliveryService {
       gatewayUrl: config.get('smsGatewayUrl', { infer: true }),
       gatewayToken: config.get('smsGatewayToken', { infer: true }),
       senderId: config.get('smsSenderId', { infer: true }),
+      provider: process.env['SMS_PROVIDER'] ?? null,
     });
     this.push = createPushSender({
       mode: config.get('pushMode', { infer: true }),
@@ -95,9 +96,9 @@ export class DeliveryService {
   }
 
   /**
-   * Fan a single alert out across every channel for a phone: SMS always (that's
-   * all a guest left), plus — when the phone belongs to a signed-in user — a
-   * native push to their devices and an in-app notification.
+   * Fan a single alert out for a phone. A signed-in user gets an in-app notice
+   * and a push. SMS is paid, from the same credit as the sign-in codes, so it
+   * goes only when neither WhatsApp nor a push reached them (AUTH-14).
    */
   async notifyPhone(
     phoneE164: string,
@@ -115,7 +116,6 @@ export class DeliveryService {
       msg.whatsapp && this.whatsapp
         ? await this.whatsapp.send(phoneE164, msg.whatsapp)
         : { sent: false };
-    const smsRes = wa.sent ? { sent: false } : await this.sms.send(phoneE164, msg.smsText);
     let push = 0;
     let inApp = false;
     if (userId) {
@@ -132,6 +132,8 @@ export class DeliveryService {
       });
       inApp = true;
     }
+    const smsRes =
+      wa.sent || push > 0 ? { sent: false } : await this.sms.send(phoneE164, msg.smsText);
     return { sms: smsRes.sent, whatsapp: wa.sent, push, inApp };
   }
 }

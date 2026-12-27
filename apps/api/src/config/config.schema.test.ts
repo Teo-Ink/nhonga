@@ -40,6 +40,14 @@ describe('production safety', () => {
         SMS_GATEWAY_TOKEN: '',
       }),
     ).toThrow(/budgetsms/);
+    expect(() =>
+      validateEnv({
+        ...SAFE_PROD,
+        SMS_GATEWAY_URL: '',
+        SMS_PROVIDER: 'mozesms',
+        SMS_GATEWAY_TOKEN: 'definir-chave',
+      }),
+    ).toThrow(/mozesms/);
   });
 
   it('boots with no SMS contract; the placeholder counts as not set (AUTH-13)', () => {

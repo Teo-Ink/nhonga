@@ -197,14 +197,15 @@ export function assertProductionSafe(
   // AUTH-13: production may run with no SMS contract. Codes then go by
   // WhatsApp only, or phone sign-in is off and people use Google or Facebook;
   // nothing is ever simulated, because SMS_MODE stays "live". A gateway that
-  // is half set up is still refused. BudgetSMS has a fixed endpoint; every
+  // is half set up is still refused. BudgetSMS and MozeSMS have a fixed endpoint; every
   // other gateway needs its URL.
-  const budget = (raw['SMS_PROVIDER'] ?? '').toLowerCase() === 'budgetsms';
+  const provider = (raw['SMS_PROVIDER'] ?? '').toLowerCase();
+  const fixed = provider === 'budgetsms' || provider === 'mozesms';
   if (config.smsMode === 'live' && config.smsGatewayUrl && !config.smsGatewayToken) {
     problems.push('SMS_GATEWAY_TOKEN is required with SMS_GATEWAY_URL');
   }
-  if (config.smsMode === 'live' && budget && !config.smsGatewayToken) {
-    problems.push('SMS_GATEWAY_TOKEN is required with SMS_PROVIDER=budgetsms');
+  if (config.smsMode === 'live' && fixed && !config.smsGatewayToken) {
+    problems.push(`SMS_GATEWAY_TOKEN is required with SMS_PROVIDER=${provider}`);
   }
   if (config.paymentsMode !== 'live') problems.push('PAYMENTS_MODE must be "live"');
   if ((raw['CHECKOUT_MODE'] ?? 'live').toLowerCase() !== 'live') {

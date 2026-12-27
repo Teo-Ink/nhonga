@@ -115,13 +115,13 @@ variable "app_store_url" {
 
 variable "sms_live" {
   type        = bool
-  default     = false
+  default     = true # real codes by MozeSMS since 27/12/2026 (AUTH-14)
   description = "true: sign-in codes go out by real SMS (SMS_GATEWAY_TOKEN must be set). false: the code is shown on screen."
 }
 variable "sms_provider" {
   type        = string
-  default     = "generic"
-  description = "SMS adapter: generic (JSON POST to SMS_GATEWAY_URL) or budgetsms (AUTH-12)."
+  default     = "mozesms"
+  description = "SMS adapter: mozesms (AUTH-14), budgetsms, or generic (JSON POST to SMS_GATEWAY_URL)."
 }
 
 data "aws_caller_identity" "current" {}
@@ -363,6 +363,8 @@ module "api" {
     # expired are technical records. RETAIN_MESSAGES_DAYS stays unset until the
     # policy states a period for conversations.
     RETAIN_OTP_DAYS     = "30"
+    # Each code is paid from a prepaid credit: a low ceiling is enough here.
+    OTP_MAX_GLOBAL_HOUR = "40"
     RETAIN_SESSION_DAYS = "30"
 
     # Read only in live mode. PaySuite is the gateway (PAY-12); PawaPay stays

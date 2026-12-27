@@ -70,8 +70,8 @@ variable "domain" {
 
 variable "sms_provider" {
   type        = string
-  default     = "generic"
-  description = "SMS adapter: generic (JSON POST to SMS_GATEWAY_URL) or budgetsms (AUTH-12)."
+  default     = "mozesms"
+  description = "SMS adapter: mozesms (AUTH-14), budgetsms, or generic (JSON POST to SMS_GATEWAY_URL)."
 }
 
 variable "web_image_tag" {

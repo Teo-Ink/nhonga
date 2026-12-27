@@ -112,9 +112,102 @@ export class BudgetSmsSender implements SmsSender {
   }
 }
 
+/** Below this many meticais the prepaid credit is worth an alarm. */
+const LOW_BALANCE_MT = 200;
+
+/** One SMS holds 160 plain characters but only 70 with á, ó or —, and each
+ *  part is paid: send the same words without the accents. */
+export function plainSms(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[–—]/g, '-')
+    .replace(/[“”«»]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/…/g, '...');
+}
+
+/**
+ * MozeSMS (AUTH-14), prepaid and for Mozambican networks only.
+ * SMS_GATEWAY_TOKEN carries `apiKey:apiSecret`, so both live in one secret.
+ * One attempt: a slow answer may have been delivered, and a repeat is charged.
+ */
+export class MozeSmsSender implements SmsSender {
+  readonly live = true;
+  private readonly log = new Logger('SMS');
+  constructor(
+    private readonly credentials: string,
+    private readonly sender: string | null,
+    private readonly fetchImpl: typeof fetch = fetch,
+    private readonly url = 'https://api.mozesms.com/sms/send',
+  ) {}
+
+  async send(toE164: string, message: string): Promise<SmsResult> {
+    const phone = toE164.replace(/\D/g, '');
+    // MozeSMS charges for numbers it cannot reach, so they stop here.
+    if (!/^2588[2-7]\d{7}$/.test(phone)) {
+      this.log.warn('sms_failed provider=mozesms reason=not_mozambican');
+      return { sent: false, channel: 'live' };
+    }
+    const text = plainSms(message);
+    let r = await this.post(phone, text, this.sender);
+    // The name "Nhonga" needs approval. Until then MozeSMS refuses it before
+    // charging: the code goes out under MozeSMS's own name instead.
+    if (r === 'sender_refused') {
+      this.log.warn('sms_sender_refused provider=mozesms');
+      r = await this.post(phone, text, null);
+    }
+    return { sent: r === 'sent', channel: 'live' };
+  }
+
+  private async post(
+    phone: string,
+    message: string,
+    sender: string | null,
+  ): Promise<'sent' | 'failed' | 'sender_refused'> {
+    const cut = this.credentials.indexOf(':');
+    try {
+      const res = await this.fetchImpl(this.url, {
+        method: 'POST',
+        signal: AbortSignal.timeout(8000),
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': this.credentials.slice(0, cut),
+          'x-api-secret': this.credentials.slice(cut + 1),
+        },
+        body: JSON.stringify({ phone, message, ...(sender ? { sender_id: sender } : {}) }),
+      });
+      const raw = await res.text();
+      let body: { success?: unknown; data?: { status?: unknown; remaining_balance?: unknown } } =
+        {};
+      try {
+        body = (JSON.parse(raw) ?? {}) as typeof body;
+      } catch {
+        // Not JSON: treated as a refusal below.
+      }
+      const refused = /^(fail|falh|expired|cancel|reject)/i.test(String(body.data?.status ?? ''));
+      if (!res.ok || body.success !== true || refused) {
+        if (sender && res.status !== 402 && /sender|remetente/i.test(raw)) return 'sender_refused';
+        // Stable markers for the CloudWatch filter: with no credit nobody signs in.
+        if (res.status === 402) this.log.warn('ALERT sms_low_balance balance=0');
+        this.log.warn(`sms_failed provider=mozesms status=${res.status}`);
+        return 'failed';
+      }
+      const balance = Number(body.data?.remaining_balance ?? Number.NaN);
+      if (balance < LOW_BALANCE_MT) {
+        this.log.warn(`ALERT sms_low_balance balance=${Math.floor(balance)}`);
+      }
+      return 'sent';
+    } catch (e) {
+      this.log.warn(`sms_error provider=mozesms ${e instanceof Error ? e.name : 'unknown'}`);
+      return 'failed';
+    }
+  }
+}
+
 /**
  * Pick the live gateway only when SMS_MODE=live. SMS_PROVIDER chooses the
- * adapter: `budgetsms`, or `generic` (JSON POST to SMS_GATEWAY_URL, the default).
+ * adapter: `mozesms`, `budgetsms`, or `generic` (JSON POST to SMS_GATEWAY_URL, the default).
  */
 export function createSmsSender(opts: {
   mode: string;
@@ -125,6 +218,11 @@ export function createSmsSender(opts: {
 }): SmsSender {
   if (opts.mode === 'live' && opts.provider === 'budgetsms' && opts.gatewayToken) {
     return new BudgetSmsSender(opts.gatewayToken, opts.senderId, opts.gatewayUrl ?? undefined);
+  }
+  if (opts.mode === 'live' && opts.provider === 'mozesms') {
+    return opts.gatewayToken?.includes(':')
+      ? new MozeSmsSender(opts.gatewayToken, opts.senderId)
+      : new MockSmsSender(); // no key yet: `live` is false, so SMS is not offered
   }
   if (opts.mode === 'live' && opts.gatewayUrl) {
     return new HttpSmsSender(opts.gatewayUrl, opts.gatewayToken, opts.senderId);
