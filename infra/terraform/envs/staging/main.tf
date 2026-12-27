@@ -115,13 +115,13 @@ variable "app_store_url" {
 
 variable "sms_live" {
   type        = bool
-  default     = false
+  default     = true # real codes by MozeSMS since 27/12/2026 (AUTH-14)
   description = "true: sign-in codes go out by real SMS (SMS_GATEWAY_TOKEN must be set). false: the code is shown on screen."
 }
 variable "sms_provider" {
   type        = string
-  default     = "generic"
-  description = "SMS adapter: generic (JSON POST to SMS_GATEWAY_URL) or budgetsms (AUTH-12)."
+  default     = "mozesms"
+  description = "SMS adapter: mozesms (AUTH-14), budgetsms, or generic (JSON POST to SMS_GATEWAY_URL)."
 }
 
 data "aws_caller_identity" "current" {}
@@ -357,6 +357,9 @@ module "api" {
 
     # The scheduled jobs task runs the periodic jobs, not the api (ARC-02).
     JOBS_IN_API = "false"
+
+    # Each code is paid from a prepaid credit: a low ceiling is enough here.
+    OTP_MAX_GLOBAL_HOUR = "40"
 
     # Retention periods of the privacy policy, in days; 0 or unset keeps the
     # records for ever (PRIV-01). Sign-in codes and sessions that have already

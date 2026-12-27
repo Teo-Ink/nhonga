@@ -205,7 +205,7 @@ export class AlertsService {
         smsText: sms,
         whatsapp: { count: newCount, label: r.label, href: r.href },
       });
-      sent = delivered.whatsapp || delivered.sms;
+      sent = delivered.whatsapp || delivered.sms || delivered.push > 0;
       push = delivered.push;
       inApp = delivered.inApp;
     }

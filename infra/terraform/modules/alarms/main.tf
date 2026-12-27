@@ -232,6 +232,33 @@ resource "aws_cloudwatch_metric_alarm" "otp_global_limit" {
   alarm_actions       = local.actions
 }
 
+# MozeSMS is prepaid: with no credit nobody can sign in with a number (AUTH-14).
+resource "aws_cloudwatch_log_metric_filter" "sms_low_balance" {
+  name           = "${local.name}-sms-low-balance"
+  log_group_name = var.api_log_group
+  pattern        = "\"ALERT sms_low_balance\""
+  metric_transformation {
+    name          = "SmsLowBalance"
+    namespace     = "Nhonga/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "sms_low_balance" {
+  alarm_name          = "${local.name}-sms-low-balance"
+  alarm_description   = "The MozeSMS credit is running out: top it up, or sign-in codes stop (AUTH-14)."
+  namespace           = "Nhonga/${var.environment}"
+  metric_name         = aws_cloudwatch_log_metric_filter.sms_low_balance.metric_transformation[0].name
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.actions
+}
+
 resource "aws_cloudwatch_log_metric_filter" "api_errors" {
   name           = "${local.name}-api-errors"
   log_group_name = var.api_log_group
@@ -327,6 +354,7 @@ output "alarm_arns" {
       aws_cloudwatch_metric_alarm.rds_connections.arn,
       aws_cloudwatch_metric_alarm.rds_free_storage.arn,
       aws_cloudwatch_metric_alarm.otp_global_limit.arn,
+      aws_cloudwatch_metric_alarm.sms_low_balance.arn,
       aws_cloudwatch_metric_alarm.api_errors.arn,
       aws_cloudwatch_metric_alarm.payment_review.arn,
       aws_cloudwatch_metric_alarm.refund_failed.arn,

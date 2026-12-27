@@ -97,6 +97,11 @@ export default function PrivacyPage() {
           título do anúncio, nunca o texto da mensagem);
         </li>
         <li>
+          <strong>SMS</strong> (MozeSMS, em Moçambique, e a sua operadora móvel), para enviar o
+          código de acesso e os alertas de pesquisas guardadas; recebem o seu número e o texto da
+          mensagem;
+        </li>
+        <li>
           <strong>Notificações da aplicação</strong>: Expo (650 Industries, Inc., nos Estados Unidos
           da América) entrega as notificações no telemóvel; recebe um identificador do aparelho e o
           texto da notificação, não o seu número;

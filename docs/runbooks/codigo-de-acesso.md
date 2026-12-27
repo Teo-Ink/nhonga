@@ -18,6 +18,18 @@ de SMS, a página de entrada não mostra o botão «SMS» e, se o WhatsApp recus
 número, a pessoa é convidada a entrar com Google ou Facebook. Quando houver um
 fornecedor de SMS, basta configurá-lo (secção 2): o botão volta sozinho.
 
+**Decisão de 27 Dez 2026 (AUTH-14):** os códigos saem por SMS com a **MozeSMS**
+(cerca de 1,35 MT por SMS). O WhatsApp fica para mais tarde e deixa de ser
+preciso para o lançamento.
+
+- O crédito é pré-pago: **sem saldo ninguém entra com o número**. Abaixo de
+  200 MT toca o alarme `sms-low-balance`.
+- Só chega a números moçambicanos. Os outros entram com Google ou Facebook.
+- Enquanto o remetente «Nhonga» não for aprovado, o SMS sai com o nome da
+  MozeSMS.
+- Para poupar, o texto vai sem acentos e os alertas de pesquisa só usam SMS se a
+  notificação da app não chegar.
+
 ## 1. WhatsApp
 
 Feito por si, na Meta (o Claude não entra em contas por si):
@@ -76,6 +88,7 @@ Se o modelo tiver outro nome ou idioma, defina as variáveis de ambiente
 
 | Fornecedor | `SMS_PROVIDER` | `SMS_GATEWAY_TOKEN`         | `SMS_GATEWAY_URL`          |
 | ---------- | -------------- | --------------------------- | -------------------------- |
+| MozeSMS    | `mozesms`      | `apiKey:apiSecret`          | não é preciso              |
 | BudgetSMS  | `budgetsms`    | `utilizador:userid:handle`  | não é preciso              |
 | Outro      | `generic`      | token (enviado como Bearer) | endereço que aceita o POST |
 
