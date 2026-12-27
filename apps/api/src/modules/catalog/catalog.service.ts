@@ -285,9 +285,10 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     /** Editing: this listing is already counted, and keeps the photos it has. */
     edit?: { productId: string; hadPhotos: number },
     photosOnly = false,
+    db: Db = this.db,
   ): Promise<void> {
     const shop = (
-      await this.db
+      await db
         .select({ proPlan: vendor.proPlan, proUntil: vendor.proUntil })
         .from(vendor)
         .where(eq(vendor.id, vendorId))
@@ -305,7 +306,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       RESTRICTED_ROOT_SLUGS.map((x) => sql`${x}`),
       sql`, `,
     );
-    const rows = (await this.db.execute(sql`
+    const rows = (await db.execute(sql`
       with recursive tree as (
         select id, slug as root_slug from category where parent_id is null
         union all
@@ -338,6 +339,24 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         `O seu plano permite ${limits.restrictedLimit} anúncios activos em Viaturas e Imóveis. Veja os planos Nhonga Pro.`,
       );
     }
+  }
+
+  /**
+   * One change at a time to what a shop has on the site (AUD-66): the plan is
+   * checked and the listing goes live under the same lock, so taps sent
+   * together cannot all pass the check. `write` must use the `tx` it is given.
+   */
+  private async underPlanLock(
+    vendorId: string,
+    check: (tx: Db) => Promise<void>,
+    write: (tx: Db) => Promise<void>,
+  ): Promise<void> {
+    await this.db.transaction(async (t) => {
+      const tx = t as unknown as Db;
+      await tx.select({ id: vendor.id }).from(vendor).where(eq(vendor.id, vendorId)).for('update');
+      await check(tx);
+      await write(tx);
+    });
   }
 
   /** @internal use createListing(): it also refreshes the public lists. */
@@ -426,29 +445,35 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const productId = randomUUID();
     const firstListing = (await this.listingsEver(vendorId)) === 0;
 
-    await this.db.insert(product).values({
-      id: productId,
+    await this.underPlanLock(
       vendorId,
-      categoryId: cat.id,
-      slug,
-      titlePt: title.slice(0, 140),
-      titleEn: null,
-      descriptionPt: (input.description ?? '').slice(0, 4000),
-      attributes: cleanAttributes(input.attributes),
-      districtId,
-      status: 'active',
-      publishedAt: new Date(),
-    });
+      (tx) => this.assertWithinPlan(vendorId, cat.id, 0, undefined, false, tx),
+      async (tx) => {
+        await tx.insert(product).values({
+          id: productId,
+          vendorId,
+          categoryId: cat.id,
+          slug,
+          titlePt: title.slice(0, 140),
+          titleEn: null,
+          descriptionPt: (input.description ?? '').slice(0, 4000),
+          attributes: cleanAttributes(input.attributes),
+          districtId,
+          status: 'active',
+          publishedAt: new Date(),
+        });
 
-    await this.db.insert(productVariant).values({
-      id: randomUUID(),
-      productId,
-      sku: `USR-${slug.slice(0, 20)}`.toUpperCase(),
-      options: {},
-      priceCents: Math.trunc(input.priceCents),
-      stockQuantity: Number.isFinite(input.stock) ? Math.max(0, Math.trunc(input.stock!)) : 1,
-      isActive: true,
-    });
+        await tx.insert(productVariant).values({
+          id: randomUUID(),
+          productId,
+          sku: `USR-${slug.slice(0, 20)}`.toUpperCase(),
+          options: {},
+          priceCents: Math.trunc(input.priceCents),
+          stockQuantity: Number.isFinite(input.stock) ? Math.max(0, Math.trunc(input.stock!)) : 1,
+          isActive: true,
+        });
+      },
+    );
 
     const photos = (input.photos ?? []).slice(0, 20);
     let sort = 0;
@@ -792,7 +817,14 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         });
       }
       // AUD-43: publishing again counts for the plan, like a new listing.
-      await this.assertWithinPlan(prod.vendorId, prod.categoryId, 0);
+      await this.underPlanLock(
+        prod.vendorId,
+        (tx) => this.assertWithinPlan(prod.vendorId, prod.categoryId, 0, undefined, false, tx),
+        async (tx) => {
+          await tx.update(product).set({ status, updatedAt: new Date() }).where(eq(product.id, id));
+        },
+      );
+      return { ok: true, status };
     }
     await this.db.update(product).set({ status, updatedAt: new Date() }).where(eq(product.id, id));
     return { ok: true, status };
@@ -1016,14 +1048,16 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     shopName?: string,
     districtId?: string | null,
   ): Promise<string> {
-    const link = (
-      await this.db
-        .select({ vendorId: vendorUser.vendorId })
-        .from(vendorUser)
-        .where(eq(vendorUser.userId, user.id))
-        .limit(1)
-    )[0];
-    if (link) return link.vendorId;
+    const linked = async (db: Db): Promise<string | undefined> =>
+      (
+        await db
+          .select({ vendorId: vendorUser.vendorId })
+          .from(vendorUser)
+          .where(eq(vendorUser.userId, user.id))
+          .limit(1)
+      )[0]?.vendorId;
+    const has = await linked(this.db);
+    if (has) return has;
 
     // A new shop starts where its first ad is. Without a chosen place it has
     // none, rather than an arbitrary district.
@@ -1032,33 +1066,38 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       shopName?.trim().slice(0, 80) ||
       user.displayName.trim() ||
       `Loja ${(user.phoneE164 ?? '').slice(-4)}`;
-    const slug = await this.uniqueVendorSlug(name);
-    const vendorId = randomUUID();
     const phone = (user.phoneE164 ?? '').replace(/^\+/, '');
-    // status 'pending_kyc' → no "Verificado" selo until they pass KYC or go Pro.
-    await this.db.insert(vendor).values({
-      id: vendorId,
-      slug,
-      legalName: name,
-      displayName: name,
-      vendorType: 'individual',
-      ...(dist ? { districtId: dist.id } : {}),
-      status: 'pending_kyc',
-      whatsapp: phone,
-      contactPhone: phone,
+    // Two taps on the first listing must not open two shops (AUD-66).
+    const { vendorId, opened } = await this.db.transaction(async (t) => {
+      const tx = t as unknown as Db;
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`shop:${user.id}`}))`);
+      const already = await linked(tx);
+      if (already) return { vendorId: already, opened: false };
+      const id = randomUUID();
+      // status 'pending_kyc' → no "Verificado" selo until they pass KYC or go Pro.
+      await tx.insert(vendor).values({
+        id,
+        slug: await this.uniqueVendorSlug(name, tx),
+        legalName: name,
+        displayName: name,
+        vendorType: 'individual',
+        ...(dist ? { districtId: dist.id } : {}),
+        status: 'pending_kyc',
+        whatsapp: phone,
+        contactPhone: phone,
+      });
+      await tx
+        .insert(vendorUser)
+        .values({ id: randomUUID(), vendorId: id, userId: user.id, role: 'owner' });
+      return { vendorId: id, opened: true };
     });
-    await this.db.insert(vendorUser).values({
-      id: randomUUID(),
-      vendorId,
-      userId: user.id,
-      role: 'owner',
-    });
+    if (!opened) return vendorId;
     // GROW-08: rewards for friends this person invited, waiting for a shop.
     await grantEarned(this.db, user.id, vendorId).catch(() => {});
     return vendorId;
   }
 
-  private async uniqueVendorSlug(name: string): Promise<string> {
+  private async uniqueVendorSlug(name: string, db: Db = this.db): Promise<string> {
     const base =
       name
         .toLowerCase()
@@ -1070,11 +1109,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     for (let n = 0; n < 50; n++) {
       const candidate = n === 0 ? base : `${base}-${n + 1}`;
       const hit = (
-        await this.db
-          .select({ id: vendor.id })
-          .from(vendor)
-          .where(eq(vendor.slug, candidate))
-          .limit(1)
+        await db.select({ id: vendor.id }).from(vendor).where(eq(vendor.slug, candidate)).limit(1)
       )[0];
       if (!hit) return candidate;
     }

@@ -136,25 +136,28 @@ export class MessagingService {
       }
     }
 
-    // Reuse an existing thread for the same buyer/shop/listing.
-    const existing = (
-      await this.db
-        .select({ id: conversation.id })
-        .from(conversation)
-        .where(
-          and(
-            eq(conversation.vendorId, shop.id),
-            eq(conversation.buyerUserId, user.id),
-            productId ? eq(conversation.productId, productId) : isNull(conversation.productId),
-          ),
-        )
-        .limit(1)
-    )[0];
-
-    const convId = existing?.id ?? randomUUID();
-    if (!existing) {
-      await this.db.insert(conversation).values({
-        id: convId,
+    // Reuse an existing thread for the same buyer/shop/listing. One at a time,
+    // so two taps do not open two conversations (AUD-66).
+    const lock = `conv:${user.id}:${shop.id}:${productId ?? ''}`;
+    const convId = await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lock}))`);
+      const existing = (
+        await tx
+          .select({ id: conversation.id })
+          .from(conversation)
+          .where(
+            and(
+              eq(conversation.vendorId, shop.id),
+              eq(conversation.buyerUserId, user.id),
+              productId ? eq(conversation.productId, productId) : isNull(conversation.productId),
+            ),
+          )
+          .limit(1)
+      )[0];
+      if (existing) return existing.id;
+      const newId = randomUUID();
+      await tx.insert(conversation).values({
+        id: newId,
         vendorId: shop.id,
         buyerUserId: user.id,
         productId,
@@ -162,7 +165,8 @@ export class MessagingService {
         lastMessageAt: new Date(),
         buyerLastReadAt: new Date(),
       });
-    }
+      return newId;
+    });
     await this.post(convId, user.id, body, { isBuyer: true, vendorId: shop.id });
     return { id: convId };
   }
