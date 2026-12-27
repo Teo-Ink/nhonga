@@ -358,13 +358,14 @@ module "api" {
     # The scheduled jobs task runs the periodic jobs, not the api (ARC-02).
     JOBS_IN_API = "false"
 
+    # Each code is paid from a prepaid credit: a low ceiling is enough here.
+    OTP_MAX_GLOBAL_HOUR = "40"
+
     # Retention periods of the privacy policy, in days; 0 or unset keeps the
     # records for ever (PRIV-01). Sign-in codes and sessions that have already
     # expired are technical records. RETAIN_MESSAGES_DAYS stays unset until the
     # policy states a period for conversations.
     RETAIN_OTP_DAYS     = "30"
-    # Each code is paid from a prepaid credit: a low ceiling is enough here.
-    OTP_MAX_GLOBAL_HOUR = "40"
     RETAIN_SESSION_DAYS = "30"
 
     # Read only in live mode. PaySuite is the gateway (PAY-12); PawaPay stays
