@@ -64,3 +64,36 @@ AUD-63: as fotos de fora não passavam pela verificação de fotos.
 6. Teste fechado na Google Play, com 12 pessoas durante 14 dias.
 7. App para iPhone na App Store.
 8. Parecer do advogado e registo no INTIC.
+
+---
+
+## Segunda passagem, a 27 de Dezembro à tarde
+
+Código: `main` em `6b855f6` (até ao pedido 217, códigos por SMS). Nota global
+**86,4 %**. Recomendação: **ainda não** ligar a produção.
+
+| Verificação                       | Resultado                                             |
+| --------------------------------- | ----------------------------------------------------- |
+| Testes unitários, com Redis       | 745 passam (150 partilhados, 78 site, 517 API)        |
+| Rotas da API sem sessão, staging  | 138 de 138: nenhum erro 5xx, nenhuma fuga de detalhes |
+| Rotas da equipa sem sessão        | Todas respondem 404                                   |
+| Tempo de resposta nessas sondas   | Mediana 82 ms, percentil 95 195 ms                    |
+| Vulnerabilidades (site, API, app) | 0                                                     |
+
+| ID     | Gravidade | O que é                                                                                     |
+| ------ | --------- | ------------------------------------------------------------------------------------------- |
+| AUD-66 | Média     | Dois toques ao mesmo tempo abriam duas lojas, duas conversas, ou passavam o limite do plano |
+
+Corrigido: a loja, a conversa e a publicação têm agora um pedido de cada vez. O
+anúncio e o preço gravam-se juntos, por isso uma falha a meio não deixa um
+anúncio sem preço. Os três testes falhavam no código antigo.
+
+| Área        | 27 Dez, manhã | 27 Dez, tarde | Porquê                                    |
+| ----------- | ------------- | ------------- | ----------------------------------------- |
+| Dados       | 94            | 95            | AUD-66                                    |
+| Funcional   | 81            | 84            | Entrada com o número por SMS (AUTH-14)    |
+| Integrações | 76            | 80            | MozeSMS ligada; falta confirmar a entrega |
+
+O WhatsApp sai da lista do que falta. Entram dois pontos: confirmar a entrega do
+SMS nas três redes, e preencher os segredos de produção que ainda estão por
+definir.
