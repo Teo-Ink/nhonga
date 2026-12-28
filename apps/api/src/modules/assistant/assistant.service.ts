@@ -78,7 +78,6 @@ Responde SÓ com JSON válido, sem texto à volta, no formato:
 const CATEGORY_SLUGS = [
   'viaturas',
   'imoveis',
-  'empregos',
   'servicos',
   'eventos',
   'moda',

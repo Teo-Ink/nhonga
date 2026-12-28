@@ -73,6 +73,9 @@ const nextConfig = {
       // Selling starts by publishing an ad (OLX-style); the shop is created
       // with the first listing. The old multi-step onboarding saved nothing.
       { source: '/vender/comecar', destination: '/vender/novo', permanent: false },
+      // Jobs left Nhonga on 28 Dec 2026 (owner's decision, CAT-01); old links
+      // land on the search.
+      { source: '/categoria/empregos', destination: '/pesquisa', permanent: false },
       // Outside demo mode, promotions and "Loja Pro" are bought from the wallet
       // on the seller dashboard; these older pages used simulated payments.
       ...(isDemo

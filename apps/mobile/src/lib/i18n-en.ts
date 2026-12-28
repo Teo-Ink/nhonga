@@ -184,7 +184,6 @@ export const EN: Readonly<Record<string, string>> = {
   Eliminar: 'Delete',
   'Eliminar a conta': 'Delete the account',
   'Eliminar a minha conta': 'Delete my account',
-  Empregos: 'Jobs',
   'Encontre perto de si': 'Find things near you',
   'Encontre-se num local público e verifique o produto antes de pagar. Nunca envie dinheiro adiantado nem partilhe códigos ou PIN.':
     'Meet in a public place and check the item before paying. Never send money in advance or share codes or PINs.',
@@ -415,7 +414,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Pague só depois de ver o produto, num lugar público. Nunca partilhe códigos, PIN ou senhas.':
     'Pay only after seeing the item, in a public place. Never share codes, PINs or passwords.',
   'Para comprar': 'For buyers',
-  'Para empregos e serviços as fotos são opcionais.': 'For jobs and services, photos are optional.',
+  'Para serviços as fotos são opcionais.': 'For services, photos are optional.',
   'Para enviar uma mensagem, entre com o seu número.':
     'To send a message, sign in with your number.',
   'Para quem compra e para quem vende.': 'For buyers and for sellers.',

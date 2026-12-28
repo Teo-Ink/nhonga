@@ -90,7 +90,6 @@ const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ['portatil', 'laptop', 'computador', 'notebook', 'pc'],
   ['televisor', 'televisao', 'tv', 'television'],
   ['frigorifico', 'geleira', 'congelador', 'fridge', 'freezer'],
-  ['emprego', 'vaga', 'trabalho', 'job', 'empregos', 'jobs', 'recrutamento'],
   ['servico', 'servicos', 'service', 'services'],
   ['evento', 'eventos', 'festa', 'concerto', 'bilhete', 'event', 'ticket'],
   ['roupa', 'vestuario', 'moda', 'clothes', 'fashion'],
@@ -205,7 +204,7 @@ const FIELD_WEIGHTS: ReadonlyArray<[keyof ScoringFields, number]> = [
  * Relevance score: for each query token, the weight of the best field it hits,
  * plus a bonus when the literal token is in the title. A synonym hit counts
  * fully on the category (that is what synonyms are for: "carro" → Viaturas)
- * but only half elsewhere, so a job titled "Heavy-vehicle driver" does not
+ * but only half elsewhere, so a service titled "Heavy-vehicle driver" does not
  * outrank actual cars for "carro".
  */
 export function scoreListing(tokens: readonly string[], f: ScoringFields): number {

@@ -72,13 +72,12 @@ test('the first step with something missing is found, and named in words', () =>
   assert.match(stepProblem(4, filled, true), /loja/);
 });
 
-test('jobs and services need no photo; only goods have a condition', () => {
-  assert.equal(needsPhotos('empregos'), false);
+test('services need no photo; only goods have a condition', () => {
   assert.equal(needsPhotos('servicos'), false);
   assert.equal(needsPhotos('viaturas'), true);
   assert.equal(hasCondition('viaturas'), true);
   assert.equal(hasCondition('imoveis'), false);
-  assert.equal(hasCondition('empregos'), false);
+  assert.equal(hasCondition('servicos'), false);
   assert.equal(hasCondition(''), false);
 });
 
@@ -114,8 +113,8 @@ test('the shop name goes only on a first listing; a condition only where it appl
   assert.equal(first.shopName, 'Loja da Ana');
   const later = buildListing({ ...filled, shopName: 'Loja da Ana' }, [], false);
   assert.equal('shopName' in later, false);
-  const job = buildListing({ ...filled, category: 'empregos', condition: 'Novo' }, [], false);
-  assert.equal('Estado' in job.attributes, false);
+  const service = buildListing({ ...filled, category: 'servicos', condition: 'Novo' }, [], false);
+  assert.equal('Estado' in service.attributes, false);
 });
 
 test('cents are whole numbers', () => {

@@ -515,7 +515,7 @@ export default function PublishScreen() {
                 </View>
               ))}
             </View>
-            <Text style={styles.hint}>{t('Para empregos e serviços as fotos são opcionais.')}</Text>
+            <Text style={styles.hint}>{t('Para serviços as fotos são opcionais.')}</Text>
           </>
         ) : null}
 

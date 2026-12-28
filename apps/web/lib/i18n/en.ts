@@ -5,7 +5,7 @@ import type { Dictionary } from './pt';
 const enBase: Dictionary = {
   common: {
     brand: 'Nhonga',
-    search_placeholder: 'Search cars, homes, jobs…',
+    search_placeholder: 'Search cars, homes, phones…',
     search_voice: 'Search by voice',
     search_image: 'Search by image',
     search_listening: 'Listening… say what you are looking for.',
@@ -171,7 +171,7 @@ const enBase: Dictionary = {
     app_note: 'The mobile apps are in development — for now, use Nhonga in your browser.',
     app_screen_tag: "Mozambique's marketplace",
     search_title: 'Find everything you need in Mozambique',
-    search_sub: 'Vehicles, property, jobs, services and much more — from local sellers.',
+    search_sub: 'Vehicles, property, phones, services and much more — from local sellers.',
     ai_mode: 'AI Mode',
     ai_all: 'Listings',
     ai_placeholder: 'Describe what you want, with place and price if you like…',
@@ -263,14 +263,6 @@ const enBase: Dictionary = {
           t: 'Beware of deposits',
           d: 'Never pay a deposit without visiting and confirming everything.',
         },
-      ],
-      empregos: [
-        { t: 'Applying is free', d: 'A legitimate job never asks for money to apply.' },
-        {
-          t: 'Verify the employer',
-          d: 'Check the company and the role before sharing personal data.',
-        },
-        { t: 'Beware easy offers', d: 'Be wary of high pay with no interview or requirements.' },
       ],
       servicos: [
         {
@@ -417,7 +409,6 @@ const enBase: Dictionary = {
     telemoveis: 'Phones',
     viaturas: 'Vehicles',
     imoveis: 'Property',
-    empregos: 'Jobs',
     servicos: 'Services',
     eventos: 'Events',
     compra_vendas: 'For Sale',
@@ -638,7 +629,7 @@ const enBase: Dictionary = {
     s4_name: 'Contact and publish',
     s1_label: 'Listing photos',
     s1_hint: 'Listings with photos get more contacts. Add up to 8; the first is the cover.',
-    s1_optional: 'Photos are optional for jobs and services.',
+    s1_optional: 'Photos are optional for services.',
     step_next: 'Continue',
     step_back: 'Back',
     step_skip: 'Continue without photos',
@@ -861,8 +852,6 @@ const enBase: Dictionary = {
         'Safety tip: check the vehicle’s documents and meet in a public place. Never pay without seeing the vehicle or share codes or PINs.',
       imoveis:
         'Safety tip: visit the property and confirm the paperwork before paying. Never transfer a deposit without viewing it or share codes or PINs.',
-      empregos:
-        'Safety tip: never pay to apply, and never share bank details, codes or PINs. Be wary of offers that seem too good to be true.',
       servicos:
         'Safety tip: agree the price up front, prefer paying after the work, and meet in a public place. Never share codes or PINs.',
       eventos:
@@ -871,8 +860,6 @@ const enBase: Dictionary = {
     wa_message: 'Hello, I saw your listing on Nhonga: {title}, {price}. Is it still available?',
     share_wa: 'Share on WhatsApp',
     share_wa_text: 'Check out this listing on Nhonga: “{title}” — {price}.',
-    cta_apply: 'Apply on WhatsApp',
-    wa_apply: 'Hi! I saw the “{title}” job on Nhonga and would like to apply.',
     cta_quote: 'Request a quote on WhatsApp',
     wa_quote: 'Hi! I saw the “{title}” service on Nhonga and would like a quote.',
     show_number: 'Show number',
@@ -912,7 +899,7 @@ const enBase: Dictionary = {
     why_reach: 'Local audience',
     why_reach_desc: 'Buyers and sellers across Mozambique, every day.',
     why_targeting: 'The right place',
-    why_targeting_desc: 'Pick the category — Vehicles, Property, Jobs and more.',
+    why_targeting_desc: 'Pick the category — Vehicles, Property, Phones and more.',
     why_formats: 'Several formats',
     why_formats_desc: 'Top banner, in-list feature or side space.',
     formats_title: 'Available spaces',
@@ -1142,7 +1129,7 @@ const enBase: Dictionary = {
     google_short: 'Google',
     facebook_short: 'Facebook',
     phone_ok: 'Valid {op} number',
-    tags: ['Cars', 'Homes and rooms', 'Phones', 'Jobs', 'Services'],
+    tags: ['Cars', 'Homes and rooms', 'Phones', 'Fashion', 'Services'],
     apps_title: 'Take Nhonga with you',
     apps_alt_ios: 'Download on the App Store',
     apps_alt_android: 'Get it on Google Play',

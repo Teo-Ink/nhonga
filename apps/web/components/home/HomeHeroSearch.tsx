@@ -7,7 +7,7 @@ import { SearchBox } from '../search/SearchBox';
 // Fiverr-structured hero (Nhonga's own brand, no Fiverr assets/colours/copy): a
 // bold headline, one prominent centred search, and "Popular:" quick links. The
 // search is a plain GET form → /pesquisa, so it needs no client JS.
-const POPULAR = ['viaturas', 'imoveis', 'empregos', 'servicos', 'telemoveis', 'eventos'] as const;
+const POPULAR = ['viaturas', 'imoveis', 'servicos', 'telemoveis', 'eventos'] as const;
 
 export function HomeHeroSearch({
   t,

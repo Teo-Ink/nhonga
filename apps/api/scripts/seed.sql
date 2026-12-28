@@ -246,34 +246,24 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000105', 'a0000000-0000-4000-8000-000000000105', '/ph?c=servicos&t=Canalizador', 640, 480, 'Canalizador', 0),
   ('e0000000-0000-4000-8000-000000000106', 'a0000000-0000-4000-8000-000000000106', '/ph?c=servicos&t=Aulas%20Ingles', 640, 480, 'Aulas de inglês', 0);
 
--- ── Empregos (jobs, integrated vertical) + Eventos (substitutes Pets) ──
+-- ── Eventos (substitutes Pets) ──
 INSERT INTO category (id, slug, name_pt, name_en, level, sort_order) VALUES
-  ('c0000000-0000-4000-8000-000000000010', 'empregos', 'Empregos', 'Jobs', 1, 10),
   ('c0000000-0000-4000-8000-000000000011', 'eventos', 'Eventos', 'Events', 1, 11);
 
 INSERT INTO category_attribute (id, category_id, key, label_pt, label_en, data_type, options, is_variant_axis, is_filterable, is_required, sort_order) VALUES
-  ('f0000000-0000-4000-8000-000000000031', 'c0000000-0000-4000-8000-000000000010', 'tipo_contrato', 'Tipo de contrato', 'Contract type', 'enum', '["Tempo inteiro","Meio período","Freelance","Estágio","Temporário"]', false, true, true, 1),
-  ('f0000000-0000-4000-8000-000000000032', 'c0000000-0000-4000-8000-000000000010', 'area', 'Área', 'Sector', 'enum', '["Vendas","Administração","TI","Construção","Saúde","Educação","Restauração","Transporte","Outra"]', false, true, true, 2),
-  ('f0000000-0000-4000-8000-000000000033', 'c0000000-0000-4000-8000-000000000010', 'local', 'Local', 'Location', 'text', NULL, false, true, false, 3),
   ('f0000000-0000-4000-8000-000000000041', 'c0000000-0000-4000-8000-000000000011', 'tipo', 'Tipo', 'Type', 'enum', '["Concerto","Festa","Conferência","Desporto","Feira","Casamento","Bilhetes","Outro"]', false, true, true, 1),
   ('f0000000-0000-4000-8000-000000000043', 'c0000000-0000-4000-8000-000000000011', 'data', 'Data', 'Date', 'text', NULL, false, true, false, 2),
   ('f0000000-0000-4000-8000-000000000042', 'c0000000-0000-4000-8000-000000000011', 'zona', 'Zona', 'Area', 'text', NULL, false, true, false, 3);
 
 INSERT INTO product (id, vendor_id, category_id, slug, title_pt, title_en, description_pt, attributes, status, weight_grams, rating_avg, rating_count, published_at) VALUES
-  ('a0000000-0000-4000-8000-000000000107', '11111111-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000010', 'programador-web-maputo', 'Programador Web (Maputo)', 'Web Developer (Maputo)', 'Vaga para programador web júnior/pleno. React e Node.js. Contrato a tempo inteiro. Envie o seu CV pelo contacto.', '{"tipo_contrato":"Tempo inteiro","area":"TI","local":"Maputo Cidade"}', 'active', NULL, NULL, 0, now() - interval '1 days'),
-  ('a0000000-0000-4000-8000-000000000108', '11111111-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000010', 'empregada-domestica-matola', 'Empregada doméstica (Matola)', 'Domestic worker (Matola)', 'Procura-se empregada doméstica com experiência e referências. Meio período, bairro da Matola.', '{"tipo_contrato":"Meio período","area":"Outra","local":"Matola"}', 'active', NULL, NULL, 0, now() - interval '4 days'),
   ('a0000000-0000-4000-8000-000000000109', '11111111-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000011', 'bilhetes-marrabenta', 'Bilhetes — Festival de Marrabenta', 'Tickets — Marrabenta Festival', 'Bilhetes para o Festival de Marrabenta. Entrada geral, lote limitado. Levantamento combinado.', '{"tipo":"Concerto","data":"2026-10-18","zona":"Maputo Cidade"}', 'active', NULL, NULL, 0, now() - interval '2 days'),
   ('a0000000-0000-4000-8000-000000000110', '11111111-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000011', 'dj-som-eventos', 'DJ e som para eventos', 'DJ and sound for events', 'Serviço de DJ, som e iluminação para festas, casamentos e conferências. Orçamento à medida.', '{"tipo":"Casamento","data":"A combinar","zona":"Matola"}', 'active', NULL, NULL, 0, now() - interval '7 days');
 
 INSERT INTO product_variant (id, product_id, sku, options, price_cents, compare_at_cents, stock_quantity, is_active) VALUES
-  ('b0000000-0000-4000-8000-000000000207', 'a0000000-0000-4000-8000-000000000107', 'EMP-107', '{}', 4500000, NULL, 1, true),
-  ('b0000000-0000-4000-8000-000000000208', 'a0000000-0000-4000-8000-000000000108', 'EMP-108', '{}', 800000, NULL, 1, true),
   ('b0000000-0000-4000-8000-000000000209', 'a0000000-0000-4000-8000-000000000109', 'EVT-109', '{}', 150000, NULL, 1, true),
   ('b0000000-0000-4000-8000-000000000210', 'a0000000-0000-4000-8000-000000000110', 'EVT-110', '{}', 800000, NULL, 1, true);
 
 INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort_order) VALUES
-  ('e0000000-0000-4000-8000-000000000107', 'a0000000-0000-4000-8000-000000000107', '/ph?c=empregos&t=Programador', 640, 480, 'Vaga de programador', 0),
-  ('e0000000-0000-4000-8000-000000000108', 'a0000000-0000-4000-8000-000000000108', '/ph?c=empregos&t=Domestica', 640, 480, 'Vaga doméstica', 0),
   ('e0000000-0000-4000-8000-000000000109', 'a0000000-0000-4000-8000-000000000109', '/ph?c=eventos&t=Marrabenta', 640, 480, 'Bilhetes de evento', 0),
   ('e0000000-0000-4000-8000-000000000110', 'a0000000-0000-4000-8000-000000000110', '/ph?c=eventos&t=DJ', 640, 480, 'DJ e som', 0);
 
@@ -317,9 +307,7 @@ UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/6011/59826590
 UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/4076/4946114680_d1f08b637f_b.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 'bilhetes-marrabenta';
 UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/65535/49927055648_79e8263b8e_b.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 'canalizador-24h';
 UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/3167/2413600547_8f3670b933_b.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 'dj-som-eventos';
-UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/2832/13243754323_6ed69e4fe5_b.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 'empregada-domestica-matola';
 UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/8231/8546321749_6031438d3a_b.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 'honda-fit-2014';
-UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/3923/15204215650_f6cf50d027_b.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 'programador-web-maputo';
 UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/2151/2107624809_18f59fe877_b.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 't3-arrendar-sommerschield';
 UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/2858/8751769199_6f4816d2b2_b.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 'terreno-matola';
 UPDATE product_image i SET s3_key = 'https://live.staticflickr.com/3817/14093903229_1836fcc2d5.jpg' FROM product p WHERE i.product_id = p.id AND p.slug = 'toyota-corolla-2016';
@@ -328,7 +316,7 @@ UPDATE ad_campaign SET image_url = 'https://live.staticflickr.com/951/4237378443
 
 
 -- ── More sample listings across the verticals (fuller marketplace) ──
--- 15 extra classifieds ads (viaturas, imóveis, empregos, serviços, eventos),
+-- 12 extra classifieds ads (viaturas, imóveis, serviços, eventos),
 -- each with a real CC-licensed photo (Openverse/Flickr). Prices in cents of MT.
 INSERT INTO product (id, vendor_id, category_id, slug, title_pt, title_en, description_pt, attributes, status, weight_grams, rating_avg, rating_count, published_at) VALUES
   -- Viaturas (c007)
@@ -339,10 +327,6 @@ INSERT INTO product (id, vendor_id, category_id, slug, title_pt, title_en, descr
   ('a0000000-0000-4000-8000-000000000204', '11111111-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000008', 't2-polana-arrendar', 'T2 para arrendar na Polana', 'T2 for rent in Polana', 'Apartamento T2 com varanda, cozinha equipada e água quente. Condomínio com segurança 24h. Renda mensal.', '{"negocio":"Arrendar","quartos":"2","area":"90"}', 'active', NULL, NULL, 0, now() - interval '1 days'),
   ('a0000000-0000-4000-8000-000000000205', '11111111-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000008', 'vivenda-t4-matola', 'Vivenda T4 na Matola', 'T4 villa in Matola', 'Vivenda T4 com quintal, garagem para 2 carros e dependência. Bairro tranquilo, perto de escolas.', '{"negocio":"Venda","quartos":"4","area":"300"}', 'active', NULL, NULL, 0, now() - interval '6 days'),
   ('a0000000-0000-4000-8000-000000000206', '11111111-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000008', 'loja-baixa-trespasse', 'Loja para trespasse na Baixa', 'Shop for lease transfer downtown', 'Trespasse de loja com montra na Baixa de Maputo. Boa localização, muito movimento. Contrato transferível.', '{"negocio":"Venda","area":"120"}', 'active', NULL, NULL, 0, now() - interval '3 days'),
-  -- Empregos (c010)
-  ('a0000000-0000-4000-8000-000000000207', '11111111-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000010', 'motorista-pesados-maputo', 'Motorista de pesados (Maputo)', 'Heavy-vehicle driver (Maputo)', 'Empresa de transportes procura motorista de pesados com carta pesada e experiência. Contrato a tempo inteiro.', '{"tipo_contrato":"Tempo inteiro","area":"Transporte","local":"Maputo Cidade"}', 'active', NULL, NULL, 0, now() - interval '12 hours'),
-  ('a0000000-0000-4000-8000-000000000208', '11111111-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000010', 'rececionista-hotel-beira', 'Rececionista de hotel (Beira)', 'Hotel receptionist (Beira)', 'Hotel na Beira procura rececionista com boa apresentação e inglês. Turnos rotativos, tempo inteiro.', '{"tipo_contrato":"Tempo inteiro","area":"Restauração","local":"Beira"}', 'active', NULL, NULL, 0, now() - interval '3 days'),
-  ('a0000000-0000-4000-8000-000000000209', '11111111-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000010', 'tecnico-electricidade-matola', 'Técnico de electricidade (Matola)', 'Electrical technician (Matola)', 'Vaga para técnico de electricidade com experiência em instalações prediais. Contrato a tempo inteiro.', '{"tipo_contrato":"Tempo inteiro","area":"Construção","local":"Matola"}', 'active', NULL, NULL, 0, now() - interval '5 days'),
   -- Serviços (c009)
   ('a0000000-0000-4000-8000-000000000210', '11111111-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000009', 'eletricista-residencial', 'Eletricista residencial', 'Residential electrician', 'Instalações e reparações eléctricas ao domicílio. Quadros, tomadas, iluminação. Orçamento grátis.', '{"categoria_servico":"Eletricidade","zona":"Maputo Cidade"}', 'active', NULL, NULL, 0, now() - interval '2 days'),
   ('a0000000-0000-4000-8000-000000000211', '11111111-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000009', 'reparacao-frigorificos', 'Reparação de frigoríficos e ACs', 'Fridge & AC repair', 'Reparo de frigoríficos, arcas e ar condicionado ao domicílio. Recarga de gás e peças. Atendimento rápido.', '{"categoria_servico":"Reparação","zona":"Matola"}', 'active', NULL, NULL, 0, now() - interval '5 days'),
@@ -359,9 +343,6 @@ INSERT INTO product_variant (id, product_id, sku, options, price_cents, compare_
   ('b0000000-0000-4000-8000-000000000304', 'a0000000-0000-4000-8000-000000000204', 'IMO-204', '{}', 4500000, NULL, 1, true),
   ('b0000000-0000-4000-8000-000000000305', 'a0000000-0000-4000-8000-000000000205', 'IMO-205', '{}', 850000000, NULL, 1, true),
   ('b0000000-0000-4000-8000-000000000306', 'a0000000-0000-4000-8000-000000000206', 'IMO-206', '{}', 95000000, NULL, 1, true),
-  ('b0000000-0000-4000-8000-000000000307', 'a0000000-0000-4000-8000-000000000207', 'EMP-207', '{}', 2500000, NULL, 1, true),
-  ('b0000000-0000-4000-8000-000000000308', 'a0000000-0000-4000-8000-000000000208', 'EMP-208', '{}', 2200000, NULL, 1, true),
-  ('b0000000-0000-4000-8000-000000000309', 'a0000000-0000-4000-8000-000000000209', 'EMP-209', '{}', 3000000, NULL, 1, true),
   ('b0000000-0000-4000-8000-000000000310', 'a0000000-0000-4000-8000-000000000210', 'SER-210', '{}', 150000, NULL, 1, true),
   ('b0000000-0000-4000-8000-000000000311', 'a0000000-0000-4000-8000-000000000211', 'SER-211', '{}', 100000, NULL, 1, true),
   ('b0000000-0000-4000-8000-000000000312', 'a0000000-0000-4000-8000-000000000212', 'SER-212', '{}', 500000, NULL, 1, true),
@@ -376,9 +357,6 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000204', 'a0000000-0000-4000-8000-000000000204', 'https://live.staticflickr.com/5582/15291722925_b8fb636a5c_b.jpg', 1024, 768, 'Apartamento T2', 0),
   ('e0000000-0000-4000-8000-000000000205', 'a0000000-0000-4000-8000-000000000205', 'https://live.staticflickr.com/3131/3128754928_17f1181e02_b.jpg', 1024, 768, 'Vivenda T4', 0),
   ('e0000000-0000-4000-8000-000000000206', 'a0000000-0000-4000-8000-000000000206', 'https://live.staticflickr.com/4134/4918836141_5a31eeb48c_b.jpg', 1024, 768, 'Loja na Baixa', 0),
-  ('e0000000-0000-4000-8000-000000000207', 'a0000000-0000-4000-8000-000000000207', 'https://live.staticflickr.com/2132/2225709482_c8ed3374c9_b.jpg', 1024, 768, 'Motorista de pesados', 0),
-  ('e0000000-0000-4000-8000-000000000208', 'a0000000-0000-4000-8000-000000000208', 'https://live.staticflickr.com/7420/11059593346_7f3c1fb233_b.jpg', 1024, 768, 'Rececionista de hotel', 0),
-  ('e0000000-0000-4000-8000-000000000209', 'a0000000-0000-4000-8000-000000000209', 'https://live.staticflickr.com/1215/5106374474_7f6785eb85_b.jpg', 1024, 768, 'Técnico de electricidade', 0),
   ('e0000000-0000-4000-8000-000000000210', 'a0000000-0000-4000-8000-000000000210', 'https://live.staticflickr.com/3266/3148848829_4dd6a49d73_b.jpg', 1024, 768, 'Eletricista', 0),
   ('e0000000-0000-4000-8000-000000000211', 'a0000000-0000-4000-8000-000000000211', 'https://live.staticflickr.com/4133/5024682259_9d3da85376_b.jpg', 1024, 768, 'Reparação de frigoríficos', 0),
   ('e0000000-0000-4000-8000-000000000212', 'a0000000-0000-4000-8000-000000000212', 'https://live.staticflickr.com/4101/4759829140_9f8c9c354c_b.jpg', 1024, 768, 'Fotógrafo', 0),

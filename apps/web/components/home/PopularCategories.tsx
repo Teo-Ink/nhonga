@@ -8,7 +8,6 @@ import { Slider } from './Slider';
 const CATS: { slug: string; img: string }[] = [
   { slug: 'viaturas', img: 'https://live.staticflickr.com/5143/5683808753_0e49002a81_b.jpg' },
   { slug: 'imoveis', img: 'https://live.staticflickr.com/3902/14996764996_39a7914b96_b.jpg' },
-  { slug: 'empregos', img: 'https://live.staticflickr.com/7351/14090438714_33bec862fe_b.jpg' },
   { slug: 'servicos', img: 'https://live.staticflickr.com/65535/49917512766_29320e5ecd_b.jpg' },
   { slug: 'eventos', img: 'https://live.staticflickr.com/6024/5936990979_d791b0b530_b.jpg' },
   { slug: 'telemoveis', img: 'https://live.staticflickr.com/3200/2736563610_d172046032_b.jpg' },

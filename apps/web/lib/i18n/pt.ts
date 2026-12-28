@@ -5,7 +5,7 @@ import { CLASSIFIEDS_PT, withListingCopy } from './classifieds';
 const ptBase = {
   common: {
     brand: 'Nhonga',
-    search_placeholder: 'Pesquisar carros, casas, empregos…',
+    search_placeholder: 'Pesquisar carros, casas, telemóveis…',
     search_voice: 'Pesquisar por voz',
     search_image: 'Pesquisar por imagem',
     search_listening: 'A ouvir… diga o que procura.',
@@ -171,7 +171,7 @@ const ptBase = {
     app_note: 'As apps móveis estão em desenvolvimento — por agora, use o Nhonga no navegador.',
     app_screen_tag: 'Mercado de Moçambique',
     search_title: 'Encontre tudo o que precisa em Moçambique',
-    search_sub: 'Viaturas, imóveis, empregos, serviços e muito mais — de vendedores locais.',
+    search_sub: 'Viaturas, imóveis, telemóveis, serviços e muito mais — de vendedores locais.',
     ai_mode: 'Modo IA',
     ai_all: 'Anúncios',
     ai_placeholder: 'Descreva o que procura, com local e preço se quiser…',
@@ -269,20 +269,6 @@ const ptBase = {
           d: 'Verifique o DUAT/título e a identidade do proprietário.',
         },
         { t: 'Cuidado com sinais', d: 'Nunca pague sinal ou caução sem visitar e confirmar tudo.' },
-      ],
-      empregos: [
-        {
-          t: 'Candidatura gratuita',
-          d: 'Uma vaga legítima nunca pede dinheiro para se candidatar.',
-        },
-        {
-          t: 'Confirme a empresa',
-          d: 'Verifique a empresa e a vaga antes de partilhar dados pessoais.',
-        },
-        {
-          t: 'Desconfie de ofertas fáceis',
-          d: 'Cuidado com salários altos sem entrevista ou requisitos.',
-        },
       ],
       servicos: [
         {
@@ -437,7 +423,6 @@ const ptBase = {
     telemoveis: 'Telemóveis',
     viaturas: 'Viaturas',
     imoveis: 'Imóveis',
-    empregos: 'Empregos',
     servicos: 'Serviços',
     eventos: 'Eventos',
     compra_vendas: 'Compra e venda',
@@ -662,7 +647,7 @@ const ptBase = {
     s1_label: 'Fotos do anúncio',
     s1_hint:
       'Anúncios com fotos recebem mais contactos. Pode adicionar até 8; a primeira é a capa.',
-    s1_optional: 'Para empregos e serviços as fotos são opcionais.',
+    s1_optional: 'Para serviços as fotos são opcionais.',
     step_next: 'Continuar',
     step_back: 'Voltar',
     step_skip: 'Continuar sem fotos',
@@ -886,8 +871,6 @@ const ptBase = {
         'Dica de segurança: verifique os documentos da viatura e encontre-se num local público. Nunca pague sem ver o veículo nem partilhe códigos ou PIN.',
       imoveis:
         'Dica de segurança: visite o imóvel e confirme a documentação antes de pagar. Nunca transfira sinal ou caução sem ver o imóvel nem partilhe códigos ou PIN.',
-      empregos:
-        'Dica de segurança: nunca pague para se candidatar nem partilhe dados bancários, códigos ou PIN. Desconfie de ofertas boas demais.',
       servicos:
         'Dica de segurança: combine o preço à partida, prefira pagar após o serviço e encontre-se num local público. Nunca partilhe códigos ou PIN.',
       eventos:
@@ -896,8 +879,6 @@ const ptBase = {
     wa_message: 'Olá, vi o seu anúncio no Nhonga: {title}, {price}. Ainda está disponível?',
     share_wa: 'Partilhar no WhatsApp',
     share_wa_text: 'Veja este anúncio no Nhonga: «{title}» — {price}.',
-    cta_apply: 'Candidatar-me pelo WhatsApp',
-    wa_apply: 'Olá! Vi a vaga «{title}» no Nhonga e gostaria de me candidatar.',
     cta_quote: 'Pedir orçamento pelo WhatsApp',
     wa_quote: 'Olá! Vi o serviço «{title}» no Nhonga e gostaria de um orçamento.',
     show_number: 'Ver número',
@@ -940,7 +921,7 @@ const ptBase = {
     why_reach: 'Público local',
     why_reach_desc: 'Compradores e vendedores em todo o Moçambique, todos os dias.',
     why_targeting: 'No sítio certo',
-    why_targeting_desc: 'Escolha a categoria — Viaturas, Imóveis, Empregos e muito mais.',
+    why_targeting_desc: 'Escolha a categoria — Viaturas, Imóveis, Telemóveis e muito mais.',
     why_formats: 'Vários formatos',
     why_formats_desc: 'Banner de topo, destaque na lista ou espaço lateral.',
     formats_title: 'Espaços disponíveis',
@@ -1173,7 +1154,7 @@ const ptBase = {
     google_short: 'Google',
     facebook_short: 'Facebook',
     phone_ok: 'Número {op} válido',
-    tags: ['Carros', 'Casas e quartos', 'Telemóveis', 'Emprego', 'Serviços'],
+    tags: ['Carros', 'Casas e quartos', 'Telemóveis', 'Moda', 'Serviços'],
     apps_title: 'Leve o Nhonga no telemóvel',
     apps_alt_ios: 'Descarregar na App Store',
     apps_alt_android: 'Obter no Google Play',

@@ -7,7 +7,7 @@ import { IconCheck, IconShield, IconWallet } from '../icons';
 // DESIGN-03 (marketplace-style landing, Nhonga's own brand and words): a
 // soft band with scope tabs, one large bordered search, and a row of three
 // promises. Replaces the video hero while the experiment is on.
-const TABS = ['viaturas', 'imoveis', 'empregos', 'servicos'] as const;
+const TABS = ['viaturas', 'imoveis', 'telemoveis', 'servicos'] as const;
 
 export function SourcingHero({
   t,

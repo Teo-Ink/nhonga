@@ -3,7 +3,6 @@ import type { Dictionary } from '../../lib/i18n/index';
 import { DeckBanner, type BannerSlide } from './DeckBanner';
 import {
   IconBag,
-  IconBriefcase,
   IconCar,
   IconChevronDown,
   IconCup,
@@ -23,7 +22,6 @@ const CATS = [
   { slug: 'imoveis', Icon: IconHome },
   { slug: 'telemoveis', Icon: IconPhone },
   { slug: 'electronica', Icon: IconDevice },
-  { slug: 'empregos', Icon: IconBriefcase },
   { slug: 'servicos', Icon: IconTools },
   { slug: 'moda', Icon: IconShirt },
   { slug: 'casa', Icon: IconBag },

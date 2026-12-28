@@ -8,7 +8,6 @@ import { usePhotoLimit } from '../../../../../lib/use-photo-limit';
 const CATEGORY_KEYS = [
   'viaturas',
   'imoveis',
-  'empregos',
   'servicos',
   'eventos',
   'moda',

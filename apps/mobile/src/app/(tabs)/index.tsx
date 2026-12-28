@@ -52,7 +52,6 @@ const CATEGORIES = (): { slug: string; label: string; icon: IconName }[] => [
   { slug: '', label: t('Todos'), icon: 'apps-outline' },
   { slug: 'viaturas', label: t('Viaturas'), icon: 'car-sport-outline' },
   { slug: 'imoveis', label: t('Imóveis'), icon: 'home-outline' },
-  { slug: 'empregos', label: t('Empregos'), icon: 'briefcase-outline' },
   { slug: 'servicos', label: t('Serviços'), icon: 'construct-outline' },
   { slug: 'eventos', label: t('Eventos'), icon: 'ticket-outline' },
   { slug: 'moda', label: t('Moda'), icon: 'shirt-outline' },
