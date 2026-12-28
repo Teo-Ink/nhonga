@@ -63,7 +63,7 @@ export function HomeDeck({
       href: '/vender/novo',
       title: 'Tem algo para vender?',
       text: 'Publique grátis e chegue a compradores na sua província.',
-      cta: 'Anunciar grátis',
+      cta: 'Vender grátis',
     },
     {
       key: 'pro',

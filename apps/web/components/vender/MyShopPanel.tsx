@@ -1,4 +1,5 @@
 'use client';
+import { PurchasesTab } from '../purchases/PurchaseList';
 import { FounderOffer } from './FounderOffer';
 import { useEffect, useState } from 'react';
 import { useDict } from '../i18n/DictProvider';
@@ -275,6 +276,7 @@ export function MyShopPanel() {
         <a className="accttab" href="/vender/propostas">
           {dict.deals.menu_offers}
         </a>
+        <PurchasesTab />
         <a className="accttab" href="/vender/planos">
           {dash.tab_payments}
         </a>

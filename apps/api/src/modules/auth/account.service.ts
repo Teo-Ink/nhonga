@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
@@ -9,6 +9,7 @@ import { favorite } from '../../db/schema/favorites.js';
 import { address, appUser, refreshToken, userIdentity } from '../../db/schema/identity.js';
 import { conversation, message } from '../../db/schema/messaging.js';
 import { devicePushToken, notification, notificationPref } from '../../db/schema/notifications.js';
+import { protectedPurchase } from '../../db/schema/purchases.js';
 import { review } from '../../db/schema/reviews.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import { AuthService } from './auth.service.js';
@@ -37,6 +38,24 @@ export class AccountService {
   async deleteAccount(rawToken: string | null): Promise<{ ok: true }> {
     const me = await this.auth.me(rawToken);
     const now = new Date();
+
+    // Money held for a purchase needs both people until it is settled (BUY-01).
+    const open = await this.db
+      .select({ id: protectedPurchase.id })
+      .from(protectedPurchase)
+      .where(
+        and(
+          inArray(protectedPurchase.status, ['paid', 'shipped', 'delivered', 'disputed']),
+          sql`(${protectedPurchase.buyerUserId} = ${me.id} or ${protectedPurchase.vendorId} in
+            (select vendor_id from vendor_user where user_id = ${me.id}))`,
+        ),
+      )
+      .limit(1);
+    if (open.length > 0) {
+      throw new ConflictException(
+        'Tem uma Compra Protegida em curso. Elimine a conta quando ela terminar.',
+      );
+    }
 
     await this.db.transaction(async (tx) => {
       // Shops where this person is the only member close, and their listings
@@ -190,6 +209,17 @@ export class AccountService {
         })
         .from(orderTable)
         .where(eq(orderTable.userId, me.id)),
+      protectedPurchases: await this.db
+        .select({
+          reference: protectedPurchase.reference,
+          product: protectedPurchase.productTitle,
+          priceCents: protectedPurchase.priceCents,
+          status: protectedPurchase.status,
+          deliverTo: protectedPurchase.deliverTo,
+          createdAt: protectedPurchase.createdAt,
+        })
+        .from(protectedPurchase)
+        .where(eq(protectedPurchase.buyerUserId, me.id)),
     };
   }
 }

@@ -19,6 +19,10 @@ export function isUploadRoute(method: string | undefined, path: string): boolean
   if (method === 'POST' && p === '/assistant/listing-photo') return true;
   // GTM-07: the team uploads the advertiser's picture with the campaign.
   if (method === 'POST' && p === '/ads/admin') return true;
+  // BUY-01: proof photos of a purchase.
+  if (method === 'POST' && /^\/purchases\/[^/]+\/(ship|deliver|dispute|answer)$/.test(p))
+    return true;
+  if (method === 'POST' && /^\/purchases\/receive\/[^/]+$/.test(p)) return true;
   return false;
 }
 

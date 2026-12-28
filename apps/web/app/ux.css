@@ -2073,3 +2073,122 @@ body:has(.onb) main.container {
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
 }
+
+/* BUY-01: Compra Protegida */
+.protect,
+.purchase,
+.purchase__card,
+.proof {
+  display: grid;
+  gap: var(--space-3);
+}
+.protect {
+  margin: var(--space-3) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-md);
+}
+.protect__title {
+  margin: 0;
+  font-size: var(--text-md, 1rem);
+}
+.protect p,
+.purchase p,
+.protect__points {
+  margin: 0;
+}
+.protect__points {
+  padding-left: 1.2em;
+  font-size: var(--text-sm);
+}
+.protect__test {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.protect select,
+.purchase .offerbox__form select,
+.purchase textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.offerbox__form .protect__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.offerbox__form .protect__check input {
+  width: 20px;
+  min-height: 20px;
+  flex: none;
+}
+.protect__sum {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.protect__sum div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.protect__sum dd {
+  margin: 0;
+}
+.protect__total {
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  font-weight: 700;
+}
+.purchase {
+  max-width: 640px;
+}
+.purchase__head {
+  display: grid;
+  gap: var(--space-2);
+}
+.purchase__card {
+  padding: var(--space-4);
+}
+.purchase__card .card__title {
+  margin: 0;
+}
+.purchase__code {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+.proof__label {
+  font-size: var(--text-sm);
+}
+.proof__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--space-2);
+}
+.proof__list li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  font-size: var(--text-xs);
+}
+.proof__list img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}

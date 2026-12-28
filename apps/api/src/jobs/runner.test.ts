@@ -7,6 +7,7 @@ function deps(over: Partial<JobDeps> = {}): JobDeps & { calls: string[] } {
   return {
     calls,
     checkout: { sweepPending: async () => (calls.push('checkout'), 3) },
+    purchases: { sweep: async () => 0 },
     expiry: { expire: async (d) => (calls.push(`expiry:${d}`), 2) },
     reminders: { sweep: async () => (calls.push('reminders'), { ending: 1, ended: 0 }) },
     alerts: { runScheduled: async () => (calls.push('alerts'), { searches: 4, alerted: 1 }) },
@@ -33,14 +34,14 @@ describe('scheduled jobs runner (ARC-02)', () => {
     const results = await runJobs(JOB_NAMES, d, l, () => (t += 5));
     expect(d.calls).toEqual(['checkout', 'expiry:90', 'reminders', 'alerts', 'retention']);
     expect(results.map((r) => [r.job, r.ok, r.detail])).toEqual([
-      ['checkout-sweep', true, { checked: 3 }],
+      ['checkout-sweep', true, { checked: 3, purchases: 0 }],
       ['listing-expiry', true, { archived: 2 }],
       ['pro-reminders', true, { ending: 1, ended: 0 }],
       ['alerts', true, { searches: 4, alerted: 1 }],
       ['retention', true, { otp: 7, sessions: 2, conversations: 0 }],
     ]);
     expect(l.lines).toEqual([
-      'job_done job=checkout-sweep ms=5 checked=3',
+      'job_done job=checkout-sweep ms=5 checked=3 purchases=0',
       'job_done job=listing-expiry ms=5 archived=2',
       'job_done job=pro-reminders ms=5 ending=1 ended=0',
       'job_done job=alerts ms=5 searches=4 alerted=1',

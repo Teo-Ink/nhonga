@@ -17,7 +17,7 @@ type Labels = {
   count: (n: number, max: number) => string;
 };
 
-async function compress(file: File, maxDim = 1600, quality = 0.8): Promise<string> {
+export async function compress(file: File, maxDim = 1600, quality = 0.8): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => {

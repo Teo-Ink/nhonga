@@ -32,6 +32,7 @@ export function staffRoute(
     if (n === 1 && a === 'verification') return '/profile/admin/verification';
     if (n === 1 && a === 'alerts') return '/catalog/admin/alerts';
     if (n === 1 && a === 'messages') return '/conversations/admin/reports';
+    if (n === 1 && a === 'disputes') return '/purchases/admin/disputes';
     if (n === 1 && a === 'moderation') return `/moderation/admin/cases${qs(['status'])}`;
   }
   if (method === 'POST') {
@@ -43,6 +44,7 @@ export function staffRoute(
     if (n === 4 && a === 'payments' && c === 'refund' && path[3] === 'confirm') {
       return `/checkout/admin/${b}/refund/confirm`;
     }
+    if (n === 3 && a === 'disputes' && c === 'decide') return `/purchases/admin/${b}/decide`;
     if (n === 3 && a === 'campaigns' && c === 'end') return `/ads/admin/${b}/end`;
     if (n === 2 && a === 'verification') return `/profile/admin/verification/${b}`;
     if (n === 3 && a === 'shops' && (c === 'suspend' || c === 'restore')) {

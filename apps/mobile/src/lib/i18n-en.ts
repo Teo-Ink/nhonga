@@ -55,7 +55,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Alertas no telemóvel': 'Alerts on your phone',
   Alimentação: 'Food',
   'Alterações guardadas.': 'Changes saved.',
-  'Anunciar grátis': 'Post for free',
+  'Vender grátis': 'Sell for free',
   Anúncio: 'Listing',
   'Não foi possível guardar. Tente novamente.': 'Could not save. Please try again.',
   'Anúncio não alterado': 'Listing not changed',

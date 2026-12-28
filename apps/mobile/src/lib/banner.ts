@@ -16,7 +16,7 @@ export const SLIDES: readonly BannerSlide[] = [
     key: 'sell',
     title: 'Tem algo para vender?',
     text: 'Publique grátis e chegue a compradores na sua província.',
-    cta: 'Anunciar grátis',
+    cta: 'Vender grátis',
     href: '/publicar',
   },
   {

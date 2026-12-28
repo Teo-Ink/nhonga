@@ -97,6 +97,8 @@ export default defineConfig({
         CHECKOUT_MODE: 'mock',
         // MSG-WA: accept WhatsApp notices without calling Meta.
         WHATSAPP_MODE: 'mock',
+        // BUY-01: the whole flow with pretend money, as on staging.
+        PROTECTED_PURCHASE: 'simulated',
         OTP_RESEND_COOLDOWN_SECONDS: '1',
         OTP_MAX_GLOBAL_HOUR: '100000',
         // Many sign-ins from one address in a few minutes.

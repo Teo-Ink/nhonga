@@ -1,4 +1,5 @@
 'use client';
+import { Disputes } from './Disputes';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 // Staff console (SEC-02): complaints, payments, advertising campaigns, paid
@@ -17,7 +18,8 @@ type Tab =
   | 'verification'
   | 'shops'
   | 'alerts'
-  | 'messages';
+  | 'messages'
+  | 'disputes';
 type Gate = 'loading' | 'signin' | 'absent' | 'failed' | Role;
 
 interface Complaint {
@@ -110,6 +112,7 @@ const SUBJECT_LABEL: Record<string, string> = {
 const TABS: Array<{ id: Tab; label: string; roles: Role[] }> = [
   { id: 'moderation', label: 'Moderação', roles: ['admin', 'support'] },
   { id: 'complaints', label: 'Reclamações', roles: ['admin', 'support'] },
+  { id: 'disputes', label: 'Disputas', roles: ['admin', 'support', 'finance'] },
   { id: 'alerts', label: 'Alertas', roles: ['admin', 'support'] },
   { id: 'messages', label: 'Mensagens', roles: ['admin', 'support'] },
   { id: 'verification', label: 'Verificações', roles: ['admin', 'support'] },
@@ -264,6 +267,7 @@ export function StaffConsole() {
       <div id="staff-panel" role="tabpanel" aria-labelledby={`staff-tab-${tab}`}>
         {tab === 'moderation' ? <Moderation /> : null}
         {tab === 'complaints' ? <Complaints /> : null}
+        {tab === 'disputes' ? <Disputes /> : null}
         {tab === 'alerts' ? <Alerts /> : null}
         {tab === 'messages' ? <ReportedMessages /> : null}
         {tab === 'verification' ? <Verifications /> : null}

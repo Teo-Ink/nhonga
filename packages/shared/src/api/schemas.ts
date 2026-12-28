@@ -361,6 +361,60 @@ export const WalletAiVisibility = z
   })
   .default({});
 
+// ── Compra Protegida (BUY-01) ────────────────────────────────────────────────
+/** Carrier fee: 0 = included in the price, null = the seller does not send there. */
+const shipFee = z.number().int().min(0).max(1_000_000).nullable();
+export const PurchaseSwitch = z.object({
+  product: required(200),
+  enabled: z.boolean(),
+  shipSameCents: shipFee.optional(),
+  shipOtherCents: shipFee.optional(),
+});
+export const PurchaseCreate = z.object({
+  product: required(200),
+  province: required(16),
+  /** Where the buyer wants it, in their own words. */
+  deliverTo: z.string().trim().min(5, 'diga onde quer receber').max(300),
+  /** Someone else receives it, for example a relative in another province. */
+  receiver: z
+    .object({
+      name: z.string().trim().min(2, 'diga quem vai receber').max(80),
+      phone: required(20),
+    })
+    .optional(),
+  /** Price plus delivery, as shown to the buyer; refused when it changed. */
+  totalCents: cents,
+});
+/** Proof photos, seen only by the two sides, the receiver and the team. */
+const proofs = z.array(dataUrlImage).max(4, 'no máximo 4 fotografias');
+const someProof = proofs.min(1, 'junte pelo menos uma fotografia');
+export const PurchaseShip = z.object({ note: text(300).optional(), photos: someProof });
+export const PurchaseReceive = z.object({
+  name: z.string().trim().min(2, 'diga o seu nome').max(80),
+  photos: someProof,
+});
+export const PurchaseCode = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'o código tem 6 dígitos'),
+  photos: proofs.optional(),
+});
+export const PurchaseDispute = z.object({
+  reason: z.enum(['not_received', 'different', 'broken', 'fake', 'missing']),
+  text: z.string().trim().min(10, 'conte o que aconteceu').max(2000),
+  photos: proofs.optional(),
+});
+export const PurchaseAnswer = z.object({
+  text: z.string().trim().min(10, 'conte a sua versão').max(2000),
+  photos: proofs.optional(),
+});
+export const PurchaseDecision = z.object({
+  /** Back to the buyer; the rest goes to the seller, less the commission. */
+  refundCents: int.min(0).max(100_000_000),
+  note: z.string().trim().min(10, 'explique a decisão').max(2000),
+});
+
 /** Every body schema, by name (used to build the OpenAPI document). */
 export const API_BODIES = {
   OtpRequest,
@@ -415,5 +469,13 @@ export const API_BODIES = {
   OffersCreate,
   OfferRespond,
   WalletAiVisibility,
+  PurchaseSwitch,
+  PurchaseCreate,
+  PurchaseShip,
+  PurchaseReceive,
+  PurchaseCode,
+  PurchaseDispute,
+  PurchaseAnswer,
+  PurchaseDecision,
 } as const;
 export type ApiBodyName = keyof typeof API_BODIES;

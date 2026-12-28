@@ -23,6 +23,7 @@ import { getDictionary } from '../../../lib/i18n/index';
 import { ProductCard } from '../../../components/ProductCard';
 import { ContactSeller } from '../../../components/ContactSeller';
 import { OfferBox } from '../../../components/deals/OfferBox';
+import { ProtectedBuy } from '../../../components/purchases/ProtectedBuy';
 import { ReportListing } from '../../../components/ReportListing';
 import { OwnerControls } from '../../../components/vender/OwnerControls';
 import {
@@ -296,6 +297,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           />
 
           <OfferBox slug={product.slug} productId={product.id} priceCents={product.priceCents} />
+          <ProtectedBuy slug={product.slug} />
 
           <a className="seller" href={`/loja/${product.vendor.slug}`}>
             <span className="seller__avatar" aria-hidden>
