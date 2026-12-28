@@ -1,7 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isValidMzMsisdn } from '@nhonga/shared';
 import { useDict } from '../i18n/DictProvider';
+import { listenForSmsCode } from '../../lib/web-otp';
 import { useSession } from './SessionProvider';
 
 /**
@@ -28,6 +29,8 @@ export function PhoneConfirm({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const stopSms = useRef<() => void>(() => {});
+  useEffect(() => () => stopSms.current(), []);
 
   async function post(path: string, body: unknown) {
     const res = await fetch(path, {
@@ -47,8 +50,11 @@ export function PhoneConfirm({
       return;
     }
     setBusy(true);
+    // AUTH-15: fills the code in; the person still confirms the new number.
+    stopSms.current();
+    stopSms.current = listenForSmsCode(setCode);
     try {
-      const { ok, data } = await post('/api/auth/phone/request', { phone });
+      const { ok, data } = await post('/api/auth/phone/request', { phone, web: true });
       if (!ok || !data['challengeId']) {
         setError(data['message'] ?? t.failed);
         return;

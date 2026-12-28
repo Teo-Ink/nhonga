@@ -4069,6 +4069,11 @@ components:
           enum:
             - whatsapp
             - sms
+        web:
+          type: boolean
+        appHash:
+          type: string
+          pattern: ^[A-Za-z0-9+/]{11}$
       required:
         - phone
     OtpVerify:
@@ -5318,6 +5323,9 @@ components:
             - whatsapp
             - sms
           description: Por onde o código foi enviado
+        autoRead:
+          description: O SMS leva a marca da app Android, que o lê sem perguntar
+          type: boolean
         devCode:
           description: Só em ambientes de teste com SMS simulado
           type: string

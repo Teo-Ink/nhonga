@@ -203,6 +203,9 @@ export const EN: Readonly<Record<string, string>> = {
   'Enviar código': 'Send code',
   'Enviar mensagem': 'Send message',
   'Enviar mensagem a {name}': 'Send a message to {name}',
+  'Enviámos um código por SMS para +258': 'We sent a code by SMS to +258',
+  'O código preenche-se sozinho quando o SMS chegar.':
+    'The code fills itself in when the SMS arrives.',
   'Enviámos um código pelo WhatsApp para +258': 'We sent a code on WhatsApp to +258',
   Erro: 'Error',
   'Escolha como quer pagar.': 'Choose how you want to pay.',
@@ -259,8 +262,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Indique um montante entre 10 MT e 100 000 MT.': 'Enter an amount between 10 MT and 100,000 MT.',
   'Indique um preço válido.': 'Enter a valid price.',
   'Inicie sessão como vendedor para criar banners.': 'Sign in as a seller to make banners.',
-  'Introduza o seu número e enviamos um código pelo WhatsApp.':
-    'Enter your number and we will send a code on WhatsApp.',
+  'Introduza o seu número e enviamos um código.': 'Enter your number and we will send a code.',
   Início: 'Home',
   'Juntar fotografias da galeria': 'Add photos from the gallery',
   Ligar: 'Call',
@@ -402,8 +404,8 @@ export const EN: Readonly<Record<string, string>> = {
     'Free banners carry the Nhonga mark. Pro Shop removes it.',
   'Os compradores contactam-no pelo número confirmado na sua conta, por WhatsApp ou chamada.':
     'Buyers contact you on the number confirmed in your account, by WhatsApp or a call.',
-  'Os compradores contactam-no por este número. Enviamos um código pelo WhatsApp.':
-    'Buyers contact you on this number. We will send a code on WhatsApp.',
+  'Os compradores contactam-no por este número. Enviamos um código.':
+    'Buyers contact you on this number. We will send a code.',
   'Os meus anúncios': 'My listings',
   'Os meus favoritos (': 'My favourites (',
   'Outras apps': 'Other apps',

@@ -1,6 +1,6 @@
 'use client';
 import { IS_DEMO } from '../../lib/demo';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isValidMzMsisdn, operatorLabel, operatorOf } from '@nhonga/shared';
 import { pt } from '../../lib/i18n/pt';
@@ -21,6 +21,7 @@ import {
 } from '../../components/icons';
 import { TRANSFER_CONSENT_COOKIE, useSession } from '../../components/auth/SessionProvider';
 import { Logo } from '../../components/Logo';
+import { listenForSmsCode } from '../../lib/web-otp';
 
 // Sign in / register with the phone number (SMS code), Google or Facebook.
 // The Google/Facebook buttons appear only for providers that are configured
@@ -101,6 +102,9 @@ export default function AuthPage() {
     return () => window.clearTimeout(id);
   }, [wait]);
   const [next, setNext] = useState('/conta');
+  const [smsCode, setSmsCode] = useState('');
+  const stopSms = useRef<() => void>(() => {});
+  useEffect(() => () => stopSms.current(), []);
 
   useEffect(() => {
     setNext(destination());
@@ -149,11 +153,14 @@ export default function AuthPage() {
       return;
     }
     setBusy(true);
+    setSmsCode('');
+    stopSms.current();
+    stopSms.current = listenForSmsCode(setSmsCode);
     try {
       const res = await fetch('/api/auth/request', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ phone: phoneDigits, ...(channel ? { channel } : {}) }),
+        body: JSON.stringify({ phone: phoneDigits, web: true, ...(channel ? { channel } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         challengeId?: string;
@@ -208,6 +215,17 @@ export default function AuthPage() {
       setBusy(false);
     }
   }
+
+  // AUTH-15: the code read from the SMS signs in by itself.
+  const signIn = useRef(verify);
+  useEffect(() => {
+    signIn.current = verify;
+  });
+  useEffect(() => {
+    if (step !== 'code' || smsCode === '') return;
+    setCode(smsCode);
+    void signIn.current(undefined, smsCode);
+  }, [step, smsCode]);
 
   return (
     <section className="auth onb">

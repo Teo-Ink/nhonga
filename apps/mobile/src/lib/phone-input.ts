@@ -40,3 +40,8 @@ export function phoneOperator(formatted: string): string | null {
 export function cleanCode(raw: string): string {
   return raw.replace(/\D/g, '').slice(0, 6);
 }
+
+/** The six-digit code inside the text of an SMS, or ''. */
+export function codeFromSms(text: string): string {
+  return /(?:^|\D)(\d{6})(?!\d)/.exec(text)?.[1] ?? '';
+}

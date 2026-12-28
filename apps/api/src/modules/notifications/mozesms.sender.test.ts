@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { otpSmsText } from '../auth/auth.service.js';
+import { otpSmsMark, otpSmsText } from '../auth/auth.service.js';
 import { createSmsSender, MozeSmsSender, plainSms } from './sms.sender.js';
 
 type Seen = { url: string; headers: Headers; body: Record<string, string> };
@@ -63,6 +63,29 @@ describe('MozeSMS (AUTH-14)', () => {
     const text = plainSms(otpSmsText('123456'));
     expect(text).toContain('123456');
     expect(text).toMatch(/^[\x20-\x7e]{1,160}$/);
+  });
+
+  // AUTH-15: the last line lets the website or the app read the code.
+  it('ends with the mark of who asked, and still fits in one SMS', () => {
+    const env = { PUBLIC_WEB_URL: 'https://staging.nhonga.co.mz', OTP_APP_HASHES: 'FA+9qCX9VSu' };
+    const web = otpSmsMark('123456', { web: true }, env);
+    expect(web).toEqual({ mark: '@staging.nhonga.co.mz #123456', autoRead: false });
+    const app = otpSmsMark('123456', { appHash: 'FA+9qCX9VSu' }, env);
+    expect(app).toEqual({ mark: 'FA+9qCX9VSu', autoRead: true });
+    for (const { mark } of [web, app]) {
+      const text = plainSms(otpSmsText('123456', mark));
+      expect(text.split('\n').at(-1)).toBe(mark);
+      expect(text).toMatch(/^[\n\x20-\x7e]{1,140}$/); // Google reads 140 at most
+    }
+  });
+
+  it('never marks the SMS for an app it does not know', () => {
+    for (const env of [{}, { OTP_APP_HASHES: '' }, { OTP_APP_HASHES: 'FA+9qCX9VSu' }]) {
+      expect(otpSmsMark('123456', { appHash: 'AAAAAAAAAAA' }, env)).toEqual({
+        mark: '',
+        autoRead: false,
+      });
+    }
   });
 
   it('is offered only with a key', () => {

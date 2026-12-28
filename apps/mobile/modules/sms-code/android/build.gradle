@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'mz.co.nhonga'
+version = '1.0.0'
+
+android {
+  namespace "mz.co.nhonga.smscode"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation 'androidx.core:core:1.17.0'
+  // Reads the one message meant for this app. Asks for no SMS permission.
+  implementation 'com.google.android.gms:play-services-auth-api-phone:18.1.0'
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cleanCode, formatPhone, phoneDigits, phoneOperator } from './phone-input.ts';
+import { cleanCode, codeFromSms, formatPhone, phoneDigits, phoneOperator } from './phone-input.ts';
 
 describe('phone input', () => {
   it('spaces the number as it is typed', () => {
@@ -31,5 +31,12 @@ describe('phone input', () => {
   });
   it('keeps six digits of a code', () => {
     assert.equal(cleanCode('12a34 5678'), '123456');
+  });
+  it('finds the code in the SMS, not other numbers', () => {
+    const sms = 'Nhonga: o seu codigo e 123456. Valido 10 minutos.';
+    assert.equal(codeFromSms(`${sms}\n\nFA+9qCX9VSu`), '123456');
+    assert.equal(codeFromSms(`${sms}\n\n@nhonga.co.mz #123456`), '123456');
+    assert.equal(codeFromSms('Saldo: 12345678 MT'), '');
+    assert.equal(codeFromSms('Sem codigo'), '');
   });
 });

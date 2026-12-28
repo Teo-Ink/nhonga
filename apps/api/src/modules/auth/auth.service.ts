@@ -70,6 +70,8 @@ export interface OtpRequestResult {
   readonly expiresInSeconds: number;
   /** How the code was sent, so the page can say where to look for it. */
   readonly channel: OtpChannel;
+  /** The SMS carries this app's mark: Android hands it over without asking. */
+  readonly autoRead?: boolean;
   /** Present only in mock SMS mode, so the flow is testable without a gateway. */
   readonly devCode?: string;
 }
@@ -128,8 +130,37 @@ export function parseStoreReviewLogin(
   return { phoneE164, code };
 }
 
-export function otpSmsText(code: string): string {
-  return `Nhonga: o seu código é ${code}. Válido 10 minutos. Não o partilhe com ninguém.`;
+export function otpSmsText(code: string, mark = ''): string {
+  const text = `Nhonga: o seu código é ${code}. Válido 10 minutos. Não o partilhe com ninguém.`;
+  return mark ? `${text}\n\n${mark}` : text;
+}
+
+/** What asked for the code, so that it can fill itself in (AUTH-15). */
+export interface OtpReader {
+  readonly web?: boolean;
+  readonly appHash?: string;
+}
+
+/**
+ * The last line of the SMS, which says who may read the code: the website
+ * (`@nhonga.co.mz #123456`), or the Android app by the hash of its signature.
+ * Only hashes in OTP_APP_HASHES are used: with any other, a hostile app on the
+ * same phone could ask for a code and have Android hand it over silently.
+ */
+export function otpSmsMark(
+  code: string,
+  reader: OtpReader,
+  env: Record<string, string | undefined> = process.env,
+): { mark: string; autoRead: boolean } {
+  if (reader.appHash) {
+    const known = (env['OTP_APP_HASHES'] ?? '').split(/[,;\s]+/).includes(reader.appHash);
+    return known ? { mark: reader.appHash, autoRead: true } : { mark: '', autoRead: false };
+  }
+  if (reader.web) {
+    const host = /^https:\/\/([a-z0-9.-]+)\/?$/i.exec(env['PUBLIC_WEB_URL'] ?? '')?.[1];
+    if (host) return { mark: `@${host} #${code}`, autoRead: false };
+  }
+  return { mark: '', autoRead: false };
 }
 
 @Injectable()
@@ -171,6 +202,7 @@ export class AuthService {
     phone: string,
     purpose: OtpPurpose = 'login',
     wanted?: OtpChannel,
+    reader: OtpReader = {},
   ): Promise<OtpRequestResult> {
     const phoneE164 = normaliseMzMsisdn(phone);
     if (phoneE164 === null) {
@@ -241,6 +273,7 @@ export class AuthService {
       throw new AuthError('rate_limited', breachMessage(breach));
     }
 
+    const { mark, autoRead } = otpSmsMark(code, reader);
     const burn = async (): Promise<void> => {
       // Nothing reached the phone: burn the challenge so it cannot be guessed.
       await this.db
@@ -280,7 +313,7 @@ export class AuthService {
       if (SMS_MOCK) {
         this.log.log(`[mock SMS] login code issued for …${phoneE164.slice(-3)}`);
       } else {
-        const res = await this.sms.send(phoneE164, otpSmsText(code));
+        const res = await this.sms.send(phoneE164, otpSmsText(code, mark));
         if (!res.sent || res.channel !== 'live') {
           await burn();
           throw new AuthError(
@@ -291,11 +324,14 @@ export class AuthService {
       }
     }
     this.log.log(`otp_sent channel=${channel}`);
+    // Not a secret: how a new signing key is found and added to OTP_APP_HASHES.
+    if (reader.appHash && !autoRead) this.log.log(`otp_app_hash_unknown hash=${reader.appHash}`);
 
     return {
       challengeId,
       expiresInSeconds: OTP_TTL_SECONDS,
       channel,
+      ...(autoRead && channel === 'sms' ? { autoRead: true } : {}),
       ...(SMS_MOCK && channel === 'sms' && !review ? { devCode: code } : {}),
     };
   }
@@ -465,9 +501,13 @@ export class AuthService {
 
   /** Step 1 of adding a number to an account, or changing the one it has
    *  (AUTH-10, ACC-02). */
-  async requestPhoneLink(rawToken: string | null, phone: string): Promise<OtpRequestResult> {
+  async requestPhoneLink(
+    rawToken: string | null,
+    phone: string,
+    reader: OtpReader = {},
+  ): Promise<OtpRequestResult> {
     await this.userIdForToken(rawToken);
-    return this.requestOtp(phone, 'verify_phone');
+    return this.requestOtp(phone, 'verify_phone', undefined, reader);
   }
 
   /**

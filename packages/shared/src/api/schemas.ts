@@ -29,6 +29,12 @@ export const OtpRequest = z.object({
   phone: required(32),
   /** How to receive the code; omitted = the environment's first choice. */
   channel: z.enum(['whatsapp', 'sms']).optional(),
+  /** What fills the code in by itself (AUTH-15): the website, or the Android app. */
+  web: z.boolean().optional(),
+  appHash: z
+    .string()
+    .regex(/^[A-Za-z0-9+/]{11}$/)
+    .optional(),
 });
 export const OtpVerify = z.object({
   challengeId: id,

@@ -5,6 +5,7 @@ import { ConsentCheck, TRANSFER_CONSENT, TRANSFER_REQUIRED } from '@/components/
 import { PhoneField } from '@/components/auth/PhoneField';
 import { requestOtp, setToken, verifyOtp, type AuthUser } from '@/lib/api';
 import { phoneDigits, phoneOperator } from '@/lib/phone-input';
+import { useSmsCode } from '@/lib/sms-code';
 import { brand, radius, space } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
@@ -17,6 +18,8 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [challengeId, setChallengeId] = useState('');
+  const [sentBy, setSentBy] = useState('sms');
+  const sms = useSmsCode();
   const [devCode, setDevCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,7 +29,9 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
     setError('');
     setBusy(true);
     try {
-      const r = await requestOtp(phoneDigits(phone));
+      const r = await requestOtp(phoneDigits(phone), sms.start());
+      sms.sent(r);
+      setSentBy(r.channel ?? 'sms');
       setChallengeId(r.challengeId);
       setDevCode(r.devCode ?? '');
       setCode('');
@@ -59,7 +64,7 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
       {step === 'phone' ? (
         <>
           <Text style={styles.lead}>
-            {t('Os compradores contactam-no por este número. Enviamos um código pelo WhatsApp.')}
+            {t('Os compradores contactam-no por este número. Enviamos um código.')}
           </Text>
           <PhoneField
             value={phone}
@@ -79,7 +84,10 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
       ) : (
         <>
           <Text style={styles.lead}>
-            {t('Enviámos um código pelo WhatsApp para +258')} {phone}.
+            {sentBy === 'whatsapp'
+              ? t('Enviámos um código pelo WhatsApp para +258')
+              : t('Enviámos um código por SMS para +258')}{' '}
+            {phone}.
           </Text>
           {devCode ? (
             <Text style={styles.dev}>
@@ -91,6 +99,8 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
             onChange={setCode}
             onComplete={(c) => void confirm(c)}
             invalid={error !== ''}
+            incoming={sms.code}
+            waiting={sms.waiting}
           />
           <Pressable
             style={[styles.cta, (busy || code.length !== 6) && styles.ctaBusy]}

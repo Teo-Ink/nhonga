@@ -22,6 +22,8 @@ import { RequireSession } from '../../common/access.guard.js';
 interface RequestBody {
   phone?: unknown;
   channel?: unknown;
+  web?: boolean;
+  appHash?: string;
 }
 interface VerifyBody {
   challengeId?: unknown;
@@ -45,6 +47,7 @@ export class AuthController {
     challengeId: string;
     expiresInSeconds: number;
     channel: 'whatsapp' | 'sms';
+    autoRead?: boolean;
     devCode?: string;
   }> {
     if (typeof body.phone !== 'string' || body.phone.trim() === '') {
@@ -53,7 +56,7 @@ export class AuthController {
     try {
       const channel =
         body.channel === 'sms' || body.channel === 'whatsapp' ? body.channel : undefined;
-      return await this.auth.requestOtp(body.phone.trim(), 'login', channel);
+      return await this.auth.requestOtp(body.phone.trim(), 'login', channel, body);
     } catch (e) {
       throw toHttp(e);
     }

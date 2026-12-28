@@ -456,8 +456,16 @@ export function applyBanner(bannerId: string): Promise<{ bannerId: string }> {
   return post('/banners/apply', { bannerId }, true);
 }
 
-export function requestOtp(phone: string): Promise<{ challengeId: string; devCode?: string }> {
-  return post('/auth/otp/request', { phone });
+export function requestOtp(
+  phone: string,
+  reader: { appHash?: string } = {},
+): Promise<{
+  challengeId: string;
+  channel?: 'whatsapp' | 'sms';
+  autoRead?: boolean;
+  devCode?: string;
+}> {
+  return post('/auth/otp/request', { phone, ...reader });
 }
 /** `transferConsent`: the box ticked on the sign-in screen (LEGAL-01). */
 export function verifyOtp(

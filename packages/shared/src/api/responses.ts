@@ -98,6 +98,10 @@ export const OtpRequestOut = z.object({
   challengeId: z.string(),
   expiresInSeconds: z.number().int(),
   channel: z.enum(['whatsapp', 'sms']).describe('Por onde o código foi enviado'),
+  autoRead: z
+    .boolean()
+    .optional()
+    .describe('O SMS leva a marca da app Android, que o lê sem perguntar'),
   devCode: z.string().optional().describe('Só em ambientes de teste com SMS simulado'),
 });
 
