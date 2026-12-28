@@ -141,6 +141,15 @@ variable "paused" {
   description = "Run nothing in production (0 tasks, no scheduled jobs, database stopped nightly). False to publish."
 }
 
+# Demonstration (owner's decision, 28 Dec 2026, GTM-15): while production is
+# paused, nhonga.co.mz opens the staging site, for partners and programmes that
+# want to see it working. Only counts while paused: publishing ends it by itself.
+variable "demo_host" {
+  type        = string
+  default     = "staging.nhonga.co.mz"
+  description = "While paused, send nhonga.co.mz and www to this host. Empty: show the \"brevemente\" page."
+}
+
 variable "alarm_email" {
   type        = string
   default     = ""
@@ -290,6 +299,8 @@ module "alb" {
   # (GTM-01): prospects open nhonga.co.mz from the sales proposals.
   holding_page_html = var.paused ? local.holding_page_html : ""
   holding_hosts     = [var.domain, "www.${var.domain}"]
+
+  holding_redirect_host = var.demo_host
 }
 
 locals {

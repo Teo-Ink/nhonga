@@ -149,19 +149,9 @@ locals {
   api_public_port = local.https_on ? 0 : local.api_http_port
 }
 
-# Staging is always on from 1 January 2027 (owner's decision, 26 Dec 2026): the
-# testers and the app stores open an app that talks to it. Until then it is off
-# at 20:00 and at 02:00 and only switched on by hand. The last switch-off is on
-# 31 December at 02:00; it comes on that morning at 08:00 and stays on.
+# Staging is always on (owner's decision, 28 Dec 2026): nhonga.co.mz opens it as
+# the demonstration, and the testers' app talks to it. No schedule turns it off.
 # docs/runbooks/horario-staging.md.
-locals {
-  office_hours = {
-    sleep       = "cron(0 2,20 * * ? *)"
-    sleep_until = "2026-12-31T04:00:00Z"
-    wake        = "cron(0 8 * * ? *)"
-    wake_from   = "2026-12-31T04:00:00Z"
-  }
-}
 
 module "network" {
   source      = "../../modules/network"
@@ -326,7 +316,6 @@ module "api" {
   desired_count = 1
   min_count     = 1
   max_count     = 4
-  office_hours  = local.office_hours
 
   # A revision registered by terraform carries the image that is running, so
   # the scheduled jobs (which use the latest revision) can always start.
@@ -411,7 +400,6 @@ module "web" {
   desired_count     = 1
   min_count         = 1
   max_count         = 3
-  office_hours      = local.office_hours
   cpu_target        = 45 # next task sooner: one is full near 14 pages a second (PERF-03-B)
 
   environment_vars = {
@@ -456,7 +444,6 @@ module "alarms" {
   db_identifier             = module.database.identifier
   db_allocated_storage_gb   = module.database.allocated_storage_gb
   api_log_group             = module.api.log_group
-  sleeps                    = true
 }
 
 # One page with what the alarms watch (OBS-04). Free: see the module.
@@ -531,7 +518,6 @@ module "uptime" {
   project     = local.project
   environment = local.env
   alarm_email = var.alarm_email
-  notify      = false # staging sleeps on purpose until 31 December (see local.office_hours)
 
   checks = {
     site = { fqdn = local.web_host, path = "/api/health" }

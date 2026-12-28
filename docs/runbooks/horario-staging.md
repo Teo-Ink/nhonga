@@ -1,19 +1,20 @@
 # Horário do staging
 
-A partir de 1 de Janeiro de 2027 o site e a API do staging estão **sempre
-ligados** (decisão do dono, 26 de Dezembro de 2026), porque os testadores e as
-lojas abrem uma app que fala com ele. Até lá, só se ligam quando são precisos.
-A base de dados e as tarefas agendadas ficam sempre ligadas.
+O site e a API do staging estão **sempre ligados** desde 28 de Dezembro de 2026
+(decisão do dono). Os testadores e as lojas abrem uma app que fala com ele e,
+até ao lançamento, `nhonga.co.mz` abre-o como demonstração (GTM-15). Nenhum
+horário o desliga, e os alarmes de disponibilidade enviam e-mail.
 
-| Quando                              | O que acontece                             |
-| ----------------------------------- | ------------------------------------------ |
-| Até 30 de Dezembro                  | Só se liga à mão                           |
-| Todos os dias até lá, 20:00 e 02:00 | Desliga, também se tiver sido ligado à mão |
-| 31 de Dezembro, 02:00               | Desliga pela última vez                    |
-| 31 de Dezembro, 08:00               | Liga sozinho e fica ligado                 |
+## Demonstração em nhonga.co.mz
 
-As horas são as de Maputo. O horário está em `local.office_hours`, em
-`infra/terraform/envs/staging/main.tf`.
+Enquanto a produção está em pausa, o balanceador de produção envia
+`nhonga.co.mz` e `www.nhonga.co.mz` para `staging.nhonga.co.mz` (302, com o
+mesmo caminho). É a variável `demo_host` em
+`infra/terraform/envs/production/main.tf`; vazia, volta a página "brevemente".
+Quando `paused` passa a `false`, a regra desaparece e abre o site verdadeiro.
+
+O pagamento é simulado e os dados são de teste: não anunciar este site como
+aberto ao público.
 
 ## Ligar ou desligar à mão
 
@@ -29,11 +30,8 @@ O mesmo para `web`, com máximo 3. Para desligar: mínimo 0, máximo 0, `--desir
 
 ## A saber
 
-- Um `terraform apply` do staging volta a ligar os dois serviços até à próxima
-  hora de desligar.
-- Desligado, o site e a app de testes respondem com erro 503. Os alarmes de
-  disponibilidade do staging não enviam e-mail por isso.
-- Se for desligado à mão depois de 31 de Dezembro, volta a ligar às 08:00.
+- Desligar o staging à mão também apaga a demonstração em `nhonga.co.mz`.
+- Um `terraform apply` do staging volta a ligar os dois serviços.
 - O Camilink e o Feito, no mesmo cluster, têm horário próprio, criado
   directamente no Application Auto Scaling (acções `<serviço>-sleep` e
   `<serviço>-wake`). Não estão neste Terraform.
