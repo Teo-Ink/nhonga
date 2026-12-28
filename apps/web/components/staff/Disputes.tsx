@@ -23,6 +23,8 @@ interface Dispute {
   disputeReason: string | null;
   disputeText: string | null;
   sellerAnswer: string | null;
+  returnRequestedAt: string | null;
+  returnedAt: string | null;
   photos: PhotoRef[];
 }
 
@@ -34,6 +36,8 @@ const REASON: Record<string, string> = {
   missing: 'Falta alguma coisa',
   team: 'Enviado pelo sistema para a equipa ver',
 };
+/** The buyer has the product, so it can go back. */
+const GOES_BACK = new Set(['different', 'broken', 'fake', 'missing']);
 const STEP = {
   sent: 'No envio',
   received: 'Na entrega',
@@ -106,6 +110,18 @@ function One({ d, onDone }: { d: Dispute; onDone: (text: string) => void }) {
     setAsking(cents);
   }
 
+  async function askBack() {
+    setBusy(true);
+    setError('');
+    const r = await fetch(`/api/staff/disputes/${d.reference}/return`, { method: 'POST' }).catch(
+      () => null,
+    );
+    setBusy(false);
+    if (r?.ok) return onDone(`Devolução pedida em ${d.reference}. Os dois lados foram avisados.`);
+    const p = (await r?.json().catch(() => null)) as { detail?: string; message?: string } | null;
+    setError(p?.detail ?? p?.message ?? 'Não foi possível concluir. Tente de novo.');
+  }
+
   async function decide() {
     setBusy(true);
     const r = await fetch(`/api/staff/disputes/${d.reference}/decide`, {
@@ -167,6 +183,29 @@ function One({ d, onDone }: { d: Dispute; onDone: (text: string) => void }) {
       ) : (
         <p>Sem fotografias.</p>
       )}
+      {d.returnRequestedAt ? (
+        <p>
+          <strong>Devolução:</strong> pedida em {when(d.returnRequestedAt)}.{' '}
+          {d.returnedAt
+            ? `O vendedor tem o produto desde ${when(d.returnedAt)}.`
+            : 'O vendedor ainda não confirmou que o tem.'}
+        </p>
+      ) : GOES_BACK.has(d.disputeReason ?? '') ? (
+        <div>
+          <p className="profile__hint">
+            Se a falha é do vendedor e o produto deve voltar, peça a devolução antes de decidir. O
+            vendedor paga o portador; o dinheiro continua parado.
+          </p>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            disabled={busy}
+            onClick={() => void askBack()}
+          >
+            Pedir a devolução do produto
+          </button>
+        </div>
+      ) : null}
       <label className="field">
         <span className="field__label">Decisão e motivo (as duas partes lêem)</span>
         <textarea

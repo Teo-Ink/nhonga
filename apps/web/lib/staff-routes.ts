@@ -44,6 +44,7 @@ export function staffRoute(
     if (n === 4 && a === 'payments' && c === 'refund' && path[3] === 'confirm') {
       return `/checkout/admin/${b}/refund/confirm`;
     }
+    if (n === 3 && a === 'disputes' && c === 'return') return `/purchases/admin/${b}/return`;
     if (n === 3 && a === 'disputes' && c === 'decide') return `/purchases/admin/${b}/decide`;
     if (n === 3 && a === 'campaigns' && c === 'end') return `/ads/admin/${b}/end`;
     if (n === 2 && a === 'verification') return `/profile/admin/verification/${b}`;

@@ -357,7 +357,7 @@ const enBase: Dictionary = {
     pay_check:
       'You have {days} days after delivery to look at the item and test it, or {far} days if it comes from another province.',
     pay_refund:
-      'Did it not arrive, or is it faulty or different from the listing? Open a dispute. Our team looks at the evidence and, if the problem is confirmed, we return your money: all of it, or the part that matches the problem.',
+      'Did it not arrive, or is it faulty or different from the listing? Open a dispute. Our team looks at the evidence and, if the problem is confirmed, we return your money: all of it, or the part that matches the problem. If the item has to go back, the seller pays the carrier.',
     pay_seller: 'Sellers are protected too: they send the item only once the money is held.',
     pay_limits:
       'Available for {categories}, from verified shops, up to {max}, on listings with “Buy with protection”. It is optional. If you pay outside Nhonga, you do not have this guarantee.',
@@ -1769,6 +1769,12 @@ const enBase: Dictionary = {
     code: 'Delivery code',
     handed_over: 'Confirm delivery',
     your_side: 'Your side',
+    return_buyer:
+      'Hand the product to the carrier the seller sends. The seller pays for it. The money stays held until the team closes the dispute.',
+    return_seller:
+      'The team asked for the return. Arrange and pay the carrier to collect the product, and confirm once you have it. If you do not, the team may return the money anyway.',
+    return_back: 'The seller has the product back. Our team will close the dispute.',
+    return_done: 'I have the product back',
     answer_send: 'Send answer',
     photo: 'Photo',
     photo_remove: 'Remove',

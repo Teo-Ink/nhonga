@@ -59,6 +59,20 @@ as versões dos dois lados. A pessoa decide quanto volta para o comprador e
 escreve o motivo, que as duas partes lêem. A decisão não pode ser desfeita e fica
 no registo da equipa.
 
+### O produto volta para trás (BUY-02)
+
+Decisão do dono, 28 de Dezembro de 2026: quando a falha é do vendedor, é ele que
+**paga o portador da devolução**.
+
+1. Antes de decidir, a equipa carrega em **Pedir a devolução do produto**.
+2. O vendedor combina e paga o portador. O comprador entrega o produto e não paga.
+3. O vendedor confirma que o tem de volta. O dinheiro esteve sempre parado.
+4. A equipa decide. Nenhum prazo devolve ou paga sozinho.
+
+Se o vendedor não for buscar o produto, ou não confirmar, a equipa pode devolver o
+dinheiro na mesma. O Nhonga não adianta nem cobra o portador: se o comprador o
+tiver pago, isso resolve-se entre os dois.
+
 ## Definições (serviço da API)
 
 | Variável                     | Sem valor                | O que é                                |
@@ -88,7 +102,7 @@ depois de a equipa confirmar o problema. O Nhonga não garante a qualidade do qu
       o texto dos Termos e a protecção do consumidor.
 - [ ] Contabilista: a receita é só a comissão? Como fica o IVA?
 - [ ] Decidir quem paga a taxa do parceiro numa venda anulada, e a do envio.
-- [ ] Decidir quem paga o portador na devolução de um produto.
+- [x] Quem paga o portador na devolução: o vendedor, quando a falha é dele.
 - [ ] Termos e Política de Privacidade: dados e número de quem recebe, fotografias
       de prova e prazo de 180 dias.
 - [ ] Passar as fotografias da base de dados para uma pasta privada do S3.

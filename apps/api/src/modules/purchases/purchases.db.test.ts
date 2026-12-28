@@ -266,6 +266,31 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     expect((await shop.get(buyer, b.id)).status).toBe('disputed');
   });
 
+  it('the product goes back first: asked once, the seller confirms, then a person decides', async () => {
+    const p = await paid();
+    await shop.ship(seller, p.id, { photos: [PHOTO] });
+    await expect(shop.requestReturn(p.reference)).rejects.toThrow(/Só se pede uma vez/);
+    await shop.dispute(buyer, p.id, {
+      reason: 'different',
+      text: 'É outro modelo, não o do anúncio.',
+      photos: [PHOTO],
+    });
+    await expect(shop.returned(seller, p.id)).rejects.toThrow(/mudou de estado/);
+    await shop.requestReturn(p.reference);
+    await expect(shop.requestReturn(p.reference)).rejects.toThrow(/Só se pede uma vez/);
+    expect(await shop.get(buyer, p.id)).toMatchObject({
+      status: 'disputed',
+      returnRequestedAt: expect.any(String),
+      returnedAt: null,
+    });
+    await expect(shop.returned(buyer, p.id)).rejects.toThrow();
+    expect(await shop.returned(seller, p.id)).toMatchObject({ returnedAt: expect.any(String) });
+    await shop.sweep(later(30 * DAY));
+    expect((await shop.get(buyer, p.id)).status).toBe('disputed'); // no timer pays
+    await shop.decide(p.reference, { refundCents: PRICE, note: 'Voltou ao vendedor.' }, null);
+    expect(await shop.get(buyer, p.id)).toMatchObject({ status: 'refunded', refundCents: PRICE });
+  });
+
   it('a dispute stops the clock; the team splits the money, once', async () => {
     const p = await paid(away);
     await shop.ship(seller, p.id, { note: 'Sr. João, 84 000 0000', photos: [PHOTO] });

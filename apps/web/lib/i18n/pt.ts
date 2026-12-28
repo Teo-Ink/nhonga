@@ -369,7 +369,7 @@ const ptBase = {
     pay_check:
       'Tem {days} dias depois da entrega para ver e testar o produto, ou {far} dias se vier de outra província.',
     pay_refund:
-      'Não chegou, veio avariado ou é diferente do anúncio? Abra uma disputa. A nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro: todo, ou a parte que corresponder ao problema.',
+      'Não chegou, veio avariado ou é diferente do anúncio? Abra uma disputa. A nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro: todo, ou a parte que corresponder ao problema. Se o produto tiver de voltar, é o vendedor que paga o portador.',
     pay_seller: 'Quem vende também fica protegido: só envia depois de o dinheiro estar guardado.',
     pay_limits:
       'Disponível em {categories}, em lojas verificadas, até {max}, nos anúncios com o botão «Comprar com proteção». Não é obrigatório. Se pagar por fora do Nhonga, não tem esta garantia.',
@@ -1796,6 +1796,12 @@ const ptBase = {
     code: 'Código de entrega',
     handed_over: 'Confirmar entrega',
     your_side: 'A sua versão',
+    return_buyer:
+      'Entregue o produto ao portador que o vendedor enviar. O vendedor paga esse envio. O dinheiro continua guardado até a equipa fechar a disputa.',
+    return_seller:
+      'A equipa pediu a devolução. Combine e pague o portador para ir buscar o produto, e confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.',
+    return_back: 'O vendedor já tem o produto de volta. A nossa equipa vai fechar a disputa.',
+    return_done: 'Já tenho o produto de volta',
     answer_send: 'Enviar resposta',
     photo: 'Fotografia',
     photo_remove: 'Tirar',
