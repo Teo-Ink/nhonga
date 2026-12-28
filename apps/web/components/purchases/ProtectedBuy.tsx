@@ -131,7 +131,7 @@ function Buy({
       <p className="protect__why">{t.why}</p>
       <ul className="protect__points">
         <li>{t.point_held}</li>
-        <li>{fill(t.point_check, { hours: offer.checkHours })}</li>
+        <li>{fill(t.point_check, { days: offer.checkDays, far: offer.checkDaysOther })}</li>
         <li>{t.point_dispute}</li>
       </ul>
       {!open ? (
@@ -296,7 +296,8 @@ function Switch({
         {fill(t.switch_intro, {
           percent: offer.commissionPercent,
           days: offer.shipDays,
-          hours: offer.checkHours,
+          check: offer.checkDays,
+          far: offer.checkDaysOther,
         })}
       </p>
       <label>

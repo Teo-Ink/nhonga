@@ -23,7 +23,8 @@ export interface ListingOffer {
   shipSameCents: number | null;
   shipOtherCents: number | null;
   commissionPercent: number;
-  checkHours: number;
+  checkDays: number;
+  checkDaysOther: number;
   shipDays: number;
   simulated: boolean;
 }

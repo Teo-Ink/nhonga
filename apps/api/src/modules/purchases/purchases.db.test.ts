@@ -228,10 +228,20 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     const b = await paid();
     await shop.ship(seller, b.id, { photos: [PHOTO] });
     await shop.deliver(seller, b.id, b.deliveryCode!);
-    await shop.sweep(later(2 * DAY - 60_000));
+    await shop.sweep(later(3 * DAY - 60_000));
     expect((await shop.get(buyer, b.id)).status).toBe('delivered');
-    await shop.sweep(later(2 * DAY + 60_000));
+    await shop.sweep(later(3 * DAY + 60_000));
     expect((await shop.get(buyer, b.id)).status).toBe('completed');
+  });
+
+  it('from another province there are five days to check', async () => {
+    const p = await paid(away);
+    await shop.ship(seller, p.id, { note: 'Sr. João, 84 000 0000', photos: [PHOTO] });
+    await shop.deliver(seller, p.id, p.deliveryCode!);
+    await shop.sweep(later(5 * DAY - 60_000));
+    expect((await shop.get(buyer, p.id)).status).toBe('delivered');
+    await shop.sweep(later(5 * DAY + 60_000));
+    expect((await shop.get(buyer, p.id)).status).toBe('completed');
   });
 
   it('sent and never handed over, or a suspended shop: a person looks, no timer pays', async () => {
@@ -251,7 +261,7 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     await shop.ship(seller, b.id, { photos: [PHOTO] });
     await shop.deliver(seller, b.id, b.deliveryCode!);
     await db.update(vendor).set({ status: 'suspended' }).where(eq(vendor.id, vendorId));
-    await shop.sweep(later(3 * DAY));
+    await shop.sweep(later(4 * DAY));
     await db.update(vendor).set({ status: 'active' }).where(eq(vendor.id, vendorId));
     expect((await shop.get(buyer, b.id)).status).toBe('disputed');
   });
@@ -357,7 +367,8 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
   it('says which terms are in force', () => {
     expect(shop.info()).toMatchObject({
       maxPriceCents: 1_500_000,
-      checkHours: 48,
+      checkDays: 3,
+      checkDaysOther: 5,
       simulated: true,
     });
   });

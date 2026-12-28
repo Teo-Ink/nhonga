@@ -24,13 +24,14 @@ e a decisão da equipa.
    toca em «Já recebi». Não precisa de conta e não vê o preço.
 5. O comprador diz que está tudo bem, ou abre uma disputa.
 
-| Prazo                                    | O que acontece                   |
-| ---------------------------------------- | -------------------------------- |
-| 3 dias sem enviar                        | O comprador recebe tudo de volta |
-| 48 horas depois da entrega, sem resposta | O vendedor recebe                |
-| 14 dias depois do envio, sem entrega     | Vai para a equipa                |
-| Loja suspensa antes de o dinheiro sair   | Vai para a equipa                |
-| 180 dias depois do fim                   | As fotografias são apagadas      |
+| Prazo                                  | O que acontece                   |
+| -------------------------------------- | -------------------------------- |
+| 3 dias sem enviar                      | O comprador recebe tudo de volta |
+| 3 dias depois da entrega, sem resposta | O vendedor recebe                |
+| 5 dias, se veio de outra província     | O vendedor recebe                |
+| 14 dias depois do envio, sem entrega   | Vai para a equipa                |
+| Loja suspensa antes de o dinheiro sair | Vai para a equipa                |
+| 180 dias depois do fim                 | As fotografias são apagadas      |
 
 Os prazos são verificados pela tarefa `checkout-sweep`, de 5 em 5 minutos.
 
@@ -60,15 +61,16 @@ no registo da equipa.
 
 ## Definições (serviço da API)
 
-| Variável                   | Sem valor                | O que é                                |
-| -------------------------- | ------------------------ | -------------------------------------- |
-| `PROTECTED_PURCHASE`       | desligada                | `simulated` liga com dinheiro a fingir |
-| `PROTECTED_COMMISSION_BPS` | `1000`                   | Comissão, em centésimas de por cento   |
-| `PROTECTED_MAX_MT`         | `15000`                  | Preço máximo do produto                |
-| `PROTECTED_SHIP_DAYS`      | `3`                      | Dias para enviar                       |
-| `PROTECTED_CHECK_HOURS`    | `48`                     | Horas para verificar                   |
-| `PROTECTED_STUCK_DAYS`     | `14`                     | Dias até a equipa intervir             |
-| `PROTECTED_CATEGORIES`     | `telemoveis,electronica` | Categorias aceites                     |
+| Variável                     | Sem valor                | O que é                                |
+| ---------------------------- | ------------------------ | -------------------------------------- |
+| `PROTECTED_PURCHASE`         | desligada                | `simulated` liga com dinheiro a fingir |
+| `PROTECTED_COMMISSION_BPS`   | `1000`                   | Comissão, em centésimas de por cento   |
+| `PROTECTED_MAX_MT`           | `15000`                  | Preço máximo do produto                |
+| `PROTECTED_SHIP_DAYS`        | `3`                      | Dias para enviar                       |
+| `PROTECTED_CHECK_DAYS`       | `3`                      | Dias para verificar                    |
+| `PROTECTED_CHECK_DAYS_OTHER` | `5`                      | O mesmo, entre províncias              |
+| `PROTECTED_STUCK_DAYS`       | `14`                     | Dias até a equipa intervir             |
+| `PROTECTED_CATEGORIES`       | `telemoveis,electronica` | Categorias aceites                     |
 
 ## O que o site promete
 

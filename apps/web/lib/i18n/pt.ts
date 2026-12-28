@@ -366,7 +366,8 @@ const ptBase = {
     pay_lead:
       'Com a Compra Protegida, recebe o produto como está no anúncio ou recebe o seu dinheiro de volta.',
     pay_held: 'O dinheiro fica guardado. O vendedor só o recebe depois da entrega.',
-    pay_check: 'Tem {hours} horas depois da entrega para ver e testar o produto.',
+    pay_check:
+      'Tem {days} dias depois da entrega para ver e testar o produto, ou {far} dias se vier de outra província.',
     pay_refund:
       'Não chegou, veio avariado ou é diferente do anúncio? Abra uma disputa. A nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro: todo, ou a parte que corresponder ao problema.',
     pay_seller: 'Quem vende também fica protegido: só envia depois de o dinheiro estar guardado.',
@@ -1690,7 +1691,8 @@ const ptBase = {
     simulated: 'Teste: aqui o dinheiro é a fingir. Ninguém paga nem recebe nada.',
     why: 'Pode sempre combinar directamente com o vendedor. Pagar pelo Nhonga não é obrigatório, mas é mais seguro.',
     point_held: 'O dinheiro fica guardado até receber o produto.',
-    point_check: 'Tem {hours} horas para verificar antes de o vendedor receber.',
+    point_check:
+      'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província.',
     point_dispute: 'Se houver problema, a nossa equipa vê as provas e decide.',
     buy: 'Comprar com proteção',
     province: 'Província onde recebe',
@@ -1816,7 +1818,7 @@ const ptBase = {
     your_name: 'O seu nome',
     i_have_it: 'Já recebi',
     switch_intro:
-      'Dê mais confiança a quem compra. Paga {percent}% só quando vende, só sobre o produto. Tem {days} dias para enviar, e recebe quando o comprador confirmar ou {hours} horas depois da entrega.',
+      'Dê mais confiança a quem compra. Paga {percent}% só quando vende, só sobre o produto. Tem {days} dias para enviar, e recebe quando o comprador confirmar ou {check} dias depois da entrega ({far} entre províncias).',
     fee_same: 'Envio na sua província (MT)',
     fee_other: 'Envio para outra província (MT)',
     fee_hint: 'Escreva 0 se estiver incluído no preço. Deixe vazio se não envia para lá.',

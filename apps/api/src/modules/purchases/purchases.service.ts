@@ -26,6 +26,7 @@ import { MediaError, sanitiseImage } from '../media/media.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import {
+  checkDaysFor,
   commissionOf,
   type DisputeReason,
   MAX_CODE_ATTEMPTS,
@@ -50,7 +51,10 @@ export interface ListingOffer {
   readonly shipSameCents: number | null;
   readonly shipOtherCents: number | null;
   readonly commissionPercent: number;
+  /** For the app versions from before 28 Dec 2026, which count in hours. */
   readonly checkHours: number;
+  readonly checkDays: number;
+  readonly checkDaysOther: number;
   readonly shipDays: number;
   readonly simulated: boolean;
 }
@@ -59,7 +63,8 @@ export interface ListingOffer {
 export interface ProtectionInfo {
   readonly maxPriceCents: number;
   readonly categories: readonly string[];
-  readonly checkHours: number;
+  readonly checkDays: number;
+  readonly checkDaysOther: number;
   readonly shipDays: number;
   readonly simulated: boolean;
 }
@@ -236,7 +241,8 @@ export class PurchasesService {
     return {
       maxPriceCents: r.maxPriceCents,
       categories: r.categories,
-      checkHours: r.checkHours,
+      checkDays: r.checkDays,
+      checkDaysOther: r.checkDaysOther,
       shipDays: r.shipDays,
       simulated: true,
     };
@@ -257,7 +263,9 @@ export class PurchasesService {
       shipSameCents: l.shipSameCents,
       shipOtherCents: l.shipOtherCents,
       commissionPercent: rules.commissionBps / 100,
-      checkHours: rules.checkHours,
+      checkHours: rules.checkDays * 24,
+      checkDays: rules.checkDays,
+      checkDaysOther: rules.checkDaysOther,
       shipDays: rules.shipDays,
       simulated: true,
     };
@@ -511,17 +519,18 @@ export class PurchasesService {
     receivedBy: string | null,
   ): Promise<Row> {
     const now = new Date();
+    const days = checkDaysFor(rules, row.otherProvince);
     const r = await this.moveWithPhotos(row, ['shipped'], 'received', photos, {
       status: 'delivered',
       deliveredAt: now,
       receivedBy,
-      releaseAt: new Date(now.getTime() + rules.checkHours * HOUR),
+      releaseAt: new Date(now.getTime() + days * DAY),
     });
     if (!r) throw stale();
     await this.tellBuyer(
       r,
       receivedBy ? `${receivedBy} recebeu a sua compra` : 'Está tudo bem com a sua compra?',
-      `Verifique «${r.productTitle}». Se não disser nada em ${rules.checkHours} horas, o vendedor recebe o dinheiro.`,
+      `Verifique «${r.productTitle}». Se não disser nada em ${days} dias, o vendedor recebe o dinheiro.`,
     );
     return r;
   }

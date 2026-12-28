@@ -7,8 +7,10 @@ export interface PurchaseRules {
   readonly commissionBps: number;
   readonly maxPriceCents: number;
   readonly shipDays: number;
-  /** After delivery, how long the buyer has to check the product. */
-  readonly checkHours: number;
+  /** After delivery, how many days the buyer has to check the product. */
+  readonly checkDays: number;
+  /** The same, when it came from another province. */
+  readonly checkDaysOther: number;
   /** Sent, and no code after this long: the team looks into it. */
   readonly stuckDays: number;
   readonly categories: readonly string[];
@@ -32,7 +34,8 @@ export function purchaseRules(
     commissionBps: Math.min(10_000, num(env['PROTECTED_COMMISSION_BPS'], 1000)),
     maxPriceCents: num(env['PROTECTED_MAX_MT'], 15_000) * 100,
     shipDays: num(env['PROTECTED_SHIP_DAYS'], 3),
-    checkHours: num(env['PROTECTED_CHECK_HOURS'], 48),
+    checkDays: num(env['PROTECTED_CHECK_DAYS'], 3),
+    checkDaysOther: num(env['PROTECTED_CHECK_DAYS_OTHER'], 5),
     stuckDays: num(env['PROTECTED_STUCK_DAYS'], 14),
     categories: (env['PROTECTED_CATEGORIES'] ?? 'telemoveis,electronica')
       .split(',')
@@ -40,6 +43,10 @@ export function purchaseRules(
       .filter(Boolean),
   };
 }
+
+/** Days to check this purchase; further away means more time (owner, 28 Dec 2026). */
+export const checkDaysFor = (rules: PurchaseRules, otherProvince: boolean): number =>
+  otherProvince ? rules.checkDaysOther : rules.checkDays;
 
 export const commissionOf = (priceCents: number, bps: number): number =>
   Math.round((priceCents * bps) / 10_000);
