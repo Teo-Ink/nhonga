@@ -358,6 +358,10 @@ export const EN: Readonly<Record<string, string>> = {
   'Não foi possível usar uma das fotos. Tente outra.':
     'One of the photos could not be used. Try another.',
   'Número {op} válido': 'Valid {op} number',
+  'Tem duas formas. Combine um local público, verifique o produto e pague só depois de confirmar. Ou, nos anúncios com «Comprar com proteção», pague pelo Nhonga: o dinheiro fica guardado até receber o produto. Nunca envie dinheiro adiantado directamente ao vendedor.':
+    'You have two ways. Meet in a public place, check the item and pay only after confirming. Or, on listings with “Buy with protection”, pay through Nhonga: the money is held until you have the item. Never send money in advance straight to the seller.',
+  'Se pagou com a Compra Protegida, abra uma disputa na compra antes de o prazo acabar: a nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro. Se pagou directamente ao vendedor, o Nhonga não pode devolver o dinheiro.':
+    'If you paid with Protected Purchase, open a dispute on the purchase before the deadline: our team looks at the evidence and, if the problem is confirmed, we return your money. If you paid the seller directly, Nhonga cannot return the money.',
   'O Nhonga liga compradores e vendedores, mas não processa pagamentos nem retém valores. Combine um local público, verifique o produto e pague só depois de confirmar. Nunca envie dinheiro adiantado.':
     'Nhonga connects buyers and sellers but does not process payments or hold money. Agree on a public place, check the item and pay only after confirming. Never send money in advance.',
   'O Nhonga não tem autorização para usar a câmara. Autorize nas definições do telemóvel ou escolha fotos da galeria.':

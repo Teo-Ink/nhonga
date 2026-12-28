@@ -360,6 +360,18 @@ const ptBase = {
     b1: 'Encontre-se num local público e movimentado, de dia.',
     b2: 'Veja e teste o produto antes de entregar o dinheiro.',
     b3: 'Nunca envie dinheiro adiantado para reservar um artigo.',
+    b3_protected:
+      'Nunca envie dinheiro adiantado directamente ao vendedor. Se quiser pagar antes de receber, pague só pelo Nhonga.',
+    pay_title: 'Pague pelo Nhonga e tenha garantia',
+    pay_lead:
+      'Com a Compra Protegida, recebe o produto como está no anúncio ou recebe o seu dinheiro de volta.',
+    pay_held: 'O dinheiro fica guardado. O vendedor só o recebe depois da entrega.',
+    pay_check: 'Tem {hours} horas depois da entrega para ver e testar o produto.',
+    pay_refund:
+      'Não chegou, veio avariado ou é diferente do anúncio? Abra uma disputa. A nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro: todo, ou a parte que corresponder ao problema.',
+    pay_seller: 'Quem vende também fica protegido: só envia depois de o dinheiro estar guardado.',
+    pay_limits:
+      'Disponível em {categories}, em lojas verificadas, até {max}, nos anúncios com o botão «Comprar com proteção». Não é obrigatório. Se pagar por fora do Nhonga, não tem esta garantia.',
     b4: 'Desconfie de preços bons demais para ser verdade.',
     sellers_title: 'Para quem vende',
     s1: 'Combine a entrega num local seguro.',
@@ -1180,9 +1192,13 @@ const ptBase = {
     q_protection: 'Como comprar em segurança?',
     a_protection:
       'O Nhonga liga compradores e vendedores, mas não processa pagamentos nem retém valores. Combine um local público, verifique o produto e pague só depois de confirmar. Nunca envie dinheiro adiantado.',
+    a_protection_on:
+      'Tem duas formas. Combine um local público, verifique o produto e pague só depois de confirmar. Ou, nos anúncios com «Comprar com proteção», pague pelo Nhonga: o dinheiro fica guardado até receber o produto. Nunca envie dinheiro adiantado directamente ao vendedor.',
     q_returns: 'E se tiver um problema com um anúncio ou vendedor?',
     a_returns:
       'O negócio é feito diretamente entre as partes, por isso combine bem as condições antes de pagar. Pode denunciar um anúncio suspeito abrindo uma reclamação aqui.',
+    a_returns_on:
+      'Se pagou com a Compra Protegida, abra uma disputa em «Compras e vendas» antes de o prazo acabar: a nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro. Se pagou directamente ao vendedor, o Nhonga não pode devolver o dinheiro, mas pode abrir uma reclamação aqui.',
     q_sell: 'Como começo a vender?',
     a_sell:
       'Crie a sua loja em «Vender no Nhonga», adicione os seus produtos e comece a receber encomendas.',

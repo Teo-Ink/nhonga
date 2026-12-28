@@ -349,6 +349,17 @@ const enBase: Dictionary = {
     b1: 'Meet in a public, busy place during the day.',
     b2: 'See and test the item before handing over money.',
     b3: 'Never send money in advance to reserve an item.',
+    b3_protected:
+      'Never send money in advance straight to the seller. To pay before you receive, pay only through Nhonga.',
+    pay_title: 'Pay through Nhonga and be covered',
+    pay_lead: 'With Protected Purchase, you get the item as listed or you get your money back.',
+    pay_held: 'The money is held. The seller receives it only after delivery.',
+    pay_check: 'You have {hours} hours after delivery to look at the item and test it.',
+    pay_refund:
+      'Did it not arrive, or is it faulty or different from the listing? Open a dispute. Our team looks at the evidence and, if the problem is confirmed, we return your money: all of it, or the part that matches the problem.',
+    pay_seller: 'Sellers are protected too: they send the item only once the money is held.',
+    pay_limits:
+      'Available for {categories}, from verified shops, up to {max}, on listings with “Buy with protection”. It is optional. If you pay outside Nhonga, you do not have this guarantee.',
     b4: 'Be wary of prices that look too good to be true.',
     sellers_title: 'For sellers',
     s1: 'Arrange the handover in a safe place.',
@@ -1154,9 +1165,13 @@ const enBase: Dictionary = {
     q_protection: 'How do I buy safely?',
     a_protection:
       'Nhonga connects buyers and sellers but does not process payments or hold funds. Meet in a public place, check the item, and only pay once you have confirmed it. Never send money in advance.',
+    a_protection_on:
+      'You have two ways. Meet in a public place, check the item and pay only after confirming. Or, on listings with “Buy with protection”, pay through Nhonga: the money is held until you have the item. Never send money in advance straight to the seller.',
     q_returns: 'What if there is a problem with a listing or seller?',
     a_returns:
       'Deals are made directly between the two parties, so agree the terms clearly before paying. You can report a suspicious listing by opening a dispute here.',
+    a_returns_on:
+      'If you paid with Protected Purchase, open a dispute from your purchases before the deadline: our team looks at the evidence and, if the problem is confirmed, we return your money. If you paid the seller directly, Nhonga cannot return the money, but you can open a complaint here.',
     q_sell: 'How do I start selling?',
     a_sell:
       'Create your shop under "Sell on Nhonga", add your products and start receiving orders.',

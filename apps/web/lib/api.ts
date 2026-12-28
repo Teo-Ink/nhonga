@@ -173,6 +173,21 @@ export async function getCategoryCover(slug: string): Promise<string | null> {
   });
 }
 
+/** Compra Protegida (BUY-01): the terms in force; null where it is off. */
+export interface ProtectionInfo {
+  maxPriceCents: number;
+  categories: string[];
+  checkHours: number;
+  shipDays: number;
+  simulated: boolean;
+}
+export async function getProtection(): Promise<ProtectionInfo | null> {
+  // No answer means no promise: the pages fall back to the plain advice.
+  return rememberFor('protection', MINUTE, () =>
+    get<{ info: ProtectionInfo | null }>('/purchases/info').then((r) => r.info),
+  ).catch(() => null);
+}
+
 export async function listProductsByVendor(
   slug: string,
 ): Promise<{ items: ProductListItem[]; vendor: VendorSummary | null }> {

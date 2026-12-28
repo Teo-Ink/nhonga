@@ -70,6 +70,14 @@ no registo da equipa.
 | `PROTECTED_STUCK_DAYS`     | `14`                     | Dias até a equipa intervir             |
 | `PROTECTED_CATEGORIES`     | `telemoveis,electronica` | Categorias aceites                     |
 
+## O que o site promete
+
+«Comprar e vender em segurança» (`/seguranca`), a ajuda e as perguntas frequentes
+da app só falam da garantia de devolução quando esta opção está ligada
+(`GET /purchases/info`). A garantia é: produto como no anúncio, ou devolução
+depois de a equipa confirmar o problema. O Nhonga não garante a qualidade do que
+é vendido por fora. O advogado deve rever o texto antes do dinheiro real.
+
 ## Antes de usar dinheiro real
 
 - [ ] Resposta escrita do parceiro: pode reter, dividir, pagar aos vendedores e

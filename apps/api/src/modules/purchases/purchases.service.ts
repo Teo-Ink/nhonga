@@ -55,6 +55,15 @@ export interface ListingOffer {
   readonly simulated: boolean;
 }
 
+/** The terms in force, for the pages that explain them. */
+export interface ProtectionInfo {
+  readonly maxPriceCents: number;
+  readonly categories: readonly string[];
+  readonly checkHours: number;
+  readonly shipDays: number;
+  readonly simulated: boolean;
+}
+
 export interface PurchaseView {
   readonly id: string;
   readonly reference: string;
@@ -220,6 +229,18 @@ export class PurchasesService {
   }
 
   // ── On the listing ──────────────────────────────────────────────
+
+  info(): ProtectionInfo | null {
+    const r = this.rules;
+    if (r.mode === 'off') return null;
+    return {
+      maxPriceCents: r.maxPriceCents,
+      categories: r.categories,
+      checkHours: r.checkHours,
+      shipDays: r.shipDays,
+      simulated: true,
+    };
+  }
 
   async offer(token: string | null, ref: string): Promise<ListingOffer | null> {
     const rules = this.rules;

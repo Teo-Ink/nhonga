@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { IconShield, IconCheck, IconMapPin } from '../../components/icons';
-import { getDictionary } from '../../lib/i18n/index';
+import { getProtection } from '../../lib/api';
+import { formatPrice } from '../../lib/format';
+import { fill, getDictionary } from '../../lib/i18n/index';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,11 +11,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t.safety.title} — ${t.common.brand}`, description: t.safety.subtitle };
 }
 
-// Safety centre (B): honest guidance for a classifieds model with no escrow —
-// meet in public, check before paying, never share credentials, how to report.
+// Safety centre (B): honest guidance — meet in public, check before paying, never
+// share credentials, how to report. Where the Compra Protegida is on (BUY-01), it
+// also says what paying through Nhonga guarantees, with the limits in force.
 export default async function SafetyPage() {
-  const { t } = await getDictionary();
+  const [{ t }, protection] = await Promise.all([getDictionary(), getProtection()]);
   const s = t.safety;
+  const names = t.categories as Record<string, string>;
 
   return (
     <section className="section spotpage" aria-labelledby="safety-title">
@@ -25,6 +29,34 @@ export default async function SafetyPage() {
       </h1>
       <p className="spotpage__lead">{s.subtitle}</p>
 
+      {protection ? (
+        <div className="safetycard safetycard--pay">
+          <h2 className="safetycard__title">
+            <IconShield width={18} height={18} /> {s.pay_title}
+          </h2>
+          <p>{s.pay_lead}</p>
+          <ul className="safetylist">
+            <li>{s.pay_held}</li>
+            <li>{fill(s.pay_check, { hours: String(protection.checkHours) })}</li>
+            <li>{s.pay_refund}</li>
+            <li>{s.pay_seller}</li>
+          </ul>
+          <p className="safetycard__note">
+            {fill(s.pay_limits, {
+              categories: new Intl.ListFormat(t.listing.locale, { type: 'conjunction' }).format(
+                protection.categories.map((c) => names[c] ?? c),
+              ),
+              max: formatPrice(protection.maxPriceCents),
+            })}
+          </p>
+          {protection.simulated ? (
+            <p className="demo-banner" role="note">
+              {t.purchases.simulated}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="safetygrid">
         <div className="safetycard">
           <h2 className="safetycard__title">
@@ -33,7 +65,7 @@ export default async function SafetyPage() {
           <ul className="safetylist">
             <li>{s.b1}</li>
             <li>{s.b2}</li>
-            <li>{s.b3}</li>
+            <li>{protection ? s.b3_protected : s.b3}</li>
             <li>{s.b4}</li>
           </ul>
         </div>

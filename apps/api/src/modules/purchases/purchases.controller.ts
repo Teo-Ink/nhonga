@@ -27,6 +27,7 @@ import type { DisputeReason } from './purchase-rules.js';
 import {
   type DisputeView,
   type ListingOffer,
+  type ProtectionInfo,
   PurchasesService,
   type PurchaseView,
   type ReceiveView,
@@ -50,6 +51,12 @@ function sendPhoto(res: Response, p: { contentType: string; bytes: Buffer }): vo
 @Controller('purchases')
 export class PurchasesController {
   constructor(private readonly purchases: PurchasesService) {}
+
+  /** What the safety and help pages may promise; null when it is off. */
+  @Get('info')
+  info(): { info: ProtectionInfo | null } {
+    return { info: this.purchases.info() };
+  }
 
   /** What the listing page shows; null when it is off. */
   @Get('offer')
