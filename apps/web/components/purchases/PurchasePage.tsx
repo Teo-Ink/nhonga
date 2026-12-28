@@ -72,9 +72,13 @@ export function PurchasePage({ id }: { id: string }) {
         : p.status === 'disputed' && p.returnRequestedAt
           ? p.returnedAt
             ? t.return_back
-            : buyer
-              ? t.return_buyer
-              : t.return_seller
+            : p.disputeReason === 'size'
+              ? buyer
+                ? t.return_size_buyer
+                : t.return_size_seller
+              : buyer
+                ? t.return_buyer
+                : t.return_seller
           : buyer
             ? t.next_buyer[p.status]
             : t.next_seller[p.status];

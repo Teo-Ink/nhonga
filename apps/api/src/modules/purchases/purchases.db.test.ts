@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
+import { PurchaseDispute } from '@nhonga/shared';
 import { category, product, productVariant } from '../../db/schema/catalog.js';
 import { district } from '../../db/schema/identity.js';
 import { protectedPurchase } from '../../db/schema/purchases.js';
@@ -11,6 +12,7 @@ import { signIn } from '../../test/session.js';
 import { AccountService } from '../auth/account.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
+import { DISPUTE_REASONS } from './purchase-rules.js';
 import { PurchasesService, type PurchaseView } from './purchases.service.js';
 
 // BUY-01 against Postgres: the seller is paid only after the buyer has the
@@ -128,6 +130,11 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     });
   const paid = async (province = here): Promise<PurchaseView> =>
     shop.paySimulated(buyer, (await buy(buyer, province)).id);
+  /** The category is read from the listing as it was sold. */
+  const soldAs = (id: string, slug: string) =>
+    db.execute(
+      sql`update protected_purchase set listing = jsonb_set(listing, '{category}', to_jsonb(${slug}::text)) where id = ${id}`,
+    );
   const stock = async (): Promise<number> =>
     (await db.select().from(productVariant).where(eq(productVariant.productId, productId)))[0]!
       .stockQuantity;
@@ -292,30 +299,56 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
   });
 
   it('a size that does not fit goes back, in fashion only, and the buyer pays the carrier', async () => {
-    const body = { reason: 'size', text: 'É 38 e eu calço 41, não me serve.', photos: [PHOTO] };
+    const body = PurchaseDispute.parse({
+      reason: 'size',
+      text: 'É 38 e eu calço 41, não me serve.',
+      photos: [PHOTO],
+    });
+    const other = await paid();
+    await shop.ship(seller, other.id, { photos: [PHOTO] });
+    expect((await shop.get(buyer, other.id)).sizeReturn).toBe(false);
+    await expect(shop.dispute(buyer, other.id, body)).rejects.toThrow(/roupa e calçado/);
+
+    await db.update(productVariant).set({ stockQuantity: 1 });
     const p = await paid();
     await shop.ship(seller, p.id, { photos: [PHOTO] });
-    expect((await shop.get(buyer, p.id)).sizeReturn).toBe(false);
-    await expect(shop.dispute(buyer, p.id, body)).rejects.toThrow(/roupa e calçado/);
+    await soldAs(p.id, 'moda');
+    expect((await shop.get(buyer, p.id)).sizeReturn).toBe(true);
+    await shop.dispute(buyer, p.id, body);
+    told.length = 0;
+    await shop.requestReturn(p.reference);
+    expect(JSON.stringify(told)).toContain('O portador é por sua conta');
+    expect(JSON.stringify(told)).not.toContain('Combine e pague o portador');
+    await shop.returned(seller, p.id);
+    await shop.decide(p.reference, { refundCents: PRICE, note: 'Tamanho trocado.' }, null);
+    expect((await shop.get(buyer, p.id)).status).toBe('refunded');
+  });
 
-    const [row] = await db.select().from(category).where(eq(category.id, catId));
-    const [moda] = await db.select().from(category).where(eq(category.slug, 'moda'));
-    if (moda) await db.update(category).set({ slug: 'moda-x' }).where(eq(category.id, moda.id));
-    await db.update(category).set({ slug: 'moda' }).where(eq(category.id, catId));
-    try {
-      expect((await shop.get(buyer, p.id)).sizeReturn).toBe(true);
-      await shop.dispute(buyer, p.id, body);
-      told.length = 0;
-      await shop.requestReturn(p.reference);
-      expect(JSON.stringify(told)).toContain('O portador é por sua conta');
-      expect(JSON.stringify(told)).not.toContain('Combine e pague o portador');
-      await shop.returned(seller, p.id);
-      await shop.decide(p.reference, { refundCents: PRICE, note: 'Tamanho trocado.' }, null);
-      expect((await shop.get(buyer, p.id)).status).toBe('refunded');
-    } finally {
-      await db.update(category).set({ slug: row!.slug }).where(eq(category.id, catId));
-      if (moda) await db.update(category).set({ slug: 'moda' }).where(eq(category.id, moda.id));
-    }
+  it('a dispute is judged on the listing that was sold, not on a later edit (AUD-76)', async () => {
+    await db
+      .update(product)
+      .set({ descriptionPt: 'Novo, na caixa.', attributes: { Estado: 'Novo' } })
+      .where(eq(product.id, productId));
+    const p = await paid();
+    await shop.ship(seller, p.id, { photos: [PHOTO] });
+    await db
+      .update(product)
+      .set({ descriptionPt: 'Usado, com riscos.', attributes: { Estado: 'Usado' } })
+      .where(eq(product.id, productId));
+    await shop.dispute(buyer, p.id, {
+      reason: 'different',
+      text: 'Dizia novo e veio usado, com riscos.',
+      photos: [PHOTO],
+    });
+    const d = (await shop.disputes()).find((x) => x.reference === p.reference);
+    expect(d?.listing).toMatchObject({
+      description: 'Novo, na caixa.',
+      attributes: { Estado: 'Novo' },
+    });
+  });
+
+  it('the form accepts every reason the rules know (AUD-75)', () => {
+    expect([...PurchaseDispute.shape.reason.options].sort()).toEqual([...DISPUTE_REASONS].sort());
   });
 
   it('a dispute stops the clock; the team splits the money, once', async () => {

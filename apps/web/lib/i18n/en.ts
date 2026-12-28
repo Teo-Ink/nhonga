@@ -1798,6 +1798,10 @@ const enBase: Dictionary = {
     code: 'Delivery code',
     handed_over: 'Confirm delivery',
     your_side: 'Your side',
+    return_size_buyer:
+      'It did not fit. Send the product back to the seller, unworn and with the tags on. You pay the carrier. Keep the contact of the carrier and a photo of what you send. The money stays held until the team closes the dispute.',
+    return_size_seller:
+      'It did not fit the buyer, who sends it back and pays the carrier. Confirm when you have it. If you do not, the team may refund the money anyway.',
     return_buyer:
       'Hand the product to the carrier the seller sends. The seller pays for it. The money stays held until the team closes the dispute.',
     return_seller:

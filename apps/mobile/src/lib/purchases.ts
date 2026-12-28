@@ -41,6 +41,7 @@ export interface Purchase {
   deliverTo: string;
   otherProvince: boolean;
   sizeReturn?: boolean;
+  disputeReason?: string | null;
   priceCents: number;
   shippingCents: number;
   totalCents: number;
@@ -121,6 +122,16 @@ export function nextText(p: Purchase): string {
       if (p.returnRequestedAt) {
         if (p.returnedAt)
           return t('O vendedor já tem o produto de volta. A nossa equipa vai fechar a disputa.');
+        // Nobody is at fault when a size does not fit: the buyer sends it (BUY-04).
+        if (p.disputeReason === 'size') {
+          return buyer
+            ? t(
+                'O tamanho não serviu. Envie o produto ao vendedor, sem uso e com as etiquetas. O portador é por sua conta. Guarde o contacto do portador e uma fotografia do envio. O dinheiro continua guardado até a equipa fechar a disputa.',
+              )
+            : t(
+                'O tamanho não serviu ao comprador, que envia o produto de volta e paga o portador. Confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.',
+              );
+        }
         return buyer
           ? t(
               'Entregue o produto ao portador que o vendedor enviar. O vendedor paga esse envio. O dinheiro continua guardado até a equipa fechar a disputa.',

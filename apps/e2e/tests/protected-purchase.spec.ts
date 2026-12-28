@@ -146,7 +146,10 @@ test('a relative receives it, the seller is paid, and a dispute goes to the team
   await admin.getByRole('tab', { name: 'Disputas' }).click();
   const card = admin.locator('.staff__item', { hasText: title });
   await expect(card).toContainText('Avariado ou partido');
-  await expect(card.locator('img')).toHaveCount(3);
+  await expect(card.locator('> .proof__list img')).toHaveCount(3);
+  // AUD-76: the listing as it was sold, one click away.
+  await card.getByText('O anúncio no dia da compra').click();
+  await expect(card.getByAltText('Fotografia do anúncio').first()).toBeVisible();
   // BUY-02: it goes back first, and the seller pays the carrier.
   await card.getByRole('button', { name: 'Pedir a devolução do produto' }).click();
   await expect(card).toContainText('O vendedor ainda não confirmou');

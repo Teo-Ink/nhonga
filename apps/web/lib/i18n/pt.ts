@@ -1824,6 +1824,10 @@ const ptBase = {
     code: 'Código de entrega',
     handed_over: 'Confirmar entrega',
     your_side: 'A sua versão',
+    return_size_buyer:
+      'O tamanho não serviu. Envie o produto ao vendedor, sem uso e com as etiquetas. O portador é por sua conta. Guarde o contacto do portador e uma fotografia do envio. O dinheiro continua guardado até a equipa fechar a disputa.',
+    return_size_seller:
+      'O tamanho não serviu ao comprador, que envia o produto de volta e paga o portador. Confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.',
     return_buyer:
       'Entregue o produto ao portador que o vendedor enviar. O vendedor paga esse envio. O dinheiro continua guardado até a equipa fechar a disputa.',
     return_seller:

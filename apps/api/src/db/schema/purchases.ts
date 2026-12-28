@@ -8,6 +8,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -27,6 +28,13 @@ export type PurchaseStatus =
   | 'refunded'
   | 'cancelled';
 
+export interface SoldListing {
+  readonly category: string;
+  readonly description: string;
+  readonly attributes: Record<string, string>;
+  readonly photos: readonly string[];
+}
+
 const at = (name: string) => timestamp(name, { withTimezone: true });
 
 export const protectedPurchase = pgTable(
@@ -37,6 +45,8 @@ export const protectedPurchase = pgTable(
     productId: uuid('product_id').references(() => product.id, { onDelete: 'set null' }),
     productTitle: text('product_title').notNull(),
     productSlug: text('product_slug').notNull(),
+    /** What the listing said when it was bought (AUD-76). Null before that existed. */
+    listing: jsonb('listing').$type<SoldListing>(),
     vendorId: uuid('vendor_id')
       .notNull()
       .references(() => vendor.id),

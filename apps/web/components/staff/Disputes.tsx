@@ -14,6 +14,11 @@ interface Dispute {
   shopName: string;
   shopSlug: string;
   imei: string | null;
+  listing: {
+    description: string;
+    attributes: Record<string, string>;
+    photos: string[];
+  } | null;
   priceCents: number;
   shippingCents: number;
   totalCents: number;
@@ -168,6 +173,26 @@ function One({ d, onDone }: { d: Dispute; onDone: (text: string) => void }) {
           </>
         ) : null}
       </p>
+      {d.listing ? (
+        <details>
+          <summary>O anúncio no dia da compra</summary>
+          <p className="staff__body">{d.listing.description || 'Sem descrição.'}</p>
+          <p>
+            {Object.entries(d.listing.attributes)
+              .map(([k, v]) => `${k}: ${v}`)
+              .join(', ')}
+          </p>
+          <ul className="proof__list">
+            {d.listing.photos.map((src) => (
+              <li key={src}>
+                <a href={src} target="_blank" rel="noreferrer">
+                  <img src={src} alt="Fotografia do anúncio" loading="lazy" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       <p className="staff__body">
         <strong>Vendedor:</strong> {d.sellerAnswer ?? 'ainda não respondeu'}
       </p>

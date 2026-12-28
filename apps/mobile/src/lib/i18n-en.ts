@@ -683,6 +683,10 @@ export const EN: Readonly<Record<string, string>> = {
     'Check the product by {date}. After that the seller is paid.',
   'O comprador está a verificar. Recebe até {date}, se não houver problema.':
     'The buyer is checking it. You are paid by {date} if all is well.',
+  'O tamanho não serviu. Envie o produto ao vendedor, sem uso e com as etiquetas. O portador é por sua conta. Guarde o contacto do portador e uma fotografia do envio. O dinheiro continua guardado até a equipa fechar a disputa.':
+    'It did not fit. Send the product back to the seller, unworn and with the tags on. You pay the carrier. Keep the contact of the carrier and a photo of what you send. The money stays held until the team closes the dispute.',
+  'O tamanho não serviu ao comprador, que envia o produto de volta e paga o portador. Confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.':
+    'It did not fit the buyer, who sends it back and pays the carrier. Confirm when you have it. If you do not, the team may refund the money anyway.',
   'Entregue o produto ao portador que o vendedor enviar. O vendedor paga esse envio. O dinheiro continua guardado até a equipa fechar a disputa.':
     'Hand the product to the carrier the seller sends. The seller pays for it. The money stays held until the team closes the dispute.',
   'A equipa pediu a devolução. Combine e pague o portador para ir buscar o produto, e confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.':
