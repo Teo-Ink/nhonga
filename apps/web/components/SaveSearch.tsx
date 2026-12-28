@@ -207,6 +207,8 @@ export function SaveSearch({
 
 // A readable label: the page title plus how many filters are active.
 function labelFor(title: string, qs: string): string {
-  const n = qs ? new URLSearchParams(qs).size : 0;
+  const p = new URLSearchParams(qs);
+  p.delete('page');
+  const n = p.size;
   return n > 0 ? `${title} (${n})` : title;
 }

@@ -4,6 +4,7 @@ import { Fill } from '../../components/legal/Fill';
 import { COMPANY } from '../../lib/company';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/termos' },
   title: 'Termos de Uso · Nhonga',
   description: 'As regras para comprar, vender e anunciar no Nhonga.',
 };

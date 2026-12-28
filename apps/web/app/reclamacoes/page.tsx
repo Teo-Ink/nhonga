@@ -3,6 +3,7 @@ import { ComplaintForm } from '../../components/ComplaintForm';
 import { LegalPage } from '../../components/legal/LegalPage';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/reclamacoes' },
   title: 'Reclamações · Nhonga',
   description: 'Apresente uma reclamação ao Nhonga e receba uma referência para acompanhar.',
 };

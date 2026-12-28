@@ -29,6 +29,8 @@ import { OwnerControls } from '../../../components/vender/OwnerControls';
 import { formatAttribute, priceLabel, formatPrice, keyFacts } from '../../../lib/format';
 import { postedLabel } from '../../../components/ProductCard';
 import { fill } from '../../../lib/i18n/index';
+import { breadcrumbLd, itemCondition, jsonLd } from '../../../lib/seo';
+import { siteOrigin } from '../../../lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,11 +81,22 @@ export async function generateMetadata({
   }
 }
 
-// Product + Offer structured data (WEB-02). MZN amounts are stored in centavos.
-function productJsonLd(p: ProductDetail): string {
-  const image = p.images.map((i) => i.url).filter(Boolean);
-  const data = {
-    '@context': 'https://schema.org',
+// Structured data (WEB-02, SEO-01): the trail for every listing, and
+// Product + Offer for things. A house, a service or an event is not a product.
+const NOT_A_PRODUCT = ['imoveis', 'servicos', 'eventos'];
+function listingJsonLd(p: ProductDetail, origin: string): string {
+  const image = p.images
+    .map((i) => i.url)
+    .filter(Boolean)
+    .map((u) => (u.startsWith('/') ? `${origin}${u}` : u));
+  const path = `/produto/${encodeURIComponent(p.slug)}`;
+  const condition = itemCondition(p.attributes);
+  const trail = breadcrumbLd(origin, [
+    { name: 'Nhonga', path: '/' },
+    ...(p.category ? [{ name: p.category.name, path: `/categoria/${p.category.slug}` }] : []),
+    { name: p.title, path },
+  ]);
+  const thing = {
     '@type': 'Product',
     name: p.title,
     description: p.description?.slice(0, 500),
@@ -94,10 +107,12 @@ function productJsonLd(p: ProductDetail): string {
       price: (p.priceCents / 100).toFixed(2),
       priceCurrency: 'MZN',
       availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      url: `/produto/${encodeURIComponent(p.slug)}`,
+      url: `${origin}${path}`,
+      ...(condition ? { itemCondition: condition } : {}),
       ...(p.vendor ? { seller: { '@type': 'Organization', name: p.vendor.displayName } } : {}),
       ...(p.location ? { areaServed: p.location } : {}),
     },
+    // The listing's own reviews, never the seller's rating.
     ...(p.ratingCount > 0 && p.ratingAvg !== null
       ? {
           aggregateRating: {
@@ -108,7 +123,8 @@ function productJsonLd(p: ProductDetail): string {
         }
       : {}),
   };
-  return JSON.stringify(data).replace(/</g, '\\u003c');
+  const isThing = !NOT_A_PRODUCT.includes(p.category?.slug ?? '') && p.priceCents > 0;
+  return jsonLd({ '@context': 'https://schema.org', '@graph': isThing ? [trail, thing] : [trail] });
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -190,7 +206,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         type="application/ld+json"
         // JSON-LD for search results (price, availability, seller). Escaped so
         // a listing title can never close the script element.
-        dangerouslySetInnerHTML={{ __html: productJsonLd(product) }}
+        dangerouslySetInnerHTML={{ __html: listingJsonLd(product, await siteOrigin()) }}
       />
       <RecordRecentView
         item={{

@@ -18,6 +18,7 @@ export function SearchControls({
 
   function setParam(key: string, value: string | null) {
     const next = new URLSearchParams(params.toString());
+    next.delete('page');
     if (value === null || value === '') next.delete(key);
     else next.set(key, value);
     const qs = next.toString();

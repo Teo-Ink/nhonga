@@ -292,6 +292,12 @@ const ptBase = {
     },
   },
   search: {
+    all_listings: 'Todos os anúncios',
+    listings_in: '{what} em {place}',
+    pages: 'Páginas de resultados',
+    prev_page: 'Anterior',
+    next_page: 'Seguinte',
+    page_of: 'Página {n} de {total}',
     results_for: 'Resultados para',
     n_results: '{n} resultados',
     found_one: '1 anúncio',

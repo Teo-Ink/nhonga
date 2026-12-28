@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
-  return { title: `${t.refer.landing_title} — ${t.common.brand}` };
+  return { title: `${t.refer.landing_title} — ${t.common.brand}`, robots: { index: false } };
 }
 
 // Invite landing (H). A friendly welcome for a referred visitor, with the code

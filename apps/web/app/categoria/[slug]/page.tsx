@@ -1,28 +1,37 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { SearchResults, type ActiveChip } from '../../../components/SearchResults';
 import {
   getCategoryAttributes,
+  pageNumber,
   searchProducts,
   type AttributeFilter,
   type CategoryAttribute,
-  type ProductListItem,
 } from '../../../lib/api';
 import { getDictionary } from '../../../lib/i18n/index';
+import { breadcrumbLd, categorySeo, isCategorySlug, jsonLd } from '../../../lib/seo';
+import { siteOrigin } from '../../../lib/site';
 
 export const dynamic = 'force-dynamic';
 
 // Title, description and share card for a category page (WEB-02).
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { t } = await getDictionary();
-  const label = (t.categories as Record<string, string>)[slug] ?? slug;
-  const title = `${label} em Moçambique — Nhonga`;
-  const description = `Anúncios de ${label.toLowerCase()} em Moçambique: compre e venda perto de si no Nhonga.`;
-  const url = `/categoria/${encodeURIComponent(slug)}`;
+  // An address that is not a category is a real 404 (SEO-01).
+  if (!isCategorySlug(slug)) notFound();
+  const raw = (await searchParams).page;
+  const page = pageNumber(Array.isArray(raw) ? raw[0] : raw) ?? 1;
+  const seo = categorySeo(slug);
+  const title = `${seo.title}${page > 1 ? ` (página ${page})` : ''} | Nhonga`;
+  const description = seo.description;
+  // Each page is its own canonical; filters and sorting point to the plain one.
+  const url = `/categoria/${slug}${page > 1 ? `?page=${page}` : ''}`;
   return {
     title,
     description,
@@ -40,14 +49,17 @@ export default async function CategoryPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
+  if (!isCategorySlug(slug)) notFound();
   const sp = await searchParams;
-  const { t } = await getDictionary();
+  const { t, locale } = await getDictionary();
   const one = (v: string | string[] | undefined): string | undefined =>
     Array.isArray(v) ? v[0] : v;
   const sort = one(sp.sort);
   const minPrice = one(sp.minPrice);
   const maxPrice = one(sp.maxPrice);
   const inStock = one(sp.inStock) === 'true';
+  const page = pageNumber(one(sp.page));
+  if (page === null) notFound();
 
   // Per-category typed fields (verticals). Empty for plain retail categories.
   let attrDefs: CategoryAttribute[] = [];
@@ -74,22 +86,17 @@ export default async function CategoryPage({
     }
   }
 
-  let items: ProductListItem[] = [];
-  let total = 0;
-  try {
-    const r = await searchProducts({
-      category: slug,
-      ...(sort ? { sort } : {}),
-      ...(minPrice ? { minPrice: Number(minPrice) } : {}),
-      ...(maxPrice ? { maxPrice: Number(maxPrice) } : {}),
-      ...(Object.keys(attributes).length > 0 ? { attributes } : {}),
-      inStock,
-    });
-    items = r.items;
-    total = r.total;
-  } catch {
-    /* empty */
-  }
+  // No catch: when the API is down the error page answers, not "no results".
+  const { items, total } = await searchProducts({
+    category: slug,
+    ...(sort ? { sort } : {}),
+    ...(minPrice ? { minPrice: Number(minPrice) } : {}),
+    ...(maxPrice ? { maxPrice: Number(maxPrice) } : {}),
+    ...(Object.keys(attributes).length > 0 ? { attributes } : {}),
+    inStock,
+    page,
+  });
+  if (page > 1 && items.length === 0) notFound();
 
   const base = `/categoria/${slug}`;
   // Rebuild the query from all current params, minus the ones a chip removes —
@@ -97,7 +104,7 @@ export default async function CategoryPage({
   const hrefWithout = (drop: string[]): string => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) {
-      if (drop.includes(k)) continue;
+      if (k === 'page' || drop.includes(k)) continue;
       const val = one(v);
       if (val !== undefined && val !== '') p.set(k, val);
     }
@@ -128,22 +135,33 @@ export default async function CategoryPage({
   }
   if (inStock) chips.push({ label: t.search.in_stock_only, removeHref: hrefWithout(['inStock']) });
 
-  const label = (t.categories as Record<string, string>)[slug] ?? slug;
+  const label = t.categories[slug];
+  const withPage = hrefWithout([]);
+  const trail = breadcrumbLd(await siteOrigin(), [
+    { name: 'Nhonga', path: '/' },
+    { name: label, path: base },
+  ]);
   return (
-    <SearchResults
-      t={t}
-      title={label}
-      items={items}
-      total={total}
-      chips={chips}
-      clearHref={base}
-      lockedCategory={slug}
-      attributes={attrDefs}
-      crumbs={[
-        { label: t.common.brand, href: '/' },
-        { label: t.search.categories, href: '/' },
-        { label },
-      ]}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd({ '@context': 'https://schema.org', ...(trail as object) }),
+        }}
+      />
+      <SearchResults
+        t={t}
+        page={page}
+        pageBase={withPage}
+        title={categorySeo(slug, locale).h1}
+        items={items}
+        total={total}
+        chips={chips}
+        clearHref={base}
+        lockedCategory={slug}
+        attributes={attrDefs}
+        crumbs={[{ label: t.common.brand, href: '/' }, { label }]}
+      />
+    </>
   );
 }

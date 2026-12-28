@@ -2192,3 +2192,17 @@ body:has(.onb) main.container {
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
 }
+
+/* ── Results pages (SEO-01) ───────────────────────────────────── */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-6) 0;
+}
+.pager__n {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

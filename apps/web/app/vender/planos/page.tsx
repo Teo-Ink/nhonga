@@ -6,7 +6,11 @@ import { formatPrice } from '../../../lib/format';
 import { ProSubscribe } from '../../../components/vender/ProSubscribe';
 import { FounderOffer } from '../../../components/vender/FounderOffer';
 
-export const metadata = { title: 'Planos e destaques · Nhonga' };
+export const metadata = {
+  title: 'Planos para lojas e destaques: preços | Nhonga',
+  description: 'Compare o plano grátis com o Nhonga Pro e veja quanto custa destacar um anúncio.',
+  alternates: { canonical: '/vender/planos' },
+};
 
 // Visibilidade IA for 30 days (mirrors AI_VISIBILITY in the API).
 const AI_PRICE = 20_000;

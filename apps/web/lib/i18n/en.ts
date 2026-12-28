@@ -283,6 +283,12 @@ const enBase: Dictionary = {
     },
   },
   search: {
+    all_listings: 'All listings',
+    listings_in: '{what} in {place}',
+    pages: 'Results pages',
+    prev_page: 'Previous',
+    next_page: 'Next',
+    page_of: 'Page {n} of {total}',
     results_for: 'Results for',
     n_results: '{n} results',
     found_one: '1 listing',

@@ -8,7 +8,11 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
-  return { title: `${t.safety.title} — ${t.common.brand}`, description: t.safety.subtitle };
+  return {
+    title: `${t.safety.title} — ${t.common.brand}`,
+    description: t.safety.subtitle,
+    alternates: { canonical: '/seguranca' },
+  };
 }
 
 // Safety centre (B): honest guidance — meet in public, check before paying, never

@@ -12,7 +12,11 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
-  return { title: `${t.ads.page_title} — ${t.common.brand}`, description: t.ads.page_subtitle };
+  return {
+    title: `${t.ads.page_title} — ${t.common.brand}`,
+    description: t.ads.page_subtitle,
+    alternates: { canonical: '/anunciar' },
+  };
 }
 
 // "Advertise on Nhonga" — the display-ad side of the revenue model. Example
