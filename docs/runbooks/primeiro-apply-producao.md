@@ -172,9 +172,9 @@ Para publicar:
    (5 a 10 minutos).
 4. Deploy → `production` com aprovação, e seguir "Primeiro deploy" acima.
 
-Enquanto está em pausa, `https://nhonga.co.mz` responde 503 (o balanceador não
-tem para onde enviar) e o alarme de "sem servidores saudáveis" pode disparar uma
-vez; é esperado.
+Enquanto está em pausa, `https://nhonga.co.mz` abre o site de demonstração
+(`demo_host`, docs/runbooks/horario-staging.md) e `https://api.nhonga.co.mz`
+responde 503.
 
 ## Voltar atrás
 

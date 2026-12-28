@@ -58,6 +58,12 @@ variable "holding_page_html" {
   }
 }
 
+variable "holding_redirect_host" {
+  description = "While set together with holding_page_html, the site's hosts are sent to this host (HTTP 302, same path) instead of getting the page: a demonstration while production is paused (GTM-15). Empty: show the page."
+  type        = string
+  default     = ""
+}
+
 variable "holding_hosts" {
   description = "Host names that get the holding page (at most 5)."
   type        = list(string)
@@ -326,12 +332,30 @@ resource "aws_lb_listener_rule" "holding" {
     }
   }
 
-  action {
-    type = "fixed-response"
-    fixed_response {
-      content_type = "text/html"
-      message_body = var.holding_page_html
-      status_code  = "200"
+  # The page, or a temporary redirect to the demonstration site. Never a 301:
+  # browsers would remember it after the real site opens.
+  dynamic "action" {
+    for_each = var.holding_redirect_host == "" ? [1] : []
+    content {
+      type = "fixed-response"
+      fixed_response {
+        content_type = "text/html"
+        message_body = var.holding_page_html
+        status_code  = "200"
+      }
+    }
+  }
+
+  dynamic "action" {
+    for_each = var.holding_redirect_host == "" ? [] : [1]
+    content {
+      type = "redirect"
+      redirect {
+        host        = var.holding_redirect_host
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_302"
+      }
     }
   }
 }
