@@ -81,5 +81,5 @@ test('wide screens: categories, three picks and the banner share one row', async
     .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
   expect(tops).toHaveLength(5);
   expect(new Set(tops).size, 'all five cards on one row').toBe(1);
-  await expect(picks.nth(2)).toHaveAttribute('href', '/categoria/imoveis');
+  await expect(picks.nth(2)).toHaveAttribute('href', '/categoria/moda');
 });

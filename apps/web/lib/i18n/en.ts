@@ -5,7 +5,7 @@ import type { Dictionary } from './pt';
 const enBase: Dictionary = {
   common: {
     brand: 'Nhonga',
-    search_placeholder: 'Search cars, homes, phones…',
+    search_placeholder: 'Search phones, perfume, clothes…',
     search_voice: 'Search by voice',
     search_image: 'Search by image',
     search_listening: 'Listening… say what you are looking for.',
@@ -421,15 +421,15 @@ const enBase: Dictionary = {
       'Demo: notification or SMS alerts are not available yet. Searches are saved on this device only.',
   },
   categories: {
+    telemoveis: 'Phones',
+    beleza: 'Perfume & Beauty',
     moda: 'Fashion',
     electronica: 'Electronics',
     casa: 'Home & Kitchen',
-    alimentacao: 'Food',
-    beleza: 'Beauty & Health',
-    telemoveis: 'Phones',
     viaturas: 'Vehicles',
     imoveis: 'Property',
     servicos: 'Services',
+    alimentacao: 'Food',
     eventos: 'Events',
     compra_vendas: 'For Sale',
     all: 'See all',

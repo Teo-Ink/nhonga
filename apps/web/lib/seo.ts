@@ -60,10 +60,10 @@ const PT: Record<CategorySlug, CategorySeo> = {
       'Produtos alimentares e bebidas à venda em Moçambique, directamente de quem vende.',
   },
   beleza: {
-    title: 'Beleza e saúde: produtos em Moçambique',
-    h1: 'Beleza e saúde',
+    title: 'Perfumes e beleza à venda em Moçambique',
+    h1: 'Perfumes e produtos de beleza',
     description:
-      'Produtos de beleza e cuidado pessoal à venda em Moçambique, com preços em meticais.',
+      'Perfumes, maquilhagem e produtos de beleza à venda em Moçambique, com preços em meticais. Fale directamente com o vendedor.',
   },
   servicos: {
     title: 'Serviços e profissionais em Moçambique',
@@ -86,7 +86,7 @@ const EN: Record<CategorySlug, string> = {
   moda: 'Clothes, shoes and capulanas',
   casa: 'Furniture, appliances and kitchen',
   alimentacao: 'Food and drink',
-  beleza: 'Beauty and health',
+  beleza: 'Perfume and beauty products',
   servicos: 'Services and professionals',
   eventos: 'Events',
 };

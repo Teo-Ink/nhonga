@@ -59,6 +59,12 @@ export function formatAttribute(key: string, value: string, lang: 'pt' | 'en' = 
     const n = num(value);
     return n === null ? value : `${formatNumber(n)} m²`;
   }
+  if (k === 'bateria' || k === 'volume') {
+    const n = num(value);
+    if (n === null) return value;
+    if (k === 'volume') return `${formatNumber(n)} ml`;
+    return lang === 'pt' ? `Bateria ${n}%` : `Battery ${n}%`;
+  }
   if (k === 'quartos') {
     const n = num(value);
     if (n === null) return value;
@@ -70,6 +76,9 @@ export function formatAttribute(key: string, value: string, lang: 'pt' | 'en' = 
 
 /** Ordered keys that matter most per category (OLX-style card summary). */
 const KEY_ORDER: Record<string, string[]> = {
+  telemoveis: ['Estado', 'marca', 'armazenamento', 'bateria'],
+  beleza: ['tipo', 'marca', 'volume', 'para'],
+  moda: ['Estado', 'tipo', 'tamanho', 'para'],
   viaturas: ['ano', 'km', 'combustivel', 'caixa'],
   imoveis: ['quartos', 'area', 'negocio'],
   eventos: ['tipo', 'data'],

@@ -32,7 +32,19 @@ export const IMPORT_CATEGORIES: ReadonlyArray<{ slug: string; names: string[] }>
     names: ['casa', 'casa e cozinha', 'cozinha', 'moveis', 'mobilia', 'home', 'electrodomesticos'],
   },
   { slug: 'alimentacao', names: ['alimentacao', 'comida', 'alimentos', 'bebidas', 'food'] },
-  { slug: 'beleza', names: ['beleza', 'beleza e saude', 'saude', 'cosmeticos', 'beauty'] },
+  {
+    slug: 'beleza',
+    names: [
+      'beleza',
+      'perfumes e beleza',
+      'perfumes',
+      'perfume',
+      'beleza e saude',
+      'saude',
+      'cosmeticos',
+      'beauty',
+    ],
+  },
 ];
 
 export interface ImportRow {

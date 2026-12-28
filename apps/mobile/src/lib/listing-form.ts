@@ -7,16 +7,16 @@ import { t } from './i18n';
 
 /** Categories a person can publish in, in the order the website offers them. */
 export const SELL_CATEGORIES: readonly { slug: string; label: string }[] = [
+  { slug: 'telemoveis', label: 'Telemóveis' },
+  { slug: 'beleza', label: 'Perfumes e Beleza' },
+  { slug: 'moda', label: 'Moda' },
+  { slug: 'electronica', label: 'Eletrónica' },
+  { slug: 'casa', label: 'Casa e Cozinha' },
   { slug: 'viaturas', label: 'Viaturas' },
   { slug: 'imoveis', label: 'Imóveis' },
   { slug: 'servicos', label: 'Serviços' },
-  { slug: 'eventos', label: 'Eventos' },
-  { slug: 'moda', label: 'Moda' },
-  { slug: 'electronica', label: 'Eletrónica' },
-  { slug: 'telemoveis', label: 'Telemóveis' },
-  { slug: 'casa', label: 'Casa e Cozinha' },
   { slug: 'alimentacao', label: 'Alimentação' },
-  { slug: 'beleza', label: 'Beleza e Saúde' },
+  { slug: 'eventos', label: 'Eventos' },
 ];
 
 export const CONDITIONS = ['Novo', 'Usado como novo', 'Usado'] as const;

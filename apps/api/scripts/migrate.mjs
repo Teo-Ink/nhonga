@@ -28,6 +28,7 @@ try {
   console.log('migrate: drizzle migrations up to date');
   await applyManualMigrations(sql, dir, (m) => console.log(`migrate: ${m}`));
   await seedDemoIfRequested(sql);
+  await applyReferenceData(sql);
   console.log('migrate: done');
 } catch (e) {
   console.error(`migrate: FAILED: ${e.message}`);
@@ -60,4 +61,17 @@ async function seedDemoIfRequested(db) {
     await db.unsafe(await readFile(join(here, file), 'utf8'));
     console.log(`migrate: demo seed applied (${file})`);
   }
+}
+
+/**
+ * Provinces, districts, categories and their fields, promotion plans: the site
+ * cannot take a listing without them. Existing rows are never changed. The
+ * database tests build their own, so they go without.
+ */
+async function applyReferenceData(db) {
+  if (process.env.NODE_ENV === 'test') return;
+  for (const file of ['reference.sql', 'districts.sql']) {
+    await db.unsafe(await readFile(join(here, file), 'utf8'));
+  }
+  console.log('migrate: reference data in place');
 }

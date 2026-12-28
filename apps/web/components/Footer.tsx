@@ -8,7 +8,7 @@ import type { Dictionary } from '../lib/i18n/index';
 // Site footer, Wallapop-structured in Nhonga's own orange and black: a brand
 // block (wordmark + tagline + payment methods) beside the link columns, then a
 // slim legal bar with a back-to-top link. Server component, no client JS.
-const FOOTER_CATEGORIES = ['viaturas', 'imoveis', 'telemoveis', 'electronica', 'casa'] as const;
+const FOOTER_CATEGORIES = ['telemoveis', 'beleza', 'moda', 'viaturas', 'imoveis'] as const;
 
 export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'en' }) {
   const f = t.footer;

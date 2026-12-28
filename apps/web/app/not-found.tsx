@@ -3,7 +3,7 @@ import { getDictionary } from '../lib/i18n/index';
 
 // 404 in the site's own language and layout (UX-15 task 7): a search field and
 // three ways back in, instead of the framework's English default.
-const POPULAR = ['viaturas', 'imoveis', 'telemoveis'] as const;
+const POPULAR = ['telemoveis', 'beleza', 'moda'] as const;
 
 export const metadata: Metadata = { title: 'Página não encontrada | Nhonga' };
 

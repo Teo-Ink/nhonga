@@ -68,7 +68,7 @@ export default async function HomePage() {
     // DESIGN-03: three "most searched" picks, each with the newest photo of its
     // category (a generated placeholder when the category has none yet).
     Promise.all(
-      (['viaturas', 'telemoveis', 'imoveis'] as const).map(async (slug): Promise<DeckPick> => {
+      (['telemoveis', 'beleza', 'moda'] as const).map(async (slug): Promise<DeckPick> => {
         const cover = await getCategoryCover(slug).catch(() => null);
         return {
           slug,
