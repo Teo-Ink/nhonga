@@ -30,7 +30,8 @@ import {
   type ProductListItem,
   type Province,
 } from '../lib/api';
-import { getDictionary } from '../lib/i18n/index';
+import { fill, getDictionary } from '../lib/i18n/index';
+import { WelcomeStrip } from '../components/home/WelcomeStrip';
 import { organizationLd } from '../lib/seo';
 import { siteOrigin } from '../lib/site';
 
@@ -48,9 +49,11 @@ export default async function HomePage() {
   const { t } = await getDictionary();
 
   // The place remembered by the header's location chip ("province|district").
-  const [province = '', district = ''] = decodeURIComponent(
-    (await cookies()).get('nh_loc')?.value ?? '',
-  ).split('|');
+  const jar = await cookies();
+  const [province = '', district = ''] = decodeURIComponent(jar.get('nh_loc')?.value ?? '').split(
+    '|',
+  );
+  const firstVisit = !jar.has('nh_hi');
 
   // Everything the page needs is asked for at once; each part fails on its
   // own, so one slow or broken answer does not blank the rest.
@@ -99,6 +102,7 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteLd }} />
+      {firstVisit ? <WelcomeStrip text={t.home.welcome} close={t.home.welcome_close} /> : null}
       <SourcingHero t={t} provinces={provinces} districts={districts} />
       <HomeDeck t={t} picks={picks} ad={homeAd} where="top" />
 
@@ -128,7 +132,16 @@ export default async function HomePage() {
               <ChangePlace label={t.home.feed_change} />
             </div>
             {recent.length === 0 ? (
-              <EmptyState icon={<IconBox />}>{t.home.feed_empty}</EmptyState>
+              <>
+                <EmptyState icon={<IconBox />}>
+                  {province ? fill(t.home.feed_starting, { place: placeName }) : t.home.feed_empty}
+                </EmptyState>
+                {province ? (
+                  <a className="btn btn--ghost homefeed__more" href="/pesquisa?sort=newest">
+                    {t.home.feed_all_country}
+                  </a>
+                ) : null}
+              </>
             ) : (
               <>
                 <div className="grid grid--listings">

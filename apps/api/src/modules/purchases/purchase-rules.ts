@@ -85,7 +85,14 @@ export function shippingFor(
   return cents === null ? null : { cents, other };
 }
 
-export const DISPUTE_REASONS = ['not_received', 'different', 'broken', 'fake', 'missing'] as const;
+export const DISPUTE_REASONS = [
+  'not_received',
+  'different',
+  'broken',
+  'fake',
+  'missing',
+  'size',
+] as const;
 export type DisputeReason = (typeof DISPUTE_REASONS)[number];
 
 /** Wrong delivery codes before the seller has to ask the team. */

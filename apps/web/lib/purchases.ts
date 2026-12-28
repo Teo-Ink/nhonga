@@ -43,6 +43,7 @@ export interface Purchase {
   deliverTo: string;
   deliverProvince: string;
   otherProvince: boolean;
+  sizeReturn?: boolean;
   priceCents: number;
   shippingCents: number;
   totalCents: number;

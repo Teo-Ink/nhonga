@@ -60,12 +60,10 @@ export function SignInInline({ onSignedIn }: { onSignedIn: (user: AuthUser) => v
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>{t('Entre para publicar')}</Text>
+      <Text style={styles.title}>{t('Só falta o seu número')}</Text>
       {step === 'phone' ? (
         <>
-          <Text style={styles.lead}>
-            {t('Os compradores contactam-no por este número. Enviamos um código.')}
-          </Text>
+          <Text style={styles.lead}>{t('Enviamos um código. Não há senha para decorar.')}</Text>
           <PhoneField
             value={phone}
             onChange={setPhone}

@@ -240,6 +240,34 @@ export const EN: Readonly<Record<string, string>> = {
     'It has 15 digits. Dial *#06# on the phone to see it.',
   'Opcional. Dá mais confiança a quem compra e nunca aparece no anúncio.':
     'Optional. It gives buyers more confidence and is never shown on the listing.',
+  'Bem-vindo ao Nhonga': 'Welcome to Nhonga',
+  'Compre e venda perto de si, com calma e em segurança.':
+    'Buy and sell near you, calmly and safely.',
+  'Dar uma volta': 'Look around',
+  'Não precisa de conta para ver anúncios.': 'You do not need an account to see listings.',
+  'Já tenho conta': 'I already have an account',
+  'Onde está?': 'Where are you?',
+  'Mostramos primeiro o que há aí perto. Pode mudar quando quiser.':
+    'We show what is near you first. You can change it any time.',
+  'Usar a minha localização': 'Use my location',
+  'Só usamos para escolher a província.': 'We only use it to choose the province.',
+  'Não conseguimos saber onde está. Escolha na lista.':
+    'We could not tell where you are. Choose from the list.',
+  'Sim, avisem-me': 'Yes, let me know',
+  'Já está à venda!': 'It is on sale!',
+  'Partilhe com os seus contactos.': 'Share it with your contacts.',
+  'Avisamos quando o anúncio estiver no ar?': 'Shall we tell you when the listing is live?',
+  'Avisamos quando alguém perguntar por este artigo?':
+    'Shall we tell you when someone asks about this item?',
+  'Avisamos quando lhe responderem?': 'Shall we tell you when they reply?',
+  '{place} está a começar. Veja o que há no resto do país.':
+    '{place} is just starting. See what there is in the rest of the country.',
+  'Só falta o seu número': 'We just need your number',
+  'Enviamos um código. Não há senha para decorar.':
+    'We send you a code. There is no password to remember.',
+  'O tamanho não serve': 'It does not fit',
+  'Pode devolver sem uso e com as etiquetas. Paga o portador da devolução e recebe de volta o preço do produto.':
+    'You can send it back unworn, with the tags on. You pay the carrier for the return and get the price of the item back.',
   'Ex.: Toyota Corolla 2016, bom estado': 'E.g. Toyota Corolla 2016, good condition',
   'Fale com o vendedor por WhatsApp, telefone ou mensagem.':
     'Talk to the seller by WhatsApp, phone or message.',

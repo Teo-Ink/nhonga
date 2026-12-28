@@ -35,10 +35,11 @@ const REASON: Record<string, string> = {
   broken: 'Avariado ou partido',
   fake: 'Falso',
   missing: 'Falta alguma coisa',
+  size: 'O tamanho não serve',
   team: 'Enviado pelo sistema para a equipa ver',
 };
 /** The buyer has the product, so it can go back. */
-const GOES_BACK = new Set(['different', 'broken', 'fake', 'missing']);
+const GOES_BACK = new Set(['different', 'broken', 'fake', 'missing', 'size']);
 const STEP = {
   sent: 'No envio',
   received: 'Na entrega',
@@ -200,8 +201,9 @@ function One({ d, onDone }: { d: Dispute; onDone: (text: string) => void }) {
       ) : GOES_BACK.has(d.disputeReason ?? '') ? (
         <div>
           <p className="profile__hint">
-            Se a falha é do vendedor e o produto deve voltar, peça a devolução antes de decidir. O
-            vendedor paga o portador; o dinheiro continua parado.
+            {d.disputeReason === 'size'
+              ? `Tamanho que não serve: o comprador devolve sem uso e paga o portador. Depois de o vendedor confirmar, devolva só o preço do produto (${mt(d.priceCents)}).`
+              : 'Se a falha é do vendedor e o produto deve voltar, peça a devolução antes de decidir. O vendedor paga o portador; o dinheiro continua parado.'}
           </p>
           <button
             type="button"

@@ -28,6 +28,7 @@ import {
   type MessageReportReason,
   type Thread,
 } from '@/lib/api';
+import { NotifyAsk } from '@/components/NotifyAsk';
 import { canSend, whenLabel } from '@/lib/messages';
 import { brand, radius, space } from '@/lib/theme';
 import { t } from '@/lib/i18n';
@@ -220,6 +221,9 @@ export default function ConversationScreen() {
           <Text style={styles.about}>
             {t('Sobre:')} {thread.productTitle}
           </Text>
+        ) : null}
+        {thread.messages.some((m) => m.mine) ? (
+          <NotifyAsk question={t('Avisamos quando lhe responderem?')} />
         ) : null}
         {thread.messages.map((m) => (
           <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>

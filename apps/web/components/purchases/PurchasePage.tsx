@@ -7,7 +7,7 @@ import type { Purchase } from '../../lib/purchases';
 import { PhotoStrip, ProofPhotos } from './ProofPhotos';
 import { sendPurchase, Sum } from './ProtectedBuy';
 
-const REASONS = ['not_received', 'different', 'broken', 'fake', 'missing'] as const;
+const REASONS = ['not_received', 'different', 'broken', 'fake', 'missing', 'size'] as const;
 
 /** One purchase, for whichever side is looking: where it stands and what to do next. */
 export function PurchasePage({ id }: { id: string }) {
@@ -255,13 +255,14 @@ function BuyerSteps({ p, busy, act }: Steps) {
           <label>
             <span>{t.what_happened}</span>
             <select value={reason} onChange={(e) => setReason(e.target.value as typeof reason)}>
-              {REASONS.map((r) => (
+              {REASONS.filter((r) => r !== 'size' || p.sizeReturn).map((r) => (
                 <option key={r} value={r}>
                   {t.reason[r]}
                 </option>
               ))}
             </select>
           </label>
+          {reason === 'size' ? <p role="status">{t.size_rule}</p> : null}
           <label>
             <span>{t.tell_us}</span>
             <textarea

@@ -2243,3 +2243,55 @@ body:has(.onb) main.container {
     contain-intrinsic-size: auto 700px;
   }
 }
+
+/* ── First visit (UX-32) ──────────────────────────────────────── */
+.welcomestrip {
+  display: none;
+}
+.tophone {
+  display: none;
+}
+@media (max-width: 767px) {
+  .welcomestrip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding: 0 var(--space-1) 0 var(--space-4);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-sm);
+  }
+  .welcomestrip p {
+    margin: 0;
+  }
+  .welcomestrip button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: var(--text-xl);
+    cursor: pointer;
+  }
+}
+@media (min-width: 1024px) {
+  .tophone {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .tophone img {
+    flex: 0 0 auto;
+    background: #ffffff;
+  }
+  .tophone p {
+    margin: 0;
+  }
+}

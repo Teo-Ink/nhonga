@@ -40,6 +40,7 @@ export interface Purchase {
   photos: { id: string; step: PhotoStep; at: string }[];
   deliverTo: string;
   otherProvince: boolean;
+  sizeReturn?: boolean;
   priceCents: number;
   shippingCents: number;
   totalCents: number;

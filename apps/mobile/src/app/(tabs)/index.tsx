@@ -450,7 +450,9 @@ export default function HomeScreen() {
                     })
                   : t('Sem resultados para “{q}”.', { q: query.trim() })
                 : place
-                  ? t('Ainda não há anúncios em {place}.', { place: place.name })
+                  ? t('{place} está a começar. Veja o que há no resto do país.', {
+                      place: place.name,
+                    })
                   : t('Ainda não há anúncios.')}
             </Text>
             {place ? (

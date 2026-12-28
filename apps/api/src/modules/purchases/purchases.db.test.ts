@@ -29,7 +29,7 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
   let productId: string;
   let here: string;
   let away: string;
-  const told: Array<{ to: string; title: string }> = [];
+  const told: Array<{ to: string; title: string; body: string }> = [];
   const PRICE = 150_000;
   const FEE = 30_000;
   const later = (ms: number): Date => new Date(Date.now() + ms);
@@ -41,12 +41,12 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     ({ db, close } = openTestDb());
     auth = new AuthService(db);
     shop = new PurchasesService(db, auth, {
-      notifyUser: (_: string, n: { title: string }) => {
-        told.push({ to: 'buyer', title: n.title });
+      notifyUser: (_: string, n: { title: string; body: string }) => {
+        told.push({ to: 'buyer', title: n.title, body: n.body });
         return Promise.resolve();
       },
-      notifyVendorOwners: (_: string, n: { title: string }) => {
-        told.push({ to: 'seller', title: n.title });
+      notifyVendorOwners: (_: string, n: { title: string; body: string }) => {
+        told.push({ to: 'seller', title: n.title, body: n.body });
         return Promise.resolve();
       },
     } as unknown as NotificationsService);
@@ -289,6 +289,33 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     expect((await shop.get(buyer, p.id)).status).toBe('disputed'); // no timer pays
     await shop.decide(p.reference, { refundCents: PRICE, note: 'Voltou ao vendedor.' }, null);
     expect(await shop.get(buyer, p.id)).toMatchObject({ status: 'refunded', refundCents: PRICE });
+  });
+
+  it('a size that does not fit goes back, in fashion only, and the buyer pays the carrier', async () => {
+    const body = { reason: 'size', text: 'É 38 e eu calço 41, não me serve.', photos: [PHOTO] };
+    const p = await paid();
+    await shop.ship(seller, p.id, { photos: [PHOTO] });
+    expect((await shop.get(buyer, p.id)).sizeReturn).toBe(false);
+    await expect(shop.dispute(buyer, p.id, body)).rejects.toThrow(/roupa e calçado/);
+
+    const [row] = await db.select().from(category).where(eq(category.id, catId));
+    const [moda] = await db.select().from(category).where(eq(category.slug, 'moda'));
+    if (moda) await db.update(category).set({ slug: 'moda-x' }).where(eq(category.id, moda.id));
+    await db.update(category).set({ slug: 'moda' }).where(eq(category.id, catId));
+    try {
+      expect((await shop.get(buyer, p.id)).sizeReturn).toBe(true);
+      await shop.dispute(buyer, p.id, body);
+      told.length = 0;
+      await shop.requestReturn(p.reference);
+      expect(JSON.stringify(told)).toContain('O portador é por sua conta');
+      expect(JSON.stringify(told)).not.toContain('Combine e pague o portador');
+      await shop.returned(seller, p.id);
+      await shop.decide(p.reference, { refundCents: PRICE, note: 'Tamanho trocado.' }, null);
+      expect((await shop.get(buyer, p.id)).status).toBe('refunded');
+    } finally {
+      await db.update(category).set({ slug: row!.slug }).where(eq(category.id, catId));
+      if (moda) await db.update(category).set({ slug: 'moda' }).where(eq(category.id, moda.id));
+    }
   });
 
   it('a dispute stops the clock; the team splits the money, once', async () => {

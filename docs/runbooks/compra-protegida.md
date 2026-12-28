@@ -73,6 +73,16 @@ Se o vendedor não for buscar o produto, ou não confirmar, a equipa pode devolv
 dinheiro na mesma. O Nhonga não adianta nem cobra o portador: se o comprador o
 tiver pago, isso resolve-se entre os dois.
 
+### O tamanho não serve (BUY-04)
+
+Decisão do dono, 28 de Dezembro de 2026: roupa e calçado que não servem **podem ser
+devolvidos**, no mesmo prazo, sem uso e com as etiquetas.
+
+- Só na categoria Moda. A compra não mostra o motivo noutras categorias.
+- O comprador paga o portador da devolução e recebe o preço do produto. O envio
+  inicial não volta. (Quem paga foi proposto pelo Claude; o dono ainda não confirmou.)
+- A equipa pede a devolução, espera a confirmação do vendedor e só depois decide.
+
 ## Definições (serviço da API)
 
 | Variável                     | Sem valor                            | O que é                                |

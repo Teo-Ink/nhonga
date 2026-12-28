@@ -4,7 +4,7 @@ import { applyLang, getLang, type Lang } from './i18n';
 
 // Saves the language the person chose, and restores it at start. On the very
 // first opening nothing is saved yet: the app then asks, once, before showing
-// anything else (components/LanguageWelcome).
+// anything else (components/Welcome).
 const KEY = 'nhonga.lang';
 
 /** `loading` until the phone answered; `needed` when no language was chosen yet. */

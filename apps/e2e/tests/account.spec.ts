@@ -43,7 +43,7 @@ test('publish a listing: sign in at the end, the draft survives', async ({ page 
   if (await shop.isVisible()) await shop.fill('Loja de Teste E2E');
   await page.getByRole('button', { name: /Publicar/ }).click();
   // The ad is live: share first, the paid boost only as a line underneath.
-  await expect(page.getByRole('heading', { name: 'O seu anúncio está publicado' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Já está à venda!' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Partilhar no WhatsApp' })).toBeVisible();
   await page.getByRole('link', { name: 'Ver anúncio' }).click();
   await page.waitForURL(/\/produto\//);

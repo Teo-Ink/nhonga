@@ -183,7 +183,7 @@ export default function PurchaseScreen() {
 }
 
 type Steps = { p: Purchase; busy: boolean; act: Act };
-type Reason = 'not_received' | 'different' | 'broken' | 'fake' | 'missing';
+type Reason = 'not_received' | 'different' | 'broken' | 'fake' | 'missing' | 'size';
 
 function BuyerSteps({ p, busy, act }: Steps) {
   const [disputing, setDisputing] = useState(false);
@@ -270,10 +270,20 @@ function BuyerSteps({ p, busy, act }: Steps) {
               { value: 'broken', label: t('Está avariado ou partido') },
               { value: 'fake', label: t('É falso') },
               { value: 'missing', label: t('Falta alguma coisa') },
+              ...(p.sizeReturn
+                ? [{ value: 'size' as const, label: t('O tamanho não serve') }]
+                : []),
             ]}
             value={reason}
             onChange={setReason}
           />
+          {reason === 'size' ? (
+            <Text style={styles.text}>
+              {t(
+                'Pode devolver sem uso e com as etiquetas. Paga o portador da devolução e recebe de volta o preço do produto.',
+              )}
+            </Text>
+          ) : null}
           <Field
             label={t('Conte o que aconteceu')}
             value={text}

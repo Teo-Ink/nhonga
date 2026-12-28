@@ -514,6 +514,11 @@ export default function NewListingPage() {
               </div>
 
               <p className="field__hint">{needsPhotos ? t.s1_hint : t.s1_optional}</p>
+              {/* Computers only (CSS): the pictures are usually on the phone. */}
+              <div className="tophone">
+                <img src="/api/qr/vender" alt="" width={112} height={112} loading="lazy" />
+                <p>{t.s1_phone}</p>
+              </div>
             </>
           ) : null}
 

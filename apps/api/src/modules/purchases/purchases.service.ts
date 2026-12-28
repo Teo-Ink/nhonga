@@ -89,6 +89,8 @@ export interface PurchaseView {
   readonly totalCents: number;
   readonly deliverProvince: string;
   readonly otherProvince: boolean;
+  /** Clothes and shoes may go back when the size does not fit (BUY-04). */
+  readonly sizeReturn: boolean;
   /** Only the seller sees the commission. */
   readonly commissionCents: number | null;
   readonly refundCents: number | null;
@@ -129,7 +131,7 @@ export interface ReceiveView {
 
 export interface DisputeView extends Omit<
   PurchaseView,
-  'side' | 'deliveryCode' | 'receiveToken' | 'otherName'
+  'side' | 'deliveryCode' | 'receiveToken' | 'otherName' | 'sizeReturn'
 > {
   readonly buyerPhone: string | null;
   readonly buyerName: string;
@@ -706,6 +708,9 @@ export class PurchasesService {
     if (input.reason !== 'not_received' && !input.photos?.length) {
       throw new BadRequestException('Junte pelo menos uma fotografia do que recebeu.');
     }
+    if (input.reason === 'size' && !(await this.isFashion(row))) {
+      throw new BadRequestException('O tamanho só é motivo de devolução em roupa e calçado.');
+    }
     const r = await this.moveWithPhotos(row, ['shipped', 'delivered'], 'dispute', input.photos, {
       status: 'disputed',
       disputedAt: new Date(),
@@ -721,6 +726,17 @@ export class PurchasesService {
       `Sobre «${r.productTitle}». Responda em 48 horas; o dinheiro fica parado até a equipa decidir.`,
     );
     return this.view(r, 'buyer');
+  }
+
+  /** BUY-04: clothes and shoes may go back because they do not fit. */
+  private async isFashion(row: Row): Promise<boolean> {
+    if (!row.productId) return false;
+    const [p] = await this.db
+      .select({ slug: category.slug })
+      .from(product)
+      .innerJoin(category, eq(category.id, product.categoryId))
+      .where(eq(product.id, row.productId));
+    return p?.slug === 'moda';
   }
 
   async answer(
@@ -921,7 +937,13 @@ export class PurchasesService {
           eq(protectedPurchase.reference, reference),
           eq(protectedPurchase.status, 'disputed'),
           // The buyer has it, by their own account.
-          inArray(protectedPurchase.disputeReason, ['different', 'broken', 'fake', 'missing']),
+          inArray(protectedPurchase.disputeReason, [
+            'different',
+            'broken',
+            'fake',
+            'missing',
+            'size',
+          ]),
           isNull(protectedPurchase.returnRequestedAt),
         ),
       )
@@ -932,15 +954,21 @@ export class PurchasesService {
       );
     }
     this.log.log(`purchase_return_requested ref=${r.reference}`);
+    // BUY-04: nobody is at fault when a size does not fit, so the buyer sends it.
+    const size = r.disputeReason === 'size';
     await this.tellSeller(
       r,
       'O produto vai ser devolvido',
-      `Combine e pague o portador para ir buscar «${r.productTitle}». Confirme quando o tiver de volta.`,
+      size
+        ? `O tamanho não serviu. O comprador envia «${r.productTitle}» e paga o portador. Confirme quando o tiver de volta.`
+        : `Combine e pague o portador para ir buscar «${r.productTitle}». Confirme quando o tiver de volta.`,
     );
     await this.tellBuyer(
       r,
       'Devolva o produto',
-      `Entregue «${r.productTitle}» ao portador que o vendedor enviar. Não paga nada; o dinheiro continua guardado.`,
+      size
+        ? `Envie «${r.productTitle}» ao vendedor, sem uso e com as etiquetas. O portador é por sua conta; o dinheiro continua guardado.`
+        : `Entregue «${r.productTitle}» ao portador que o vendedor enviar. Não paga nada; o dinheiro continua guardado.`,
     );
     return { returnRequestedAt: now.toISOString() };
   }
@@ -1054,6 +1082,7 @@ export class PurchasesService {
     const photos = (await this.photosOf([r.id])).get(r.id) ?? [];
     return {
       ...base(r, photos),
+      sizeReturn: await this.isFashion(r),
       side,
       otherName: seller
         ? (buyer?.name ?? '').trim().split(/\s+/)[0] || 'Cliente'
