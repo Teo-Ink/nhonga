@@ -40,6 +40,7 @@ export default async function SafetyPage() {
             <li>
               {fill(s.pay_check, { days: protection.checkDays, far: protection.checkDaysOther })}
             </li>
+            <li>{s.pay_confirm}</li>
             <li>{s.pay_refund}</li>
             <li>{s.pay_seller}</li>
           </ul>

@@ -678,8 +678,8 @@ export const EN: Readonly<Record<string, string>> = {
     'You can always deal directly with the seller. Paying through Nhonga is optional, but safer.',
   'O dinheiro fica guardado até receber o produto.':
     'Your money is held until you have the product.',
-  'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província.':
-    'You have {days} days to check it before the seller is paid, or {far} days if it comes from another province.',
+  'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província. Se confirmar antes que está tudo bem, ele recebe logo.':
+    'You have {days} days to check it before the seller is paid, or {far} days if it comes from another province. If you confirm sooner that all is good, they are paid right away.',
   'Se houver problema, a nossa equipa vê as provas e decide.':
     'If something is wrong, our team looks at the proof and decides.',
   'Comprar com proteção': 'Buy with protection',

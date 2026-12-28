@@ -356,6 +356,8 @@ const enBase: Dictionary = {
     pay_held: 'The money is held. The seller receives it only after delivery.',
     pay_check:
       'You have {days} days after delivery to look at the item and test it, or {far} days if it comes from another province.',
+    pay_confirm:
+      'You do not have to wait: press “All good” and the money is released to the seller right away. Confirm only after testing, because it cannot be undone.',
     pay_refund:
       'Did it not arrive, or is it faulty or different from the listing? Open a dispute. Our team looks at the evidence and, if the problem is confirmed, we return your money: all of it, or the part that matches the problem. If the item has to go back, the seller pays the carrier.',
     pay_seller: 'Sellers are protected too: they send the item only once the money is held.',
@@ -1665,7 +1667,7 @@ const enBase: Dictionary = {
     why: 'You can always deal directly with the seller. Paying through Nhonga is optional, but safer.',
     point_held: 'Your money is held until you have the product.',
     point_check:
-      'You have {days} days to check it before the seller is paid, or {far} days if it comes from another province.',
+      'You have {days} days to check it before the seller is paid, or {far} days if it comes from another province. If you confirm sooner that all is good, they are paid right away.',
     point_dispute: 'If something is wrong, our team looks at the proof and decides.',
     buy: 'Buy with protection',
     province: 'Province of delivery',
