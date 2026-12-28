@@ -614,4 +614,143 @@ export const EN: Readonly<Record<string, string>> = {
     'I want the service to start now. Once it is active I can no longer cancel the purchase.',
   'Assinale a caixa para confirmar que quer que o serviço comece já.':
     'Tick the box to confirm you want the service to start now.',
+
+  // Compra Protegida (BUY-01)
+  'Por pagar': 'To be paid',
+  Pago: 'Paid',
+  Enviado: 'Sent',
+  Entregue: 'Delivered',
+  'Em disputa': 'In dispute',
+  Concluída: 'Completed',
+  Devolvida: 'Refunded',
+  Cancelada: 'Cancelled',
+  'Falta pagar. O dinheiro fica guardado até receber o produto.':
+    'Not paid yet. Your money is held until you have the product.',
+  'O vendedor tem até {date} para enviar. Se não enviar, recebe tudo de volta.':
+    'The seller has until {date} to send it. If they do not, you get everything back.',
+  'Envie até {date}, ou o dinheiro volta para o comprador.':
+    'Send it by {date}, or the money goes back to the buyer.',
+  'O produto vai a caminho.': 'The product is on its way.',
+  'Recebe depois de o comprador confirmar.': 'You are paid once the buyer confirms.',
+  'Verifique o produto até {date}. Depois disso, o vendedor recebe.':
+    'Check the product by {date}. After that the seller is paid.',
+  'O comprador está a verificar. Recebe até {date}, se não houver problema.':
+    'The buyer is checking it. You are paid by {date} if all is well.',
+  'O dinheiro está parado até a nossa equipa decidir.':
+    'The money is on hold until our team decides.',
+  'Conte a sua versão em 48 horas. O dinheiro está parado até a equipa decidir.':
+    'Give your side within 48 hours. The money is on hold until the team decides.',
+  'O vendedor recebeu o dinheiro.': 'The seller has been paid.',
+  'O dinheiro foi libertado.': 'The money was released.',
+  'O dinheiro foi-lhe devolvido.': 'Your money was returned.',
+  'O dinheiro voltou para o comprador.': 'The money went back to the buyer.',
+  'Não foi cobrado nada.': 'Nothing was charged.',
+  'No envio': 'When sent',
+  'Na entrega': 'On delivery',
+  'Do comprador': 'From the buyer',
+  'Do vendedor': 'From the seller',
+  'Teste: aqui o dinheiro é a fingir. Ninguém paga nem recebe nada.':
+    'Test: the money here is pretend. Nobody pays or gets anything.',
+  'Envio (portador)': 'Delivery (carrier)',
+  Incluído: 'Included',
+  Total: 'Total',
+  'Remover a fotografia {n}': 'Remove photo {n}',
+  'Usar a câmara': 'Use the camera',
+  'Compra Protegida': 'Protected Purchase',
+  Compras: 'Purchases',
+  'Compras e vendas': 'Purchases and sales',
+  'Não foi possível concluir. Tente de novo.': 'That did not work. Please try again.',
+  'Diga onde quer receber.': 'Say where you want to receive it.',
+  'Indique o nome e o número de quem vai receber.':
+    'Give the name and number of the person receiving it.',
+  'Pode sempre combinar directamente com o vendedor. Pagar pelo Nhonga não é obrigatório, mas é mais seguro.':
+    'You can always deal directly with the seller. Paying through Nhonga is optional, but safer.',
+  'O dinheiro fica guardado até receber o produto.':
+    'Your money is held until you have the product.',
+  'Tem {hours} horas para verificar antes de o vendedor receber.':
+    'You have {hours} hours to check it before the seller is paid.',
+  'Se houver problema, a nossa equipa vê as provas e decide.':
+    'If something is wrong, our team looks at the proof and decides.',
+  'Comprar com proteção': 'Buy with protection',
+  'Província onde recebe': 'Province of delivery',
+  'Bairro, rua ou ponto de recolha': 'Neighbourhood, street or pick-up point',
+  'Outra pessoa vai receber por mim': 'Someone else will receive it for me',
+  'Nome de quem recebe': 'Name of the person receiving',
+  'Telemóvel de quem recebe': 'Phone of the person receiving',
+  'Avise essa pessoa de que o vendedor vai ter o nome e o número dela.':
+    'Tell them that the seller will have their name and number.',
+  'Este vendedor não envia para essa província.': 'This seller does not send to that province.',
+  'O vendedor vê o local de entrega e o número de quem recebe.':
+    'The seller sees the delivery place and the number of whoever receives it.',
+  'A enviar…': 'Sending…',
+  'Escreva o envio em meticais, por exemplo 300.':
+    'Write the delivery fee in meticais, for example 300.',
+  'Guardado. Quem vê o anúncio já pode comprar com proteção.':
+    'Saved. People who see the listing can now buy with protection.',
+  'Desactivado neste anúncio.': 'Turned off for this listing.',
+  'Dê mais confiança a quem compra. Paga {percent}% só quando vende, só sobre o produto. Tem {days} dias para enviar, e recebe quando o comprador confirmar ou {hours} horas depois da entrega.':
+    'Give buyers more confidence. You pay {percent}% only when you sell, on the product only. You have {days} days to send it, and are paid when the buyer confirms or {hours} hours after delivery.',
+  'Envio na sua província (MT)': 'Delivery in your province (MT)',
+  'Envio para outra província (MT)': 'Delivery to another province (MT)',
+  'Escreva 0 se estiver incluído no preço. Deixe vazio se não envia para lá.':
+    'Write 0 if it is included in the price. Leave empty if you do not send there.',
+  Guardar: 'Save',
+  'Activar neste anúncio': 'Turn on for this listing',
+  Desactivar: 'Turn off',
+  'Não foi possível carregar. Puxe para tentar de novo.': 'Could not load. Pull to try again.',
+  'Ainda não tem compras nem vendas com proteção.': 'You have no protected purchases or sales yet.',
+  'Comprado a {name}': 'Bought from {name}',
+  'Vendido a {name}': 'Sold to {name}',
+  'Não encontrámos esta compra na sua conta.': 'We did not find this purchase in your account.',
+  'Comissão do Nhonga: {commission}, só sobre o produto. Recebe {net}.':
+    'Nhonga commission: {commission}, on the product only. You get {net}.',
+  'Devolvido ao comprador: {amount}.': 'Returned to the buyer: {amount}.',
+  'Entregar em:': 'Deliver to:',
+  'Quem recebe:': 'Receiver:',
+  'Portador:': 'Carrier:',
+  'Recebido por {name}.': 'Received by {name}.',
+  'O comprador disse:': 'The buyer said:',
+  'O vendedor respondeu:': 'The seller answered:',
+  'Motivo:': 'Reason:',
+  'Ver o anúncio': 'See the listing',
+  'Está tudo bem': 'All good',
+  'Já tem o produto e está igual ao anúncio? O vendedor recebe já e não pode voltar atrás.':
+    'Do you have the product, and is it as advertised? The seller is paid now and this cannot be undone.',
+  'Sim, libertar o dinheiro': 'Yes, release the money',
+  'Pagar {total} (a fingir)': 'Pay {total} (pretend)',
+  'Quando o produto chegar': 'When the product arrives',
+  'Dê este código a quem entrega, só com o produto na mão:':
+    'Give this code to whoever delivers it, only with the product in your hands:',
+  'Se outra pessoa vai receber, envie-lhe este link. Ela tira uma fotografia e confirma, sem precisar de conta.':
+    'If someone else is receiving it, send them this link. They take a photo and confirm, with no account.',
+  'Enviar o link a quem recebe': 'Send the link to the receiver',
+  'Vai receber uma encomenda minha: {title}. Quando a tiver na mão, abra este link, tire uma fotografia e confirme: {link}':
+    'You will receive a parcel of mine: {title}. When you have it, open this link, take a photo and confirm: {link}',
+  'Cancelar e receber o dinheiro de volta': 'Cancel and get my money back',
+  'Há um problema': 'There is a problem',
+  'O que aconteceu?': 'What happened?',
+  'Não recebi': 'I did not get it',
+  'É diferente do anúncio': 'It is not as advertised',
+  'Está avariado ou partido': 'It is broken or faulty',
+  'É falso': 'It is fake',
+  'Falta alguma coisa': 'Something is missing',
+  'Conte o que aconteceu': 'Tell us what happened',
+  'Fotografias (opcional)': 'Photos (optional)',
+  'Fotografias do problema (pelo menos 1)': 'Photos of the problem (at least 1)',
+  'Abrir disputa': 'Open dispute',
+  'Não posso vender': 'I cannot sell it',
+  'O dinheiro volta todo para o comprador.': 'All the money goes back to the buyer.',
+  'Anular a venda': 'Cancel the sale',
+  'Nome e contacto do portador': 'Name and contact of the carrier',
+  'Como vai entregar (opcional)': 'How you will deliver it (optional)',
+  'Fotografias do produto e da embalagem ou guia (pelo menos 1)':
+    'Photos of the product and the parcel or waybill (at least 1)',
+  'Já enviei': 'I have sent it',
+  'Peça o código de 6 dígitos a quem recebe. É a prova de que entregou.':
+    'Ask whoever receives it for the 6-digit code. It proves you delivered.',
+  'Código de entrega': 'Delivery code',
+  'Fotografia da entrega (opcional)': 'Photo of the delivery (optional)',
+  'Confirmar entrega': 'Confirm delivery',
+  'A sua versão': 'Your side',
+  'Enviar resposta': 'Send answer',
 };

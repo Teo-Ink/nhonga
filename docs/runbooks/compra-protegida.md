@@ -7,6 +7,10 @@ combinar directamente, como antes.
 **Estado:** só com dinheiro a fingir, em staging. Não existe modo com dinheiro
 real no código, de propósito: ver «Antes de usar dinheiro real».
 
+A compra, a venda e a disputa fazem-se no site e na app. Duas coisas são só no
+site: a página de quem recebe, que abre em qualquer telemóvel sem instalar nada,
+e a decisão da equipa.
+
 ## Como funciona
 
 1. O vendedor verificado activa a opção no anúncio e indica quanto custa o envio
@@ -82,4 +86,3 @@ no registo da equipa.
       estado junto dele, e testar com valores pequenos.
 - [ ] Rever os textos «Vender grátis» e «sem comissões»: publicar e vender
       directamente é grátis, mas a Compra Protegida tem comissão.
-- [ ] Ecrãs na app: hoje a compra faz-se só no site.

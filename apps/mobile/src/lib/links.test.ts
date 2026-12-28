@@ -19,6 +19,7 @@ describe('a tapped notification', () => {
     assert.equal(noticePath('/mensagens/abc'), '/mensagens/abc');
     assert.equal(noticePath('/produto/toyota-vitz'), '/produto/toyota-vitz');
     assert.equal(noticePath('/loja/ana'), '/loja/ana');
+    assert.equal(noticePath('/compras/abc'), '/compras/abc');
     assert.equal(noticePath('/vender/planos#visibilidade-ia'), '/planos');
     assert.equal(noticePath('/vender/propostas'), '/conta');
     assert.equal(

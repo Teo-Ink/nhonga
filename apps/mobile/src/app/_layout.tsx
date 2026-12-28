@@ -53,6 +53,8 @@ export default function RootLayout() {
           <Stack.Screen name="planos" options={{ title: t('Nhonga Pro') }} />
           <Stack.Screen name="publicar" options={{ title: t('Publicar anúncio') }} />
           <Stack.Screen name="editar/[slug]" options={{ title: t('Editar anúncio') }} />
+          <Stack.Screen name="compras/index" options={{ title: t('Compras e vendas') }} />
+          <Stack.Screen name="compras/[id]" options={{ title: t('Compra Protegida') }} />
           <Stack.Screen name="mensagens/index" options={{ title: t('Mensagens') }} />
           <Stack.Screen name="mensagens/[id]" options={{ title: t('Conversa') }} />
           <Stack.Screen name="mensagens/novo" options={{ title: t('Nova mensagem') }} />

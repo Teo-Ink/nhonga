@@ -35,6 +35,7 @@ import {
   formatMZN,
   getWalletPlans,
   listConversations,
+  listPurchases,
   listSavedSearches,
   myVerification,
   type Verification,
@@ -116,6 +117,8 @@ export default function AccountScreen() {
   const [boostFor, setBoostFor] = useState<string | null>(null);
   const [boostBusy, setBoostBusy] = useState<string | null>(null);
   const [unread, setUnread] = useState(0);
+  // The Compra Protegida is switched on in this environment (BUY-01).
+  const [purchasesOn, setPurchasesOn] = useState(false);
   const [saved, setSaved] = useState<SavedSearch[]>([]);
 
   // LEGAL-01: a highlight starts at once, so the seller asks for that by ticking a box.
@@ -174,6 +177,9 @@ export default function AccountScreen() {
     listConversations()
       .then((r) => setUnread(r.unread))
       .catch(() => setUnread(0));
+    listPurchases()
+      .then((r) => setPurchasesOn(r.enabled))
+      .catch(() => {});
     listSavedSearches()
       .then((l) => setSaved(Array.isArray(l) ? l : []))
       .catch(() => setSaved([]));
@@ -430,6 +436,13 @@ export default function AccountScreen() {
               badge={unread}
               onPress={() => router.push('/mensagens')}
             />
+            {purchasesOn ? (
+              <Tool
+                icon="shield-checkmark-outline"
+                label={t('Compras')}
+                onPress={() => router.push('/compras')}
+              />
+            ) : null}
             <Tool
               icon="add-circle-outline"
               label={t('Publicar')}

@@ -22,7 +22,8 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
 export function noticePath(href: unknown): string | null {
   if (typeof href !== 'string' || !/^\/(?![/\\])/.test(href)) return null;
   const path = href.split(/[?#]/)[0] ?? '/';
-  if (/^\/(produto|loja|mensagens)\/[^/]+$/.test(path) || path === '/mensagens') return path;
+  if (/^\/(produto|loja|mensagens|compras)\/[^/]+$/.test(path)) return path;
+  if (path === '/mensagens' || path === '/compras') return path;
   if (path.startsWith('/vender/planos')) return '/planos';
   // A saved search: the app's home shows a category or a text.
   const { q, category } = searchFromHref(href.split('#')[0] ?? '');

@@ -104,7 +104,11 @@ export function PurchasePage({ id }: { id: string }) {
         {!buyer && p.commissionCents !== null ? (
           <p>
             {fill(t.you_get, {
-              commission: formatPrice(p.commissionCents),
+              commission: formatPrice(
+                p.payoutCents === null
+                  ? p.commissionCents
+                  : p.totalCents - p.payoutCents - (p.refundCents ?? 0),
+              ),
               net: formatPrice(p.payoutCents ?? p.totalCents - p.commissionCents),
             })}
           </p>

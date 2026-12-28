@@ -18,15 +18,16 @@ Não houve teste de carga, pagamento real, SMS real nem aviso real num telemóve
 
 ## Achados
 
-| ID     | Gravidade | O que é                                                                                  | Estado                         |
-| ------ | --------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
-| AUD-67 | Alta      | Os favoritos só mostravam os que estavam entre os anúncios mais recentes                 | Corrigido                      |
-| AUD-68 | Média     | A sessão acabava sempre ao fim de 7 dias; cada nova entrada custa um SMS                 | Corrigido                      |
-| AUD-69 | Baixa     | Um clique num anúncio pago que já não existe levava a um endereço interno                | Corrigido                      |
-| AUD-70 | Média     | Um aviso recusado contava como entregue, e o alerta não seguia por SMS                   | Corrigido                      |
-| AUD-71 | Alta      | Uma mensagem nova não aparecia no telemóvel; só abrindo a app                            | Corrigido no código            |
-| AUD-72 | Alta      | A app Android não recebe aviso nenhum: falta ligá-la ao Firebase                         | **Aberto, depende do titular** |
-| AUD-73 | Baixa     | As tarefas agendadas podem correr com código novo antes de a base de dados ser preparada | Aberto, resolve-se sozinho     |
+| ID     | Gravidade | O que é                                                                                           | Estado                         |
+| ------ | --------- | ------------------------------------------------------------------------------------------------- | ------------------------------ |
+| AUD-67 | Alta      | Os favoritos só mostravam os que estavam entre os anúncios mais recentes                          | Corrigido                      |
+| AUD-68 | Média     | A sessão acabava sempre ao fim de 7 dias; cada nova entrada custa um SMS                          | Corrigido                      |
+| AUD-69 | Baixa     | Um clique num anúncio pago que já não existe levava a um endereço interno                         | Corrigido                      |
+| AUD-70 | Média     | Um aviso recusado contava como entregue, e o alerta não seguia por SMS                            | Corrigido                      |
+| AUD-71 | Alta      | Uma mensagem nova não aparecia no telemóvel; só abrindo a app                                     | Corrigido no código            |
+| AUD-72 | Alta      | A app Android não recebe aviso nenhum: falta ligá-la ao Firebase                                  | **Aberto, depende do titular** |
+| AUD-73 | Baixa     | As tarefas agendadas podem correr com código novo antes de a base de dados ser preparada          | Aberto, resolve-se sozinho     |
+| AUD-74 | Alta      | Ao reabrir a app, o ecrã «Conta» mostrava a pessoa fora da conta, e entrar de novo custava um SMS | Corrigido                      |
 
 AUD-68: a sessão dura agora 30 dias depois da última utilização, e nunca mais de
 180 dias. A política de privacidade foi alterada em conformidade.

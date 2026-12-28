@@ -1,0 +1,145 @@
+// Compra Protegida in the app (BUY-01): the same steps as the website. This
+// file has no React or Expo in it, so plain Node tests can use it.
+import { locale, t } from './i18n';
+
+export type PurchaseStatus =
+  | 'awaiting_payment'
+  | 'paid'
+  | 'shipped'
+  | 'delivered'
+  | 'disputed'
+  | 'completed'
+  | 'refunded'
+  | 'cancelled';
+export type PhotoStep = 'sent' | 'received' | 'dispute' | 'answer';
+
+export interface ListingOffer {
+  available: boolean;
+  owner: { enabled: boolean; blocked: string | null } | null;
+  priceCents: number;
+  province: string | null;
+  shipSameCents: number | null;
+  shipOtherCents: number | null;
+  commissionPercent: number;
+  checkHours: number;
+  shipDays: number;
+  simulated: boolean;
+}
+
+export interface Purchase {
+  id: string;
+  reference: string;
+  side: 'buyer' | 'seller';
+  status: PurchaseStatus;
+  product: { title: string; slug: string };
+  otherName: string;
+  receiverName: string | null;
+  receiverPhone: string | null;
+  receivedBy: string | null;
+  photos: { id: string; step: PhotoStep; at: string }[];
+  deliverTo: string;
+  otherProvince: boolean;
+  priceCents: number;
+  shippingCents: number;
+  totalCents: number;
+  commissionCents: number | null;
+  refundCents: number | null;
+  payoutCents: number | null;
+  deliveryCode: string | null;
+  receiveToken: string | null;
+  shipNote: string | null;
+  shipBy: string | null;
+  releaseAt: string | null;
+  disputeText: string | null;
+  sellerAnswer: string | null;
+  decisionNote: string | null;
+}
+
+/** The carrier's fee to this province, or null when the seller does not send there. */
+export function shippingTo(o: ListingOffer, province: string): number | null {
+  return province === o.province ? o.shipSameCents : o.shipOtherCents;
+}
+
+/** A fee as typed: '' = does not send there (null); undefined = not a number. */
+export function feeCents(typed: string): number | null | undefined {
+  const s = typed.replace(/mt/i, '').replace(/[\s.]/g, '');
+  if (s === '') return null;
+  return /^\d{1,4}$/.test(s) ? Number(s) * 100 : undefined;
+}
+
+export function statusText(s: PurchaseStatus): string {
+  switch (s) {
+    case 'awaiting_payment':
+      return t('Por pagar');
+    case 'paid':
+      return t('Pago');
+    case 'shipped':
+      return t('Enviado');
+    case 'delivered':
+      return t('Entregue');
+    case 'disputed':
+      return t('Em disputa');
+    case 'completed':
+      return t('Concluída');
+    case 'refunded':
+      return t('Devolvida');
+    case 'cancelled':
+      return t('Cancelada');
+  }
+}
+
+const when = (iso: string | null): string =>
+  iso ? new Date(iso).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+/** What happens next, for the side that is looking. */
+export function nextText(p: Purchase): string {
+  const buyer = p.side === 'buyer';
+  switch (p.status) {
+    case 'awaiting_payment':
+      return t('Falta pagar. O dinheiro fica guardado até receber o produto.');
+    case 'paid':
+      return buyer
+        ? t('O vendedor tem até {date} para enviar. Se não enviar, recebe tudo de volta.', {
+            date: when(p.shipBy),
+          })
+        : t('Envie até {date}, ou o dinheiro volta para o comprador.', { date: when(p.shipBy) });
+    case 'shipped':
+      return buyer ? t('O produto vai a caminho.') : t('Recebe depois de o comprador confirmar.');
+    case 'delivered':
+      return buyer
+        ? t('Verifique o produto até {date}. Depois disso, o vendedor recebe.', {
+            date: when(p.releaseAt),
+          })
+        : t('O comprador está a verificar. Recebe até {date}, se não houver problema.', {
+            date: when(p.releaseAt),
+          });
+    case 'disputed':
+      return buyer
+        ? t('O dinheiro está parado até a nossa equipa decidir.')
+        : t('Conte a sua versão em 48 horas. O dinheiro está parado até a equipa decidir.');
+    case 'completed':
+      return buyer ? t('O vendedor recebeu o dinheiro.') : t('O dinheiro foi libertado.');
+    case 'refunded':
+      return buyer ? t('O dinheiro foi-lhe devolvido.') : t('O dinheiro voltou para o comprador.');
+    case 'cancelled':
+      return t('Não foi cobrado nada.');
+  }
+}
+
+export function photoLabel(step: PhotoStep): string {
+  switch (step) {
+    case 'sent':
+      return t('No envio');
+    case 'received':
+      return t('Na entrega');
+    case 'dispute':
+      return t('Do comprador');
+    case 'answer':
+      return t('Do vendedor');
+  }
+}
+
+/** The page for whoever receives it: it opens in any browser, with no account. */
+export function receiveLink(webUrl: string, token: string): string {
+  return `${webUrl.replace(/\/+$/, '')}/receber/${token}`;
+}
