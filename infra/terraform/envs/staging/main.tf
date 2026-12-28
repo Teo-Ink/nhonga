@@ -372,6 +372,9 @@ module "api" {
     SMS_PROVIDER                     = var.sms_provider
     PHOTO_MODERATION                 = "rekognition"
     SMS_SENDER_ID                    = "Nhonga"
+
+    # The name MozeSMS approved for this account; used while "Nhonga" waits.
+    SMS_SENDER_FALLBACK = "ESHOP"
   }
   secret_arns = merge(
     {

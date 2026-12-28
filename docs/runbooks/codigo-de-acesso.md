@@ -25,8 +25,9 @@ preciso para o lançamento.
 - O crédito é pré-pago: **sem saldo ninguém entra com o número**. Abaixo de
   200 MT toca o alarme `sms-low-balance`.
 - Só chega a números moçambicanos. Os outros entram com Google ou Facebook.
-- Enquanto o remetente «Nhonga» não for aprovado, o SMS sai com o nome da
-  MozeSMS.
+- Enquanto o remetente «Nhonga» não for aprovado, o SMS sai com o nome
+  «ESHOP», já aprovado na conta (`SMS_SENDER_FALLBACK`). Sem nome, a MozeSMS
+  responde 403 (28 Dez 2026).
 - Para poupar, o texto vai sem acentos e os alertas de pesquisa só usam SMS se a
   notificação da app não chegar.
 

@@ -421,7 +421,6 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000219', 'a0000000-0000-4000-8000-000000000219', 'https://live.staticflickr.com/65535/32716079687_4671d3ba40_b.jpg', 1024, 768, 'Televisor LED', 0),
   ('e0000000-0000-4000-8000-000000000220', 'a0000000-0000-4000-8000-000000000220', 'https://live.staticflickr.com/8809/17783465600_08cd924dff_b.jpg', 1024, 768, 'Laptop', 0),
   ('e0000000-0000-4000-8000-000000000221', 'a0000000-0000-4000-8000-000000000221', 'https://live.staticflickr.com/3220/2338990355_651cd9f8e4_b.jpg', 1024, 768, 'Auscultadores Bluetooth', 0),
-  ('e0000000-0000-4000-8000-000000000222', 'a0000000-0000-4000-8000-000000000222', 'https://live.staticflickr.com/7386/12759210253_e19aa0f72c_b.jpg', 1024, 768, 'Samsung Galaxy', 0),
   ('e0000000-0000-4000-8000-000000000223', 'a0000000-0000-4000-8000-000000000223', 'https://live.staticflickr.com/7502/27160977795_7c5ef43e28_b.jpg', 1024, 768, 'Tecno Spark', 0),
   ('e0000000-0000-4000-8000-000000000224', 'a0000000-0000-4000-8000-000000000224', 'https://live.staticflickr.com/3790/13467474815_be54810773_b.jpg', 1024, 768, 'Smartwatch', 0),
   ('e0000000-0000-4000-8000-000000000225', 'a0000000-0000-4000-8000-000000000225', 'https://live.staticflickr.com/160/410044341_835bbf7017_b.jpg', 1024, 768, 'Fogão a gás', 0),
@@ -466,7 +465,7 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000309', (SELECT id FROM product WHERE slug = 't2-polana-arrendar'), 'https://live.staticflickr.com/3099/2609148181_893f0c7d55_b.jpg', 1024, 768, 'T2 Polana — sala de estar', 1),
   ('e0000000-0000-4000-8000-000000000310', (SELECT id FROM product WHERE slug = 't2-polana-arrendar'), 'https://live.staticflickr.com/2287/2609138801_af674605aa_b.jpg', 1024, 768, 'T2 Polana — segunda divisão', 2),
   ('e0000000-0000-4000-8000-000000000311', (SELECT id FROM product WHERE slug = 'samsung-galaxy-a14'), 'https://live.staticflickr.com/7502/27160977795_7c5ef43e28_b.jpg', 1024, 768, 'Samsung Galaxy A14 — em uso', 1),
-  ('e0000000-0000-4000-8000-000000000312', (SELECT id FROM product WHERE slug = 'samsung-galaxy-a14'), 'https://live.staticflickr.com/5627/29794402404_6c4c408265_b.jpg', 1024, 768, 'Samsung Galaxy A14 — ecrã', 2);
+  ('e0000000-0000-4000-8000-000000000312', (SELECT id FROM product WHERE slug = 'samsung-galaxy-a14'), 'https://live.staticflickr.com/5627/29794402404_6c4c408265_b.jpg', 1024, 768, 'Samsung Galaxy A14 — ecrã', 0);
 
 
 

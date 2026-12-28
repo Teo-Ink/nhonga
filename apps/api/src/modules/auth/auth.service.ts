@@ -176,6 +176,7 @@ export class AuthService {
     gatewayToken: smsValue(process.env['SMS_GATEWAY_TOKEN']),
     senderId: process.env['SMS_SENDER_ID'] ?? null,
     provider: process.env['SMS_PROVIDER'] ?? null,
+    senderFallback: process.env['SMS_SENDER_FALLBACK'] ?? null,
   });
   /** WhatsApp is offered only when its credentials and template are set. */
   private readonly whatsapp: WhatsAppOtpSender | null = (() => {

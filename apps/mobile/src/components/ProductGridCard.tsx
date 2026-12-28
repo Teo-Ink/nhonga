@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadow.sm,
   },
-  cardWide: { maxWidth: undefined, marginBottom: space.md, borderRadius: radius.lg },
+  cardWide: { maxWidth: '100%', marginBottom: space.md, borderRadius: radius.lg },
   media: {
     aspectRatio: 1,
     overflow: 'hidden',
