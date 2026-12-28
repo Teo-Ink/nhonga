@@ -354,9 +354,18 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     expect((await shop.get(buyer, p.id)).photos).toHaveLength(0);
   });
 
+  it('says which terms are in force', () => {
+    expect(shop.info()).toMatchObject({
+      maxPriceCents: 1_500_000,
+      checkHours: 48,
+      simulated: true,
+    });
+  });
+
   it('does not exist while it is off', async () => {
     process.env['PROTECTED_PURCHASE'] = '';
     try {
+      expect(shop.info()).toBeNull();
       expect(await shop.offer(buyer, slug)).toBeNull();
       expect(await shop.list(buyer)).toEqual({ enabled: false, items: [] });
       expect(await shop.sweep()).toBe(0);

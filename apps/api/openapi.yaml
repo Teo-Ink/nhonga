@@ -3816,6 +3816,23 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /purchases/info:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_info
+      summary: GET /purchases/info
+      security: []
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /purchases/offer:
     get:
       tags:

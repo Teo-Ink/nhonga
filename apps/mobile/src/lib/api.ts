@@ -903,6 +903,12 @@ export async function priceHint(category: string, title: string): Promise<PriceH
 
 // ── Compra Protegida (BUY-01) ─────────────────────────────────────
 
+/** True where paying through Nhonga is on: the help text may then promise it. */
+export async function protectionOn(): Promise<boolean> {
+  const r = await get<{ info: object | null }>('/purchases/info');
+  return r.info !== null;
+}
+
 /** Null while it is switched off. */
 export async function getPurchaseOffer(slug: string): Promise<ListingOffer | null> {
   const r = await get<{ offer: ListingOffer | null }>(

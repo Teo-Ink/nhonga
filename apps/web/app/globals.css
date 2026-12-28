@@ -6428,6 +6428,17 @@ a.seller:focus-visible {
   margin-bottom: var(--space-2);
   color: var(--brand); /* text on sand needs green-700 for 4.5:1 */
 }
+.safetycard--pay {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  border-color: var(--brand);
+  text-align: left;
+}
+.safetycard__note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
 .safetylist {
   margin: 0;
   padding-left: 1.1rem;

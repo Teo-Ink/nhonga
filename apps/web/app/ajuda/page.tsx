@@ -1,5 +1,6 @@
 import { IS_DEMO } from '../../lib/demo';
 import { DisputeForm } from '../../components/DisputeForm';
+import { getProtection } from '../../lib/api';
 import { getDictionary } from '../../lib/i18n/index';
 
 export const dynamic = 'force-dynamic';
@@ -7,14 +8,14 @@ export const dynamic = 'force-dynamic';
 // Help & support. The FAQ is genuine informational content about how the
 // marketplace works (not fabricated data). The dispute form is a labelled demo.
 export default async function HelpPage() {
-  const { t } = await getDictionary();
+  const [{ t }, protection] = await Promise.all([getDictionary(), getProtection()]);
   const h = t.help;
 
   const faqs = [
     { q: h.q_payment, a: h.a_payment },
     { q: h.q_delivery, a: h.a_delivery },
-    { q: h.q_protection, a: h.a_protection },
-    { q: h.q_returns, a: h.a_returns },
+    { q: h.q_protection, a: protection ? h.a_protection_on : h.a_protection },
+    { q: h.q_returns, a: protection ? h.a_returns_on : h.a_returns },
     { q: h.q_sell, a: h.a_sell },
     { q: h.q_privacy, a: h.a_privacy },
   ];

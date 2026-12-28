@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { brand, radius, space } from '@/lib/theme';
+import { protectionOn } from '@/lib/api';
 import { t } from '@/lib/i18n';
 
 // Home sections below the listings feed (UX-13/UX-15, same layout as the
@@ -19,16 +20,21 @@ export function SectionHead({ title, subtitle }: { title: string; subtitle?: str
   );
 }
 
-const FAQ = (): [string, string][] => [
+// `paid`: paying through Nhonga (Compra Protegida) is on, so it may be promised.
+const FAQ = (paid: boolean): [string, string][] => [
   [
     t('Como começo a vender?'),
     t('Entre com o seu número de telemóvel, confirme o código e publique o seu anúncio com fotos.'),
   ],
   [
     t('Como comprar em segurança?'),
-    t(
-      'O Nhonga liga compradores e vendedores, mas não processa pagamentos nem retém valores. Combine um local público, verifique o produto e pague só depois de confirmar. Nunca envie dinheiro adiantado.',
-    ),
+    paid
+      ? t(
+          'Tem duas formas. Combine um local público, verifique o produto e pague só depois de confirmar. Ou, nos anúncios com «Comprar com proteção», pague pelo Nhonga: o dinheiro fica guardado até receber o produto. Nunca envie dinheiro adiantado directamente ao vendedor.',
+        )
+      : t(
+          'O Nhonga liga compradores e vendedores, mas não processa pagamentos nem retém valores. Combine um local público, verifique o produto e pague só depois de confirmar. Nunca envie dinheiro adiantado.',
+        ),
   ],
   [
     t('Como é feita a entrega?'),
@@ -38,14 +44,24 @@ const FAQ = (): [string, string][] => [
   ],
   [
     t('E se tiver um problema com um anúncio ou vendedor?'),
-    t(
-      'Combine bem as condições antes de pagar. Pode denunciar um anúncio suspeito na página do anúncio.',
-    ),
+    paid
+      ? t(
+          'Se pagou com a Compra Protegida, abra uma disputa na compra antes de o prazo acabar: a nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro. Se pagou directamente ao vendedor, o Nhonga não pode devolver o dinheiro.',
+        )
+      : t(
+          'Combine bem as condições antes de pagar. Pode denunciar um anúncio suspeito na página do anúncio.',
+        ),
   ],
 ];
 
 export function HomeOutro({ onBrowse, onSell }: { onBrowse: () => void; onSell: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [paid, setPaid] = useState(false);
+  useEffect(() => {
+    protectionOn()
+      .then(setPaid)
+      .catch(() => undefined); // no answer: no promise
+  }, []);
   const cols = [
     {
       tag: t('Para comprar'),
@@ -101,7 +117,7 @@ export function HomeOutro({ onBrowse, onSell }: { onBrowse: () => void; onSell: 
 
       <View style={styles.rule} />
       <SectionHead title={t('Perguntas frequentes')} />
-      {FAQ().map(([q, a], i) => {
+      {FAQ(paid).map(([q, a], i) => {
         const on = open === i;
         return (
           <View key={q} style={styles.faq}>
