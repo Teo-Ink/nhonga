@@ -45,6 +45,44 @@ describe.skipIf(!hasTestDb)('AuthService.verifyOtp under concurrency (Postgres)'
     expect((await consentOf(withBox.user.id))?.getTime()).toBe(at!.getTime());
   });
 
+  // AUD-68: every new sign-in with a number is a paid SMS.
+  it('a session in use is renewed, up to a maximum, and one left alone ends', async () => {
+    const DAY = 24 * 3600 * 1000;
+    const c = await auth.requestOtp(freshPhone());
+    const { sessionToken, user } = await auth.verifyOtp(c.challengeId, c.devCode ?? '');
+    const mine = eq(refreshToken.userId, user.id);
+    const daysLeft = async () =>
+      Math.round(
+        ((await db.select().from(refreshToken).where(mine))[0]!.expiresAt.getTime() - Date.now()) /
+          DAY,
+      );
+    expect(await daysLeft()).toBe(30);
+
+    await db
+      .update(refreshToken)
+      .set({ expiresAt: new Date(Date.now() + 2 * DAY) })
+      .where(mine);
+    await auth.me(sessionToken);
+    expect(await daysLeft()).toBe(30);
+
+    // Opened 170 days ago: only ten more, however much it is used.
+    await db
+      .update(refreshToken)
+      .set({
+        createdAt: new Date(Date.now() - 170 * DAY),
+        expiresAt: new Date(Date.now() + 2 * DAY),
+      })
+      .where(mine);
+    await auth.me(sessionToken);
+    expect(await daysLeft()).toBe(10);
+
+    await db
+      .update(refreshToken)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(mine);
+    await expect(auth.me(sessionToken)).rejects.toMatchObject({ code: 'unauthenticated' });
+  });
+
   it('20 wrong guesses in parallel record at most 5 attempts', async () => {
     const { challengeId, devCode } = await auth.requestOtp(freshPhone());
     const wrong = devCode === '000000' ? '111111' : '000000';

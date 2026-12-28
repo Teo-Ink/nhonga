@@ -76,6 +76,7 @@ import type {
   ProductListResponse,
   SortKey,
 } from './catalog.types.js';
+import { MAX_LIST_IDS } from './catalog.types.js';
 
 /** Allowed listing-report reasons (trust & safety). */
 export const REPORT_REASONS = [
@@ -1277,6 +1278,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
   ): Promise<ProductListResponse> {
     const offset = decodeCursor(filters.cursor);
     const conds: SQL[] = [eq(product.status, 'active')];
+    if (filters.ids) conds.push(inArray(product.id, [...filters.ids]));
     if (filters.categorySlug) conds.push(eq(category.slug, filters.categorySlug));
     if (filters.vendorSlug) conds.push(eq(vendor.slug, filters.vendorSlug));
     if (filters.province) conds.push(eq(district.provinceCode, filters.province));
@@ -1410,7 +1412,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     filters: ProductFilters,
     tokens: readonly string[],
   ): Promise<ProductListResponse> {
-    const limit = Math.min(Math.max(filters.limit ?? 24, 1), 48);
+    // A list of favourites comes whole; anything else is a page of at most 48.
+    const limit = filters.ids ? MAX_LIST_IDS : Math.min(Math.max(filters.limit ?? 24, 1), 48);
     const hasQuery = tokens.length > 0;
     if (!hasQuery) return this.runBrowseQuery(lang, filters, limit);
 

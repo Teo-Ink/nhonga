@@ -1343,6 +1343,11 @@ paths:
           required: false
           schema:
             type: string
+        - name: ids
+          in: query
+          required: false
+          schema:
+            type: string
         - name: inStock
           in: query
           required: false

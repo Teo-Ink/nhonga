@@ -15,6 +15,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
+import { MAX_LIST_IDS } from './catalog.types.js';
 import type { PriceHint } from './price-hint.js';
 import { ModerationService, type ListingAlert } from './moderation.service.js';
 import { AiModerationService } from '../moderation/ai-moderation.service.js';
@@ -46,6 +47,7 @@ import {
 import { Returns } from '../../common/returns.js';
 import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const SORTS: readonly SortKey[] = ['relevance', 'price_asc', 'price_desc', 'rating', 'newest'];
 
 interface CreateListingBody {
@@ -111,7 +113,15 @@ export class CatalogController {
     @Query('limit') limit?: string,
     @Query('attributes') attributes?: string,
     @Query('cursor') cursor?: string,
+    @Query('ids') ids?: string,
   ): Promise<ProductListResponse> {
+    if (ids !== undefined) {
+      // Somebody's own favourites: never kept in the shared cache (AUD-67).
+      const wanted = [...new Set(ids.split(','))].filter((x) => UUID.test(x));
+      return this.catalog.listProducts(langOf(acceptLanguage), {
+        ids: wanted.slice(-MAX_LIST_IDS),
+      });
+    }
     const min = intOrUndef(minPrice);
     const max = intOrUndef(maxPrice);
     const lim = intOrUndef(limit);

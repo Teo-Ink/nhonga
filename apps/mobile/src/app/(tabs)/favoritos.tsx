@@ -23,20 +23,27 @@ export default function FavoritesScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const numColumns = gridColumns(width);
-  const { isFavorite, count } = useFavorites();
+  const { isFavorite, count, ids, ready } = useFavorites();
+  const idList = [...ids].join(',');
 
   const [all, setAll] = useState<ProductListItem[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(() => {
-    return listProducts({ limit: 100 })
+    const wanted = idList ? idList.split(',') : [];
+    if (wanted.length === 0) {
+      setAll([]);
+      return Promise.resolve();
+    }
+    return listProducts({ ids: wanted })
       .then((r) => setAll(r.items ?? []))
-      .catch(() => setAll([]));
-  }, []);
+      .catch(() => setAll((prev) => prev ?? []));
+  }, [idList]);
 
+  // Asks for exactly the saved listings, again whenever a heart is tapped.
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (ready) void load();
+  }, [load, ready]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);

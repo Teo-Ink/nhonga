@@ -87,6 +87,23 @@ describe.skipIf(!hasTestDb)('MessagingService moderation (Postgres)', () => {
     expect(item?.context[0]?.fromSender).toBe(false);
   });
 
+  // AUD-71: a message reaches the phone, without its text.
+  it('a new message shows on the seller’s phone, without its text', async () => {
+    const pushed: Array<{ userId: string; title: string; body: string; data?: unknown }> = [];
+    const notices = new NotificationsService(db, auth);
+    notices.usePusher((userId, m) => {
+      pushed.push({ userId, ...m });
+      return Promise.reject(new Error('Expo is down')); // must not break the message
+    });
+    const chat = new MessagingService(db, auth, notices);
+    const buyer = await signIn(auth, freshPhone());
+    const { id } = await chat.start({ vendorSlug: shop.slug, body: 'segredo' }, buyer.sessionToken);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]).toMatchObject({ title: 'Nova mensagem', data: { href: `/mensagens/${id}` } });
+    expect(pushed[0]!.body).not.toContain('segredo');
+    await notices.onModuleDestroy();
+  });
+
   // AUD-59: a long conversation must open on its latest messages.
   it('shows the newest messages of a conversation longer than 500', async () => {
     const { sessionToken } = await signIn(auth, freshPhone());

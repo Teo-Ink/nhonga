@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { freshPhone, signIn } from './helpers';
 
 // Flow 1 — find something: search from the home page, open a listing.
 test('search from the home page and open a listing', async ({ page }) => {
@@ -43,4 +44,30 @@ test('report a suspicious listing', async ({ page }) => {
   await expect(
     page.getByRole('status').filter({ hasText: 'denúncia foi registada' }),
   ).toBeVisible();
+});
+
+// AUD-67: the favourites page asks for the saved listings themselves, and a
+// signed-in person finds them on another device.
+test('a saved listing shows in favourites, also on another device', async ({ page, browser }) => {
+  const phone = await signIn(page, freshPhone(), '/pesquisa');
+  const heart = page.locator('.favbtn').first();
+  const [saved] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().endsWith('/api/favorites') && r.request().method() === 'POST',
+    ),
+    heart.click(),
+  ]);
+  expect(saved.ok()).toBe(true);
+  await page.goto('/favoritos');
+  await expect(page.locator('.grid--listings > *')).toHaveCount(1);
+
+  // The same person, on a browser that never saw the heart.
+  const { cookies } = await page.context().storageState();
+  const other = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'pt-MZ' });
+  await other.addCookies(cookies);
+  const there = await other.newPage();
+  await there.goto('/favoritos');
+  await expect(there.locator('.grid--listings > *')).toHaveCount(1);
+  await other.close();
+  expect(phone).toBeTruthy();
 });

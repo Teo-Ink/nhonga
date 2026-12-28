@@ -173,6 +173,8 @@ export interface ListOptions {
   maxPriceCents?: number;
   /** Province code (e.g. MPM), to show listings from one province only. */
   province?: string;
+  /** Only these listings, at most 100 (favourites, AUD-67). */
+  ids?: readonly string[];
 }
 export function listProducts(
   opts: ListOptions = {},
@@ -186,6 +188,7 @@ export function listProducts(
   if (typeof opts.minPriceCents === 'number') p.set('minPrice', String(opts.minPriceCents));
   if (typeof opts.maxPriceCents === 'number') p.set('maxPrice', String(opts.maxPriceCents));
   if (opts.province) p.set('province', opts.province);
+  if (opts.ids) p.set('ids', opts.ids.slice(-100).join(','));
   return get(`/catalog/products?${p.toString()}`);
 }
 

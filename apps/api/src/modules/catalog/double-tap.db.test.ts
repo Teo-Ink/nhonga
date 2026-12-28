@@ -88,4 +88,21 @@ describe.skipIf(!hasTestDb)('Two taps at the same moment (Postgres)', () => {
       .where(eq(conversation.buyerUserId, buyer.user.id));
     expect(rows).toHaveLength(1);
   });
+
+  // AUD-67: a favourite must show however many listings are newer.
+  it('lists the asked listings, not a page of the newest', async () => {
+    const s = await signIn(auth, freshPhone());
+    const first = await publish(s.sessionToken, 1);
+    const vendorId = (await shops(s.user.id))[0]!.vendorId;
+    await db.execute(sql`
+      insert into product (id, vendor_id, category_id, slug, title_pt, status, published_at)
+      select gen_random_uuid(), ${vendorId}, c.id, ${cat} || '-n' || n, 'novo', 'active',
+        now() + n * interval '1 second'
+      from category c, generate_series(1, 60) n where c.slug = ${cat}`);
+    const page = await catalog.listProducts('pt', { categorySlug: cat, limit: 48 });
+    expect(page.items.map((i) => i.id)).not.toContain(first.id);
+    const mine = await catalog.listProducts('pt', { ids: [first.id] });
+    expect(mine.items.map((i) => i.id)).toEqual([first.id]);
+    expect((await catalog.listProducts('pt', { ids: [] })).items).toEqual([]);
+  });
 });

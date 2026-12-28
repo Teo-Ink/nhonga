@@ -100,6 +100,9 @@ export interface CategoryAttributeDto {
 /** A per-attribute filter: an exact value (text/enum/boolean) or a numeric range. */
 export type AttributeFilter = string | { min?: number; max?: number };
 
+/** Listings one request may ask for by id (AUD-67). */
+export const MAX_LIST_IDS = 100;
+
 export interface ProductFilters {
   readonly q?: string;
   readonly categorySlug?: string;
@@ -114,6 +117,8 @@ export interface ProductFilters {
   readonly attributes?: Record<string, AttributeFilter>;
   readonly sort?: SortKey;
   readonly limit?: number;
+  /** Only these listings (a person's favourites, AUD-67). */
+  readonly ids?: readonly string[];
   /** Opaque cursor from a previous page's page.cursor. */
   readonly cursor?: string;
 }

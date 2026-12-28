@@ -205,8 +205,8 @@ export default function PrivacyPage() {
       <p>Usamos apenas cookies necessários ao funcionamento do Nhonga:</p>
       <ul>
         <li>
-          <strong>sessão</strong>: mantém a sua sessão iniciada durante 7 dias; é apagado quando
-          termina a sessão;
+          <strong>sessão</strong>: mantém a sua sessão iniciada até 30 dias depois da última
+          utilização, no máximo 180 dias; é apagado quando termina a sessão;
         </li>
         <li>
           <strong>convite</strong>: guarda o código de convite quando chega pelo link de um amigo.

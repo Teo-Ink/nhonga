@@ -81,7 +81,11 @@ export interface VerifyResult {
 }
 
 const OTP_TTL_SECONDS = 600; // 10 minutes
-const SESSION_TTL_DAYS = 7;
+/** A session lasts this long after its last use, and never longer than the
+ *  maximum: each new sign-in with a number is a paid SMS (AUD-68). */
+const SESSION_TTL_DAYS = 30;
+const SESSION_MAX_DAYS = 180;
+const DAY_MS = 24 * 3600 * 1000;
 const MAX_ATTEMPTS = 5;
 
 /** Whether SMS is mocked. In mock mode we log the code and return it for testing. */
@@ -377,7 +381,7 @@ export class AuthService {
   /** Opens a session for a user who has just proved who they are. */
   async issueSession(user: AuthUser): Promise<VerifyResult> {
     const token = newSessionToken();
-    const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 3600 * 1000);
+    const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * DAY_MS);
     await this.db.insert(refreshToken).values({
       id: randomUUID(),
       userId: user.id,
@@ -537,7 +541,11 @@ export class AuthService {
     if (!rawToken) throw new AuthError('unauthenticated', 'Inicie sessão para continuar.');
     const hash = hashSessionToken(rawToken);
     const rows = await this.db
-      .select({ userId: refreshToken.userId })
+      .select({
+        userId: refreshToken.userId,
+        expiresAt: refreshToken.expiresAt,
+        createdAt: refreshToken.createdAt,
+      })
       .from(refreshToken)
       // A suspended account has no session, even one opened before (AUD-62).
       .innerJoin(appUser, and(eq(appUser.id, refreshToken.userId), eq(appUser.status, 'active')))
@@ -552,6 +560,18 @@ export class AuthService {
     const row = rows[0];
     if (row === undefined)
       throw new AuthError('unauthenticated', 'Sessão expirada. Inicie sessão.');
+    // Used again: it lasts another month from today, written at most once a day.
+    const until = Math.min(
+      Date.now() + SESSION_TTL_DAYS * DAY_MS,
+      row.createdAt.getTime() + SESSION_MAX_DAYS * DAY_MS,
+    );
+    if (until - row.expiresAt.getTime() > DAY_MS) {
+      await this.db
+        .update(refreshToken)
+        .set({ expiresAt: new Date(until) })
+        .where(and(eq(refreshToken.tokenHash, hash), isNull(refreshToken.revokedAt)))
+        .catch(() => undefined); // still signed in; the next request tries again
+    }
     return row.userId;
   }
 

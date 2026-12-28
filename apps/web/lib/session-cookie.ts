@@ -12,7 +12,8 @@ export function sessionCookie(token: string) {
     httpOnly: true,
     sameSite: 'lax' as const,
     path: '/',
-    maxAge: 7 * 24 * 3600,
+    // As long as the session itself, which is renewed by use (AUD-68).
+    maxAge: 30 * 24 * 3600,
     secure: cookieSecure(),
   };
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { apiFetch, readJson, withApi } from '../../../../../lib/bff';
 import { isRobotUserAgent } from '../../../../../lib/robots-ua';
+import { siteOrigin } from '../../../../../lib/site';
 
 // Promo click tracker: records the click on the API, then redirects to the
 // advertiser's URL. Only redirects to the campaign's stored http(s) URL (set by
@@ -27,7 +28,9 @@ async function handleGET(
   } catch {
     /* fall through */
   }
-  return NextResponse.redirect(new URL('/', _req.url), 302);
+  // Not from the request's own address: behind the load balancer that is an
+  // internal one (AUD-69).
+  return NextResponse.redirect(`${await siteOrigin()}/`, 302);
 }
 
 export const GET = withApi(handleGET);
