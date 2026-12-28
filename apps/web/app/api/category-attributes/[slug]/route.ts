@@ -5,7 +5,7 @@ import { apiFetch, withApi } from '../../../../lib/bff';
 async function handleGET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
   if (!/^[a-z0-9-]{1,64}$/.test(slug)) return Response.json([], { status: 400 });
-  const res = await apiFetch(`/catalog/categories/${slug}/attributes`, {
+  const res = await apiFetch(`/catalog/categories/${slug}/attributes?form=1`, {
     headers: { 'accept-language': 'pt' },
     next: { revalidate: 3600 },
   });

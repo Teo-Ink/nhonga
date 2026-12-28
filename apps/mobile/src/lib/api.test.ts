@@ -373,7 +373,7 @@ describe('listing form lookups', () => {
     assert.equal(calls[0]!.url.endsWith('/v1/catalog/districts'), true);
     assert.equal(calls[0]!.headers['authorization'], undefined);
     assert.equal(
-      calls[1]!.url.endsWith('/v1/catalog/categories/casa%20e%20cozinha/attributes'),
+      calls[1]!.url.endsWith('/v1/catalog/categories/casa%20e%20cozinha/attributes?form=1'),
       true,
     );
     assert.equal(calls[2]!.url.endsWith('/v1/catalog/mine/shop'), true);

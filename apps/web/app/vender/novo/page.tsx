@@ -15,6 +15,7 @@ import { useSession } from '../../../components/auth/SessionProvider';
 import { PhoneConfirm } from '../../../components/auth/PhoneConfirm';
 import { formatPrice } from '../../../lib/format';
 import { clearDraft, loadDraft, saveDraft } from '../../../lib/listing-draft';
+import { isImei } from '../../../lib/imei';
 import { usePhotoLimit } from '../../../lib/use-photo-limit';
 
 // Create listing in four short steps (UX-16): photos, what it is, price and
@@ -581,9 +582,14 @@ export default function NewListingPage() {
                       className="field__input"
                       value={attrs[a.key] ?? ''}
                       onChange={(e) => setAttr(a.key, e.target.value)}
-                      inputMode={a.dataType === 'number' ? 'numeric' : 'text'}
+                      inputMode={a.dataType === 'number' || a.key === 'imei' ? 'numeric' : 'text'}
                     />
                   )}
+                  {a.key === 'imei' ? (
+                    <span className="field__hint">
+                      {attrs['imei'] && !isImei(attrs['imei']) ? t.imei_bad : t.imei_hint}
+                    </span>
+                  ) : null}
                 </label>
               ))}
               {category !== 'servicos' && category !== 'imoveis' ? (

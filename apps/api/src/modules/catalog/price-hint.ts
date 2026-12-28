@@ -52,3 +52,29 @@ export function hintFrom(prices: readonly number[]): PriceHint | null {
     highCents: roundPrice(quantile(p, 0.75)),
   };
 }
+
+export type PriceVerdict = 'very_low' | 'good' | 'normal' | 'high';
+export interface PriceCheck {
+  verdict: PriceVerdict;
+  count: number;
+  lowCents: number;
+  highCents: number;
+}
+
+/**
+ * How a price compares with similar listings (TRUST-02). A price far below the
+ * rest is a warning, not a bargain: it is the commonest sign of a scam.
+ */
+export function checkPrice(priceCents: number, hint: PriceHint | null): PriceCheck | null {
+  if (!hint || priceCents <= 0) return null;
+  const { count, lowCents, midCents, highCents } = hint;
+  const verdict: PriceVerdict =
+    priceCents < lowCents * 0.7
+      ? 'very_low'
+      : priceCents <= midCents * 0.97
+        ? 'good'
+        : priceCents <= highCents
+          ? 'normal'
+          : 'high';
+  return { verdict, count, lowCents, highCents };
+}

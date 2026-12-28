@@ -36,7 +36,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Anúncios:</strong> títulos, descrições, preços, fotografias, categoria e a
-          província/distrito que indicar.
+          província/distrito que indicar. Num telemóvel pode indicar o IMEI: não aparece no anúncio,
+          só a equipa o vê, para resolver uma disputa ou detectar o mesmo telemóvel à venda em duas
+          lojas, e é apagado quando elimina a conta.
         </li>
         <li>
           <strong>Mensagens</strong> trocadas com outros utilizadores no Nhonga.

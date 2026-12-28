@@ -225,6 +225,21 @@ export const EN: Readonly<Record<string, string>> = {
   'Ex.: 500': 'E.g. 500',
   'Ex.: Loja da Ana': "E.g. Ana's Shop",
   'Ex.: Polana, perto do Shoprite': 'E.g. Polana, near Shoprite',
+  'Muito abaixo do normal': 'Far below the usual price',
+  'Bom preço': 'Good price',
+  'Preço normal': 'Usual price',
+  'Acima do normal': 'Above the usual price',
+  'Telemóveis iguais pedem entre {low} e {high}.':
+    'The same phone usually asks between {low} and {high}.',
+  'Desconfie e confirme o telemóvel antes de pagar.':
+    'Be careful and check the phone before you pay.',
+  'IMEI guardado pelo Nhonga': 'IMEI kept by Nhonga',
+  'Ao receber, marque *#06# no telemóvel. Se algo não bater certo, fale connosco.':
+    'When you get it, dial *#06# on the phone. If something is not right, talk to us.',
+  'São 15 algarismos. Marque *#06# no telemóvel para ver.':
+    'It has 15 digits. Dial *#06# on the phone to see it.',
+  'Opcional. Dá mais confiança a quem compra e nunca aparece no anúncio.':
+    'Optional. It gives buyers more confidence and is never shown on the listing.',
   'Ex.: Toyota Corolla 2016, bom estado': 'E.g. Toyota Corolla 2016, good condition',
   'Fale com o vendedor por WhatsApp, telefone ou mensagem.':
     'Talk to the seller by WhatsApp, phone or message.',

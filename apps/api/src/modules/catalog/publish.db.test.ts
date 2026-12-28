@@ -91,6 +91,23 @@ describe.skipIf(!hasTestDb)('CatalogService.createListing (Postgres)', () => {
     expect(found.items.find((i) => i.id === made.id)?.location).toBe(d.name);
   });
 
+  // TRUST-01: the IMEI is kept, and never leaves with the listing.
+  it('keeps the IMEI out of everything public', async () => {
+    const { sessionToken } = await signIn(auth);
+    const made = await catalog.createListing(
+      {
+        ...listing('Telemóvel com IMEI'),
+        attributes: { marca: 'Samsung', imei: '490154203237518' },
+      },
+      sessionToken,
+    );
+    const row = (await db.select().from(product).where(eq(product.id, made.id)))[0]!;
+    expect(row.imei).toBe('490154203237518');
+    const seen = await catalog.getProduct(made.slug, 'pt');
+    expect(seen.imeiOnFile).toBe(true);
+    expect(JSON.stringify(seen)).not.toContain('490154203237518');
+  });
+
   it('refuses a district that does not exist', async () => {
     const { sessionToken } = await signIn(auth);
     await expect(

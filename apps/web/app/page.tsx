@@ -8,6 +8,7 @@ import { SourcingHero } from '../components/home/SourcingHero';
 import { HomeDeck, type DeckPick } from '../components/home/HomeDeck';
 import { HomeCats } from '../components/home/HomeCats';
 import { ChangePlace } from '../components/home/ChangePlace';
+import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { RecentlyViewed } from '../components/RecentlyViewed';
 import { HowItWorks } from '../components/home/HowItWorks';
@@ -141,11 +142,13 @@ export default async function HomePage() {
                   <AdSlot t={t} placement="inline" />
                 </div>
                 {recent.length > FEED_FIRST ? (
-                  <div className="grid grid--listings">
-                    {recent.slice(FEED_FIRST).map((p) => (
-                      <ProductCard key={p.id} p={p} t={t} />
-                    ))}
-                  </div>
+                  <Suspense>
+                    <div className="grid grid--listings">
+                      {recent.slice(FEED_FIRST).map((p) => (
+                        <ProductCard key={p.id} p={p} t={t} />
+                      ))}
+                    </div>
+                  </Suspense>
                 ) : null}
                 <a className="btn btn--ghost homefeed__more" href={moreHref}>
                   {t.home.feed_more}
@@ -155,23 +158,27 @@ export default async function HomePage() {
           </section>
         )}
 
-        <HomeDeck t={t} picks={picks} ad={homeAd} where="feed" />
+        {/* Its own boundary: the browser wakes this part up after the first
+            screen already answers taps (PERF-05). */}
+        <Suspense>
+          <HomeDeck t={t} picks={picks} ad={homeAd} where="feed" />
 
-        <PostAdBanner t={t} />
+          <PostAdBanner t={t} />
 
-        <RecentlyViewed title={t.home.recent_viewed} />
+          <RecentlyViewed title={t.home.recent_viewed} />
 
-        {stats ? <StatStrip stats={stats} t={t.home} /> : null}
+          {stats ? <StatStrip stats={stats} t={t.home} /> : null}
 
-        <HowItWorks t={t} />
+          <HowItWorks t={t} />
 
-        <BuySell t={t} />
+          <BuySell t={t} />
 
-        <HomeFaq t={t} />
+          <HomeFaq t={t} />
 
-        <AppPromo t={t} />
+          <AppPromo t={t} />
 
-        <TrustStrip t={t} />
+          <TrustStrip t={t} />
+        </Suspense>
       </div>
 
       {IS_DEMO ? (

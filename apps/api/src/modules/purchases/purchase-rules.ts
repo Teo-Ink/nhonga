@@ -37,7 +37,7 @@ export function purchaseRules(
     checkDays: num(env['PROTECTED_CHECK_DAYS'], 3),
     checkDaysOther: num(env['PROTECTED_CHECK_DAYS_OTHER'], 5),
     stuckDays: num(env['PROTECTED_STUCK_DAYS'], 14),
-    categories: (env['PROTECTED_CATEGORIES'] ?? 'telemoveis,electronica')
+    categories: (env['PROTECTED_CATEGORIES'] ?? 'telemoveis,beleza,moda,electronica')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),

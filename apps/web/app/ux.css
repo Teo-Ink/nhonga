@@ -2206,3 +2206,40 @@ body:has(.onb) main.container {
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+
+/* ── Trust on a phone's page (TRUST-01, TRUST-02) ─────────────── */
+.pricecheck,
+.imeinote {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.pricecheck--good {
+  border-color: var(--success);
+}
+.pricecheck--very_low {
+  border-color: var(--danger);
+}
+.imeinote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.imeinote svg {
+  flex: 0 0 auto;
+  color: var(--success);
+}
+
+/* ── A lighter home (PERF-05) ─────────────────────────────────────
+   What is far below the first screen is laid out only when it comes near. */
+@supports (content-visibility: auto) {
+  .homefeed .grid ~ .grid,
+  .homeflow > .homefeed ~ .section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 700px;
+  }
+}

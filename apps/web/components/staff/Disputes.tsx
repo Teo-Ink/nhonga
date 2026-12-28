@@ -13,6 +13,7 @@ interface Dispute {
   receivedBy: string | null;
   shopName: string;
   shopSlug: string;
+  imei: string | null;
   priceCents: number;
   shippingCents: number;
   totalCents: number;
@@ -159,6 +160,12 @@ function One({ d, onDone }: { d: Dispute; onDone: (text: string) => void }) {
       </p>
       <p className="staff__body">
         <strong>Problema:</strong> {d.disputeText}
+        {d.imei ? (
+          <>
+            <br />
+            <strong>IMEI do anúncio:</strong> {d.imei}
+          </>
+        ) : null}
       </p>
       <p className="staff__body">
         <strong>Vendedor:</strong> {d.sellerAnswer ?? 'ainda não respondeu'}

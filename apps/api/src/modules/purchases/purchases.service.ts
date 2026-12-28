@@ -135,6 +135,8 @@ export interface DisputeView extends Omit<
   readonly buyerName: string;
   readonly shopName: string;
   readonly shopSlug: string;
+  /** The phone's IMEI, to compare with the one in the buyer's hands (TRUST-01). */
+  readonly imei: string | null;
   readonly deliveredWithCode: boolean;
   readonly shippedAt: string | null;
   readonly deliveredAt: string | null;
@@ -879,15 +881,16 @@ export class PurchasesService {
 
   async disputes(): Promise<DisputeView[]> {
     const rows = await this.db
-      .select({ p: protectedPurchase, buyer: appUser, shop: vendor })
+      .select({ p: protectedPurchase, buyer: appUser, shop: vendor, imei: product.imei })
       .from(protectedPurchase)
+      .leftJoin(product, eq(product.id, protectedPurchase.productId))
       .innerJoin(appUser, eq(appUser.id, protectedPurchase.buyerUserId))
       .innerJoin(vendor, eq(vendor.id, protectedPurchase.vendorId))
       .where(eq(protectedPurchase.status, 'disputed'))
       .orderBy(protectedPurchase.disputedAt)
       .limit(200);
     const photos = await this.photosOf(rows.map((r) => r.p.id));
-    return rows.map(({ p, buyer, shop }) => ({
+    return rows.map(({ p, buyer, shop, imei }) => ({
       ...base(p, photos.get(p.id) ?? []),
       receiverName: p.receiverName,
       receiverPhone: p.receiverPhone,
@@ -896,6 +899,7 @@ export class PurchasesService {
       buyerName: buyer.displayName ?? 'Cliente',
       shopName: shop.displayName,
       shopSlug: shop.slug,
+      imei,
       deliveredWithCode: p.deliveredAt !== null,
       shippedAt: iso(p.shippedAt),
       deliveredAt: iso(p.deliveredAt),

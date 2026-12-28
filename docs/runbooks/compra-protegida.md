@@ -75,16 +75,16 @@ tiver pago, isso resolve-se entre os dois.
 
 ## Definições (serviço da API)
 
-| Variável                     | Sem valor                | O que é                                |
-| ---------------------------- | ------------------------ | -------------------------------------- |
-| `PROTECTED_PURCHASE`         | desligada                | `simulated` liga com dinheiro a fingir |
-| `PROTECTED_COMMISSION_BPS`   | `1000`                   | Comissão, em centésimas de por cento   |
-| `PROTECTED_MAX_MT`           | `15000`                  | Preço máximo do produto                |
-| `PROTECTED_SHIP_DAYS`        | `3`                      | Dias para enviar                       |
-| `PROTECTED_CHECK_DAYS`       | `3`                      | Dias para verificar                    |
-| `PROTECTED_CHECK_DAYS_OTHER` | `5`                      | O mesmo, entre províncias              |
-| `PROTECTED_STUCK_DAYS`       | `14`                     | Dias até a equipa intervir             |
-| `PROTECTED_CATEGORIES`       | `telemoveis,electronica` | Categorias aceites                     |
+| Variável                     | Sem valor                            | O que é                                |
+| ---------------------------- | ------------------------------------ | -------------------------------------- |
+| `PROTECTED_PURCHASE`         | desligada                            | `simulated` liga com dinheiro a fingir |
+| `PROTECTED_COMMISSION_BPS`   | `1000`                               | Comissão, em centésimas de por cento   |
+| `PROTECTED_MAX_MT`           | `15000`                              | Preço máximo do produto                |
+| `PROTECTED_SHIP_DAYS`        | `3`                                  | Dias para enviar                       |
+| `PROTECTED_CHECK_DAYS`       | `3`                                  | Dias para verificar                    |
+| `PROTECTED_CHECK_DAYS_OTHER` | `5`                                  | O mesmo, entre províncias              |
+| `PROTECTED_STUCK_DAYS`       | `14`                                 | Dias até a equipa intervir             |
+| `PROTECTED_CATEGORIES`       | `telemoveis,beleza,moda,electronica` | Categorias aceites                     |
 
 ## O que o site promete
 

@@ -15,6 +15,7 @@ import {
 } from '../../../components/icons';
 import {
   getCategoryAttributes,
+  getPriceCheck,
   getProduct,
   searchProducts,
   type ProductDetail,
@@ -170,6 +171,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         .slice(0, 6)
     : [];
   const locale = t.listing.locale;
+  const priceCheck = catSlug === 'telemoveis' ? await getPriceCheck(slug) : null;
   const facts = keyFacts(product.attributes, catSlug, locale, 4);
   const posted = postedLabel(product.postedAt, t.listing);
   const priceText = priceLabel(
@@ -258,6 +260,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <span className="badge badge--deal">-{product.discountPercent}%</span>
             ) : null}
           </div>
+          {priceCheck ? (
+            <p className={`pricecheck pricecheck--${priceCheck.verdict}`}>
+              <strong>{t.pdp[`pc_${priceCheck.verdict}`]}</strong>{' '}
+              {priceCheck.verdict === 'very_low' ? `${t.pdp.pc_careful} ` : ''}
+              {fill(t.pdp.pc_range, {
+                low: formatPrice(priceCheck.lowCents),
+                high: formatPrice(priceCheck.highCents),
+              })}
+            </p>
+          ) : null}
           <h1 className="pdp__title">{product.title}</h1>
           <p className="pdpx__meta">
             {product.location ? (
@@ -280,6 +292,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 </li>
               ))}
             </ul>
+          ) : null}
+
+          {product.imeiOnFile ? (
+            <p className="imeinote">
+              <IconShield width={18} height={18} aria-hidden />
+              <span>
+                <strong>{t.pdp.imei_badge}</strong> {t.pdp.imei_tip}
+              </span>
+            </p>
           ) : null}
 
           <ContactSeller

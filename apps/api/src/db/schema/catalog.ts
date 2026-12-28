@@ -122,6 +122,8 @@ export const product = pgTable(
     inStock: boolean('in_stock').notNull().default(false),
     /** The seller accepts the Compra Protegida on this listing (BUY-01). */
     protectedPurchase: boolean('protected_purchase').notNull().default(false),
+    /** The phone's IMEI (TRUST-01). Private: only the team reads it. */
+    imei: text('imei'),
     /** Carrier fee within the seller's province / to another; null = not sent. */
     shipSameCents: bigint('ship_same_cents', { mode: 'number' }),
     shipOtherCents: bigint('ship_other_cents', { mode: 'number' }),

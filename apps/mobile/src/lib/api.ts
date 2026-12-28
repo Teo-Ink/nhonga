@@ -54,6 +54,8 @@ export interface OptionGroup {
 export interface ProductDetail extends ProductListItem {
   category: { slug: string; name: string };
   description: string | null;
+  /** Nhonga has this phone's IMEI (TRUST-01). */
+  imeiOnFile?: boolean;
   images: ProductImage[];
   attributes: Record<string, string>;
   ratingAvg: number;
@@ -318,7 +320,7 @@ export interface CategoryField {
 }
 /** The extra fields a category asks for (make, year, rooms…). */
 export function categoryFields(slug: string): Promise<CategoryField[]> {
-  return get(`/catalog/categories/${encodeURIComponent(slug)}/attributes`);
+  return get(`/catalog/categories/${encodeURIComponent(slug)}/attributes?form=1`);
 }
 
 export interface NewListing {
@@ -895,6 +897,19 @@ export interface PriceHint {
   highCents: number;
 }
 /** What similar listings ask, or null when there are too few to say. */
+export interface PriceCheck {
+  verdict: 'very_low' | 'good' | 'normal' | 'high';
+  count: number;
+  lowCents: number;
+  highCents: number;
+}
+/** This price beside the same phone elsewhere, or null (TRUST-02). */
+export async function priceCheck(slug: string): Promise<PriceCheck | null> {
+  const r = await get<{ check: PriceCheck | null }>(
+    `/catalog/products/${encodeURIComponent(slug)}/price-check`,
+  );
+  return r.check;
+}
 export async function priceHint(category: string, title: string): Promise<PriceHint | null> {
   const qs = new URLSearchParams({ category, title });
   const r = await get<{ hint: PriceHint | null }>(`/catalog/price-hint?${qs.toString()}`);
