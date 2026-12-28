@@ -388,10 +388,6 @@ module "api" {
     SMS_PROVIDER     = var.sms_provider
     PHOTO_MODERATION = "rekognition"
     SMS_SENDER_ID    = "Nhonga"
-
-    # The name MozeSMS approved for this account; used while "Nhonga" waits.
-    SMS_SENDER_FALLBACK = "ESHOP"
-
     PUBLIC_WEB_URL   = "https://${var.domain}"
     PUBLIC_API_URL   = "https://api.${var.domain}"
     CORS_ORIGINS     = "https://${var.domain}"
@@ -399,6 +395,9 @@ module "api" {
     APP_VERSION      = var.image_tag
     MEDIA_BUCKET     = module.media.bucket
     MEDIA_CDN_URL    = "https://${module.media.cdn_domain}"
+
+    # The name MozeSMS approved for this account; used while "Nhonga" waits.
+    SMS_SENDER_FALLBACK = "ESHOP"
 
     # PawaPay live API (the code defaults to the sandbox) and signed
     # callbacks only (PAY-07). See docs/runbooks/pawapay.md.
