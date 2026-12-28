@@ -27,7 +27,11 @@ async function load() {
   vi.resetModules();
   const { pt } = await import('./pt');
   const { en } = await import('./en');
-  return [...strings(pt), ...strings(en)];
+  // `purchases` is the Compra Protegida (BUY-01): its words appear only where
+  // it is switched on, and there they are true.
+  const { purchases: _pt, ...ptRest } = pt;
+  const { purchases: _en, ...enRest } = en;
+  return [...strings(ptRest), ...strings(enRest)];
 }
 
 afterEach(() => {

@@ -10,6 +10,8 @@ export interface PushMessage {
 }
 export interface PushResult {
   accepted: number;
+  /** Tokens of phones where the app is gone: to be forgotten (AUD-70). */
+  gone?: string[];
   channel: 'mock' | 'live';
 }
 
@@ -38,7 +40,10 @@ export class MockPushSender implements PushSender {
  */
 export class ExpoPushSender implements PushSender {
   private readonly log = new Logger('Push');
-  constructor(private readonly accessToken: string | null) {}
+  constructor(
+    private readonly accessToken: string | null,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {}
 
   async send(tokens: string[], message: PushMessage): Promise<PushResult> {
     const valid = tokens.filter(isExpoPushToken);
@@ -51,6 +56,7 @@ export class ExpoPushSender implements PushSender {
       ...(message.data ? { data: message.data } : {}),
     }));
     let accepted = 0;
+    const gone: string[] = [];
     try {
       // Expo accepts up to 100 messages per request.
       for (let i = 0; i < messages.length; i += 100) {
@@ -60,18 +66,31 @@ export class ExpoPushSender implements PushSender {
           accept: 'application/json',
         };
         if (this.accessToken) headers['authorization'] = `Bearer ${this.accessToken}`;
-        const res = await fetch(EXPO_PUSH_URL, {
+        const res = await this.fetchImpl(EXPO_PUSH_URL, {
           method: 'POST',
           headers,
           body: JSON.stringify(batch),
+          signal: AbortSignal.timeout(8000),
         });
-        if (res.ok) accepted += batch.length;
-        else this.log.warn(`Expo push ${res.status}`);
+        if (!res.ok) {
+          this.log.warn(`Expo push ${res.status}`);
+          continue;
+        }
+        // Expo answers 200 with one ticket per phone, and a ticket can be an
+        // error: only the good ones count as delivered (AUD-70).
+        const { data } = (await res.json()) as {
+          data?: Array<{ status?: string; details?: { error?: string } }>;
+        };
+        (Array.isArray(data) ? data : []).forEach((ticket, n) => {
+          if (ticket.status === 'ok') accepted += 1;
+          else if (ticket.details?.error === 'DeviceNotRegistered') gone.push(batch[n]!.to);
+          else this.log.warn(`Expo push ticket ${ticket.details?.error ?? ticket.status}`);
+        });
       }
     } catch (e) {
       this.log.warn(`Expo push error: ${e instanceof Error ? e.message : e}`);
     }
-    return { accepted, channel: 'live' };
+    return { accepted, channel: 'live', ...(gone.length > 0 ? { gone } : {}) };
   }
 }
 

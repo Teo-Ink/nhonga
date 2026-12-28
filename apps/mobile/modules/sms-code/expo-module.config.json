@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["mz.co.nhonga.smscode.SmsCodeModule"]
+  }
+}

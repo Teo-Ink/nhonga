@@ -68,6 +68,25 @@ describe('ExpoPushSender with no valid tokens', () => {
   });
 });
 
+// AUD-70: Expo answers 200 even when a phone no longer has the app.
+describe('ExpoPushSender tickets', () => {
+  it('counts only the phones reached and names the ones to forget', async () => {
+    const reply = {
+      data: [
+        { status: 'ok', id: '1' },
+        { status: 'error', details: { error: 'DeviceNotRegistered' } },
+        { status: 'error', details: { error: 'MessageRateExceeded' } },
+      ],
+    };
+    const impl = (async () => new Response(JSON.stringify(reply))) as unknown as typeof fetch;
+    const r = await new ExpoPushSender(null, impl).send(
+      ['ExpoPushToken[a]', 'ExpoPushToken[b]', 'ExpoPushToken[c]'],
+      { title: 't', body: 'b' },
+    );
+    expect(r).toEqual({ accepted: 1, channel: 'live', gone: ['ExpoPushToken[b]'] });
+  });
+});
+
 // AUTH-12: sign-in codes by WhatsApp, and the BudgetSMS adapter.
 import { BudgetSmsSender, createSmsSender as makeSms } from './sms.sender.js';
 import {

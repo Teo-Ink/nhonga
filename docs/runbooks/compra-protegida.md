@@ -1,0 +1,88 @@
+# Compra Protegida (BUY-01)
+
+O comprador paga, o dinheiro fica retido e o vendedor só recebe depois de o
+comprador ter o produto. É **opcional**: comprador e vendedor podem sempre
+combinar directamente, como antes.
+
+**Estado:** só com dinheiro a fingir, em staging. Não existe modo com dinheiro
+real no código, de propósito: ver «Antes de usar dinheiro real».
+
+A compra, a venda e a disputa fazem-se no site e na app. Duas coisas são só no
+site: a página de quem recebe, que abre em qualquer telemóvel sem instalar nada,
+e a decisão da equipa.
+
+## Como funciona
+
+1. O vendedor verificado activa a opção no anúncio e indica quanto custa o envio
+   (portador) na sua província e para outra. Vazio quer dizer que não envia.
+2. O comprador escolhe a província, o local e, se quiser, **outra pessoa que
+   recebe**. Vê produto, envio e total antes de pagar.
+3. O vendedor envia, com pelo menos uma fotografia. Entre províncias, tem de
+   indicar o nome e o contacto do portador.
+4. Quem recebe confirma de uma de duas formas: dá o código de 6 dígitos ao
+   vendedor, ou abre o link que o comprador lhe enviou, tira uma fotografia e
+   toca em «Já recebi». Não precisa de conta e não vê o preço.
+5. O comprador diz que está tudo bem, ou abre uma disputa.
+
+| Prazo                                    | O que acontece                   |
+| ---------------------------------------- | -------------------------------- |
+| 3 dias sem enviar                        | O comprador recebe tudo de volta |
+| 48 horas depois da entrega, sem resposta | O vendedor recebe                |
+| 14 dias depois do envio, sem entrega     | Vai para a equipa                |
+| Loja suspensa antes de o dinheiro sair   | Vai para a equipa                |
+| 180 dias depois do fim                   | As fotografias são apagadas      |
+
+Os prazos são verificados pela tarefa `checkout-sweep`, de 5 em 5 minutos.
+
+## Contas
+
+Comissão de 10 %, paga pelo vendedor, **só sobre o produto**. O envio passa
+inteiro para o vendedor, que paga ao portador. Uma venda anulada não paga
+comissão.
+
+| Exemplo: 1.500 MT + 300 MT de envio | Valor    |
+| ----------------------------------- | -------- |
+| Comprador paga                      | 1.800 MT |
+| Vendedor recebe                     | 1.650 MT |
+| Comissão do Nhonga                  | 150 MT   |
+| Taxa do parceiro (6 % de 1.800)     | −108 MT  |
+| Fica no Nhonga                      | 42 MT    |
+
+A taxa do parceiro incide também sobre o envio. Ainda não está no código, porque
+não há dinheiro real.
+
+## Disputas
+
+Em `/equipa`, separador **Disputas** (apoio e finanças). Vêem-se as fotografias e
+as versões dos dois lados. A pessoa decide quanto volta para o comprador e
+escreve o motivo, que as duas partes lêem. A decisão não pode ser desfeita e fica
+no registo da equipa.
+
+## Definições (serviço da API)
+
+| Variável                   | Sem valor                | O que é                                |
+| -------------------------- | ------------------------ | -------------------------------------- |
+| `PROTECTED_PURCHASE`       | desligada                | `simulated` liga com dinheiro a fingir |
+| `PROTECTED_COMMISSION_BPS` | `1000`                   | Comissão, em centésimas de por cento   |
+| `PROTECTED_MAX_MT`         | `15000`                  | Preço máximo do produto                |
+| `PROTECTED_SHIP_DAYS`      | `3`                      | Dias para enviar                       |
+| `PROTECTED_CHECK_HOURS`    | `48`                     | Horas para verificar                   |
+| `PROTECTED_STUCK_DAYS`     | `14`                     | Dias até a equipa intervir             |
+| `PROTECTED_CATEGORIES`     | `telemoveis,electronica` | Categorias aceites                     |
+
+## Antes de usar dinheiro real
+
+- [ ] Resposta escrita do parceiro: pode reter, dividir, pagar aos vendedores e
+      devolver? Com que autorização do Banco de Moçambique, taxas e limites?
+- [ ] Parecer do advogado: se é precisa licença, o papel do Nhonga nas disputas,
+      o texto dos Termos e a protecção do consumidor.
+- [ ] Contabilista: a receita é só a comissão? Como fica o IVA?
+- [ ] Decidir quem paga a taxa do parceiro numa venda anulada, e a do envio.
+- [ ] Decidir quem paga o portador na devolução de um produto.
+- [ ] Termos e Política de Privacidade: dados e número de quem recebe, fotografias
+      de prova e prazo de 180 dias.
+- [ ] Passar as fotografias da base de dados para uma pasta privada do S3.
+- [ ] Ligar o parceiro (pagamento, divisão, devolução), confirmando sempre o
+      estado junto dele, e testar com valores pequenos.
+- [ ] Rever os textos «Vender grátis» e «sem comissões»: publicar e vender
+      directamente é grátis, mas a Compra Protegida tem comissão.

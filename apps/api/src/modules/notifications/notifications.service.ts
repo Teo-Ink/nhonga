@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
@@ -26,18 +26,59 @@ export interface NotificationPrefsDto {
   whatsappAvailable: boolean;
 }
 
+export interface NewNotification {
+  type: string;
+  title: string;
+  body?: string;
+  href?: string;
+}
+/** Shows a notice on every phone of a user; set by DeliveryService. */
+type Pusher = (
+  userId: string,
+  m: { title: string; body: string; data?: Record<string, unknown> },
+) => Promise<unknown>;
+
 @Injectable()
-export class NotificationsService {
+export class NotificationsService implements OnModuleDestroy {
+  private pusher: Pusher | null = null;
+  private readonly pushing = new Set<Promise<unknown>>();
+
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly auth: AuthService,
   ) {}
 
+  usePusher(pusher: Pusher): void {
+    this.pusher = pusher;
+  }
+
+  /** The scheduled jobs end right after their work: let the last ones leave. */
+  async onModuleDestroy(): Promise<void> {
+    await Promise.allSettled([...this.pushing]);
+  }
+
+  /**
+   * AUD-71: what appears in the app's list also shows on the phone, or a seller
+   * only learns of a message by opening the app. Sent in the background, so
+   * nobody waits for it. The text of a private message stays in the app.
+   */
+  private pushTo(userIds: string[], n: NewNotification): void {
+    if (!this.pusher) return;
+    const message = {
+      title: n.title,
+      body: n.type === 'message' ? 'Toque para ler e responder.' : (n.body ?? ''),
+      ...(n.href ? { data: { href: n.href } } : {}),
+    };
+    for (const id of new Set(userIds)) {
+      const p: Promise<unknown> = this.pusher(id, message)
+        .catch(() => undefined)
+        .finally(() => this.pushing.delete(p));
+      this.pushing.add(p);
+    }
+  }
+
   /** Create a notification for every owner/manager of a vendor. Best-effort. */
-  async notifyVendorOwners(
-    vendorId: string,
-    n: { type: string; title: string; body?: string; href?: string },
-  ): Promise<void> {
+  async notifyVendorOwners(vendorId: string, n: NewNotification): Promise<void> {
     try {
       const owners = await this.db
         .select({ userId: vendorUser.userId })
@@ -71,16 +112,14 @@ export class NotificationsService {
           href: n.href ?? null,
         })),
       );
+      this.pushTo(recipients, n);
     } catch {
       // Notifications are best-effort; never fail the triggering action.
     }
   }
 
   /** Notify one specific user (e.g. the buyer in a conversation). Best-effort. */
-  async notifyUser(
-    userId: string,
-    n: { type: string; title: string; body?: string; href?: string },
-  ): Promise<void> {
+  async notifyUser(userId: string, n: NewNotification, push = true): Promise<void> {
     try {
       await this.db.insert(notification).values({
         id: randomUUID(),
@@ -90,6 +129,7 @@ export class NotificationsService {
         body: n.body ?? null,
         href: n.href ?? null,
       });
+      if (push) this.pushTo([userId], n);
     } catch {
       /* best-effort */
     }

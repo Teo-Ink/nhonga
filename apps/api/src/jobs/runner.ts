@@ -17,6 +17,8 @@ export type JobName = (typeof JOB_NAMES)[number];
 export interface JobDeps {
   /** Asks the gateway about pending payments; returns how many it looked at. */
   checkout: { sweepPending(): Promise<number> };
+  /** Compra Protegida deadlines (BUY-01); 0 while it is off. */
+  purchases: { sweep(): Promise<number> };
   expiry: { expire(days: number): Promise<number> };
   reminders: { sweep(): Promise<{ ending: number; ended: number }> };
   alerts: { runScheduled(): Promise<{ searches: number; alerted: number }> };
@@ -57,7 +59,10 @@ export function parseJobs(args: readonly string[]): JobName[] {
 async function runOne(job: JobName, deps: JobDeps): Promise<Record<string, number> | null> {
   switch (job) {
     case 'checkout-sweep':
-      return { checked: await deps.checkout.sweepPending() };
+      return {
+        checked: await deps.checkout.sweepPending(),
+        purchases: await deps.purchases.sweep(),
+      };
     case 'listing-expiry':
       if (deps.listingTtlDays <= 0) return null;
       return { archived: await deps.expiry.expire(deps.listingTtlDays) };

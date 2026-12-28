@@ -11,6 +11,7 @@ import { parseJobs, runJobs } from './jobs/runner.js';
 import { AlertsService } from './modules/alerts/alerts.service.js';
 import { ListingExpiry, listingTtlDays } from './modules/catalog/listing-expiry.js';
 import { CheckoutService } from './modules/checkout/checkout.service.js';
+import { PurchasesService } from './modules/purchases/purchases.service.js';
 import { RetentionService, retentionPolicy } from './modules/retention/retention.service.js';
 import { ProReminders } from './modules/wallet/pro-reminders.js';
 
@@ -44,6 +45,7 @@ async function main(): Promise<number> {
       jobs,
       {
         checkout: app.get(CheckoutService, { strict: false }),
+        purchases: app.get(PurchasesService, { strict: false }),
         expiry: app.get(ListingExpiry, { strict: false }),
         reminders: app.get(ProReminders, { strict: false }),
         alerts: app.get(AlertsService, { strict: false }),

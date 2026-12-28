@@ -15,23 +15,49 @@ const favIds = (): string[] => {
   }
 };
 
-// Favourites (Wallapop-style), backed by the per-device local list. Fetches the
-// listings feed and shows the ones the viewer has saved; updates live when a
-// heart is toggled anywhere.
+// Favourites (Wallapop-style), backed by the per-device local list, joined with
+// the ones saved on other devices when signed in. Asks the API for exactly those
+// listings (AUD-67); updates live when a heart is toggled.
 export default function FavouritesPage() {
   const t = pt;
   const [all, setAll] = useState<ProductListItem[] | null>(null);
   const [ids, setIds] = useState<string[]>([]);
 
   useEffect(() => {
-    setIds(favIds());
-    void fetch('/api/listings', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d: { items: ProductListItem[] }) => setAll(d.items ?? []))
-      .catch(() => setAll([]));
+    let active = true;
+    void (async () => {
+      const local = favIds();
+      // Signed out, this answers with an empty list.
+      const server = await fetch('/api/favorites', { cache: 'no-store' })
+        .then((r) => (r.ok ? (r.json() as Promise<{ productId: string }[]>) : []))
+        .catch(() => []);
+      const saved = [...new Set([...server.map((f) => f.productId), ...local])];
+      if (saved.length > local.length) {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(saved));
+        } catch {
+          /* private mode */
+        }
+      }
+      let found: ProductListItem[] = [];
+      if (saved.length > 0) {
+        found = await fetch(`/api/listings?ids=${saved.slice(-100).join(',')}`, {
+          cache: 'no-store',
+        })
+          .then((r) => r.json())
+          .then((d: { items?: ProductListItem[] }) => d.items ?? [])
+          .catch(() => []);
+      }
+      if (!active) return;
+      setIds(favIds());
+      setAll(found);
+    })();
     const onChange = () => setIds(favIds());
     window.addEventListener('nhonga-favs', onChange);
-    return () => window.removeEventListener('nhonga-favs', onChange);
+    return () => {
+      active = false;
+      window.removeEventListener('nhonga-favs', onChange);
+    };
   }, []);
 
   const items = (all ?? []).filter((p) => ids.includes(p.id));

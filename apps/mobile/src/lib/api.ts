@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import type { CheckoutState } from './checkout';
+import type { ListingOffer, Purchase } from './purchases';
 import { assertReleaseApiUrl } from './release-config';
 import { getLang, t } from './i18n';
 
@@ -173,6 +174,8 @@ export interface ListOptions {
   maxPriceCents?: number;
   /** Province code (e.g. MPM), to show listings from one province only. */
   province?: string;
+  /** Only these listings, at most 100 (favourites, AUD-67). */
+  ids?: readonly string[];
 }
 export function listProducts(
   opts: ListOptions = {},
@@ -186,6 +189,7 @@ export function listProducts(
   if (typeof opts.minPriceCents === 'number') p.set('minPrice', String(opts.minPriceCents));
   if (typeof opts.maxPriceCents === 'number') p.set('maxPrice', String(opts.maxPriceCents));
   if (opts.province) p.set('province', opts.province);
+  if (opts.ids) p.set('ids', opts.ids.slice(-100).join(','));
   return get(`/catalog/products?${p.toString()}`);
 }
 
@@ -453,8 +457,16 @@ export function applyBanner(bannerId: string): Promise<{ bannerId: string }> {
   return post('/banners/apply', { bannerId }, true);
 }
 
-export function requestOtp(phone: string): Promise<{ challengeId: string; devCode?: string }> {
-  return post('/auth/otp/request', { phone });
+export function requestOtp(
+  phone: string,
+  reader: { appHash?: string } = {},
+): Promise<{
+  challengeId: string;
+  channel?: 'whatsapp' | 'sms';
+  autoRead?: boolean;
+  devCode?: string;
+}> {
+  return post('/auth/otp/request', { phone, ...reader });
 }
 /** `transferConsent`: the box ticked on the sign-in screen (LEGAL-01). */
 export function verifyOtp(
@@ -490,8 +502,11 @@ export function exchangeAppCode(
 ): Promise<{ sessionToken: string; user: AuthUser; created: boolean }> {
   return post('/auth/app/exchange', { code, verifier });
 }
-export function me(): Promise<{ user: AuthUser | null }> {
-  return get('/auth/me', true);
+/** The API answers with the account itself. Reading `user` out of it, as this
+ *  did, showed people signed out every time the app was opened (AUD-74). */
+export async function me(): Promise<{ user: AuthUser | null }> {
+  const user = await get<AuthUser>('/auth/me', true);
+  return { user: user?.id ? user : null };
 }
 
 /** Delete the signed-in account (P0-06). Immediate; every session ends. */
@@ -884,4 +899,52 @@ export async function priceHint(category: string, title: string): Promise<PriceH
   const qs = new URLSearchParams({ category, title });
   const r = await get<{ hint: PriceHint | null }>(`/catalog/price-hint?${qs.toString()}`);
   return r.hint;
+}
+
+// ── Compra Protegida (BUY-01) ─────────────────────────────────────
+
+/** Null while it is switched off. */
+export async function getPurchaseOffer(slug: string): Promise<ListingOffer | null> {
+  const r = await get<{ offer: ListingOffer | null }>(
+    `/purchases/offer?product=${encodeURIComponent(slug)}`,
+    true,
+  );
+  return r.offer;
+}
+export function switchPurchase(body: {
+  product: string;
+  enabled: boolean;
+  shipSameCents?: number | null;
+  shipOtherCents?: number | null;
+}): Promise<{ enabled: boolean }> {
+  return post('/purchases/switch', body, true);
+}
+export function listPurchases(): Promise<{ enabled: boolean; items: Purchase[] }> {
+  return get('/purchases', true);
+}
+export function getPurchase(id: string): Promise<Purchase> {
+  return get(`/purchases/${encodeURIComponent(id)}`, true);
+}
+export function createPurchase(body: {
+  product: string;
+  province: string;
+  deliverTo: string;
+  totalCents: number;
+  receiver?: { name: string; phone: string };
+}): Promise<Purchase> {
+  return post('/purchases', body, true);
+}
+export function purchaseStep(id: string, step: string, body: object): Promise<Purchase> {
+  return post(`/purchases/${encodeURIComponent(id)}/${step}`, body, true);
+}
+/** Proof photos are private: the picture request carries the session too. */
+export async function purchasePhotoSource(
+  id: string,
+): Promise<(photoId: string) => { uri: string; headers: Record<string, string> }> {
+  const token = await getToken();
+  const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};
+  return (photoId) => ({
+    uri: `${API}/purchases/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`,
+    headers,
+  });
 }

@@ -35,6 +35,7 @@ import {
   formatMZN,
   getWalletPlans,
   listConversations,
+  listPurchases,
   listSavedSearches,
   myVerification,
   type Verification,
@@ -70,6 +71,7 @@ import { offersSocialSignIn, sellsDigitalServices } from '@/lib/store-rules';
 import { PhoneField } from '@/components/auth/PhoneField';
 import { CodeField } from '@/components/auth/CodeField';
 import { phoneDigits, phoneOperator } from '@/lib/phone-input';
+import { useSmsCode } from '@/lib/sms-code';
 import { brand, radius, space, shadow } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
@@ -99,6 +101,8 @@ export default function AccountScreen() {
   const saver = useDataSaver();
   const [phone, setPhone] = useState('');
   const [challengeId, setChallengeId] = useState('');
+  const [sentBy, setSentBy] = useState('sms');
+  const sms = useSmsCode();
   // LEGAL-01: no account without agreeing to the data being handled abroad.
   const [transferOk, setTransferOk] = useState(false);
   const [devCode, setDevCode] = useState('');
@@ -113,6 +117,8 @@ export default function AccountScreen() {
   const [boostFor, setBoostFor] = useState<string | null>(null);
   const [boostBusy, setBoostBusy] = useState<string | null>(null);
   const [unread, setUnread] = useState(0);
+  // The Compra Protegida is switched on in this environment (BUY-01).
+  const [purchasesOn, setPurchasesOn] = useState(false);
   const [saved, setSaved] = useState<SavedSearch[]>([]);
 
   // LEGAL-01: a highlight starts at once, so the seller asks for that by ticking a box.
@@ -171,6 +177,9 @@ export default function AccountScreen() {
     listConversations()
       .then((r) => setUnread(r.unread))
       .catch(() => setUnread(0));
+    listPurchases()
+      .then((r) => setPurchasesOn(r.enabled))
+      .catch(() => {});
     listSavedSearches()
       .then((l) => setSaved(Array.isArray(l) ? l : []))
       .catch(() => setSaved([]));
@@ -260,7 +269,9 @@ export default function AccountScreen() {
     }
     setBusy(true);
     try {
-      const r = await requestOtp(phoneDigits(phone));
+      const r = await requestOtp(phoneDigits(phone), sms.start());
+      sms.sent(r);
+      setSentBy(r.channel ?? 'sms');
       setChallengeId(r.challengeId);
       setDevCode(r.devCode ?? '');
       setCode('');
@@ -425,6 +436,13 @@ export default function AccountScreen() {
               badge={unread}
               onPress={() => router.push('/mensagens')}
             />
+            {purchasesOn ? (
+              <Tool
+                icon="shield-checkmark-outline"
+                label={t('Compras')}
+                onPress={() => router.push('/compras')}
+              />
+            ) : null}
             <Tool
               icon="add-circle-outline"
               label={t('Publicar')}
@@ -779,9 +797,7 @@ export default function AccountScreen() {
       <View style={styles.onbCard}>
         {step === 'phone' ? (
           <>
-            <Text style={styles.onbLead}>
-              {t('Introduza o seu número e enviamos um código pelo WhatsApp.')}
-            </Text>
+            <Text style={styles.onbLead}>{t('Introduza o seu número e enviamos um código.')}</Text>
             <PhoneField
               value={phone}
               onChange={setPhone}
@@ -832,7 +848,10 @@ export default function AccountScreen() {
         ) : (
           <>
             <Text style={styles.onbLead}>
-              {t('Enviámos um código pelo WhatsApp para +258')} {phone}.
+              {sentBy === 'whatsapp'
+                ? t('Enviámos um código pelo WhatsApp para +258')
+                : t('Enviámos um código por SMS para +258')}{' '}
+              {phone}.
             </Text>
             {devCode ? (
               <Text style={styles.dev}>
@@ -844,6 +863,8 @@ export default function AccountScreen() {
               onChange={setCode}
               onComplete={(c) => void onVerify(c)}
               invalid={error !== ''}
+              incoming={sms.code}
+              waiting={sms.waiting}
             />
             <Pressable
               style={[styles.onbCta, (busy || code.length !== 6) && styles.onbCtaOff]}

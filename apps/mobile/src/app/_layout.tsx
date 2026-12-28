@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { LanguageWelcome } from '@/components/LanguageWelcome';
+import { NoticeTaps } from '@/components/NoticeTaps';
 import { StatusBar } from 'expo-status-bar';
 import { FavoritesProvider } from '@/lib/favorites';
 import { PlaceProvider } from '@/lib/place';
@@ -52,10 +53,13 @@ export default function RootLayout() {
           <Stack.Screen name="planos" options={{ title: t('Nhonga Pro') }} />
           <Stack.Screen name="publicar" options={{ title: t('Publicar anúncio') }} />
           <Stack.Screen name="editar/[slug]" options={{ title: t('Editar anúncio') }} />
+          <Stack.Screen name="compras/index" options={{ title: t('Compras e vendas') }} />
+          <Stack.Screen name="compras/[id]" options={{ title: t('Compra Protegida') }} />
           <Stack.Screen name="mensagens/index" options={{ title: t('Mensagens') }} />
           <Stack.Screen name="mensagens/[id]" options={{ title: t('Conversa') }} />
           <Stack.Screen name="mensagens/novo" options={{ title: t('Nova mensagem') }} />
         </Stack>
+        <NoticeTaps />
         {/* First opening only: choose Português or English (APP-I18N). Drawn
             under the opening animation, so it is there when that lifts. */}
         <LanguageWelcome />

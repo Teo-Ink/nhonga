@@ -12,6 +12,7 @@ import { ProfileModule } from './modules/profile/profile.module.js';
 import { RetentionModule } from './modules/retention/retention.module.js';
 import { AssistantModule } from './modules/assistant/assistant.module.js';
 import { DealsModule } from './modules/deals/deals.module.js';
+import { PurchasesModule } from './modules/purchases/purchases.module.js';
 import { AiModerationModule } from './modules/moderation/moderation.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
@@ -46,6 +47,7 @@ import { ClientErrorsController } from './modules/client-errors/client-errors.co
     RetentionModule,
     AssistantModule,
     DealsModule,
+    PurchasesModule,
     AiModerationModule,
     PromotionsModule,
     SubscriptionsModule,

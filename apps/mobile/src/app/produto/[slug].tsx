@@ -18,6 +18,7 @@ import {
 } from '@/lib/api';
 import { ImageGallery } from '@/components/ImageGallery';
 import { listingUrl, shareCardUrl, shareMessage, webUrlFor, whatsappShareUrl } from '@/lib/share';
+import { ProtectedBuy } from '@/components/purchases/ProtectedBuy';
 import { ProductGridCard } from '@/components/ProductGridCard';
 import { Skeleton } from '@/components/Skeleton';
 import { useFavorites } from '@/lib/favorites';
@@ -314,6 +315,8 @@ export default function ProductScreen() {
             <Text style={styles.reportText}>{t('Denunciar anúncio')}</Text>
           </Pressable>
         </View>
+
+        <ProtectedBuy slug={product.slug} />
 
         {similar.length > 0 ? (
           <View style={styles.similar}>

@@ -156,11 +156,11 @@ export class SocialAuthController {
   @Post('phone/request')
   @HttpCode(200)
   async phoneRequest(
-    @Body(new ZodBody(OtpRequest)) body: { phone: string },
+    @Body(new ZodBody(OtpRequest)) body: { phone: string; web?: boolean; appHash?: string },
     @Headers('authorization') authz?: string,
   ): Promise<OtpRequestResult> {
     try {
-      return await this.auth.requestPhoneLink(bearer(authz), body.phone.trim());
+      return await this.auth.requestPhoneLink(bearer(authz), body.phone.trim(), body);
     } catch (e) {
       throw toHttp(e);
     }

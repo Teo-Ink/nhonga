@@ -30,6 +30,37 @@ preciso para o lançamento.
 - Para poupar, o texto vai sem acentos e os alertas de pesquisa só usam SMS se a
   notificação da app não chegar.
 
+## Preenchimento automático (AUTH-15)
+
+| Onde                    | O que acontece quando o SMS chega                    |
+| ----------------------- | ---------------------------------------------------- |
+| App Android             | O código preenche-se e entra sem tocar em nada       |
+| App Android, sem marca  | O Android pergunta se a app pode ler o SMS: um toque |
+| App iPhone              | O teclado sugere o código: um toque (regra da Apple) |
+| Site no Chrome, Android | O Chrome pergunta se pode usar o código: um toque    |
+| Site no iPhone          | O teclado sugere o código: um toque                  |
+
+A app não pede autorização para ler mensagens. Precisa de uma versão nova na
+loja, porque o módulo `apps/mobile/modules/sms-code` é nativo.
+
+A «marca» são 11 caracteres calculados a partir da assinatura da app, e vai na
+última linha do SMS. A API só usa as marcas escritas em `OTP_APP_HASHES`
+(separadas por vírgulas). Com uma marca qualquer, uma app maliciosa no mesmo
+telemóvel podia receber o código em silêncio.
+
+Para activar depois de instalar uma versão nova:
+
+1. Pedir um código na app. A API regista `otp_app_hash_unknown hash=…`.
+2. Confirmar que é a nossa: na Play Console, em **Assinatura de apps**,
+   descarregar `deployment_cert.der` e calcular a marca pelo
+   [guia da Google](https://developers.google.com/identity/sms-retriever/verify).
+   O registo sozinho não chega, porque qualquer pessoa pode enviar uma marca.
+3. Acrescentar a marca a `OTP_APP_HASHES` no serviço da API, em
+   `infra/terraform/envs/staging/main.tf` e `production/main.tf`.
+
+A versão da loja e a de testes têm assinaturas diferentes, por isso têm marcas
+diferentes.
+
 ## 1. WhatsApp
 
 Feito por si, na Meta (o Claude não entra em contas por si):

@@ -1,10 +1,10 @@
-// BFF: the full listings feed, forwarded to the private catalogue API. Used by
-// the favourites page, which filters it against the viewer's local list.
+// BFF: the listings a visitor saved, by id (the favourites page, AUD-67).
 import { cookies } from 'next/headers';
 import { SESSION_COOKIE, apiFetch, withApi } from '../../../lib/bff';
 
-async function handleGET(): Promise<Response> {
-  const res = await apiFetch(`/catalog/products?limit=48`, {
+async function handleGET(req: Request): Promise<Response> {
+  const ids = new URL(req.url).searchParams.get('ids') ?? '';
+  const res = await apiFetch(`/catalog/products?ids=${encodeURIComponent(ids)}`, {
     headers: { 'accept-language': 'pt' },
     cache: 'no-store',
   });

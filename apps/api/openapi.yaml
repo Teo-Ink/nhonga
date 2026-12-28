@@ -1343,6 +1343,11 @@ paths:
           required: false
           schema:
             type: string
+        - name: ids
+          in: query
+          required: false
+          schema:
+            type: string
         - name: inStock
           in: query
           required: false
@@ -3350,6 +3355,616 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /purchases:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_list
+      summary: GET /purchases
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_create
+      summary: POST /purchases
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseCreate"
+      responses:
+        "201":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_get
+      summary: GET /purchases/{id}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}/answer:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_answer
+      summary: POST /purchases/{id}/answer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseAnswer"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}/cancel:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_cancel
+      summary: POST /purchases/{id}/cancel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}/confirm:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_confirm
+      summary: POST /purchases/{id}/confirm
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}/deliver:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_deliver
+      summary: POST /purchases/{id}/deliver
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseCode"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}/dispute:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_dispute
+      summary: POST /purchases/{id}/dispute
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseDispute"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}/pay-simulated:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_pay
+      summary: POST /purchases/{id}/pay-simulated
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}/photos/{photoId}:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_photo
+      summary: GET /purchases/{id}/photos/{photoId}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/{id}/ship:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_ship
+      summary: POST /purchases/{id}/ship
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseShip"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/admin/{reference}/decide:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_decide
+      summary: POST /purchases/admin/{reference}/decide
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseDecision"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/admin/disputes:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_disputes
+      summary: GET /purchases/admin/disputes
+      parameters:
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/admin/photos/{photoId}:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_teamPhoto
+      summary: GET /purchases/admin/photos/{photoId}
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-admin-token
+          in: header
+          required: false
+          description: "Token de arranque: aceite só enquanto não houver administrador."
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/offer:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_offer
+      summary: GET /purchases/offer
+      parameters:
+        - name: product
+          in: query
+          required: false
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/receive/{token}:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_receiving
+      summary: GET /purchases/receive/{token}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_receive
+      summary: POST /purchases/receive/{token}
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseReceive"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/receive/{token}/photos/{photoId}:
+    get:
+      tags:
+        - purchases
+      operationId: Purchases_receiverPhoto
+      summary: GET /purchases/receive/{token}/photos/{photoId}
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/switch:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_setEnabled
+      summary: POST /purchases/switch
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseSwitch"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /referrals/summary:
     get:
       tags:
@@ -4064,6 +4679,11 @@ components:
           enum:
             - whatsapp
             - sms
+        web:
+          type: boolean
+        appHash:
+          type: string
+          pattern: ^[A-Za-z0-9+/]{11}$
       required:
         - phone
     OtpVerify:
@@ -4957,6 +5577,172 @@ components:
               const: 12
         immediateStart:
           type: boolean
+    PurchaseSwitch:
+      type: object
+      properties:
+        product:
+          type: string
+          minLength: 1
+          maxLength: 200
+        enabled:
+          type: boolean
+        shipSameCents:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 1000000
+            - type: "null"
+        shipOtherCents:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 1000000
+            - type: "null"
+      required:
+        - product
+        - enabled
+    PurchaseCreate:
+      type: object
+      properties:
+        product:
+          type: string
+          minLength: 1
+          maxLength: 200
+        province:
+          type: string
+          minLength: 1
+          maxLength: 16
+        deliverTo:
+          type: string
+          minLength: 5
+          maxLength: 300
+        receiver:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 2
+              maxLength: 80
+            phone:
+              type: string
+              minLength: 1
+              maxLength: 20
+          required:
+            - name
+            - phone
+        totalCents:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 100000000000
+      required:
+        - product
+        - province
+        - deliverTo
+        - totalCents
+    PurchaseShip:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 300
+        photos:
+          minItems: 1
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            maxLength: 12000000
+            pattern: ^data:image\/(jpeg|png|webp);base64,
+      required:
+        - photos
+    PurchaseReceive:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        photos:
+          minItems: 1
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            maxLength: 12000000
+            pattern: ^data:image\/(jpeg|png|webp);base64,
+      required:
+        - name
+        - photos
+    PurchaseCode:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: ^\d{6}$
+        photos:
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            maxLength: 12000000
+            pattern: ^data:image\/(jpeg|png|webp);base64,
+      required:
+        - code
+    PurchaseDispute:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum:
+            - not_received
+            - different
+            - broken
+            - fake
+            - missing
+        text:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        photos:
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            maxLength: 12000000
+            pattern: ^data:image\/(jpeg|png|webp);base64,
+      required:
+        - reason
+        - text
+    PurchaseAnswer:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        photos:
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            maxLength: 12000000
+            pattern: ^data:image\/(jpeg|png|webp);base64,
+      required:
+        - text
+    PurchaseDecision:
+      type: object
+      properties:
+        refundCents:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        note:
+          type: string
+          minLength: 10
+          maxLength: 2000
+      required:
+        - refundCents
+        - note
     ProductListOut:
       type: object
       properties:
@@ -5313,6 +6099,9 @@ components:
             - whatsapp
             - sms
           description: Por onde o código foi enviado
+        autoRead:
+          description: O SMS leva a marca da app Android, que o lê sem perguntar
+          type: boolean
         devCode:
           description: Só em ambientes de teste com SMS simulado
           type: string

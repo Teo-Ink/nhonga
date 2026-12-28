@@ -358,6 +358,10 @@ module "api" {
     # The scheduled jobs task runs the periodic jobs, not the api (ARC-02).
     JOBS_IN_API = "false"
 
+    # Compra Protegida with pretend money (BUY-01). Not set in production, where
+    # it is therefore off: docs/runbooks/compra-protegida.md.
+    PROTECTED_PURCHASE = "simulated"
+
     # Each code is paid from a prepaid credit: a low ceiling is enough here.
     OTP_MAX_GLOBAL_HOUR = "40"
 

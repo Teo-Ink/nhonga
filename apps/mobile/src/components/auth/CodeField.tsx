@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { cleanCode } from '@/lib/phone-input';
 import { brand, radius, space } from '@/lib/theme';
@@ -16,13 +16,29 @@ export function CodeField({
   onChange,
   onComplete,
   invalid = false,
+  incoming = '',
+  waiting = false,
 }: {
   value: string;
   onChange: (code: string) => void;
   onComplete: (code: string) => void;
   invalid?: boolean;
+  /** A code read from the SMS: filled in and sent without a tap (AUTH-15). */
+  incoming?: string;
+  /** The app is waiting for that SMS. */
+  waiting?: boolean;
 }) {
   const input = useRef<TextInputInstance>(null);
+  const fill = useRef((_: string) => {});
+  useEffect(() => {
+    fill.current = (code) => {
+      onChange(code);
+      onComplete(code);
+    };
+  });
+  useEffect(() => {
+    if (incoming) fill.current(incoming);
+  }, [incoming]);
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{t('Código de 6 dígitos')}</Text>
@@ -66,12 +82,16 @@ export function CodeField({
         caretHidden
         accessibilityLabel={t('Código de 6 dígitos')}
       />
+      {waiting ? (
+        <Text style={styles.hint}>{t('O código preenche-se sozinho quando o SMS chegar.')}</Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
+  hint: { color: brand.muted, fontSize: 13 },
   label: { color: brand.text, fontSize: 15, fontWeight: '600' },
   boxes: { flexDirection: 'row', gap: space.sm },
   box: {

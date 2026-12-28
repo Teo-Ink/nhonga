@@ -212,13 +212,15 @@ describe('every controller route declares its access rule', () => {
   // subscriptions:foundersStatus shows places left to anyone, and the shop's
   // own state to a signed-in seller (GROW-09).
   // deals:aiTop counts a signed-in viewer once per seller (AI-08); deals:mine
-  // answers "no offer" to anyone signed out.
+  // answers "no offer" to anyone signed out. purchases:offer is the same for
+  // the Compra Protegida of a listing (BUY-01).
   const OPTIONAL = new Set([
     'complaints:create',
     'auth:logout',
     'subscriptions:foundersStatus',
     'deals:aiTop',
     'deals:mine',
+    'purchases:offer',
   ]);
 
   it('finds the controllers', () => expect(files.length).toBeGreaterThan(15));

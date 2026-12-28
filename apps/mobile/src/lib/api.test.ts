@@ -108,6 +108,14 @@ describe('session', () => {
     assert.equal(calls[0]!.headers['authorization'], undefined);
   });
 
+  // AUD-74: the API answers with the account itself, not inside `user`.
+  it('knows who is signed in when the app opens again', async () => {
+    respond = () => ({ json: { id: 'u1', displayName: 'Ana', phoneE164: '+258841234567' } });
+    assert.equal((await me()).user?.displayName, 'Ana');
+    respond = () => ({ json: {} });
+    assert.equal((await me()).user, null);
+  });
+
   it('forgets the token on sign-out', async () => {
     await setToken('tok-1');
     await clearToken();

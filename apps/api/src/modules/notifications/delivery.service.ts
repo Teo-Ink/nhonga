@@ -40,6 +40,7 @@ export class DeliveryService {
       mode: config.get('pushMode', { infer: true }),
       accessToken: config.get('expoAccessToken', { infer: true }),
     });
+    this.notifications.usePusher((userId, m) => this.pushToUser(userId, m));
   }
 
   // ── Device tokens ───────────────────────────────────────────────
@@ -85,6 +86,8 @@ export class DeliveryService {
     const tokens = await this.tokensForUser(userId);
     if (tokens.length === 0) return 0;
     const res = await this.push.send(tokens, message);
+    // The app was removed from these phones (AUD-70).
+    for (const token of res.gone ?? []) await this.removeToken(token);
     return res.accepted;
   }
 
@@ -124,12 +127,16 @@ export class DeliveryService {
         body: msg.body,
         ...(msg.href ? { data: { href: msg.href } } : {}),
       });
-      await this.notifications.notifyUser(userId, {
-        type: 'saved_search',
-        title: msg.title,
-        body: msg.body,
-        ...(msg.href ? { href: msg.href } : {}),
-      });
+      await this.notifications.notifyUser(
+        userId,
+        {
+          type: 'saved_search',
+          title: msg.title,
+          body: msg.body,
+          ...(msg.href ? { href: msg.href } : {}),
+        },
+        false, // already pushed above
+      );
       inApp = true;
     }
     const smsRes =

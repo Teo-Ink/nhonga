@@ -22,6 +22,7 @@ interface FavoritesValue {
   isFavorite: (productId: string) => boolean;
   toggle: (productId: string) => void;
   count: number;
+  ids: ReadonlySet<string>;
 }
 
 const FavoritesContext = createContext<FavoritesValue | null>(null);
@@ -93,6 +94,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     () => ({
       ready,
       count: ids.size,
+      ids,
       isFavorite: (id: string) => ids.has(id),
       toggle,
     }),

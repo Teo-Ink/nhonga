@@ -120,6 +120,11 @@ export const product = pgTable(
     /** Shown price and stock (headlineVariant), kept by a variant trigger (0022). */
     displayPriceCents: bigint('display_price_cents', { mode: 'number' }).notNull().default(0),
     inStock: boolean('in_stock').notNull().default(false),
+    /** The seller accepts the Compra Protegida on this listing (BUY-01). */
+    protectedPurchase: boolean('protected_purchase').notNull().default(false),
+    /** Carrier fee within the seller's province / to another; null = not sent. */
+    shipSameCents: bigint('ship_same_cents', { mode: 'number' }),
+    shipOtherCents: bigint('ship_other_cents', { mode: 'number' }),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(now),

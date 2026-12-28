@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { SESSION_COOKIE, apiFetch, readJson, withApi } from '../../../../lib/bff';
+import { sessionCookie } from '../../../../lib/session-cookie';
 
 // Current user, or { user: null } when not signed in. Never errors, so the
 // client can treat a signed-out visitor as an ordinary state.
@@ -13,7 +14,10 @@ async function handleGET(): Promise<Response> {
   });
   if (!res.ok) return NextResponse.json({ user: null });
   const user = await readJson(res);
-  return NextResponse.json({ user });
+  const out = NextResponse.json({ user });
+  // The API just renewed the session, so the cookie lasts as long (AUD-68).
+  out.cookies.set(sessionCookie(token));
+  return out;
 }
 
 export const GET = withApi(handleGET, () => Response.json({ user: null }));
