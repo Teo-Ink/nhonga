@@ -147,6 +147,19 @@ test('a relative receives it, the seller is paid, and a dispute goes to the team
   const card = admin.locator('.staff__item', { hasText: title });
   await expect(card).toContainText('Avariado ou partido');
   await expect(card.locator('img')).toHaveCount(3);
+  // BUY-02: it goes back first, and the seller pays the carrier.
+  await card.getByRole('button', { name: 'Pedir a devolução do produto' }).click();
+  await expect(card).toContainText('O vendedor ainda não confirmou');
+  await buyer.reload();
+  await expect(buyer.getByRole('status')).toContainText('O vendedor paga esse envio');
+  await seller.reload();
+  await expect(seller.getByRole('status')).toContainText('pague o portador');
+  await seller.getByRole('button', { name: 'Já tenho o produto de volta' }).click();
+  await expect(seller.getByRole('status')).toContainText('já tem o produto de volta');
+  await admin.reload();
+  await admin.getByRole('tab', { name: 'Disputas' }).click();
+  await expect(card).toContainText('O vendedor tem o produto desde');
+
   await card.getByLabel(/Decisão e motivo/).fill('Desconto pelo ecrã partido.');
   await card.getByLabel(/devolver só uma parte/).fill('500');
   await card.getByRole('button', { name: 'Devolver esta parte' }).click();

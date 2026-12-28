@@ -21,7 +21,8 @@ export interface ListingOffer {
   shipSameCents: number | null;
   shipOtherCents: number | null;
   commissionPercent: number;
-  checkHours: number;
+  checkDays: number;
+  checkDaysOther: number;
   shipDays: number;
   simulated: boolean;
 }
@@ -52,6 +53,8 @@ export interface Purchase {
   releaseAt: string | null;
   disputeText: string | null;
   sellerAnswer: string | null;
+  returnRequestedAt: string | null;
+  returnedAt: string | null;
   decisionNote: string | null;
 }
 
@@ -114,6 +117,17 @@ export function nextText(p: Purchase): string {
             date: when(p.releaseAt),
           });
     case 'disputed':
+      if (p.returnRequestedAt) {
+        if (p.returnedAt)
+          return t('O vendedor já tem o produto de volta. A nossa equipa vai fechar a disputa.');
+        return buyer
+          ? t(
+              'Entregue o produto ao portador que o vendedor enviar. O vendedor paga esse envio. O dinheiro continua guardado até a equipa fechar a disputa.',
+            )
+          : t(
+              'A equipa pediu a devolução. Combine e pague o portador para ir buscar o produto, e confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.',
+            );
+      }
       return buyer
         ? t('O dinheiro está parado até a nossa equipa decidir.')
         : t('Conte a sua versão em 48 horas. O dinheiro está parado até a equipa decidir.');

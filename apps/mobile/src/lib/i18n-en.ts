@@ -640,6 +640,13 @@ export const EN: Readonly<Record<string, string>> = {
     'Check the product by {date}. After that the seller is paid.',
   'O comprador está a verificar. Recebe até {date}, se não houver problema.':
     'The buyer is checking it. You are paid by {date} if all is well.',
+  'Entregue o produto ao portador que o vendedor enviar. O vendedor paga esse envio. O dinheiro continua guardado até a equipa fechar a disputa.':
+    'Hand the product to the carrier the seller sends. The seller pays for it. The money stays held until the team closes the dispute.',
+  'A equipa pediu a devolução. Combine e pague o portador para ir buscar o produto, e confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.':
+    'The team asked for the return. Arrange and pay the carrier to collect the product, and confirm once you have it. If you do not, the team may return the money anyway.',
+  'O vendedor já tem o produto de volta. A nossa equipa vai fechar a disputa.':
+    'The seller has the product back. Our team will close the dispute.',
+  'Já tenho o produto de volta': 'I have the product back',
   'O dinheiro está parado até a nossa equipa decidir.':
     'The money is on hold until our team decides.',
   'Conte a sua versão em 48 horas. O dinheiro está parado até a equipa decidir.':
@@ -671,8 +678,8 @@ export const EN: Readonly<Record<string, string>> = {
     'You can always deal directly with the seller. Paying through Nhonga is optional, but safer.',
   'O dinheiro fica guardado até receber o produto.':
     'Your money is held until you have the product.',
-  'Tem {hours} horas para verificar antes de o vendedor receber.':
-    'You have {hours} hours to check it before the seller is paid.',
+  'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província.':
+    'You have {days} days to check it before the seller is paid, or {far} days if it comes from another province.',
   'Se houver problema, a nossa equipa vê as provas e decide.':
     'If something is wrong, our team looks at the proof and decides.',
   'Comprar com proteção': 'Buy with protection',
@@ -692,8 +699,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Guardado. Quem vê o anúncio já pode comprar com proteção.':
     'Saved. People who see the listing can now buy with protection.',
   'Desactivado neste anúncio.': 'Turned off for this listing.',
-  'Dê mais confiança a quem compra. Paga {percent}% só quando vende, só sobre o produto. Tem {days} dias para enviar, e recebe quando o comprador confirmar ou {hours} horas depois da entrega.':
-    'Give buyers more confidence. You pay {percent}% only when you sell, on the product only. You have {days} days to send it, and are paid when the buyer confirms or {hours} hours after delivery.',
+  'Dê mais confiança a quem compra. Paga {percent}% só quando vende, só sobre o produto. Tem {days} dias para enviar, e recebe quando o comprador confirmar ou {check} dias depois da entrega ({far} entre províncias).':
+    'Give buyers more confidence. You pay {percent}% only when you sell, on the product only. You have {days} days to send it, and are paid when the buyer confirms or {check} days after delivery ({far} between provinces).',
   'Envio na sua província (MT)': 'Delivery in your province (MT)',
   'Envio para outra província (MT)': 'Delivery to another province (MT)',
   'Escreva 0 se estiver incluído no preço. Deixe vazio se não envia para lá.':

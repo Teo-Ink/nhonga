@@ -368,6 +368,17 @@ function SellerSteps({ p, busy, act }: Steps) {
       </View>
     );
   }
+  if (p.status === 'disputed' && p.returnRequestedAt && !p.returnedAt) {
+    return (
+      <View style={styles.card}>
+        <Button
+          label={t('Já tenho o produto de volta')}
+          disabled={busy}
+          onPress={() => void act('returned')}
+        />
+      </View>
+    );
+  }
   if (p.status === 'disputed' && !p.sellerAnswer) {
     return (
       <View style={styles.card}>

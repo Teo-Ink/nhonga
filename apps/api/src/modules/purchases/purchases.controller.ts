@@ -116,6 +116,14 @@ export class PurchasesController {
     return this.purchases.decide(reference, body, by);
   }
 
+  /** BUY-02: ask for the product back; the seller pays the carrier. */
+  @AdminOnly('support', 'finance')
+  @Post('admin/:reference/return')
+  @HttpCode(200)
+  requestReturn(@Param('reference') reference: string): Promise<{ returnRequestedAt: string }> {
+    return this.purchases.requestReturn(reference);
+  }
+
   @AdminOnly('support', 'finance')
   @Get('admin/photos/:photoId')
   async teamPhoto(@Param('photoId') photoId: string, @Res() res: Response): Promise<void> {
@@ -207,6 +215,16 @@ export class PurchasesController {
   @HttpCode(200)
   cancel(@Param('id') id: string, @Headers('authorization') authz?: string): Promise<PurchaseView> {
     return this.purchases.cancel(bearer(authz), id);
+  }
+
+  @RequireSession()
+  @Post(':id/returned')
+  @HttpCode(200)
+  returned(
+    @Param('id') id: string,
+    @Headers('authorization') authz?: string,
+  ): Promise<PurchaseView> {
+    return this.purchases.returned(bearer(authz), id);
   }
 
   @RequireSession()

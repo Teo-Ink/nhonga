@@ -37,7 +37,9 @@ export default async function SafetyPage() {
           <p>{s.pay_lead}</p>
           <ul className="safetylist">
             <li>{s.pay_held}</li>
-            <li>{fill(s.pay_check, { hours: String(protection.checkHours) })}</li>
+            <li>
+              {fill(s.pay_check, { days: protection.checkDays, far: protection.checkDaysOther })}
+            </li>
             <li>{s.pay_refund}</li>
             <li>{s.pay_seller}</li>
           </ul>

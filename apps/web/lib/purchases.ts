@@ -23,7 +23,8 @@ export interface ListingOffer {
   shipSameCents: number | null;
   shipOtherCents: number | null;
   commissionPercent: number;
-  checkHours: number;
+  checkDays: number;
+  checkDaysOther: number;
   shipDays: number;
   simulated: boolean;
 }
@@ -56,6 +57,8 @@ export interface Purchase {
   disputeReason: string | null;
   disputeText: string | null;
   sellerAnswer: string | null;
+  returnRequestedAt: string | null;
+  returnedAt: string | null;
   decisionNote: string | null;
   createdAt: string;
 }
@@ -75,7 +78,16 @@ export function shippingTo(o: ListingOffer, province: string): number | null {
 }
 
 const SEG = /^[A-Za-z0-9_-]{1,64}$/;
-const STEPS = ['pay-simulated', 'ship', 'deliver', 'confirm', 'cancel', 'dispute', 'answer'];
+const STEPS = [
+  'pay-simulated',
+  'ship',
+  'deliver',
+  'confirm',
+  'cancel',
+  'dispute',
+  'answer',
+  'returned',
+];
 
 /**
  * The API path for a page's call and whether it needs a session, or null when

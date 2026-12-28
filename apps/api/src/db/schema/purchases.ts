@@ -72,6 +72,9 @@ export const protectedPurchase = pgTable(
     disputeText: text('dispute_text'),
     sellerAnswer: text('seller_answer'),
     sellerAnsweredAt: at('seller_answered_at'),
+    /** BUY-02: the team asked for the product back; the seller has it again. */
+    returnRequestedAt: at('return_requested_at'),
+    returnedAt: at('returned_at'),
     decisionNote: text('decision_note'),
     decidedBy: uuid('decided_by'),
     closedAt: at('closed_at'),

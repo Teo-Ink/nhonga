@@ -177,7 +177,8 @@ export async function getCategoryCover(slug: string): Promise<string | null> {
 export interface ProtectionInfo {
   maxPriceCents: number;
   categories: string[];
-  checkHours: number;
+  checkDays: number;
+  checkDaysOther: number;
   shipDays: number;
   simulated: boolean;
 }

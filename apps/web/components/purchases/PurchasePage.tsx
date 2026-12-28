@@ -69,9 +69,15 @@ export function PurchasePage({ id }: { id: string }) {
         ? fill(buyer ? t.next_delivered_buyer : t.next_delivered_seller, {
             date: when(p.releaseAt),
           })
-        : buyer
-          ? t.next_buyer[p.status]
-          : t.next_seller[p.status];
+        : p.status === 'disputed' && p.returnRequestedAt
+          ? p.returnedAt
+            ? t.return_back
+            : buyer
+              ? t.return_buyer
+              : t.return_seller
+          : buyer
+            ? t.next_buyer[p.status]
+            : t.next_seller[p.status];
 
   return (
     <article className="purchase">
@@ -383,6 +389,18 @@ function SellerSteps({ p, busy, act }: Steps) {
           {t.handed_over}
         </button>
       </form>
+    );
+  }
+  if (p.status === 'disputed' && p.returnRequestedAt && !p.returnedAt) {
+    return (
+      <button
+        type="button"
+        className="btn btn--cta"
+        disabled={busy}
+        onClick={() => void act('returned')}
+      >
+        {t.return_done}
+      </button>
     );
   }
   if (p.status === 'disputed' && !p.sellerAnswer) {

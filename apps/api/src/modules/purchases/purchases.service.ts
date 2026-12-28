@@ -8,7 +8,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db, Tx } from '../../db/types.js';
 import { category, product } from '../../db/schema/catalog.js';
@@ -26,6 +26,7 @@ import { MediaError, sanitiseImage } from '../media/media.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import {
+  checkDaysFor,
   commissionOf,
   type DisputeReason,
   MAX_CODE_ATTEMPTS,
@@ -50,7 +51,10 @@ export interface ListingOffer {
   readonly shipSameCents: number | null;
   readonly shipOtherCents: number | null;
   readonly commissionPercent: number;
+  /** For the app versions from before 28 Dec 2026, which count in hours. */
   readonly checkHours: number;
+  readonly checkDays: number;
+  readonly checkDaysOther: number;
   readonly shipDays: number;
   readonly simulated: boolean;
 }
@@ -59,7 +63,8 @@ export interface ListingOffer {
 export interface ProtectionInfo {
   readonly maxPriceCents: number;
   readonly categories: readonly string[];
-  readonly checkHours: number;
+  readonly checkDays: number;
+  readonly checkDaysOther: number;
   readonly shipDays: number;
   readonly simulated: boolean;
 }
@@ -97,6 +102,9 @@ export interface PurchaseView {
   readonly disputeReason: string | null;
   readonly disputeText: string | null;
   readonly sellerAnswer: string | null;
+  /** The team asked for the product back, and the seller has it again. */
+  readonly returnRequestedAt: string | null;
+  readonly returnedAt: string | null;
   readonly decisionNote: string | null;
   readonly simulated: boolean;
   readonly createdAt: string;
@@ -236,7 +244,8 @@ export class PurchasesService {
     return {
       maxPriceCents: r.maxPriceCents,
       categories: r.categories,
-      checkHours: r.checkHours,
+      checkDays: r.checkDays,
+      checkDaysOther: r.checkDaysOther,
       shipDays: r.shipDays,
       simulated: true,
     };
@@ -257,7 +266,9 @@ export class PurchasesService {
       shipSameCents: l.shipSameCents,
       shipOtherCents: l.shipOtherCents,
       commissionPercent: rules.commissionBps / 100,
-      checkHours: rules.checkHours,
+      checkHours: rules.checkDays * 24,
+      checkDays: rules.checkDays,
+      checkDaysOther: rules.checkDaysOther,
       shipDays: rules.shipDays,
       simulated: true,
     };
@@ -511,17 +522,18 @@ export class PurchasesService {
     receivedBy: string | null,
   ): Promise<Row> {
     const now = new Date();
+    const days = checkDaysFor(rules, row.otherProvince);
     const r = await this.moveWithPhotos(row, ['shipped'], 'received', photos, {
       status: 'delivered',
       deliveredAt: now,
       receivedBy,
-      releaseAt: new Date(now.getTime() + rules.checkHours * HOUR),
+      releaseAt: new Date(now.getTime() + days * DAY),
     });
     if (!r) throw stale();
     await this.tellBuyer(
       r,
       receivedBy ? `${receivedBy} recebeu a sua compra` : 'Está tudo bem com a sua compra?',
-      `Verifique «${r.productTitle}». Se não disser nada em ${rules.checkHours} horas, o vendedor recebe o dinheiro.`,
+      `Verifique «${r.productTitle}». Se não disser nada em ${days} dias, o vendedor recebe o dinheiro.`,
     );
     return r;
   }
@@ -725,6 +737,31 @@ export class PurchasesService {
     return this.view(r, 'seller');
   }
 
+  /** BUY-02: the seller has the product back; the team can now decide. */
+  async returned(token: string | null, id: string): Promise<PurchaseView> {
+    const { row } = await this.mine(token, id, 'seller');
+    const [r] = await this.db
+      .update(protectedPurchase)
+      .set({ returnedAt: new Date() })
+      .where(
+        and(
+          eq(protectedPurchase.id, row.id),
+          eq(protectedPurchase.status, 'disputed'),
+          isNotNull(protectedPurchase.returnRequestedAt),
+          isNull(protectedPurchase.returnedAt),
+        ),
+      )
+      .returning();
+    if (!r) throw stale();
+    this.log.log(`purchase_returned ref=${r.reference}`);
+    await this.tellBuyer(
+      r,
+      'O vendedor já tem o produto',
+      `«${r.productTitle}» voltou. A nossa equipa vai fechar a disputa.`,
+    );
+    return this.view(r, 'seller');
+  }
+
   /**
    * Ends a purchase: `refundCents` goes back to the buyer, the rest to the
    * seller less the commission. With real money the partner is told here.
@@ -864,6 +901,44 @@ export class PurchasesService {
       deliveredAt: iso(p.deliveredAt),
       disputedAt: iso(p.disputedAt),
     }));
+  }
+
+  /**
+   * BUY-02: the product goes back before the money does. Asked when the fault is
+   * the seller's, who pays the carrier. The money stays held; a person still decides.
+   */
+  async requestReturn(reference: string): Promise<{ returnRequestedAt: string }> {
+    const now = new Date();
+    const [r] = await this.db
+      .update(protectedPurchase)
+      .set({ returnRequestedAt: now })
+      .where(
+        and(
+          eq(protectedPurchase.reference, reference),
+          eq(protectedPurchase.status, 'disputed'),
+          // The buyer has it, by their own account.
+          inArray(protectedPurchase.disputeReason, ['different', 'broken', 'fake', 'missing']),
+          isNull(protectedPurchase.returnRequestedAt),
+        ),
+      )
+      .returning();
+    if (!r) {
+      throw new ConflictException(
+        'Só se pede uma vez, e só quando o comprador tem o produto e a disputa está por decidir.',
+      );
+    }
+    this.log.log(`purchase_return_requested ref=${r.reference}`);
+    await this.tellSeller(
+      r,
+      'O produto vai ser devolvido',
+      `Combine e pague o portador para ir buscar «${r.productTitle}». Confirme quando o tiver de volta.`,
+    );
+    await this.tellBuyer(
+      r,
+      'Devolva o produto',
+      `Entregue «${r.productTitle}» ao portador que o vendedor enviar. Não paga nada; o dinheiro continua guardado.`,
+    );
+    return { returnRequestedAt: now.toISOString() };
   }
 
   /** A person decides: how much goes back to the buyer, and why. */
@@ -1037,6 +1112,8 @@ function base(r: Row, photos: PhotoRef[]) {
     disputeReason: r.disputeReason,
     disputeText: r.disputeText,
     sellerAnswer: r.sellerAnswer,
+    returnRequestedAt: iso(r.returnRequestedAt),
+    returnedAt: iso(r.returnedAt),
     decisionNote: r.decisionNote,
     simulated: r.simulated,
     createdAt: r.createdAt.toISOString(),

@@ -7,7 +7,9 @@ test('the safety page and the help explain the money-back guarantee', async ({ p
   await expect(
     page.getByRole('heading', { name: 'Pague pelo Nhonga e tenha garantia' }),
   ).toBeVisible();
-  await expect(page.getByText('Tem 48 horas depois da entrega')).toBeVisible();
+  await expect(
+    page.getByText('Tem 3 dias depois da entrega para ver e testar o produto, ou 5 dias'),
+  ).toBeVisible();
   await expect(
     page.getByText('Telemóveis e Eletrónica, em lojas verificadas, até 15.000 MT'),
   ).toBeVisible();

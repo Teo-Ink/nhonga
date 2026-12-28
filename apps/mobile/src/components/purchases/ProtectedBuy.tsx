@@ -112,9 +112,13 @@ function Buy({ slug, offer, reload }: { slug: string; offer: ListingOffer; reloa
         {'• '}
         {t('O dinheiro fica guardado até receber o produto.')}
         {'\n• '}
-        {t('Tem {hours} horas para verificar antes de o vendedor receber.', {
-          hours: offer.checkHours,
-        })}
+        {t(
+          'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província.',
+          {
+            days: offer.checkDays,
+            far: offer.checkDaysOther,
+          },
+        )}
         {'\n• '}
         {t('Se houver problema, a nossa equipa vê as provas e decide.')}
       </Text>
@@ -243,11 +247,12 @@ function Owner({
     <>
       <Text style={styles.text}>
         {t(
-          'Dê mais confiança a quem compra. Paga {percent}% só quando vende, só sobre o produto. Tem {days} dias para enviar, e recebe quando o comprador confirmar ou {hours} horas depois da entrega.',
+          'Dê mais confiança a quem compra. Paga {percent}% só quando vende, só sobre o produto. Tem {days} dias para enviar, e recebe quando o comprador confirmar ou {check} dias depois da entrega ({far} entre províncias).',
           {
             percent: offer.commissionPercent,
             days: offer.shipDays,
-            hours: offer.checkHours,
+            check: offer.checkDays,
+            far: offer.checkDaysOther,
           },
         )}
       </Text>
