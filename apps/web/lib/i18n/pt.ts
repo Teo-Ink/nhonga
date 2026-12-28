@@ -368,6 +368,8 @@ const ptBase = {
     pay_held: 'O dinheiro fica guardado. O vendedor só o recebe depois da entrega.',
     pay_check:
       'Tem {days} dias depois da entrega para ver e testar o produto, ou {far} dias se vier de outra província.',
+    pay_confirm:
+      'Não precisa de esperar: se carregar em «Está tudo bem», o dinheiro é libertado logo para o vendedor. Confirme só depois de testar, porque já não pode voltar atrás.',
     pay_refund:
       'Não chegou, veio avariado ou é diferente do anúncio? Abra uma disputa. A nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro: todo, ou a parte que corresponder ao problema. Se o produto tiver de voltar, é o vendedor que paga o portador.',
     pay_seller: 'Quem vende também fica protegido: só envia depois de o dinheiro estar guardado.',
@@ -1692,7 +1694,7 @@ const ptBase = {
     why: 'Pode sempre combinar directamente com o vendedor. Pagar pelo Nhonga não é obrigatório, mas é mais seguro.',
     point_held: 'O dinheiro fica guardado até receber o produto.',
     point_check:
-      'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província.',
+      'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província. Se confirmar antes que está tudo bem, ele recebe logo.',
     point_dispute: 'Se houver problema, a nossa equipa vê as provas e decide.',
     buy: 'Comprar com proteção',
     province: 'Província onde recebe',

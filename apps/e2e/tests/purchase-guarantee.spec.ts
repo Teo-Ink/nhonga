@@ -14,6 +14,8 @@ test('the safety page and the help explain the money-back guarantee', async ({ p
     page.getByText('Telemóveis e Eletrónica, em lojas verificadas, até 15.000 MT'),
   ).toBeVisible();
 
+  await expect(page.getByText('se carregar em «Está tudo bem»')).toBeVisible();
+
   await page.goto('/ajuda');
   await page.getByText('Como comprar em segurança?').click();
   await expect(page.getByText('o dinheiro fica guardado até receber o produto')).toBeVisible();

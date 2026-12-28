@@ -113,7 +113,7 @@ function Buy({ slug, offer, reload }: { slug: string; offer: ListingOffer; reloa
         {t('O dinheiro fica guardado até receber o produto.')}
         {'\n• '}
         {t(
-          'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província.',
+          'Tem {days} dias para verificar antes de o vendedor receber, ou {far} dias se vier de outra província. Se confirmar antes que está tudo bem, ele recebe logo.',
           {
             days: offer.checkDays,
             far: offer.checkDaysOther,
