@@ -291,6 +291,7 @@ export const EN: Readonly<Record<string, string>> = {
   Moda: 'Fashion',
   Moderno: 'Modern',
   'Modo IA': 'AI mode',
+  'Sair do Modo IA': 'Leave AI mode',
   'Montante a carregar (MT)': 'Amount to top up (MT)',
   'Mostrar o destaque {n} de {total}': 'Show highlight {n} of {total}',
   Máx: 'Max',

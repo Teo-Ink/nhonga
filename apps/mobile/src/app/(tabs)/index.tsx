@@ -530,46 +530,33 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.inner}>
-        {/* Category chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipsBar}
-          contentContainerStyle={styles.chips}
-        >
-          <Pressable
-            onPress={() => setAiMode((v) => !v)}
-            style={[styles.chip, aiMode && styles.chipOn]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: aiMode }}
-            accessibilityLabel={t('Modo IA')}
+        {/* The categories as tabs, only over a list of results: the home already
+            shows them as icons, right below (UX-31). */}
+        {browsing || aiMode ? null : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipsBar}
+            contentContainerStyle={styles.chips}
           >
-            <View style={styles.aiTab}>
-              <Text style={[styles.chipText, aiMode && styles.chipTextOn]}>{t('Modo IA')}</Text>
-              <Ionicons name="sparkles" size={14} color={brand.primaryBright} />
-            </View>
-          </Pressable>
-          <View style={styles.tabSep} />
-          {CATEGORIES().map((c) => {
-            const on = !aiMode && category === c.slug;
-            return (
-              <Pressable
-                key={c.slug || 'all'}
-                onPress={() => {
-                  setAiMode(false);
-                  setCategory(c.slug);
-                }}
-                style={[styles.chip, on && styles.chipOn]}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-              >
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+            {CATEGORIES().map((c) => {
+              const on = category === c.slug;
+              return (
+                <Pressable
+                  key={c.slug || 'all'}
+                  onPress={() => setCategory(c.slug)}
+                  style={[styles.chip, on && styles.chipOn]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.label}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
 
-        {/* Where, and the filters */}
+        {/* One line: where, then Modo IA on the home or the filters on results */}
         <View style={styles.toolRow}>
           <Pressable
             onPress={openPlace}
@@ -584,7 +571,7 @@ export default function HomeScreen() {
             <Ionicons name="chevron-down" size={14} color={brand.muted} />
           </Pressable>
           <View style={styles.toolBtns}>
-            {toSave ? (
+            {toSave && !aiMode ? (
               <Pressable
                 onPress={() => void saveSearch()}
                 style={styles.filterBtn}
@@ -593,25 +580,49 @@ export default function HomeScreen() {
                 accessibilityLabel={t('Avisar-me de anúncios novos nesta pesquisa')}
               >
                 <Ionicons name="notifications-outline" size={18} color={brand.primary} />
-                <Text style={[styles.filterText, { color: brand.primary }]}>{t('Avisar-me')}</Text>
+                {/* The bell alone on narrow phones: the place keeps its name whole. */}
+                {width >= 380 ? (
+                  <Text style={[styles.filterText, { color: brand.primary }]}>
+                    {t('Avisar-me')}
+                  </Text>
+                ) : null}
               </Pressable>
             ) : null}
-            <Pressable
-              onPress={openFilters}
-              style={styles.filterBtn}
-              accessibilityRole="button"
-              accessibilityLabel={t('Filtros')}
-            >
-              <Ionicons
-                name="options-outline"
-                size={18}
-                color={filtersActive ? brand.primary : brand.text}
-              />
-              <Text style={[styles.filterText, filtersActive && { color: brand.primary }]}>
-                {t('Filtros')}
-              </Text>
-              {filtersActive ? <View style={styles.filterDot} /> : null}
-            </Pressable>
+            {browsing || aiMode ? (
+              <Pressable
+                onPress={() => setAiMode((v) => !v)}
+                style={[styles.filterBtn, styles.aiBtn, aiMode && styles.aiBtnOn]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: aiMode }}
+                accessibilityLabel={aiMode ? t('Sair do Modo IA') : t('Modo IA')}
+              >
+                <Ionicons
+                  name={aiMode ? 'close' : 'sparkles'}
+                  size={16}
+                  color={aiMode ? brand.white : brand.primary}
+                />
+                <Text style={[styles.filterText, { color: aiMode ? brand.white : brand.primary }]}>
+                  {t('Modo IA')}
+                </Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={openFilters}
+                style={styles.filterBtn}
+                accessibilityRole="button"
+                accessibilityLabel={t('Filtros')}
+              >
+                <Ionicons
+                  name="options-outline"
+                  size={18}
+                  color={filtersActive ? brand.primary : brand.text}
+                />
+                <Text style={[styles.filterText, filtersActive && { color: brand.primary }]}>
+                  {t('Filtros')}
+                </Text>
+                {filtersActive ? <View style={styles.filterDot} /> : null}
+              </Pressable>
+            )}
           </View>
         </View>
 
@@ -813,15 +824,22 @@ const styles = StyleSheet.create({
   filterBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
     minHeight: 44,
-    paddingHorizontal: space.md,
+    paddingHorizontal: 10,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: brand.border,
   },
   filterText: { fontSize: 14, fontWeight: '600', color: brand.text },
-  toolBtns: { flexDirection: 'row', gap: space.sm },
+  aiBtn: {
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderColor: brand.primaryBright,
+    backgroundColor: brand.white,
+  },
+  aiBtnOn: { backgroundColor: brand.primary, borderColor: brand.primary },
+  toolBtns: { flexDirection: 'row', gap: 6 },
   filterDot: {
     width: 7,
     height: 7,
@@ -925,8 +943,6 @@ const styles = StyleSheet.create({
     backgroundColor: brand.white,
   },
   aiExampleText: { color: brand.text, fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  aiTab: { flexDirection: 'row', alignItems: 'flex-start', gap: 2 },
-  tabSep: { width: 1, height: 18, alignSelf: 'center', backgroundColor: brand.border },
   chipText: { fontSize: 16, fontWeight: '700', color: brand.text },
   chipTextOn: { color: brand.primaryDark },
   center: {
