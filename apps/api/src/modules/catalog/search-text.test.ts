@@ -38,7 +38,6 @@ describe('expandToken', () => {
     expect(expandToken('carros')).toContain('viatura');
     expect(expandToken('apartamento')).toContain('imovel');
     expect(expandToken('celular')).toContain('telemovel');
-    expect(expandToken('vaga')).toContain('emprego');
   });
 
   it('leaves unknown words as themselves', () => {
@@ -83,12 +82,12 @@ describe('scoreListing', () => {
       title: 'nissan almera',
       category: 'viaturas vehicles',
     });
-    const job = scoreListing(['carro'], {
+    const driver = scoreListing(['carro'], {
       ...base,
       title: 'motorista heavy vehicle driver',
-      category: 'empregos jobs',
+      category: 'servicos services',
     });
-    expect(car).toBeGreaterThan(job);
+    expect(car).toBeGreaterThan(driver);
   });
 
   it('gives synonym matches credit', () => {

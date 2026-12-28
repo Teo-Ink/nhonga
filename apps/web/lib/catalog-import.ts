@@ -12,7 +12,6 @@ export const IMPORT_MAX_ROWS = 100;
 export const IMPORT_CATEGORIES: ReadonlyArray<{ slug: string; names: string[] }> = [
   { slug: 'viaturas', names: ['viaturas', 'viatura', 'carros', 'carro', 'veiculos', 'vehicles'] },
   { slug: 'imoveis', names: ['imoveis', 'imovel', 'casas', 'casa para venda', 'property'] },
-  { slug: 'empregos', names: ['empregos', 'emprego', 'vagas', 'jobs'] },
   { slug: 'servicos', names: ['servicos', 'servico', 'services'] },
   { slug: 'eventos', names: ['eventos', 'evento', 'bilhetes', 'events'] },
   { slug: 'moda', names: ['moda', 'roupa', 'roupas', 'calcado', 'fashion'] },

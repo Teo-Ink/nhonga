@@ -18,6 +18,6 @@ export const FORSALE_KEYS = [
 export type ForSaleKey = (typeof FORSALE_KEYS)[number];
 
 // Standalone pillars (each links straight to its category page).
-export const PILLAR_KEYS = ['viaturas', 'servicos', 'empregos', 'eventos'] as const;
+export const PILLAR_KEYS = ['viaturas', 'servicos', 'eventos'] as const;
 
 export type PillarKey = (typeof PILLAR_KEYS)[number];

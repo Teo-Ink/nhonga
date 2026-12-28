@@ -25,7 +25,6 @@ import { usePhotoLimit } from '../../../lib/use-photo-limit';
 const CATEGORY_KEYS = [
   'viaturas',
   'imoveis',
-  'empregos',
   'servicos',
   'eventos',
   'moda',
@@ -304,7 +303,7 @@ export default function NewListingPage() {
   const priceNum = Number(price.replace(/[.\s]/g, '').replace(',', '.'));
   const priceValid =
     priceMode !== 'price' || (price.trim() !== '' && Number.isFinite(priceNum) && priceNum > 0);
-  const needsPhotos = category !== 'empregos' && category !== 'servicos';
+  const needsPhotos = category !== 'servicos';
   // What each step needs before "Continuar" moves on.
   const stepValid = (n: number): boolean =>
     n === 1
@@ -587,7 +586,7 @@ export default function NewListingPage() {
                   )}
                 </label>
               ))}
-              {category !== 'empregos' && category !== 'servicos' && category !== 'imoveis' ? (
+              {category !== 'servicos' && category !== 'imoveis' ? (
                 <label className="field">
                   <span className="field__label">{t.f_condition}</span>
                   <select

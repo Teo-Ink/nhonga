@@ -32,7 +32,6 @@ export const CATEGORY_SLUGS = [
   'telemoveis',
   'viaturas',
   'imoveis',
-  'empregos',
   'servicos',
   'eventos',
 ] as const;

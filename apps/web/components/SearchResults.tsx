@@ -21,16 +21,7 @@ export interface CategoryChip {
 }
 
 /** Category shortcuts offered on an empty results page. */
-const BROWSE = [
-  'viaturas',
-  'imoveis',
-  'telemoveis',
-  'electronica',
-  'casa',
-  'empregos',
-  'servicos',
-  'moda',
-];
+const BROWSE = ['viaturas', 'imoveis', 'telemoveis', 'electronica', 'casa', 'servicos', 'moda'];
 
 export interface Crumb {
   label: string;

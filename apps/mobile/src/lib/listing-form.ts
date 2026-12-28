@@ -9,7 +9,6 @@ import { t } from './i18n';
 export const SELL_CATEGORIES: readonly { slug: string; label: string }[] = [
   { slug: 'viaturas', label: 'Viaturas' },
   { slug: 'imoveis', label: 'Imóveis' },
-  { slug: 'empregos', label: 'Empregos' },
   { slug: 'servicos', label: 'Serviços' },
   { slug: 'eventos', label: 'Eventos' },
   { slug: 'moda', label: 'Moda' },
@@ -83,12 +82,12 @@ export function parsePrice(raw: string): number {
   return cleaned === '' ? NaN : Number(cleaned);
 }
 
-/** Jobs and services may be published without a photo. */
+/** Services may be published without a photo. */
 export function needsPhotos(category: string): boolean {
-  return category !== 'empregos' && category !== 'servicos';
+  return category !== 'servicos';
 }
 
-/** "Estado" (new or used) makes no sense for a job, a service or a house. */
+/** "Estado" (new or used) makes no sense for a service or a house. */
 export function hasCondition(category: string): boolean {
   return category !== '' && needsPhotos(category) && category !== 'imoveis';
 }

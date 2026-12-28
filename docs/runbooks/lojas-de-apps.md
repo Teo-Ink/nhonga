@@ -37,7 +37,7 @@ anúncios,classificados,vender,comprar,carros,casas,arrendar,telemóveis,Maputo,
 > menos de um minuto e fale directamente com quem compra.
 >
 > • Publicar é grátis: carros, casas e quartos para arrendar, telemóveis,
-> electrónica, móveis, emprego e serviços.
+> electrónica, móveis e serviços.
 > • Contacto directo: WhatsApp, chamada ou mensagens dentro da app.
 > • Perto de mim: veja primeiro o que está na sua província.
 > • Alertas: diga o que procura e avisamos quando aparecer.

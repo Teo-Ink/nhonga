@@ -26,13 +26,7 @@ import { OfferBox } from '../../../components/deals/OfferBox';
 import { ProtectedBuy } from '../../../components/purchases/ProtectedBuy';
 import { ReportListing } from '../../../components/ReportListing';
 import { OwnerControls } from '../../../components/vender/OwnerControls';
-import {
-  formatAttribute,
-  formatListingPrice,
-  priceLabel,
-  formatPrice,
-  keyFacts,
-} from '../../../lib/format';
+import { formatAttribute, priceLabel, formatPrice, keyFacts } from '../../../lib/format';
 import { postedLabel } from '../../../components/ProductCard';
 import { fill } from '../../../lib/i18n/index';
 
@@ -48,7 +42,7 @@ export async function generateMetadata({
   const { slug } = await params;
   try {
     const p = await getProduct(slug);
-    const price = formatListingPrice(p.priceCents, p.category?.slug);
+    const price = formatPrice(p.priceCents);
     const where = p.location ? ` · ${p.location}` : '';
     const title = `${p.title} — ${price}${where}`;
     const description = p.description?.slice(0, 160) || `${p.title} no Nhonga${where}`;
@@ -165,14 +159,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const priceText = priceLabel(
     product.priceCents,
     product.attributes,
-    formatListingPrice(product.priceCents, catSlug, locale),
+    formatPrice(product.priceCents),
   );
   const negotiable = product.attributes['Negociável'] === 'Sim';
 
-  // Trust tips adapt to the listing's vertical (a job isn't "delivered"; a
-  // property is visited; a service is agreed up front). Falls back to the
+  // Trust tips adapt to the listing's vertical (a property is
+  // visited; a service is agreed up front). Falls back to the
   // physical-goods default for the retail categories.
-  const TIP_VERTICALS = ['viaturas', 'imoveis', 'empregos', 'servicos', 'eventos'] as const;
+  const TIP_VERTICALS = ['viaturas', 'imoveis', 'servicos', 'eventos'] as const;
   const vertical = (TIP_VERTICALS as readonly string[]).includes(catSlug ?? '')
     ? (catSlug as (typeof TIP_VERTICALS)[number])
     : 'default';
@@ -181,25 +175,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     default: [IconTruck, IconCheck, IconShield],
     viaturas: [IconTruck, IconCheck, IconShield],
     imoveis: [IconMapPin, IconCheck, IconShield],
-    empregos: [IconCheck, IconShield, IconWallet],
     servicos: [IconCheck, IconWallet, IconStar],
     eventos: [IconCheck, IconShield, IconMapPin],
   };
   const icons = tipIcons[vertical] ?? tipIcons.default!;
 
-  // Category-aware call-to-action: jobs "apply", services "request a quote".
-  const ctaLabel =
-    catSlug === 'empregos'
-      ? t.contact.cta_apply
-      : catSlug === 'servicos'
-        ? t.contact.cta_quote
-        : undefined;
-  const waMessage =
-    catSlug === 'empregos'
-      ? t.contact.wa_apply
-      : catSlug === 'servicos'
-        ? t.contact.wa_quote
-        : undefined;
+  // Category-aware call-to-action: services "request a quote".
+  const ctaLabel = catSlug === 'servicos' ? t.contact.cta_quote : undefined;
+  const waMessage = catSlug === 'servicos' ? t.contact.wa_quote : undefined;
 
   return (
     <article className="pdp">

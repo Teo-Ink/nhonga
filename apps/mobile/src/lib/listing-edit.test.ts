@@ -40,6 +40,6 @@ describe('listing edit', () => {
     assert.equal(checkEdit({ ...f, title: 'ab' }, 'viaturas').ok, false);
     assert.equal(checkEdit({ ...f, price: 'abc' }, 'viaturas').ok, false);
     assert.equal(checkEdit({ ...f, photos: [] }, 'viaturas').ok, false);
-    assert.equal(checkEdit({ ...f, photos: [] }, 'empregos').ok, true);
+    assert.equal(checkEdit({ ...f, photos: [] }, 'servicos').ok, true);
   });
 });

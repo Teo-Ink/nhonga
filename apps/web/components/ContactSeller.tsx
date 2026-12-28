@@ -27,7 +27,7 @@ export function ContactSeller({
   /** Channels the seller offers, without the digits. */
   contact: { whatsapp: boolean; phone: boolean; hint: string | null } | null;
   t: Dictionary['contact'];
-  /** Overrides the WhatsApp button label (e.g. "Candidatar-me" for jobs). */
+  /** Overrides the WhatsApp button label (e.g. "Pedir orçamento" for services). */
   ctaLabel?: string;
   /** Overrides the pre-filled WhatsApp message template ({title}/{price}). */
   waMessage?: string;

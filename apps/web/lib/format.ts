@@ -25,21 +25,6 @@ export function formatPrice(cents: number): string {
   return `${sign}${body} MT`;
 }
 
-/** Categories whose price is a monthly amount (salaries). */
-const MONTHLY = new Set(['empregos']);
-
-/** Price with the unit buyers expect for the category ("25.000 MT/mês" for jobs). */
-export function formatListingPrice(
-  cents: number,
-  categorySlug: string | undefined,
-  lang: 'pt' | 'en' = 'pt',
-): string {
-  const base = formatPrice(cents);
-  if (categorySlug && MONTHLY.has(categorySlug))
-    return `${base}${lang === 'pt' ? '/mês' : '/month'}`;
-  return base;
-}
-
 /** A purely numeric attribute value ("120000", "4", "85.5"); anything else → null. */
 const num = (v: string | undefined): number | null => {
   if (v === undefined) return null;
@@ -62,8 +47,7 @@ function formatDate(v: string, lang: 'pt' | 'en'): string {
 
 /**
  * Format a single attribute value for display, by key. Units are only added to
- * numeric values: jobs reuse the key "area" for the field of work
- * ("Transporte"), which must not become "0 m²".
+ * numeric values: free text in "area" must not become "0 m²".
  */
 export function formatAttribute(key: string, value: string, lang: 'pt' | 'en' = 'pt'): string {
   const k = key.toLowerCase();
@@ -88,7 +72,6 @@ export function formatAttribute(key: string, value: string, lang: 'pt' | 'en' = 
 const KEY_ORDER: Record<string, string[]> = {
   viaturas: ['ano', 'km', 'combustivel', 'caixa'],
   imoveis: ['quartos', 'area', 'negocio'],
-  empregos: ['tipo_contrato', 'area'],
   eventos: ['tipo', 'data'],
   servicos: ['categoria_servico', 'zona'],
 };

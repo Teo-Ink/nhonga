@@ -16,7 +16,7 @@ import {
   IconCar,
   IconHome,
   IconPhone,
-  IconBriefcase,
+  IconShirt,
   IconTools,
 } from '../../components/icons';
 import { TRANSFER_CONSENT_COOKIE, useSession } from '../../components/auth/SessionProvider';
@@ -274,7 +274,7 @@ export default function AuthPage() {
               [IconCar, t.tags[0]],
               [IconHome, t.tags[1]],
               [IconPhone, t.tags[2]],
-              [IconBriefcase, t.tags[3]],
+              [IconShirt, t.tags[3]],
               [IconTools, t.tags[4]],
             ] as const
           ).map(([Icon, label]) => (
