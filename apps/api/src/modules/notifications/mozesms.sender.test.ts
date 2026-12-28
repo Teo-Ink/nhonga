@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
 import { otpSmsMark, otpSmsText } from '../auth/auth.service.js';
 import { createSmsSender, MozeSmsSender, plainSms } from './sms.sender.js';
 
@@ -49,6 +50,16 @@ describe('MozeSMS (AUTH-14)', () => {
       expect((await new MozeSmsSender('k:s', 'Nhonga', g.impl).send(TO, 'x')).sent).toBe(false);
       expect(g.seen).toHaveLength(1);
     }
+  });
+
+  it('logs why it was refused, without numbers or keys', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const secret = 'abcdefghijklmnopqrstuvwxyz0123';
+    const g = gateway([403, { success: false, error: `Conta bloqueada 258841234567 ${secret}` }]);
+    await new MozeSmsSender(`k:${secret}`, null, g.impl).send(TO, 'x');
+    const line = String(warn.mock.calls.at(-1)?.[0]);
+    expect(line).toBe('sms_failed provider=mozesms status=403 reason=Conta bloqueada … …');
+    warn.mockRestore();
   });
 
   it('does not pay for numbers it cannot reach', async () => {

@@ -127,6 +127,16 @@ export function plainSms(text: string): string {
     .replace(/…/g, '...');
 }
 
+/** What the gateway said, for the log: short, one line, without long numbers. */
+function safeReason(error: unknown): string {
+  if (typeof error !== 'string' || error.trim() === '') return 'none';
+  return error
+    .replace(/\s+/g, ' ')
+    .replace(/[A-Za-z0-9_-]{24,}/g, '…')
+    .replace(/\d{5,}/g, '…')
+    .slice(0, 120);
+}
+
 /**
  * MozeSMS (AUTH-14), prepaid and for Mozambican networks only.
  * SMS_GATEWAY_TOKEN carries `apiKey:apiSecret`, so both live in one secret.
@@ -178,8 +188,11 @@ export class MozeSmsSender implements SmsSender {
         body: JSON.stringify({ phone, message, ...(sender ? { sender_id: sender } : {}) }),
       });
       const raw = await res.text();
-      let body: { success?: unknown; data?: { status?: unknown; remaining_balance?: unknown } } =
-        {};
+      let body: {
+        success?: unknown;
+        error?: unknown;
+        data?: { status?: unknown; remaining_balance?: unknown };
+      } = {};
       try {
         body = (JSON.parse(raw) ?? {}) as typeof body;
       } catch {
@@ -190,7 +203,9 @@ export class MozeSmsSender implements SmsSender {
         if (sender && res.status !== 402 && /sender|remetente/i.test(raw)) return 'sender_refused';
         // Stable markers for the CloudWatch filter: with no credit nobody signs in.
         if (res.status === 402) this.log.warn('ALERT sms_low_balance balance=0');
-        this.log.warn(`sms_failed provider=mozesms status=${res.status}`);
+        this.log.warn(
+          `sms_failed provider=mozesms status=${res.status} reason=${safeReason(body.error)}`,
+        );
         return 'failed';
       }
       const balance = Number(body.data?.remaining_balance ?? Number.NaN);

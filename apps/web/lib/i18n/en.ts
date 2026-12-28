@@ -1087,7 +1087,7 @@ const enBase: Dictionary = {
     submit_signin: 'Sign in',
     submit_register: 'Create account',
     terms: 'By continuing, you accept the Terms and Privacy Policy.',
-    demo_note: 'Demo: the code is shown on screen instead of being sent by SMS.',
+    demo_note: 'Demo: the listings are examples and payments are simulated.',
     transfer_consent:
       'I agree to my data being handled outside Mozambique (South Africa, the United States and Germany), as the Privacy policy explains.',
     transfer_more: 'Learn more',

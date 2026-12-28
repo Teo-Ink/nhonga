@@ -1112,7 +1112,7 @@ const ptBase = {
     submit_signin: 'Entrar',
     submit_register: 'Criar conta',
     terms: 'Ao continuar, aceita os Termos e a Política de Privacidade.',
-    demo_note: 'Demonstração: o código é mostrado no ecrã em vez de ser enviado por SMS.',
+    demo_note: 'Demonstração: os anúncios são exemplos e os pagamentos são a fingir.',
     transfer_consent:
       'Aceito que os meus dados sejam tratados fora de Moçambique (África do Sul, Estados Unidos da América e Alemanha), como explica a Política de privacidade.',
     transfer_more: 'Saber mais',
