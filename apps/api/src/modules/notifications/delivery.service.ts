@@ -35,6 +35,7 @@ export class DeliveryService {
       gatewayToken: config.get('smsGatewayToken', { infer: true }),
       senderId: config.get('smsSenderId', { infer: true }),
       provider: process.env['SMS_PROVIDER'] ?? null,
+      senderFallback: process.env['SMS_SENDER_FALLBACK'] ?? null,
     });
     this.push = createPushSender({
       mode: config.get('pushMode', { infer: true }),
