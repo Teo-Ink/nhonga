@@ -6,16 +6,16 @@ import { PhotoUpload } from '../../../../../components/PhotoUpload';
 import { usePhotoLimit } from '../../../../../lib/use-photo-limit';
 
 const CATEGORY_KEYS = [
+  'telemoveis',
+  'beleza',
+  'moda',
+  'electronica',
+  'casa',
   'viaturas',
   'imoveis',
   'servicos',
-  'eventos',
-  'moda',
-  'electronica',
-  'telemoveis',
-  'casa',
   'alimentacao',
-  'beleza',
+  'eventos',
 ] as const;
 
 interface Detail {

@@ -8,6 +8,8 @@ import type { Dictionary } from '../lib/i18n/index';
 // Site footer, Wallapop-structured in Nhonga's own orange and black: a brand
 // block (wordmark + tagline + payment methods) beside the link columns, then a
 // slim legal bar with a back-to-top link. Server component, no client JS.
+const FOOTER_CATEGORIES = ['telemoveis', 'beleza', 'moda', 'viaturas', 'imoveis'] as const;
+
 export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'en' }) {
   const f = t.footer;
   const [rightsBefore = '', rightsAfter = ''] = f.rights.split('{year}');
@@ -17,7 +19,7 @@ export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'e
       links: [
         { label: f.link_all, href: '/pesquisa' },
         { label: f.link_deals, href: '/pesquisa?sort=price_asc' },
-        { label: f.link_categories, href: '/' },
+        ...FOOTER_CATEGORIES.map((c) => ({ label: t.categories[c], href: `/categoria/${c}` })),
       ],
     },
     {
@@ -70,7 +72,7 @@ export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'e
         <div className="wlftr__cols">
           {columns.map((col) => (
             <nav className="wlftr__col" key={col.title} aria-label={col.title}>
-              <h2 className="wlftr__col-title">{col.title}</h2>
+              <p className="wlftr__col-title">{col.title}</p>
               <ul>
                 {col.links.map((l) => (
                   <li key={l.label}>

@@ -5,14 +5,15 @@
 // at /compra-e-vendas. Per the product owner's list, Imóveis sits inside this
 // section (Gumtree keeps Property separate — easy to move out if wanted).
 
+// In the order the owner set (28 Dec 2026): phones, perfume, fashion, the rest.
 export const FORSALE_KEYS = [
-  'imoveis',
+  'telemoveis',
+  'beleza',
   'moda',
   'electronica',
-  'telemoveis',
   'casa',
+  'imoveis',
   'alimentacao',
-  'beleza',
 ] as const;
 
 export type ForSaleKey = (typeof FORSALE_KEYS)[number];

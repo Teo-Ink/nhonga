@@ -1675,6 +1675,21 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     return rows.map((r) => ({ slug: r.slug, title: pickText(r.titlePt, r.titleEn, lang) }));
   }
 
+  /**
+   * Every active listing for the site map (SEO-01). Not the paged list: its
+   * cursor stops at 2 000 results. One site map file holds 50 000 addresses.
+   */
+  async sitemapEntries(): Promise<{ slug: string; shop: string; updatedAt: string }[]> {
+    const rows = await this.db
+      .select({ slug: product.slug, shop: vendor.slug, updatedAt: product.updatedAt })
+      .from(product)
+      .innerJoin(vendor, eq(product.vendorId, vendor.id))
+      .where(eq(product.status, 'active'))
+      .orderBy(desc(product.publishedAt))
+      .limit(40_000);
+    return rows.map((r) => ({ ...r, updatedAt: r.updatedAt.toISOString() }));
+  }
+
   /** Full detail by UUID or slug. */
   async getProduct(idOrSlug: string, lang: Lang): Promise<ProductDetail> {
     const rows = await this.db

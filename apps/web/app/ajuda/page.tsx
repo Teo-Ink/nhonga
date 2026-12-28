@@ -1,8 +1,15 @@
+import type { Metadata } from 'next';
 import { IS_DEMO } from '../../lib/demo';
 import { DisputeForm } from '../../components/DisputeForm';
 import { getProtection } from '../../lib/api';
 import { getDictionary } from '../../lib/i18n/index';
 
+export const metadata: Metadata = {
+  title: 'Ajuda: comprar, vender e pagar | Nhonga',
+  description:
+    'Como publicar um anúncio, falar com vendedores, pagar em segurança e resolver um problema no Nhonga.',
+  alternates: { canonical: '/ajuda' },
+};
 export const dynamic = 'force-dynamic';
 
 // Help & support. The FAQ is genuine informational content about how the

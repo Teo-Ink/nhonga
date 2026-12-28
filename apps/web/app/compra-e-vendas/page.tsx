@@ -15,7 +15,11 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
-  return { title: `${t.forsale.title} — ${t.common.brand}`, description: t.forsale.subtitle };
+  return {
+    title: `${t.forsale.title} — ${t.common.brand}`,
+    description: t.forsale.subtitle,
+    alternates: { canonical: '/compra-e-vendas' },
+  };
 }
 
 const ICONS: Record<ForSaleKey, typeof IconKey> = {

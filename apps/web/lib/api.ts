@@ -215,6 +215,8 @@ export interface SearchParams {
   province?: string;
   /** District id — finer location search. */
   district?: string;
+  /** Page of results, from 1 (SEO-01). */
+  page?: number;
   /** Per-category attribute filters, e.g. { marca: 'Honda', ano: { min: 2015 } }. */
   attributes?: Record<string, AttributeFilter>;
 }
@@ -261,6 +263,30 @@ export interface SearchResult {
   categoryCounts?: { slug: string; name: string; count: number }[];
 }
 
+/** Listings per results page: the API's own default. */
+export const PAGE_SIZE = 24;
+/** The API stops at 2 000 results; past that, people narrow the search. */
+export const MAX_PAGE = Math.floor(2000 / PAGE_SIZE);
+
+/** ?page= as a number from 1; null when it is not a page that can exist. */
+export function pageNumber(raw: string | undefined): number | null {
+  if (raw === undefined || raw === '') return 1;
+  if (!/^[1-9]\d{0,3}$/.test(raw)) return null;
+  const n = Number(raw);
+  return n <= MAX_PAGE ? n : null;
+}
+
+function pageCursor(page: number): string {
+  return `c1.${Buffer.from(String((page - 1) * PAGE_SIZE)).toString('base64url')}`;
+}
+
+/** Every active listing's address, for the site map (SEO-01). */
+export async function getSitemapEntries(): Promise<
+  { slug: string; shop: string; updatedAt: string }[]
+> {
+  return rememberFor('sitemap', 10 * MINUTE, () => get('/catalog/sitemap'));
+}
+
 export async function searchProducts(p: SearchParams): Promise<SearchResult> {
   const qs = new URLSearchParams();
   if (p.q) qs.set('q', p.q);
@@ -269,6 +295,7 @@ export async function searchProducts(p: SearchParams): Promise<SearchResult> {
   if (p.district) qs.set('district', p.district);
   if (p.sort) qs.set('sort', p.sort);
   if (p.inStock) qs.set('inStock', 'true');
+  if (p.page && p.page > 1) qs.set('cursor', pageCursor(p.page));
   if (p.minPrice !== undefined) qs.set('minPrice', String(p.minPrice));
   if (p.maxPrice !== undefined) qs.set('maxPrice', String(p.maxPrice));
   if (p.attributes && Object.keys(p.attributes).length > 0) {

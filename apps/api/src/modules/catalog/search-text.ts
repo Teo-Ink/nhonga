@@ -86,6 +86,7 @@ const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ['apartamento', 'flat', 'imovel', 'imoveis', 'moradia', 'vivenda', 'property', 'apartment'],
   ['terreno', 'talhao', 'lote', 'land', 'plot'],
   ['arrendamento', 'arrendar', 'aluguer', 'alugar', 'renda', 'rent', 'rental'],
+  ['perfume', 'perfumes', 'fragrancia', 'colonia', 'fragrance'],
   ['telemovel', 'celular', 'smartphone', 'telefone', 'phone', 'telemoveis'],
   ['portatil', 'laptop', 'computador', 'notebook', 'pc'],
   ['televisor', 'televisao', 'tv', 'television'],

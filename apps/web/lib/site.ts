@@ -24,14 +24,14 @@ export async function siteOrigin(): Promise<string> {
 
 /** Category slugs that have a /categoria/[slug] page. */
 export const CATEGORY_SLUGS = [
+  'telemoveis',
+  'beleza',
   'moda',
   'electronica',
   'casa',
-  'alimentacao',
-  'beleza',
-  'telemoveis',
   'viaturas',
   'imoveis',
   'servicos',
+  'alimentacao',
   'eventos',
 ] as const;

@@ -1083,7 +1083,7 @@ const CAMPAIGN_CATEGORIES: Array<[string, string]> = [
   ['servicos', 'Serviços'],
   ['moda', 'Moda'],
   ['casa', 'Casa e Cozinha'],
-  ['beleza', 'Beleza e Saúde'],
+  ['beleza', 'Perfumes e Beleza'],
   ['alimentacao', 'Alimentação'],
   ['eventos', 'Eventos'],
 ];

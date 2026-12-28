@@ -23,16 +23,16 @@ import { usePhotoLimit } from '../../../lib/use-photo-limit';
 // to /api/listings; photos are compressed in the browser and sent as data
 // URLs. The paid boost is offered after the ad is live, not inside the form.
 const CATEGORY_KEYS = [
+  'telemoveis',
+  'beleza',
+  'moda',
+  'electronica',
+  'casa',
   'viaturas',
   'imoveis',
   'servicos',
-  'eventos',
-  'moda',
-  'electronica',
-  'telemoveis',
-  'casa',
   'alimentacao',
-  'beleza',
+  'eventos',
 ] as const;
 
 interface CatAttr {

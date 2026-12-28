@@ -50,13 +50,14 @@ const SORTS = (): { key: SortKey; label: string }[] => [
 ];
 const CATEGORIES = (): { slug: string; label: string; icon: IconName }[] => [
   { slug: '', label: t('Todos'), icon: 'apps-outline' },
+  { slug: 'telemoveis', label: t('Telemóveis'), icon: 'phone-portrait-outline' },
+  { slug: 'beleza', label: t('Perfumes e Beleza'), icon: 'sparkles-outline' },
+  { slug: 'moda', label: t('Moda'), icon: 'shirt-outline' },
+  { slug: 'electronica', label: t('Eletrónica'), icon: 'tv-outline' },
   { slug: 'viaturas', label: t('Viaturas'), icon: 'car-sport-outline' },
   { slug: 'imoveis', label: t('Imóveis'), icon: 'home-outline' },
   { slug: 'servicos', label: t('Serviços'), icon: 'construct-outline' },
   { slug: 'eventos', label: t('Eventos'), icon: 'ticket-outline' },
-  { slug: 'moda', label: t('Moda'), icon: 'shirt-outline' },
-  { slug: 'electronica', label: t('Eletrónica'), icon: 'tv-outline' },
-  { slug: 'telemoveis', label: t('Telemóveis'), icon: 'phone-portrait-outline' },
 ];
 
 const AI_EXAMPLES = () => [
@@ -66,7 +67,7 @@ const AI_EXAMPLES = () => [
 ];
 
 // The categories people look for most, shown with a photo under the banner.
-const POPULAR = ['viaturas', 'telemoveis', 'imoveis'];
+const POPULAR = ['telemoveis', 'beleza', 'moda'];
 
 const TRUST = (): { title: string; icon: IconName }[] => [
   { title: t('Vendedores verificados'), icon: 'shield-checkmark-outline' },

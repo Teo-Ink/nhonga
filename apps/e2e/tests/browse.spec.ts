@@ -21,7 +21,7 @@ test('search from the home page and open a listing', async ({ page }) => {
 // Flow 2 — browse a category, sort by price.
 test('browse a category and sort by lowest price', async ({ page }) => {
   await page.goto('/categoria/viaturas');
-  await expect(page.getByRole('heading', { level: 1, name: 'Viaturas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /viaturas à venda/ })).toBeVisible();
   await page
     .getByRole('combobox', { name: 'Ordenar' })
     .selectOption({ label: 'Preço: mais baixo' });

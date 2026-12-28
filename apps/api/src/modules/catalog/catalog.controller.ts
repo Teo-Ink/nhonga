@@ -150,6 +150,13 @@ export class CatalogController {
     return this.catalog.homeStatsCached();
   }
 
+  /** Address and last change of every active listing, for the site map (SEO-01). */
+  @Get('sitemap')
+  @Header('cache-control', 'public, max-age=3600')
+  sitemap(): Promise<{ slug: string; shop: string; updatedAt: string }[]> {
+    return this.catalog.sitemapEntries();
+  }
+
   /** What similar listings ask, for the publish form (GROW-06). */
   @Returns(PriceHintOut)
   @Get('price-hint')

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { IS_DEMO } from '../lib/demo';
 import { ProductCard } from '../components/ProductCard';
 import { AdSlot } from '../components/AdSlot';
@@ -29,8 +30,11 @@ import {
   type Province,
 } from '../lib/api';
 import { getDictionary } from '../lib/i18n/index';
+import { organizationLd } from '../lib/seo';
+import { siteOrigin } from '../lib/site';
 
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 // Feed-first home (UX-15 task 2): header search, a row of categories, then the
 // newest listings for the place chosen in the header. The hero (desktop only)
@@ -64,7 +68,7 @@ export default async function HomePage() {
     // DESIGN-03: three "most searched" picks, each with the newest photo of its
     // category (a generated placeholder when the category has none yet).
     Promise.all(
-      (['viaturas', 'telemoveis', 'imoveis'] as const).map(async (slug): Promise<DeckPick> => {
+      (['telemoveis', 'beleza', 'moda'] as const).map(async (slug): Promise<DeckPick> => {
         const cover = await getCategoryCover(slug).catch(() => null);
         return {
           slug,
@@ -89,8 +93,11 @@ export default async function HomePage() {
   const placeName = provinces.find((pr) => pr.code === province)?.name ?? t.home.feed_everywhere;
   const moreHref = `/pesquisa?sort=newest${province ? `&province=${encodeURIComponent(province)}` : ''}`;
 
+  const siteLd = organizationLd(await siteOrigin());
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteLd }} />
       <SourcingHero t={t} provinces={provinces} districts={districts} />
       <HomeDeck t={t} picks={picks} ad={homeAd} where="top" />
 

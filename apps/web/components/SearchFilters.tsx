@@ -76,6 +76,7 @@ export function SearchFilters({
   const [max, setMax] = useState(maxCents ? String(Math.round(Number(maxCents) / 100)) : '');
 
   function push(next: URLSearchParams) {
+    next.delete('page'); // a new filter starts at the first page
     const qs = next.toString();
     router.push(qs ? `${pathname}?${qs}` : pathname);
   }
@@ -144,7 +145,7 @@ export function SearchFilters({
         </div>
         {provinces.length > 0 ? (
           <div className="filtergroup">
-            <h2 className="filtergroup__title">{t.search.location}</h2>
+            <p className="filtergroup__title">{t.search.location}</p>
             <select
               className="field__input filterloc"
               aria-label={t.search.location}
@@ -180,7 +181,7 @@ export function SearchFilters({
 
         {lockedCategory === undefined ? (
           <div className="filtergroup">
-            <h2 className="filtergroup__title">{t.search.categories}</h2>
+            <p className="filtergroup__title">{t.search.categories}</p>
             <ul className="filterlist">
               <li>
                 <button
@@ -217,7 +218,7 @@ export function SearchFilters({
         ))}
 
         <form className="filtergroup" onSubmit={applyPrice}>
-          <h2 className="filtergroup__title">{t.search.price}</h2>
+          <p className="filtergroup__title">{t.search.price}</p>
           <div className="pricerange">
             <label className="sr-only" htmlFor="pmin">
               {t.search.price_from}
@@ -284,7 +285,7 @@ function AttrFilter({
   if (attr.dataType === 'enum' && attr.options && attr.options.length > 0) {
     return (
       <div className="filtergroup">
-        <h2 className="filtergroup__title">{attr.label}</h2>
+        <p className="filtergroup__title">{attr.label}</p>
         <ul className="filterlist">
           {attr.options.map((opt) => (
             <li key={opt}>
@@ -311,7 +312,7 @@ function AttrFilter({
           setRange(attr.key, min, max);
         }}
       >
-        <h2 className="filtergroup__title">{attr.label}</h2>
+        <p className="filtergroup__title">{attr.label}</p>
         <div className="pricerange">
           <input
             className="field__input"
@@ -347,7 +348,7 @@ function AttrFilter({
         setParam(attr.key, text.trim() === '' ? null : text.trim());
       }}
     >
-      <h2 className="filtergroup__title">{attr.label}</h2>
+      <p className="filtergroup__title">{attr.label}</p>
       <input
         className="field__input"
         value={text}

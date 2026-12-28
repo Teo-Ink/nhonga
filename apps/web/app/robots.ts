@@ -13,15 +13,18 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        // The share pictures and the plans page are public (SEO-01).
+        allow: ['/', '/api/share/', '/vender/planos'],
         disallow: [
           '/api/',
           '/conta',
           '/mensagens',
           '/pagamento',
           '/vender',
-          '/entrar',
           '/favoritos',
+          '/compras',
+          '/receber',
+          '/equipa',
         ],
       },
     ],

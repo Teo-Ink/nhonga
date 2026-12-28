@@ -4,6 +4,7 @@ import { Fill } from '../../components/legal/Fill';
 import { COMPANY } from '../../lib/company';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/privacidade' },
   title: 'Política de Privacidade · Nhonga',
   description: 'Que dados pessoais o Nhonga recolhe, porquê, e os seus direitos.',
 };

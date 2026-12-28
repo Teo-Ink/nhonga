@@ -23,7 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const shop = await getShopDetail(slug).catch(() => null);
-  if (!shop) return { title: 'Loja · Nhonga' };
+  if (!shop) return { title: 'Loja | Nhonga', robots: { index: false } };
   const where = shop.location ? ` em ${shop.location}` : '';
   const title = `${shop.displayName} — Loja no Nhonga`;
   const description = `${shop.activeCount} anúncios de ${shop.displayName}${where}. Veja os produtos e contacte o vendedor no Nhonga.`;
@@ -32,6 +32,8 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: url },
+    // An empty shop has nothing for a searcher yet.
+    ...(shop.activeCount === 0 ? { robots: { index: false } } : {}),
     openGraph: { title, description, url, type: 'profile' },
     twitter: { card: 'summary', title, description },
   };
@@ -44,38 +46,22 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   const { t } = await getDictionary();
 
-  let items = [] as Awaited<ReturnType<typeof listProductsByVendor>>['items'];
-  let vendor = null as Awaited<ReturnType<typeof listProductsByVendor>>['vendor'];
-  try {
-    const res = await listProductsByVendor(slug);
-    items = res.items;
-    vendor = res.vendor;
-  } catch {
-    notFound();
-  }
-
-  // No products and no vendor row means the slug matched nothing.
-  if (vendor === null && items.length === 0) {
-    return (
-      <div className="empty" role="status">
-        <h1 className="section__title">{t.seller.not_found_title}</h1>
-        <p>{t.seller.not_found_body}</p>
-        <a className="btn btn--cta" href="/" style={{ maxWidth: 220 }}>
-          {t.common.brand}
-        </a>
-      </div>
-    );
-  }
+  // The API being down is an error (500), never "this shop does not exist":
+  // a 404 would drop the shop from Google (SEO-01).
+  const [{ items, vendor }, shop] = await Promise.all([
+    listProductsByVendor(slug),
+    getShopDetail(slug),
+  ]);
+  if (vendor === null && !shop) notFound();
 
   let reviews: VendorReviewList = { items: [], summary: { ratingAvg: null, ratingCount: 0 } };
   if (vendor) reviews = await getVendorReviews(vendor.id);
 
-  const shop = await getShopDetail(slug);
   const memberSince = shop
     ? new Date(shop.memberSince).toLocaleDateString('pt-PT', { year: 'numeric', month: 'long' })
     : null;
 
-  const name = vendor?.displayName ?? slug;
+  const name = vendor?.displayName ?? shop?.displayName ?? slug;
   const count = items.length;
   const countLabel =
     count === 1 ? t.seller.one_product : t.seller.n_products.replace('{n}', String(count));

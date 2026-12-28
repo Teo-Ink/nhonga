@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { SearchResults, type ActiveChip, type CategoryChip } from '../../components/SearchResults';
 import {
   getDistricts,
   getProvinces,
+  pageNumber,
   searchProducts,
   type District,
   type ProductListItem,
   type Province,
 } from '../../lib/api';
 import { fill, getDictionary } from '../../lib/i18n/index';
+
+import { isIndexable } from '../../lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +29,12 @@ export async function generateMetadata({
   const sp = await searchParams;
   const q = (one(sp.q) ?? '').trim();
   const { t } = await getDictionary();
-  return q ? { title: fill(t.search.page_title, { q }) } : {};
+  // Search results stay out of Google: every filter would be another thin page.
+  // Links are still followed, so listings are found through them (SEO-01).
+  return {
+    title: q ? fill(t.search.page_title, { q }) : `${t.search.all_listings} | Nhonga`,
+    robots: { index: false, follow: isIndexable() },
+  };
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -39,6 +48,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const minPrice = one(sp.minPrice);
   const maxPrice = one(sp.maxPrice);
   const inStock = one(sp.inStock) === 'true';
+  const page = pageNumber(one(sp.page));
+  if (page === null) notFound();
 
   let provinces: Province[] = [];
   let districts: District[] = [];
@@ -62,6 +73,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       ...(minPrice ? { minPrice: Number(minPrice) } : {}),
       ...(maxPrice ? { maxPrice: Number(maxPrice) } : {}),
       inStock,
+      page,
     });
     items = r.items;
     total = r.total;
@@ -70,6 +82,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   } catch {
     /* render as empty */
   }
+  if (page > 1 && items.length === 0) notFound();
 
   // Rebuild the query string, dropping one key — used to make each chip removable.
   const keep = (drop: string): string => {
@@ -146,13 +159,20 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   }
   if (inStock) chips.push({ label: t.search.in_stock_only, removeHref: keep('inStock') });
 
-  const title = q ? `${t.search.results_for} “${q}”` : t.home.featured;
+  const what = category ? catLabel(category) : t.search.all_listings;
+  const title = q
+    ? `${t.search.results_for} “${q}”`
+    : locationLabel
+      ? fill(t.search.listings_in, { what, place: locationLabel })
+      : what;
   return (
     <SearchResults
       t={t}
       title={title}
       items={items}
       total={total}
+      page={page}
+      pageBase={keep('')}
       chips={chips}
       clearHref="/pesquisa"
       correctedQuery={correctedQuery}

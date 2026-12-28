@@ -1,16 +1,26 @@
 import type { Dictionary } from '../../lib/i18n/index';
-import { IconCar, IconDevice, IconGrid, IconHome, IconPhone, IconShirt, IconTools } from '../icons';
+import {
+  IconCar,
+  IconDevice,
+  IconGrid,
+  IconHome,
+  IconPhone,
+  IconShirt,
+  IconSparkle,
+  IconTools,
+} from '../icons';
 
 // One row of category tiles for phones (UX-15 task 2): it replaces the hero and
 // the photo cards there, so the first listing is on the first screen. Scrolls
 // sideways; the last tile opens every category.
 const CATS = [
+  { slug: 'telemoveis', Icon: IconPhone },
+  { slug: 'beleza', Icon: IconSparkle },
+  { slug: 'moda', Icon: IconShirt },
+  { slug: 'electronica', Icon: IconDevice },
   { slug: 'viaturas', Icon: IconCar },
   { slug: 'imoveis', Icon: IconHome },
-  { slug: 'telemoveis', Icon: IconPhone },
-  { slug: 'electronica', Icon: IconDevice },
   { slug: 'servicos', Icon: IconTools },
-  { slug: 'moda', Icon: IconShirt },
 ] as const;
 
 export function HomeCats({ t }: { t: Dictionary }) {

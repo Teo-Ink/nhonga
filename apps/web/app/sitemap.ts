@@ -1,58 +1,35 @@
 import type { MetadataRoute } from 'next';
-import { listProducts } from '../lib/api';
+import { getSitemapEntries } from '../lib/api';
 import { CATEGORY_SLUGS, siteOrigin } from '../lib/site';
 
 export const dynamic = 'force-dynamic';
 
-// Home, help pages, every category and the active listings and their shops.
-// If the API is unreachable the static part is still served.
+// Home, help pages, every category and every active listing with its shop
+// (SEO-01). Google ignores priority and change frequency, and distrusts dates
+// that are not true, so only listings carry a date. If the API is down this
+// fails: a map without listings would say they are all gone.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const origin = await siteOrigin();
-  const now = new Date();
-  const entries: MetadataRoute.Sitemap = [
-    { url: `${origin}/`, lastModified: now, changeFrequency: 'hourly', priority: 1 },
-    ...[
-      '/ajuda',
-      '/seguranca',
-      '/termos',
-      '/privacidade',
-      '/eliminar-conta',
-      '/reclamacoes',
-      '/compra-e-vendas',
-    ].map((p) => ({
-      url: `${origin}${p}`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.3,
-    })),
-    ...CATEGORY_SLUGS.map((slug) => ({
-      url: `${origin}/categoria/${slug}`,
-      lastModified: now,
-      changeFrequency: 'daily' as const,
-      priority: 0.8,
-    })),
+  const [origin, listings] = await Promise.all([siteOrigin(), getSitemapEntries()]);
+  const pages = [
+    '/',
+    ...CATEGORY_SLUGS.map((slug) => `/categoria/${slug}`),
+    '/compra-e-vendas',
+    '/vender/planos',
+    '/anunciar',
+    '/ajuda',
+    '/seguranca',
+    '/termos',
+    '/privacidade',
+    '/eliminar-conta',
+    '/reclamacoes',
   ];
-
-  try {
-    const products = await listProducts();
-    const shops = new Set<string>();
-    for (const p of products) {
-      entries.push({
-        url: `${origin}/produto/${encodeURIComponent(p.slug)}`,
-        ...(p.postedAt ? { lastModified: new Date(p.postedAt) } : {}),
-        changeFrequency: 'weekly',
-        priority: 0.6,
-      });
-      if (p.vendor?.slug) shops.add(p.vendor.slug);
-    }
-    for (const slug of shops) {
-      entries.push({
-        url: `${origin}/loja/${encodeURIComponent(slug)}`,
-        changeFrequency: 'weekly',
-        priority: 0.4,
-      });
-    }
-  } catch {
-    // API down: serve the static entries only.
-  }
-  return entries;
+  const shops = new Set(listings.map((l) => l.shop));
+  return [
+    ...pages.map((p) => ({ url: `${origin}${p}` })),
+    ...listings.map((l) => ({
+      url: `${origin}/produto/${encodeURIComponent(l.slug)}`,
+      lastModified: new Date(l.updatedAt),
+    })),
+    ...[...shops].map((slug) => ({ url: `${origin}/loja/${encodeURIComponent(slug)}` })),
+  ];
 }

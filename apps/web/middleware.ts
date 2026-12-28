@@ -4,6 +4,7 @@ import {
   imageHostsFromEnv,
   isCrossSiteWrite,
 } from './lib/security-headers.mjs';
+import { wwwRedirect } from './lib/www-redirect';
 import { SAVER_COOKIE, lighterImageQuery, saverWanted } from './lib/data-saver';
 
 // Per-request Content-Security-Policy with a nonce (SEC-10 / P2-07), and HSTS
@@ -21,6 +22,14 @@ const imageHosts = imageHostsFromEnv({
 const dev = process.env.NODE_ENV !== 'production';
 
 export function middleware(req: NextRequest) {
+  const canonical = wwwRedirect(
+    req.headers.get('x-forwarded-host') ?? req.headers.get('host'),
+    process.env.SITE_URL,
+    `${req.nextUrl.pathname}${req.nextUrl.search}`,
+  );
+  // 308: permanent, like 301, and a form post keeps its body.
+  if (canonical) return NextResponse.redirect(canonical, 308);
+
   // "Poupar dados" (GROW-04): lighter photos from the image optimiser.
   if (req.nextUrl.pathname === '/_next/image') {
     if (!saverWanted(req.cookies.get(SAVER_COOKIE)?.value, req.headers.get('save-data'))) {

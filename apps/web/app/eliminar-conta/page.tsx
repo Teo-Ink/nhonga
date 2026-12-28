@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { LegalPage } from '../../components/legal/LegalPage';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/eliminar-conta' },
   title: 'Eliminar a conta · Nhonga',
   description: 'Como eliminar a sua conta do Nhonga e que dados são apagados.',
 };

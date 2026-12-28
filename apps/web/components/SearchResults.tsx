@@ -5,7 +5,7 @@ import { SaveSearch } from './SaveSearch';
 import { SearchControls } from './SearchControls';
 import { SearchFilters } from './SearchFilters';
 import { IconSearch } from './icons';
-import type { CategoryAttribute, ProductListItem } from '../lib/api';
+import { MAX_PAGE, PAGE_SIZE, type CategoryAttribute, type ProductListItem } from '../lib/api';
 import { fill, type Dictionary } from '../lib/i18n/index';
 
 export interface ActiveChip {
@@ -21,7 +21,7 @@ export interface CategoryChip {
 }
 
 /** Category shortcuts offered on an empty results page. */
-const BROWSE = ['viaturas', 'imoveis', 'telemoveis', 'electronica', 'casa', 'servicos', 'moda'];
+const BROWSE = ['telemoveis', 'beleza', 'moda', 'electronica', 'casa', 'viaturas', 'imoveis'];
 
 export interface Crumb {
   label: string;
@@ -43,6 +43,8 @@ export function SearchResults({
   attributes,
   correctedQuery,
   categoryChips,
+  page = 1,
+  pageBase,
 }: {
   t: Dictionary;
   title: string;
@@ -57,7 +59,13 @@ export function SearchResults({
   correctedQuery?: string | null;
   /** OLX-style category refinement chips with counts (search page only). */
   categoryChips?: CategoryChip[];
+  /** Current page, from 1, and the address the page number is added to (SEO-01). */
+  page?: number;
+  pageBase: string;
 }) {
+  const lastPage = Math.min(Math.max(Math.ceil(total / PAGE_SIZE), 1), MAX_PAGE);
+  const pageHref = (n: number): string =>
+    n <= 1 ? pageBase : `${pageBase}${pageBase.includes('?') ? '&' : '?'}page=${n}`;
   const found = total === 1 ? t.search.found_one : fill(t.search.found_many, { n: total });
   return (
     <section className="section" aria-labelledby="results">
@@ -202,6 +210,25 @@ export function SearchResults({
               ))}
             </div>
           )}
+
+          {/* Plain links, so search engines reach every listing too. */}
+          {items.length > 0 && lastPage > 1 ? (
+            <nav className="pager" aria-label={t.search.pages}>
+              {page > 1 ? (
+                <a className="btn btn--ghost" rel="prev" href={pageHref(page - 1)}>
+                  {t.search.prev_page}
+                </a>
+              ) : null}
+              <span className="pager__n" aria-current="page">
+                {fill(t.search.page_of, { n: page, total: lastPage })}
+              </span>
+              {page < lastPage ? (
+                <a className="btn btn--ghost" rel="next" href={pageHref(page + 1)}>
+                  {t.search.next_page}
+                </a>
+              ) : null}
+            </nav>
+          ) : null}
         </div>
 
         {/* Right ad rail — desktop only (hidden on tablet/phone by CSS). */}

@@ -18,14 +18,14 @@ import {
 // DESIGN-03: a row of cards under the search: every category, three "most
 // searched" picks with a photo, and a banner whose slides take turns.
 const CATS = [
+  { slug: 'telemoveis', Icon: IconPhone },
+  { slug: 'beleza', Icon: IconSparkle },
+  { slug: 'moda', Icon: IconShirt },
+  { slug: 'electronica', Icon: IconDevice },
+  { slug: 'casa', Icon: IconBag },
   { slug: 'viaturas', Icon: IconCar },
   { slug: 'imoveis', Icon: IconHome },
-  { slug: 'telemoveis', Icon: IconPhone },
-  { slug: 'electronica', Icon: IconDevice },
   { slug: 'servicos', Icon: IconTools },
-  { slug: 'moda', Icon: IconShirt },
-  { slug: 'casa', Icon: IconBag },
-  { slug: 'beleza', Icon: IconSparkle },
   { slug: 'alimentacao', Icon: IconCup },
   { slug: 'eventos', Icon: IconTicket },
 ] as const;

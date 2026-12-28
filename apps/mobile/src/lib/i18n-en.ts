@@ -100,7 +100,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Banner com IA': 'AI banner',
   'Banner gerado pela plataforma (sem custos de imagem externos).':
     'Banner made by the platform (no outside image costs).',
-  'Beleza e Saúde': 'Beauty and Health',
+  'Perfumes e Beleza': 'Beauty and Health',
   'Bloqueado. Nenhum dos dois pode enviar mensagens nesta conversa.':
     'Blocked. Neither of you can send messages in this conversation.',
   Bloquear: 'Block',
