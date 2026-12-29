@@ -15,8 +15,13 @@ sem ela, a app não recebe identificador e nenhum aviso chega.
 5. Em <https://expo.dev>, no projecto Nhonga, abrir **Credentials > Android**,
    escolher `mz.co.nhonga.app` e, em **FCM V1 service account key**, carregar o
    ficheiro secreto. Depois apagar a cópia do computador.
-6. Entregar só o `google-services.json` a quem trata do código. Falta então
-   acrescentar `googleServicesFile` ao `app.json` e fazer uma nova versão da app.
+6. Entregar só o `google-services.json` a quem trata do código. Não vai para o
+   Git: fica na Expo, na variável `GOOGLE_SERVICES_JSON` (tipo ficheiro, ambientes
+   `preview` e `production`), e `apps/mobile/app.config.js` junta-o à app.
+7. Fazer uma nova versão da app. Sem o ficheiro, a versão da loja nem se constrói.
+
+Projecto criado pelo titular a 29 de Dezembro de 2026, no plano gratuito e sem
+Google Analytics.
 
 Se a chave de API no `google-services.json` for restringida, tem de permitir a
 «FCM Registration API» e a «Firebase Installations API».
