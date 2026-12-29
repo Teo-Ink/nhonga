@@ -1185,6 +1185,11 @@ paths:
           required: true
           schema:
             type: string
+        - name: form
+          in: query
+          required: false
+          schema:
+            type: string
       security: []
       responses:
         "200":
@@ -1612,6 +1617,33 @@ paths:
               $ref: "#/components/schemas/ListingReport"
       responses:
         "201":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /catalog/products/{slug}/price-check:
+    get:
+      tags:
+        - catalog
+      operationId: Catalog_priceCheck
+      summary: GET /catalog/products/{slug}/price-check
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+      responses:
+        "200":
           description: Sucesso
           content:
             application/json:
@@ -5799,6 +5831,7 @@ components:
             - broken
             - fake
             - missing
+            - size
         text:
           type: string
           minLength: 10

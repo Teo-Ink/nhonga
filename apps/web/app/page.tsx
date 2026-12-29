@@ -8,6 +8,7 @@ import { SourcingHero } from '../components/home/SourcingHero';
 import { HomeDeck, type DeckPick } from '../components/home/HomeDeck';
 import { HomeCats } from '../components/home/HomeCats';
 import { ChangePlace } from '../components/home/ChangePlace';
+import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { RecentlyViewed } from '../components/RecentlyViewed';
 import { HowItWorks } from '../components/home/HowItWorks';
@@ -29,7 +30,8 @@ import {
   type ProductListItem,
   type Province,
 } from '../lib/api';
-import { getDictionary } from '../lib/i18n/index';
+import { fill, getDictionary } from '../lib/i18n/index';
+import { WelcomeStrip } from '../components/home/WelcomeStrip';
 import { organizationLd } from '../lib/seo';
 import { siteOrigin } from '../lib/site';
 
@@ -47,9 +49,11 @@ export default async function HomePage() {
   const { t } = await getDictionary();
 
   // The place remembered by the header's location chip ("province|district").
-  const [province = '', district = ''] = decodeURIComponent(
-    (await cookies()).get('nh_loc')?.value ?? '',
-  ).split('|');
+  const jar = await cookies();
+  const [province = '', district = ''] = decodeURIComponent(jar.get('nh_loc')?.value ?? '').split(
+    '|',
+  );
+  const firstVisit = !jar.has('nh_hi');
 
   // Everything the page needs is asked for at once; each part fails on its
   // own, so one slow or broken answer does not blank the rest.
@@ -98,6 +102,7 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteLd }} />
+      {firstVisit ? <WelcomeStrip text={t.home.welcome} close={t.home.welcome_close} /> : null}
       <SourcingHero t={t} provinces={provinces} districts={districts} />
       <HomeDeck t={t} picks={picks} ad={homeAd} where="top" />
 
@@ -127,7 +132,16 @@ export default async function HomePage() {
               <ChangePlace label={t.home.feed_change} />
             </div>
             {recent.length === 0 ? (
-              <EmptyState icon={<IconBox />}>{t.home.feed_empty}</EmptyState>
+              <>
+                <EmptyState icon={<IconBox />}>
+                  {province ? fill(t.home.feed_starting, { place: placeName }) : t.home.feed_empty}
+                </EmptyState>
+                {province ? (
+                  <a className="btn btn--ghost homefeed__more" href="/pesquisa?sort=newest">
+                    {t.home.feed_all_country}
+                  </a>
+                ) : null}
+              </>
             ) : (
               <>
                 <div className="grid grid--listings">
@@ -141,11 +155,13 @@ export default async function HomePage() {
                   <AdSlot t={t} placement="inline" />
                 </div>
                 {recent.length > FEED_FIRST ? (
-                  <div className="grid grid--listings">
-                    {recent.slice(FEED_FIRST).map((p) => (
-                      <ProductCard key={p.id} p={p} t={t} />
-                    ))}
-                  </div>
+                  <Suspense>
+                    <div className="grid grid--listings">
+                      {recent.slice(FEED_FIRST).map((p) => (
+                        <ProductCard key={p.id} p={p} t={t} />
+                      ))}
+                    </div>
+                  </Suspense>
                 ) : null}
                 <a className="btn btn--ghost homefeed__more" href={moreHref}>
                   {t.home.feed_more}
@@ -155,23 +171,27 @@ export default async function HomePage() {
           </section>
         )}
 
-        <HomeDeck t={t} picks={picks} ad={homeAd} where="feed" />
+        {/* Its own boundary: the browser wakes this part up after the first
+            screen already answers taps (PERF-05). */}
+        <Suspense>
+          <HomeDeck t={t} picks={picks} ad={homeAd} where="feed" />
 
-        <PostAdBanner t={t} />
+          <PostAdBanner t={t} />
 
-        <RecentlyViewed title={t.home.recent_viewed} />
+          <RecentlyViewed title={t.home.recent_viewed} />
 
-        {stats ? <StatStrip stats={stats} t={t.home} /> : null}
+          {stats ? <StatStrip stats={stats} t={t.home} /> : null}
 
-        <HowItWorks t={t} />
+          <HowItWorks t={t} />
 
-        <BuySell t={t} />
+          <BuySell t={t} />
 
-        <HomeFaq t={t} />
+          <HomeFaq t={t} />
 
-        <AppPromo t={t} />
+          <AppPromo t={t} />
 
-        <TrustStrip t={t} />
+          <TrustStrip t={t} />
+        </Suspense>
       </div>
 
       {IS_DEMO ? (

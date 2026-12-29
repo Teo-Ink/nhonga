@@ -16,7 +16,7 @@ import {
 } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
 import { MAX_LIST_IDS } from './catalog.types.js';
-import type { PriceHint } from './price-hint.js';
+import type { PriceCheck, PriceHint } from './price-hint.js';
 import { ModerationService, type ListingAlert } from './moderation.service.js';
 import { AiModerationService } from '../moderation/ai-moderation.service.js';
 import type {
@@ -339,8 +339,16 @@ export class CatalogController {
   categoryAttributes(
     @Param('slug') slug: string,
     @Headers('accept-language') acceptLanguage: string | undefined,
+    @Query('form') form?: string,
   ): Promise<CategoryAttributeDto[]> {
-    return this.catalog.categoryAttributes(slug, langOf(acceptLanguage));
+    return this.catalog.categoryAttributes(slug, langOf(acceptLanguage), form === '1');
+  }
+
+  /** This price beside similar listings, or null when there are too few (TRUST-02). */
+  @Get('products/:slug/price-check')
+  @Header('cache-control', 'public, max-age=300')
+  async priceCheck(@Param('slug') slug: string): Promise<{ check: PriceCheck | null }> {
+    return { check: await this.catalog.priceCheck(slug) };
   }
 
   @Get('products/:idOrSlug')

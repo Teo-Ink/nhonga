@@ -73,18 +73,28 @@ Se o vendedor não for buscar o produto, ou não confirmar, a equipa pode devolv
 dinheiro na mesma. O Nhonga não adianta nem cobra o portador: se o comprador o
 tiver pago, isso resolve-se entre os dois.
 
+### O tamanho não serve (BUY-04)
+
+Decisão do dono, 28 de Dezembro de 2026: roupa e calçado que não servem **podem ser
+devolvidos**, no mesmo prazo, sem uso e com as etiquetas.
+
+- Só na categoria Moda. A compra não mostra o motivo noutras categorias.
+- O comprador paga o portador da devolução e recebe o preço do produto. O envio
+  inicial não volta. (Quem paga foi proposto pelo Claude; o dono ainda não confirmou.)
+- A equipa pede a devolução, espera a confirmação do vendedor e só depois decide.
+
 ## Definições (serviço da API)
 
-| Variável                     | Sem valor                | O que é                                |
-| ---------------------------- | ------------------------ | -------------------------------------- |
-| `PROTECTED_PURCHASE`         | desligada                | `simulated` liga com dinheiro a fingir |
-| `PROTECTED_COMMISSION_BPS`   | `1000`                   | Comissão, em centésimas de por cento   |
-| `PROTECTED_MAX_MT`           | `15000`                  | Preço máximo do produto                |
-| `PROTECTED_SHIP_DAYS`        | `3`                      | Dias para enviar                       |
-| `PROTECTED_CHECK_DAYS`       | `3`                      | Dias para verificar                    |
-| `PROTECTED_CHECK_DAYS_OTHER` | `5`                      | O mesmo, entre províncias              |
-| `PROTECTED_STUCK_DAYS`       | `14`                     | Dias até a equipa intervir             |
-| `PROTECTED_CATEGORIES`       | `telemoveis,electronica` | Categorias aceites                     |
+| Variável                     | Sem valor                            | O que é                                |
+| ---------------------------- | ------------------------------------ | -------------------------------------- |
+| `PROTECTED_PURCHASE`         | desligada                            | `simulated` liga com dinheiro a fingir |
+| `PROTECTED_COMMISSION_BPS`   | `1000`                               | Comissão, em centésimas de por cento   |
+| `PROTECTED_MAX_MT`           | `15000`                              | Preço máximo do produto                |
+| `PROTECTED_SHIP_DAYS`        | `3`                                  | Dias para enviar                       |
+| `PROTECTED_CHECK_DAYS`       | `3`                                  | Dias para verificar                    |
+| `PROTECTED_CHECK_DAYS_OTHER` | `5`                                  | O mesmo, entre províncias              |
+| `PROTECTED_STUCK_DAYS`       | `14`                                 | Dias até a equipa intervir             |
+| `PROTECTED_CATEGORIES`       | `telemoveis,beleza,moda,electronica` | Categorias aceites                     |
 
 ## O que o site promete
 

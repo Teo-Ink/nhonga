@@ -62,6 +62,22 @@ export async function registerForPush(): Promise<string | null> {
   return token;
 }
 
+/**
+ * Registers this phone only when notices are already allowed. Never asks: the
+ * question comes later, when its use is plain (components/NotifyAsk, UX-32).
+ */
+export async function registerIfAllowed(): Promise<string | null> {
+  if (Platform.OS === 'web' || !Device.isDevice) return null;
+  return (await Notifications.getPermissionsAsync()).granted ? registerForPush() : null;
+}
+
+/** Whether asking would still show the phone's own question. */
+export async function canAskForPush(): Promise<boolean> {
+  if (Platform.OS === 'web' || !Device.isDevice) return false;
+  const p = await Notifications.getPermissionsAsync();
+  return !p.granted && p.canAskAgain;
+}
+
 /** Drop this device's token on sign-out so alerts stop. Best-effort. */
 export async function unregisterForPush(): Promise<void> {
   if (Platform.OS === 'web' || !Device.isDevice) return;

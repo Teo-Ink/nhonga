@@ -82,6 +82,8 @@ export interface ProductDetail extends ProductListItem {
   readonly category: { readonly slug: string; readonly name: string };
   readonly description: string;
   readonly attributes: Record<string, string>;
+  /** Nhonga has the phone's IMEI; the number itself is never sent (TRUST-01). */
+  readonly imeiOnFile: boolean;
   readonly images: readonly ImageDto[];
   readonly variants: readonly ProductVariantDto[];
   readonly options: readonly OptionGroup[];

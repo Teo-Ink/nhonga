@@ -25,6 +25,7 @@ import { useFavorites } from '@/lib/favorites';
 import { postedLabel } from '@/lib/posted';
 import { brand, radius, space } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+import { PhoneTrust } from '@/components/PhoneTrust';
 import { specLabel, specValue } from '@/lib/spec-label';
 
 const WEB_URL = webUrlFor(API_URL, process.env.EXPO_PUBLIC_WEB_URL);
@@ -209,6 +210,7 @@ export default function ProductScreen() {
               </View>
             ) : null}
           </View>
+          <PhoneTrust product={product} />
           <Text style={styles.title} accessibilityRole="header">
             {product.title}
           </Text>

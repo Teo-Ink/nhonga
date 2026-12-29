@@ -6,6 +6,7 @@ import {
 } from './browse-cache.js';
 import { REDIS, type RedisClient } from '../../common/redis.module.js';
 import { BrowseBus } from './browse-bus.js';
+import { takeImei } from './imei.js';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -53,7 +54,7 @@ import {
   termRegex,
   tokenize,
 } from './search-text.js';
-import { hintFrom, wordSets, type PriceHint } from './price-hint.js';
+import { checkPrice, hintFrom, wordSets, type PriceCheck, type PriceHint } from './price-hint.js';
 import { grantEarned, rewardFirstListing } from '../auth/referral-rewards.js';
 import {
   buildOptions,
@@ -87,6 +88,9 @@ export const REPORT_REASONS = [
   'offensive',
   'other',
 ] as const;
+
+/** Categories where similar listings are alike enough to compare prices. */
+const CHECKED_PRICES: readonly string[] = ['telemoveis'];
 
 @Injectable()
 export class CatalogService implements OnModuleInit, OnModuleDestroy {
@@ -194,6 +198,51 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       if (hint) return hint;
     }
     return null;
+  }
+
+  /** This phone's price beside similar phones in the same condition (TRUST-02). */
+  async priceCheck(slug: string): Promise<PriceCheck | null> {
+    const p = (
+      await this.db
+        .select({
+          id: product.id,
+          price: product.displayPriceCents,
+          attributes: product.attributes,
+          cat: category.slug,
+          catId: category.id,
+        })
+        .from(product)
+        .innerJoin(category, eq(product.categoryId, category.id))
+        .where(and(eq(product.slug, slug), eq(product.status, 'active')))
+        .limit(1)
+    )[0];
+    const state = p?.attributes['Estado'];
+    // New and used cannot be compared, so without a condition nothing is said.
+    if (!p || !state || !CHECKED_PRICES.includes(p.cat)) return null;
+    const brand = p.attributes['marca']?.trim();
+    const model = p.attributes['modelo']?.trim();
+    if (!brand || !model) return null;
+    // The very same brand and model, by its fields: by words, an iPhone 11 and
+    // an iPhone 15 would be "similar". The brand may be repeated in the model.
+    const name = (v: SQL): SQL =>
+      sql`regexp_replace(regexp_replace(lower(${v}), '^(samsung|apple|iphone|tecno|infinix|itel|xiaomi|huawei|nokia)\\s+', ''), '[^a-z0-9]', '', 'g')`;
+    const rows = await this.db
+      .select({ price: product.displayPriceCents })
+      .from(product)
+      .where(
+        and(
+          eq(product.categoryId, p.catId),
+          ne(product.id, p.id),
+          inArray(product.status, ['active', 'sold']),
+          sql`${product.createdAt} > now() - interval '180 days'`,
+          sql`${product.attributes}->>'marca' = ${brand}`,
+          sql`(${product.attributes}->>'Estado' like 'Usado%') = ${state.startsWith('Usado')}`,
+          sql`${name(sql`${product.attributes}->>'modelo'`)} = ${name(sql`${model}::text`)}`,
+        ),
+      )
+      .limit(500);
+    const hint = hintFrom(rows.map((r) => Number(r.price)));
+    return checkPrice(p.price, hint);
   }
 
   /** New listings this shop may create in 24 hours: more on a paid plan (GROW-07). */
@@ -442,6 +491,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       );
     }
     await this.assertWithinPlan(vendorId, cat.id, input.photos?.length ?? 0);
+    const { imei, rest: attributes } = takeImei(input.attributes);
     const slug = await this.uniqueSlug(title);
     const productId = randomUUID();
     const firstListing = (await this.listingsEver(vendorId)) === 0;
@@ -458,7 +508,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
           titlePt: title.slice(0, 140),
           titleEn: null,
           descriptionPt: (input.description ?? '').slice(0, 4000),
-          attributes: cleanAttributes(input.attributes),
+          attributes: cleanAttributes(attributes),
+          imei,
           districtId,
           status: 'active',
           publishedAt: new Date(),
@@ -514,6 +565,23 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
 
     // GROW-08: a friend's first listing earns whoever invited them a highlight.
     if (firstListing) await rewardFirstListing(this.db, user.id).catch(() => {});
+    // TRUST-01: one phone cannot be on sale in two shops. The team is told.
+    if (imei) {
+      const twin = await this.db
+        .select({ id: product.id })
+        .from(product)
+        .where(
+          and(eq(product.imei, imei), ne(product.vendorId, vendorId), eq(product.status, 'active')),
+        )
+        .limit(1);
+      if (twin.length > 0) {
+        photoChecks.push({
+          verdict: 'review',
+          reasons: ['IMEI igual ao de outro anúncio'],
+          checked: true,
+        });
+      }
+    }
     // AI-09: rules and AI read the listing; high risk hides it until the team looks.
     const review = this.moderation
       ? await this.moderation.reviewListing(productId, photoChecks)
@@ -1709,6 +1777,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         shareCount: product.shareCount,
         featuredUntil: product.featuredUntil,
         bannerId: product.bannerId,
+        imeiOnFile: sql<boolean>`${product.imei} is not null`,
         cSlug: category.slug,
         cNamePt: category.namePt,
         cNameEn: category.nameEn,
@@ -1800,6 +1869,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       category: { slug: p.cSlug, name: pickText(p.cNamePt, p.cNameEn, lang) },
       description: pickText(p.descPt ?? '', p.descEn, lang),
       attributes: p.attributes,
+      imeiOnFile: p.imeiOnFile,
       images: images.map(toImageDto),
       variants: active.map(toVariantDto),
       options: buildOptions(active),
@@ -1808,7 +1878,11 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** The filterable attributes defined for a category (for the filter UI). */
-  async categoryAttributes(slug: string, lang: Lang): Promise<CategoryAttributeDto[]> {
+  async categoryAttributes(
+    slug: string,
+    lang: Lang,
+    form = false,
+  ): Promise<CategoryAttributeDto[]> {
     const rows = await this.db
       .select({
         key: categoryAttribute.key,
@@ -1819,7 +1893,13 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       })
       .from(categoryAttribute)
       .innerJoin(category, eq(categoryAttribute.categoryId, category.id))
-      .where(and(eq(category.slug, slug), eq(categoryAttribute.isFilterable, true)))
+      .where(
+        and(
+          eq(category.slug, slug),
+          // The posting form also asks for what is not a filter (the IMEI).
+          ...(form ? [] : [eq(categoryAttribute.isFilterable, true)]),
+        ),
+      )
       .orderBy(asc(categoryAttribute.sortOrder));
     return rows.map((r) => ({
       key: r.key,

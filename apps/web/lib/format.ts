@@ -77,7 +77,7 @@ export function formatAttribute(key: string, value: string, lang: 'pt' | 'en' = 
 /** Ordered keys that matter most per category (OLX-style card summary). */
 const KEY_ORDER: Record<string, string[]> = {
   telemoveis: ['Estado', 'marca', 'armazenamento', 'bateria'],
-  beleza: ['tipo', 'marca', 'volume', 'para'],
+  beleza: ['autenticidade', 'marca', 'volume', 'para'],
   moda: ['Estado', 'tipo', 'tamanho', 'para'],
   viaturas: ['ano', 'km', 'combustivel', 'caixa'],
   imoveis: ['quartos', 'area', 'negocio'],

@@ -71,6 +71,8 @@ export interface ProductDetail extends ProductListItem {
   category: { slug: string; name: string };
   description: string;
   attributes: Record<string, string>;
+  /** Nhonga has this phone's IMEI (TRUST-01). */
+  imeiOnFile?: boolean;
   images: Image[];
   variants: ProductVariant[];
   options: OptionGroup[];
@@ -148,6 +150,21 @@ export async function listProducts(): Promise<ProductListItem[]> {
 
 export async function getProduct(slug: string): Promise<ProductDetail> {
   return get<ProductDetail>(`/catalog/products/${encodeURIComponent(slug)}`);
+}
+
+/** This price beside similar phones (TRUST-02); null when there are too few. */
+export interface PriceCheck {
+  verdict: 'very_low' | 'good' | 'normal' | 'high';
+  count: number;
+  lowCents: number;
+  highCents: number;
+}
+export async function getPriceCheck(slug: string): Promise<PriceCheck | null> {
+  return get<{ check: PriceCheck | null }>(
+    `/catalog/products/${encodeURIComponent(slug)}/price-check`,
+  )
+    .then((r) => r.check)
+    .catch(() => null);
 }
 
 export interface HomeStats {

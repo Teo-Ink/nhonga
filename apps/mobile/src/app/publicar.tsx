@@ -18,6 +18,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ExpoLinking from 'expo-linking';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { isImei } from '@/lib/imei';
+import { NotifyAsk } from '@/components/NotifyAsk';
 import { SignInInline } from '@/components/SignInInline';
 import {
   categoryFields,
@@ -375,16 +377,14 @@ export default function PublishScreen() {
           color={brand.primary}
         />
         <Text style={styles.doneTitle} accessibilityRole="header">
-          {published.review
-            ? t('O seu anúncio está em revisão')
-            : t('O seu anúncio está publicado')}
+          {published.review ? t('O seu anúncio está em revisão') : t('Já está à venda!')}
         </Text>
         <Text style={styles.doneBody}>
           {published.review
             ? t(
                 'Por segurança, a equipa do Nhonga vai vê-lo antes de ficar visível, normalmente no mesmo dia. Avisamos quando for publicado.',
               )
-            : t('Partilhe-o para receber os primeiros contactos.')}
+            : t('Partilhe com os seus contactos.')}
         </Text>
         {published.review ? null : (
           <>
@@ -402,6 +402,13 @@ export default function PublishScreen() {
             </Pressable>
           </>
         )}
+        <NotifyAsk
+          question={
+            published.review
+              ? t('Avisamos quando o anúncio estiver no ar?')
+              : t('Avisamos quando alguém perguntar por este artigo?')
+          }
+        />
         <Pressable style={styles.ghost} onPress={startAnother} accessibilityRole="button">
           <Text style={styles.ghostText}>{t('Publicar outro')}</Text>
         </Pressable>
@@ -588,11 +595,20 @@ export default function PublishScreen() {
                     style={styles.input}
                     value={draft.attrs[f.key] ?? ''}
                     onChangeText={(v) => set({ attrs: withAttr(draft.attrs, f.key, v) })}
-                    keyboardType={f.dataType === 'number' ? 'number-pad' : 'default'}
+                    keyboardType={
+                      f.dataType === 'number' || f.key === 'imei' ? 'number-pad' : 'default'
+                    }
                     maxLength={120}
                     accessibilityLabel={f.label}
                   />
                 )}
+                {f.key === 'imei' ? (
+                  <Text style={styles.fieldNote}>
+                    {draft.attrs['imei'] && !isImei(draft.attrs['imei'])
+                      ? t('São 15 algarismos. Marque *#06# no telemóvel para ver.')
+                      : t('Opcional. Dá mais confiança a quem compra e nunca aparece no anúncio.')}
+                  </Text>
+                ) : null}
               </Field>
             ))}
             {hasCondition(category) ? (
@@ -853,6 +869,7 @@ export default function PublishScreen() {
 }
 
 const styles = StyleSheet.create({
+  fieldNote: { marginTop: 6, color: brand.muted, fontSize: 13, lineHeight: 18 },
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   page: { padding: space.lg, gap: space.lg, paddingBottom: space.xl * 2 },

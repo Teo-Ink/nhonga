@@ -13,6 +13,12 @@ interface Dispute {
   receivedBy: string | null;
   shopName: string;
   shopSlug: string;
+  imei: string | null;
+  listing: {
+    description: string;
+    attributes: Record<string, string>;
+    photos: string[];
+  } | null;
   priceCents: number;
   shippingCents: number;
   totalCents: number;
@@ -34,10 +40,11 @@ const REASON: Record<string, string> = {
   broken: 'Avariado ou partido',
   fake: 'Falso',
   missing: 'Falta alguma coisa',
+  size: 'O tamanho não serve',
   team: 'Enviado pelo sistema para a equipa ver',
 };
 /** The buyer has the product, so it can go back. */
-const GOES_BACK = new Set(['different', 'broken', 'fake', 'missing']);
+const GOES_BACK = new Set(['different', 'broken', 'fake', 'missing', 'size']);
 const STEP = {
   sent: 'No envio',
   received: 'Na entrega',
@@ -159,7 +166,33 @@ function One({ d, onDone }: { d: Dispute; onDone: (text: string) => void }) {
       </p>
       <p className="staff__body">
         <strong>Problema:</strong> {d.disputeText}
+        {d.imei ? (
+          <>
+            <br />
+            <strong>IMEI do anúncio:</strong> {d.imei}
+          </>
+        ) : null}
       </p>
+      {d.listing ? (
+        <details>
+          <summary>O anúncio no dia da compra</summary>
+          <p className="staff__body">{d.listing.description || 'Sem descrição.'}</p>
+          <p>
+            {Object.entries(d.listing.attributes)
+              .map(([k, v]) => `${k}: ${v}`)
+              .join(', ')}
+          </p>
+          <ul className="proof__list">
+            {d.listing.photos.map((src) => (
+              <li key={src}>
+                <a href={src} target="_blank" rel="noreferrer">
+                  <img src={src} alt="Fotografia do anúncio" loading="lazy" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       <p className="staff__body">
         <strong>Vendedor:</strong> {d.sellerAnswer ?? 'ainda não respondeu'}
       </p>
@@ -193,8 +226,9 @@ function One({ d, onDone }: { d: Dispute; onDone: (text: string) => void }) {
       ) : GOES_BACK.has(d.disputeReason ?? '') ? (
         <div>
           <p className="profile__hint">
-            Se a falha é do vendedor e o produto deve voltar, peça a devolução antes de decidir. O
-            vendedor paga o portador; o dinheiro continua parado.
+            {d.disputeReason === 'size'
+              ? `Tamanho que não serve: o comprador devolve sem uso e paga o portador. Depois de o vendedor confirmar, devolva só o preço do produto (${mt(d.priceCents)}).`
+              : 'Se a falha é do vendedor e o produto deve voltar, peça a devolução antes de decidir. O vendedor paga o portador; o dinheiro continua parado.'}
           </p>
           <button
             type="button"

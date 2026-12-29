@@ -7,6 +7,7 @@ const LABELS: Record<string, string> = {
   bateria: 'Saúde da bateria',
   tipo: 'Tipo',
   para: 'Para',
+  autenticidade: 'Original ou inspirado',
   volume: 'Volume',
   tamanho: 'Tamanho',
   ano: 'Ano',

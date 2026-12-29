@@ -401,7 +401,7 @@ export const PurchaseCode = z.object({
   photos: proofs.optional(),
 });
 export const PurchaseDispute = z.object({
-  reason: z.enum(['not_received', 'different', 'broken', 'fake', 'missing']),
+  reason: z.enum(['not_received', 'different', 'broken', 'fake', 'missing', 'size']),
   text: z.string().trim().min(10, 'conte o que aconteceu').max(2000),
   photos: proofs.optional(),
 });

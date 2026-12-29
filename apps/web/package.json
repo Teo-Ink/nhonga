@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Nhonga storefront \u2014 Next.js App Router. Phase 3d read-only catalogue slice.",
+  "description": "Nhonga storefront — Next.js App Router. Phase 3d read-only catalogue slice.",
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
@@ -15,6 +15,7 @@
   "dependencies": {
     "@nhonga/shared": "workspace:*",
     "next": "15.5.31",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

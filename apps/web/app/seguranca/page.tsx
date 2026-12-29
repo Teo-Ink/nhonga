@@ -46,6 +46,7 @@ export default async function SafetyPage() {
             </li>
             <li>{s.pay_confirm}</li>
             <li>{s.pay_refund}</li>
+            {protection.categories.includes('moda') ? <li>{s.pay_size}</li> : null}
             <li>{s.pay_seller}</li>
           </ul>
           <p className="safetycard__note">

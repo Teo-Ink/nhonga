@@ -11,7 +11,7 @@ import {
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db, Tx } from '../../db/types.js';
-import { category, product } from '../../db/schema/catalog.js';
+import { category, product, productImage } from '../../db/schema/catalog.js';
 import { priceOffer } from '../../db/schema/deals.js';
 import { appUser, district } from '../../db/schema/identity.js';
 import {
@@ -19,6 +19,7 @@ import {
   protectedPurchase,
   purchasePhoto,
   type PurchaseStatus,
+  type SoldListing,
 } from '../../db/schema/purchases.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import { normaliseMzMsisdn } from '@nhonga/shared';
@@ -89,6 +90,8 @@ export interface PurchaseView {
   readonly totalCents: number;
   readonly deliverProvince: string;
   readonly otherProvince: boolean;
+  /** Clothes and shoes may go back when the size does not fit (BUY-04). */
+  readonly sizeReturn: boolean;
   /** Only the seller sees the commission. */
   readonly commissionCents: number | null;
   readonly refundCents: number | null;
@@ -129,12 +132,16 @@ export interface ReceiveView {
 
 export interface DisputeView extends Omit<
   PurchaseView,
-  'side' | 'deliveryCode' | 'receiveToken' | 'otherName'
+  'side' | 'deliveryCode' | 'receiveToken' | 'otherName' | 'sizeReturn'
 > {
   readonly buyerPhone: string | null;
   readonly buyerName: string;
   readonly shopName: string;
   readonly shopSlug: string;
+  /** The phone's IMEI, to compare with the one in the buyer's hands (TRUST-01). */
+  readonly imei: string | null;
+  /** The listing as it was when bought, not as it is now (AUD-76). */
+  readonly listing: SoldListing | null;
   readonly deliveredWithCode: boolean;
   readonly shippedAt: string | null;
   readonly deliveredAt: string | null;
@@ -184,6 +191,8 @@ export class PurchasesService {
           id: product.id,
           slug: product.slug,
           title: product.titlePt,
+          description: product.descriptionPt,
+          attributes: product.attributes,
           enabled: product.protectedPurchase,
           priceCents: product.displayPriceCents,
           inStock: product.inStock,
@@ -347,6 +356,11 @@ export class PurchasesService {
     if (total !== input.totalCents) {
       throw new ConflictException(`O total mudou para ${mt(total)}. Confirme antes de pagar.`);
     }
+    const photos = await this.db
+      .select({ url: productImage.s3Key })
+      .from(productImage)
+      .where(eq(productImage.productId, l.id))
+      .orderBy(productImage.sortOrder);
     const row = await this.db.transaction(async (tx) => {
       // Two taps on "buy": the same unpaid purchase, not two.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`buy:${userId}:${l.id}`}))`);
@@ -371,6 +385,12 @@ export class PurchasesService {
             productId: l.id,
             productTitle: l.title,
             productSlug: l.slug,
+            listing: {
+              category: l.category,
+              description: l.description ?? '',
+              attributes: l.attributes,
+              photos: photos.map((p) => p.url),
+            },
             vendorId: l.vendorId,
             buyerUserId: userId,
             priceCents,
@@ -704,6 +724,9 @@ export class PurchasesService {
     if (input.reason !== 'not_received' && !input.photos?.length) {
       throw new BadRequestException('Junte pelo menos uma fotografia do que recebeu.');
     }
+    if (input.reason === 'size' && !(await this.isFashion(row))) {
+      throw new BadRequestException('O tamanho só é motivo de devolução em roupa e calçado.');
+    }
     const r = await this.moveWithPhotos(row, ['shipped', 'delivered'], 'dispute', input.photos, {
       status: 'disputed',
       disputedAt: new Date(),
@@ -712,13 +735,26 @@ export class PurchasesService {
       releaseAt: null,
     });
     if (!r) throw stale();
-    this.log.log(`purchase_disputed ref=${r.reference} reason=${input.reason}`);
+    this.disputed(r.reference, input.reason);
     await this.tellSeller(
       r,
       'O comprador abriu uma disputa',
       `Sobre «${r.productTitle}». Responda em 48 horas; o dinheiro fica parado até a equipa decidir.`,
     );
     return this.view(r, 'buyer');
+  }
+
+  /** BUY-04: clothes and shoes may go back because they do not fit. */
+  private async isFashion(row: Row): Promise<boolean> {
+    // As it was sold: the seller can move the listing afterwards (AUD-76).
+    if (row.listing) return row.listing.category === 'moda';
+    if (!row.productId) return false;
+    const [p] = await this.db
+      .select({ slug: category.slug })
+      .from(product)
+      .innerJoin(category, eq(category.id, product.categoryId))
+      .where(eq(product.id, row.productId));
+    return p?.slug === 'moda';
   }
 
   async answer(
@@ -866,28 +902,39 @@ export class PurchasesService {
   }
 
   private async toTeam(r: Row, from: PurchaseStatus, text: string, now: Date): Promise<Row | null> {
-    return this.move(this.db, r.id, [from], {
+    const moved = await this.move(this.db, r.id, [from], {
       status: 'disputed',
       disputedAt: now,
       disputeReason: 'team',
       disputeText: text,
       releaseAt: null,
     });
+    if (moved) this.disputed(moved.reference, 'team');
+    return moved;
+  }
+
+  /**
+   * AUD-77: money is stopped until a person decides, so a person is told. The
+   * words "ALERT payment_review" set off the alarm that e-mails the team.
+   */
+  private disputed(reference: string, reason: string): void {
+    this.log.warn(`ALERT payment_review purchase_disputed ref=${reference} reason=${reason}`);
   }
 
   // ── The team ────────────────────────────────────────────────────
 
   async disputes(): Promise<DisputeView[]> {
     const rows = await this.db
-      .select({ p: protectedPurchase, buyer: appUser, shop: vendor })
+      .select({ p: protectedPurchase, buyer: appUser, shop: vendor, imei: product.imei })
       .from(protectedPurchase)
+      .leftJoin(product, eq(product.id, protectedPurchase.productId))
       .innerJoin(appUser, eq(appUser.id, protectedPurchase.buyerUserId))
       .innerJoin(vendor, eq(vendor.id, protectedPurchase.vendorId))
       .where(eq(protectedPurchase.status, 'disputed'))
       .orderBy(protectedPurchase.disputedAt)
       .limit(200);
     const photos = await this.photosOf(rows.map((r) => r.p.id));
-    return rows.map(({ p, buyer, shop }) => ({
+    return rows.map(({ p, buyer, shop, imei }) => ({
       ...base(p, photos.get(p.id) ?? []),
       receiverName: p.receiverName,
       receiverPhone: p.receiverPhone,
@@ -896,6 +943,8 @@ export class PurchasesService {
       buyerName: buyer.displayName ?? 'Cliente',
       shopName: shop.displayName,
       shopSlug: shop.slug,
+      imei,
+      listing: p.listing,
       deliveredWithCode: p.deliveredAt !== null,
       shippedAt: iso(p.shippedAt),
       deliveredAt: iso(p.deliveredAt),
@@ -917,7 +966,13 @@ export class PurchasesService {
           eq(protectedPurchase.reference, reference),
           eq(protectedPurchase.status, 'disputed'),
           // The buyer has it, by their own account.
-          inArray(protectedPurchase.disputeReason, ['different', 'broken', 'fake', 'missing']),
+          inArray(protectedPurchase.disputeReason, [
+            'different',
+            'broken',
+            'fake',
+            'missing',
+            'size',
+          ]),
           isNull(protectedPurchase.returnRequestedAt),
         ),
       )
@@ -928,15 +983,21 @@ export class PurchasesService {
       );
     }
     this.log.log(`purchase_return_requested ref=${r.reference}`);
+    // BUY-04: nobody is at fault when a size does not fit, so the buyer sends it.
+    const size = r.disputeReason === 'size';
     await this.tellSeller(
       r,
       'O produto vai ser devolvido',
-      `Combine e pague o portador para ir buscar «${r.productTitle}». Confirme quando o tiver de volta.`,
+      size
+        ? `O tamanho não serviu. O comprador envia «${r.productTitle}» e paga o portador. Confirme quando o tiver de volta.`
+        : `Combine e pague o portador para ir buscar «${r.productTitle}». Confirme quando o tiver de volta.`,
     );
     await this.tellBuyer(
       r,
       'Devolva o produto',
-      `Entregue «${r.productTitle}» ao portador que o vendedor enviar. Não paga nada; o dinheiro continua guardado.`,
+      size
+        ? `Envie «${r.productTitle}» ao vendedor, sem uso e com as etiquetas. O portador é por sua conta; o dinheiro continua guardado.`
+        : `Entregue «${r.productTitle}» ao portador que o vendedor enviar. Não paga nada; o dinheiro continua guardado.`,
     );
     return { returnRequestedAt: now.toISOString() };
   }
@@ -1050,6 +1111,7 @@ export class PurchasesService {
     const photos = (await this.photosOf([r.id])).get(r.id) ?? [];
     return {
       ...base(r, photos),
+      sizeReturn: await this.isFashion(r),
       side,
       otherName: seller
         ? (buyer?.name ?? '').trim().split(/\s+/)[0] || 'Cliente'

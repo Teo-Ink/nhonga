@@ -75,7 +75,7 @@ export class AccountService {
         if (solo.length > 0) {
           await tx
             .update(product)
-            .set({ status: 'archived', updatedAt: now })
+            .set({ status: 'archived', imei: null, updatedAt: now })
             .where(inArray(product.vendorId, solo));
           await tx
             .update(vendor)

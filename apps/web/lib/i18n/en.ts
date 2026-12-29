@@ -190,6 +190,10 @@ const enBase: Dictionary = {
     feed_everywhere: 'Mozambique',
     feed_change: 'Change',
     feed_more: 'See more listings',
+    welcome: 'Welcome! Look around, no account needed.',
+    welcome_close: 'Close',
+    feed_starting: '{place} is just starting. See what there is in the rest of the country.',
+    feed_all_country: 'See the whole country',
     feed_empty: 'No listings here yet. Choose another place at the top of the page.',
     popular_cats_sub: 'See where demand is highest on Nhonga.',
     explore_all_cats: 'Explore all categories',
@@ -220,6 +224,14 @@ const enBase: Dictionary = {
     hero_play: 'Play video',
   },
   pdp: {
+    pc_very_low: 'Far below the usual price',
+    pc_good: 'Good price',
+    pc_normal: 'Usual price',
+    pc_high: 'Above the usual price',
+    pc_range: 'The same phone usually asks between {low} and {high}.',
+    pc_careful: 'Be careful and check the phone before you pay.',
+    imei_badge: 'IMEI kept by Nhonga',
+    imei_tip: 'When you get it, dial *#06# on the phone. If something is not right, talk to us.',
     add_to_cart: 'Add to cart',
     coming_soon: 'coming soon',
     buy_now: 'Buy now',
@@ -366,6 +378,8 @@ const enBase: Dictionary = {
       'You do not have to wait: press “All good” and the money is released to the seller right away. Confirm only after testing, because it cannot be undone.',
     pay_refund:
       'Did it not arrive, or is it faulty or different from the listing? Open a dispute. Our team looks at the evidence and, if the problem is confirmed, we return your money: all of it, or the part that matches the problem. If the item has to go back, the seller pays the carrier.',
+    pay_size:
+      'Clothes or shoes that do not fit? You can return them within the same time, unworn and with the tags on. In that case you pay the carrier and get the price of the item back.',
     pay_seller: 'Sellers are protected too: they send the item only once the money is held.',
     pay_limits:
       'Available for {categories}, from verified shops, up to {max}, on listings with “Buy with protection”. It is optional. If you pay outside Nhonga, you do not have this guarantee.',
@@ -647,12 +661,15 @@ const enBase: Dictionary = {
     s2_name: 'What are you selling?',
     s3_name: 'Price and place',
     s4_name: 'Contact and publish',
-    s1_label: 'Listing photos',
+    s1_label: 'Start with a photo',
+    s1_phone: 'Are the photos on your phone? Scan this code with the camera and post from there.',
     s1_hint: 'Listings with photos get more contacts. Add up to 8; the first is the cover.',
     s1_optional: 'Photos are optional for services.',
     step_next: 'Continue',
     step_back: 'Back',
     step_skip: 'Continue without photos',
+    imei_bad: 'It has 15 digits. Dial *#06# on the phone to see it.',
+    imei_hint: 'Optional. It gives buyers more confidence and is never shown on the listing.',
     attr_choose: 'Choose',
     yes: 'Yes',
     no: 'No',
@@ -1122,7 +1139,8 @@ const enBase: Dictionary = {
     switch_to_signin: 'Already have an account? Sign in',
     back_to_account: 'Back to account',
     otp_title: 'Sign in or create account',
-    otp_subtitle: 'Enter your number and we send a code by SMS.',
+    otp_subtitle:
+      'We just need your number. We send a code by SMS; there is no password to remember.',
     sending: 'Sending…',
     code_title: 'Confirm the code',
     code_sent_to: 'We sent a code to {phone}.',
@@ -1760,12 +1778,15 @@ const enBase: Dictionary = {
     confirm_yes: 'Yes, release the money',
     problem: 'There is a problem',
     what_happened: 'What happened?',
+    size_rule:
+      'You can send it back unworn, with the tags on. You pay the carrier for the return and get the price of the item back.',
     reason: {
       not_received: 'I did not get it',
       different: 'It is not as advertised',
       broken: 'It is broken or faulty',
       fake: 'It is fake',
       missing: 'Something is missing',
+      size: 'It does not fit',
     },
     tell_us: 'Tell us what happened',
     open_dispute: 'Open dispute',
@@ -1777,6 +1798,10 @@ const enBase: Dictionary = {
     code: 'Delivery code',
     handed_over: 'Confirm delivery',
     your_side: 'Your side',
+    return_size_buyer:
+      'It did not fit. Send the product back to the seller, unworn and with the tags on. You pay the carrier. Keep the contact of the carrier and a photo of what you send. The money stays held until the team closes the dispute.',
+    return_size_seller:
+      'It did not fit the buyer, who sends it back and pays the carrier. Confirm when you have it. If you do not, the team may refund the money anyway.',
     return_buyer:
       'Hand the product to the carrier the seller sends. The seller pays for it. The money stays held until the team closes the dispute.',
     return_seller:

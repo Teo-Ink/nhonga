@@ -190,6 +190,10 @@ const ptBase = {
     feed_everywhere: 'Moçambique',
     feed_change: 'Mudar',
     feed_more: 'Ver mais anúncios',
+    welcome: 'Bem-vindo! Veja à vontade, sem conta.',
+    welcome_close: 'Fechar',
+    feed_starting: '{place} está a começar. Veja o que há no resto do país.',
+    feed_all_country: 'Ver todo o país',
     feed_empty: 'Ainda não há anúncios neste local. Escolha outro local no topo da página.',
     popular_cats_sub: 'Veja onde há mais procura no Nhonga.',
     explore_all_cats: 'Explorar todas as categorias',
@@ -220,6 +224,14 @@ const ptBase = {
     hero_play: 'Reproduzir vídeo',
   },
   pdp: {
+    pc_very_low: 'Muito abaixo do normal',
+    pc_good: 'Bom preço',
+    pc_normal: 'Preço normal',
+    pc_high: 'Acima do normal',
+    pc_range: 'Telemóveis iguais pedem entre {low} e {high}.',
+    pc_careful: 'Desconfie e confirme o telemóvel antes de pagar.',
+    imei_badge: 'IMEI guardado pelo Nhonga',
+    imei_tip: 'Ao receber, marque *#06# no telemóvel. Se algo não bater certo, fale connosco.',
     add_to_cart: 'Adicionar ao carrinho',
     coming_soon: 'em breve',
     buy_now: 'Comprar agora',
@@ -378,6 +390,8 @@ const ptBase = {
       'Não precisa de esperar: se carregar em «Está tudo bem», o dinheiro é libertado logo para o vendedor. Confirme só depois de testar, porque já não pode voltar atrás.',
     pay_refund:
       'Não chegou, veio avariado ou é diferente do anúncio? Abra uma disputa. A nossa equipa vê as provas e, se o problema se confirmar, devolvemos-lhe o dinheiro: todo, ou a parte que corresponder ao problema. Se o produto tiver de voltar, é o vendedor que paga o portador.',
+    pay_size:
+      'Roupa ou calçado que não serve? Pode devolver no mesmo prazo, sem uso e com as etiquetas. Neste caso paga o portador e recebe de volta o preço do produto.',
     pay_seller: 'Quem vende também fica protegido: só envia depois de o dinheiro estar guardado.',
     pay_limits:
       'Disponível em {categories}, em lojas verificadas, até {max}, nos anúncios com o botão «Comprar com proteção». Não é obrigatório. Se pagar por fora do Nhonga, não tem esta garantia.',
@@ -665,13 +679,16 @@ const ptBase = {
     s2_name: 'O que está a vender?',
     s3_name: 'Preço e local',
     s4_name: 'Contacto e publicar',
-    s1_label: 'Fotos do anúncio',
+    s1_label: 'Comece por uma foto',
+    s1_phone: 'As fotos estão no telemóvel? Leia este código com a câmara e publique lá.',
     s1_hint:
       'Anúncios com fotos recebem mais contactos. Pode adicionar até 8; a primeira é a capa.',
     s1_optional: 'Para serviços as fotos são opcionais.',
     step_next: 'Continuar',
     step_back: 'Voltar',
     step_skip: 'Continuar sem fotos',
+    imei_bad: 'São 15 algarismos. Marque *#06# no telemóvel para ver.',
+    imei_hint: 'Opcional. Dá mais confiança a quem compra e nunca aparece no anúncio.',
     attr_choose: 'Escolha',
     yes: 'Sim',
     no: 'Não',
@@ -697,8 +714,8 @@ const ptBase = {
     done_review_body:
       'Por segurança, a equipa do Nhonga vai vê-lo antes de ficar visível, normalmente no mesmo dia. Avisamos quando for publicado.',
     done_review_mine: 'Ver os meus anúncios',
-    done_title: 'O seu anúncio está publicado',
-    done_body: 'Partilhe-o para receber os primeiros contactos.',
+    done_title: 'Já está à venda!',
+    done_body: 'Partilhe com os seus contactos para receber as primeiras perguntas.',
     done_share: 'Partilhar no WhatsApp',
     done_status: 'Imagem para o Estado',
     done_view: 'Ver anúncio',
@@ -1148,7 +1165,7 @@ const ptBase = {
     switch_to_signin: 'Já tem conta? Entrar',
     back_to_account: 'Voltar à conta',
     otp_title: 'Entrar ou criar conta',
-    otp_subtitle: 'Introduza o seu número e enviamos um código por SMS.',
+    otp_subtitle: 'Só falta o seu número. Enviamos um código por SMS; não há senha para decorar.',
     sending: 'A enviar…',
     code_title: 'Confirme o código',
     code_sent_to: 'Enviámos um código para {phone}.',
@@ -1787,12 +1804,15 @@ const ptBase = {
     confirm_yes: 'Sim, libertar o dinheiro',
     problem: 'Há um problema',
     what_happened: 'O que aconteceu?',
+    size_rule:
+      'Pode devolver sem uso e com as etiquetas. Paga o portador da devolução e recebe de volta o preço do produto.',
     reason: {
       not_received: 'Não recebi',
       different: 'É diferente do anúncio',
       broken: 'Está avariado ou partido',
       fake: 'É falso',
       missing: 'Falta alguma coisa',
+      size: 'O tamanho não serve',
     },
     tell_us: 'Conte o que aconteceu',
     open_dispute: 'Abrir disputa',
@@ -1804,6 +1824,10 @@ const ptBase = {
     code: 'Código de entrega',
     handed_over: 'Confirmar entrega',
     your_side: 'A sua versão',
+    return_size_buyer:
+      'O tamanho não serviu. Envie o produto ao vendedor, sem uso e com as etiquetas. O portador é por sua conta. Guarde o contacto do portador e uma fotografia do envio. O dinheiro continua guardado até a equipa fechar a disputa.',
+    return_size_seller:
+      'O tamanho não serviu ao comprador, que envia o produto de volta e paga o portador. Confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.',
     return_buyer:
       'Entregue o produto ao portador que o vendedor enviar. O vendedor paga esse envio. O dinheiro continua guardado até a equipa fechar a disputa.',
     return_seller:

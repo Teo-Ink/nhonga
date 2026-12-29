@@ -64,7 +64,7 @@ import {
   webUrlFor,
   type SocialProvider,
 } from '@/lib/social';
-import { registerForPush, unregisterForPush } from '@/lib/push';
+import { registerForPush, registerIfAllowed, unregisterForPush } from '@/lib/push';
 import { useFavorites } from '@/lib/favorites';
 import { WalletCard } from '@/components/WalletCard';
 import { offersSocialSignIn, sellsDigitalServices } from '@/lib/store-rules';
@@ -200,7 +200,10 @@ export default function AccountScreen() {
   function onSignedIn(u: AuthUser) {
     setUser(u);
     setStep('done');
-    enablePush();
+    // Asked after the first listing or message, not here (UX-32).
+    registerIfAllowed()
+      .then((token) => token && setPush('on'))
+      .catch(() => {});
     loadMine();
   }
 

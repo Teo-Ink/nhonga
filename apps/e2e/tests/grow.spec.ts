@@ -34,7 +34,7 @@ async function publish(
   await expect(shop.or(page.getByText(/A publicar como/))).toBeVisible();
   if (await shop.isVisible()) await shop.fill(`Loja Verificar ${Date.now() % 100000}`);
   await page.getByRole('button', { name: /Publicar/ }).click();
-  await expect(page.getByRole('heading', { name: 'O seu anúncio está publicado' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Já está à venda!' })).toBeVisible();
   const href = await page.getByRole('link', { name: 'Ver anúncio' }).getAttribute('href');
   return { slug: href!.replace('/produto/', ''), phone };
 }
