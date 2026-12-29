@@ -24,6 +24,7 @@ export function SellerReviews({
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
+  const [why, setWhy] = useState('');
 
   const { items, summary } = initial;
   const countLabel = fmtCount(summary.ratingCount, t);
@@ -38,7 +39,12 @@ export function SellerReviews({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ rating, comment: comment.trim() || undefined }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        // 403 carries the reason in words (no contact yet, own shop): show it.
+        const body = (await res.json().catch(() => null)) as { detail?: string } | null;
+        setWhy(res.status === 403 && body?.detail ? body.detail : '');
+        throw new Error(String(res.status));
+      }
       setState('done');
       setComment('');
       setRating(0);
@@ -114,10 +120,11 @@ export function SellerReviews({
             ) : null}
             {state === 'error' ? (
               <span className="reviewform__msg reviewform__msg--err" role="alert">
-                {t.error}
+                {why || t.error}
               </span>
             ) : null}
           </div>
+          <p className="reviewform__note">{t.who_note}</p>
           <p className="reviewform__note">{t.edit_note}</p>
         </form>
       ) : (

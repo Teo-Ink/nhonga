@@ -19,6 +19,7 @@ type Tab =
   | 'shops'
   | 'alerts'
   | 'messages'
+  | 'reviews'
   | 'disputes';
 type Gate = 'loading' | 'signin' | 'absent' | 'failed' | Role;
 
@@ -115,6 +116,7 @@ const TABS: Array<{ id: Tab; label: string; roles: Role[] }> = [
   { id: 'disputes', label: 'Disputas', roles: ['admin', 'support', 'finance'] },
   { id: 'alerts', label: 'Alertas', roles: ['admin', 'support'] },
   { id: 'messages', label: 'Mensagens', roles: ['admin', 'support'] },
+  { id: 'reviews', label: 'Avaliações', roles: ['admin', 'support'] },
   { id: 'verification', label: 'Verificações', roles: ['admin', 'support'] },
   { id: 'shops', label: 'Suspender', roles: ['admin', 'support'] },
   { id: 'payments', label: 'Pagamentos', roles: ['admin', 'finance', 'support'] },
@@ -270,6 +272,7 @@ export function StaffConsole() {
         {tab === 'disputes' ? <Disputes /> : null}
         {tab === 'alerts' ? <Alerts /> : null}
         {tab === 'messages' ? <ReportedMessages /> : null}
+        {tab === 'reviews' ? <Reviews /> : null}
         {tab === 'verification' ? <Verifications /> : null}
         {tab === 'shops' ? <Shops /> : null}
         {tab === 'payments' ? <Payments canRefund={role !== 'support'} /> : null}
@@ -714,6 +717,107 @@ const MESSAGE_REASON_LABEL: Record<string, string> = {
   auto_reversal: 'Filtro: «enviei por engano»',
   auto_link: 'Filtro: link para fora',
 };
+
+interface StaffReview {
+  id: string;
+  author: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  shop: string;
+  shopSlug: string;
+}
+
+/** SEC-23: the latest reviews, so a false or abusive one can be taken down. */
+function Reviews() {
+  const [items, setItems] = useState<StaffReview[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setItems(null);
+    setError(null);
+    const res = await call<{ items: StaffReview[] }>('reviews');
+    if (res.ok) setItems(res.data.items);
+    else setError(res.message);
+  }, []);
+  useEffect(() => void load(), [load]);
+
+  async function remove(r: StaffReview) {
+    setBusy(r.id);
+    const res = await call(`reviews/${r.id}/remove`, { method: 'POST' });
+    setBusy(null);
+    setAsking(null);
+    if (res.ok) {
+      setNote({
+        ok: true,
+        text: `Avaliação de ${r.author} removida. A nota da loja foi recalculada.`,
+      });
+      await load();
+    } else setNote({ ok: false, text: res.message });
+  }
+
+  return (
+    <div className="staff__panel">
+      <div className="staff__bar">
+        <p className="profile__hint">
+          As avaliações mais recentes de todas as lojas. Remova só as que forem falsas, ofensivas ou
+          publicidade: uma nota baixa, por si só, não é motivo.
+        </p>
+        <Note note={note} />
+      </div>
+      {error ? (
+        <p className="profile__bad" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {items === null && !error ? <p role="status">A carregar…</p> : null}
+      {items?.length === 0 ? <p>Ainda não há avaliações.</p> : null}
+      {items?.map((r) => (
+        <article key={r.id} className="card profile__card staff__item">
+          <header className="staff__itemhead">
+            <strong>
+              {r.rating} de 5 · {r.author || 'Sem nome'}
+            </strong>
+            <a href={`/loja/${r.shopSlug}`} target="_blank" rel="noreferrer">
+              {r.shop}
+            </a>
+            <time dateTime={r.createdAt}>{when(r.createdAt)}</time>
+          </header>
+          <p className="staff__body">{r.comment || '(sem comentário)'}</p>
+          <div className="profile__actions">
+            {asking === r.id ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn--cta"
+                  disabled={busy !== null}
+                  onClick={() => void remove(r)}
+                >
+                  Sim, remover
+                </button>
+                <button type="button" className="btn btn--ghost" onClick={() => setAsking(null)}>
+                  Cancelar
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--ghost"
+                disabled={busy !== null}
+                onClick={() => setAsking(r.id)}
+              >
+                Remover avaliação
+              </button>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
 
 /** AUD-14: messages people reported or the scam rules flagged. */
 function ReportedMessages() {

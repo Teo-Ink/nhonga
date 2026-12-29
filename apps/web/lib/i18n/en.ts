@@ -1023,6 +1023,8 @@ const enBase: Dictionary = {
     signin_cta: 'Sign in',
     success: 'Thank you! Your review has been posted.',
     error: 'Could not post. Please try again.',
+    who_note:
+      'To rate a shop you need to have written to it on Nhonga, or bought from it with protected purchase.',
     edit_note: 'You can update your review at any time.',
     about: 'about',
   },

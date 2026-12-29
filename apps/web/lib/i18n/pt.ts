@@ -1036,7 +1036,7 @@ const ptBase = {
   // Seller reviews (B).
   reviews: {
     title: 'Avaliações',
-    none: 'Ainda sem avaliações. Seja o primeiro a avaliar depois de contactar.',
+    none: 'Ainda sem avaliações. Seja o primeiro a avaliar depois de falar com a loja pelo Nhonga.',
     count_one: '1 avaliação',
     count_other: '{n} avaliações',
     leave_title: 'Deixe a sua avaliação',
@@ -1048,6 +1048,8 @@ const ptBase = {
     signin_cta: 'Entrar',
     success: 'Obrigado! A sua avaliação foi publicada.',
     error: 'Não foi possível publicar. Tente novamente.',
+    who_note:
+      'Para avaliar, é preciso ter escrito a esta loja pelo Nhonga ou ter-lhe comprado com Compra Protegida.',
     edit_note: 'Pode atualizar a sua avaliação a qualquer momento.',
     about: 'sobre',
   },

@@ -28,3 +28,8 @@ está no documento privado da auditoria; aqui fica só o que mudou no código.
 | SEC-25 | Baixa     | As acções do GitHub estão fixas por etiqueta e não por SHA                                                                                                                  | Aberto                                          |
 | SEC-26 | Baixa     | As actualizações da app pelo ar não são assinadas                                                                                                                           | Aberto, com a próxima versão nativa             |
 | SEC-27 | Baixa     | A regra de foto obrigatória só existe no site e na app; a API publica o anúncio com uma imagem genérica                                                                     | Aberto                                          |
+
+## Actualização, 29 de Dezembro (fim do dia)
+
+- **SEC-23 fechado.** Só avalia uma loja quem lhe escreveu pelo Nhonga ou lhe comprou com Compra Protegida. A equipa tem o separador «Avaliações» com o botão «Remover avaliação»; a nota da loja é recalculada e a avaliação removida não volta por edição.
+- **SEC-24 fechado.** A publicação automática só corre a partir de um envio para `main` deste repositório.
