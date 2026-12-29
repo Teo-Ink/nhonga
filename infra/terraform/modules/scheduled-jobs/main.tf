@@ -140,6 +140,8 @@ resource "aws_cloudwatch_event_target" "jobs" {
 # Every run ends with a `jobs_done` log line. No such line for a while means the
 # schedule, the task or its start-up is broken, and nothing else would say so:
 # a job that does not run produces no errors.
+# With no schedules (production while paused) silence is expected, not a
+# fault: a standing false alarm teaches people to ignore alarms (INF-04).
 resource "aws_cloudwatch_log_metric_filter" "jobs_done" {
   name           = "${local.name}-jobs-done"
   log_group_name = var.log_group
@@ -161,7 +163,7 @@ resource "aws_cloudwatch_metric_alarm" "jobs_silent" {
   evaluation_periods  = 1
   threshold           = 1
   comparison_operator = "LessThanThreshold"
-  treat_missing_data  = "breaching"
+  treat_missing_data  = length(var.schedules) > 0 ? "breaching" : "notBreaching"
   alarm_actions       = [var.alarm_topic_arn]
   ok_actions          = [var.alarm_topic_arn]
 }
