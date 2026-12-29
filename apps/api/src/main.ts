@@ -6,6 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { jsonBodyLimits } from './common/body-limits.js';
+import { rejectNul } from './common/clean-input.js';
 import { DEFAULT_RATE_LIMITS, rateLimitMiddleware, redisWindow } from './common/rate-limit.js';
 import { REDIS, type RedisClient } from './common/redis.module.js';
 import { postgresCounter, sharedLimitMiddleware } from './common/shared-limit.js';
@@ -42,6 +43,8 @@ async function bootstrap(): Promise<void> {
   // security headers and without X-Powered-By (BE-01).
   app.use(helmet());
   app.use(jsonBodyLimits());
+  // No NUL character gets past here: Postgres cannot store one (SEC-21).
+  app.use(rejectNul());
   const log = new Logger('Bootstrap');
   const config = app.get(ConfigService<AppConfig, true>);
   const nodeEnv = config.get('nodeEnv', { infer: true });

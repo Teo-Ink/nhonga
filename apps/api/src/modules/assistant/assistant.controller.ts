@@ -1,3 +1,4 @@
+import { unexpected } from '../../common/problem-details.filter.js';
 import {
   BadRequestException,
   Body,
@@ -148,10 +149,5 @@ function toHttp(e: unknown): HttpException {
           : HttpStatus.BAD_GATEWAY,
     );
   }
-  return e instanceof HttpException
-    ? e
-    : new HttpException(
-        { message: 'O assistente não está disponível agora. Tente de novo.' },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+  return unexpected(e, 'O assistente não está disponível agora. Tente de novo.');
 }

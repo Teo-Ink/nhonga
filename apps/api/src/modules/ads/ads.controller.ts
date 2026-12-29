@@ -1,4 +1,4 @@
-import { isMalformedId } from '../../common/problem-details.filter.js';
+import { unexpected } from '../../common/problem-details.filter.js';
 import {
   BadRequestException,
   Body,
@@ -197,9 +197,5 @@ function toHttp(e: unknown): HttpException {
     return new BadRequestException(payload);
   }
   if (e instanceof HttpException) return e;
-  if (isMalformedId(e)) return new NotFoundException({ message: 'Não encontrado.' });
-  return new HttpException(
-    { message: 'Não foi possível tratar o anúncio publicitário. Tente de novo.' },
-    HttpStatus.INTERNAL_SERVER_ERROR,
-  );
+  return unexpected(e, 'Não foi possível tratar o anúncio publicitário. Tente de novo.');
 }

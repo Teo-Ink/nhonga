@@ -1,4 +1,4 @@
-import { isMalformedId } from '../../common/problem-details.filter.js';
+import { unexpected } from '../../common/problem-details.filter.js';
 import {
   BadRequestException,
   Body,
@@ -141,9 +141,5 @@ function toHttp(e: unknown): HttpException {
     if (e.code === 'not_found') return new NotFoundException({ message: e.message });
     return new BadRequestException({ message: e.message });
   }
-  if (isMalformedId(e)) return new NotFoundException({ message: 'Não encontrado.' });
-  return new HttpException(
-    { message: 'Ocorreu um erro. Tente de novo.' },
-    HttpStatus.INTERNAL_SERVER_ERROR,
-  );
+  return unexpected(e, 'Ocorreu um erro. Tente de novo.');
 }

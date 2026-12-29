@@ -1,3 +1,4 @@
+import { unexpected } from '../../common/problem-details.filter.js';
 import {
   BadRequestException,
   Body,
@@ -184,10 +185,5 @@ export function toHttp(e: unknown): HttpException {
     }
     return new BadRequestException(payload);
   }
-  return e instanceof HttpException
-    ? e
-    : new HttpException(
-        { message: 'Não foi possível concluir o início de sessão. Tente de novo.' },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+  return unexpected(e, 'Não foi possível concluir o início de sessão. Tente de novo.');
 }

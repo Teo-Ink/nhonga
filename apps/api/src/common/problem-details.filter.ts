@@ -96,12 +96,38 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   }
 }
 
-/** Postgres "invalid input syntax" (22P02), on the error or on its cause. */
+/**
+ * Postgres refusing a value as it is written, on the error or on its cause:
+ * 22P02 "invalid input syntax" (an id that is not a UUID), 22021 and 22P05
+ * (a character it cannot store).
+ */
 export function isMalformedId(e: unknown): boolean {
   for (let cur: unknown = e, depth = 0; cur && depth < 4; depth++) {
     if (typeof cur !== 'object') return false;
-    if ((cur as { code?: unknown }).code === '22P02') return true;
+    const code = (cur as { code?: unknown }).code;
+    if (code === '22P02' || code === '22021' || code === '22P05') return true;
     cur = (cur as { cause?: unknown }).cause;
   }
   return false;
+}
+
+const unexpectedLog = new Logger('Exceptions');
+
+/**
+ * For a controller that maps its own errors: what to answer for one it does
+ * not know. A malformed id is "no such thing" (404), as in the filter above.
+ * Anything else is a fault: it answers 500 with `message`, and the real error
+ * is logged here, because the filter does not log an HttpException and the
+ * fault would otherwise leave no trace (SEC-21).
+ */
+export function unexpected(e: unknown, message: string): HttpException {
+  if (e instanceof HttpException) return e;
+  if (isMalformedId(e)) {
+    return new HttpException({ error: 'Not Found', message: 'Não encontrado.' }, 404);
+  }
+  unexpectedLog.error(
+    `Unhandled in a controller: ${message}`,
+    e instanceof Error ? e.stack : String(e),
+  );
+  return new HttpException({ message }, HttpStatus.INTERNAL_SERVER_ERROR);
 }
