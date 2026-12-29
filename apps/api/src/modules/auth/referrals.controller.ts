@@ -1,10 +1,5 @@
 import { unexpected } from '../../common/problem-details.filter.js';
-import {
-  Controller,
-  Get,
-  Headers,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Controller, Get, Headers, UnauthorizedException } from '@nestjs/common';
 import { AuthError, AuthService } from './auth.service.js';
 import { RequireSession } from '../../common/access.guard.js';
 
