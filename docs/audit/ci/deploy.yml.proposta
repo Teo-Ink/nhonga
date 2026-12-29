@@ -33,11 +33,16 @@ jobs:
   # never trigger a deploy.
   guard:
     runs-on: ubuntu-latest
+    # SEC-24: only a CI run of a push to this repository's main counts. The
+    # "branches" filter above matches the branch NAME, so a pull request from a
+    # fork whose branch is called main would otherwise start a deploy too.
     if: >
       github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     steps:
-      - run: echo "CI green or manual dispatch — proceeding"
+      - run: echo "CI green on main or manual dispatch — proceeding"
 
   build-and-push:
     needs: guard

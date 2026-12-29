@@ -7,6 +7,7 @@ import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import { aiAppearance } from '../../db/schema/deals.js';
 import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
+import { AssistantError } from '../assistant/assistant.service.js';
 import { DealsService } from './deals.service.js';
 import { monthKey } from './deals-rules.js';
 
@@ -19,6 +20,7 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
   let deals: DealsService;
   const tag = randomUUID().slice(0, 8);
   const notes: Array<{ to: string; title: string }> = [];
+  let aiFails: Error | null = null;
   const users = new Map<string, string>(); // token → user id
   const ids = {
     free: randomUUID(),
@@ -97,15 +99,19 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
       },
     };
     const assistant = {
-      searchQuery: async () => ({
-        query: 'casa alugar',
-        category: 'imoveis',
-        province: 'GAZ',
-        place: 'Bilene',
-        maxPriceCents: 300_000,
-        configured: true,
-      }),
+      searchQuery: async () => {
+        if (aiFails) throw aiFails;
+        return ai();
+      },
     };
+    const ai = () => ({
+      query: 'casa alugar',
+      category: 'imoveis',
+      province: 'GAZ',
+      place: 'Bilene',
+      maxPriceCents: 300_000,
+      configured: true,
+    });
     const catalog = {
       districts: async () => [{ id: randomUUID(), name: 'Bilene', province: 'GAZ' }],
       listProductsCached: async () => ({ total: ranked.length, items: ranked, page: {} }),
@@ -137,6 +143,19 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
     expect(r.understood.district?.name).toBe('Bilene');
     expect(r.understood.maxPriceCents).toBe(300_000);
     expect(r.items.map((i) => i.id)).toEqual([ids.p1, ids.p2, ids.p3]);
+  });
+
+  it('too many requests is a 429, and with the AI away the plain search answers (SEC-22)', async () => {
+    try {
+      aiFails = new AssistantError('Demasiados pedidos.', 'rate_limited');
+      await expect(top('10.9.9.1')).rejects.toMatchObject({ status: 429 });
+      aiFails = new AssistantError('fora de serviço', 'upstream');
+      const out = await top('10.9.9.1');
+      expect(out.configured).toBe(false);
+      expect(out.items.length).toBeGreaterThan(0);
+    } finally {
+      aiFails = null;
+    }
   });
 
   it('counts a viewer once a month and tells the free seller what is left', async () => {

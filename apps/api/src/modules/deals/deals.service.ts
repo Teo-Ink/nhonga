@@ -3,6 +3,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   Logger,
@@ -18,7 +20,7 @@ import { appUser } from '../../db/schema/identity.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import { messageBlocked } from '@nhonga/shared';
 import { AuthService } from '../auth/auth.service.js';
-import { AssistantService } from '../assistant/assistant.service.js';
+import { AssistantError, AssistantService } from '../assistant/assistant.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import type { Lang, ProductFilters, ProductListItem, SortKey } from '../catalog/catalog.types.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -143,7 +145,19 @@ export class DealsService {
     const sentence = text.replace(/\s+/g, ' ').trim().slice(0, 500);
     if (sentence.length < 2) throw new BadRequestException('Diga o que procura.');
 
-    const ai = await this.assistant.searchQuery({ text: sentence }, viewer.ip || 'anon');
+    const ai = await this.assistant
+      .searchQuery({ text: sentence }, viewer.ip || 'anon')
+      .catch((e: unknown) => {
+        // Too many requests is the visitor's to hear about (429), not a fault.
+        // With the AI away, the same words go to the ordinary search (SEC-22).
+        if (!(e instanceof AssistantError)) throw e;
+        if (e.code === 'rate_limited') {
+          throw new HttpException({ message: e.message }, HttpStatus.TOO_MANY_REQUESTS);
+        }
+        if (e.code === 'invalid_input') throw new BadRequestException(e.message);
+        this.log.warn(`ai_top_fallback ${e.code}`);
+        return { configured: false } as Awaited<ReturnType<AssistantService['searchQuery']>>;
+      });
     const configured = ai.configured;
     const districts = configured && ai.place ? await this.catalog.districts() : [];
     const district = configured ? matchDistrict(ai.place, districts, ai.province) : null;

@@ -1,3 +1,4 @@
+import { unexpected } from '../../common/problem-details.filter.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -7,7 +8,6 @@ import {
   Headers,
   HttpCode,
   HttpException,
-  HttpStatus,
   NotFoundException,
   Param,
   Post,
@@ -81,10 +81,5 @@ function toHttp(e: unknown): HttpException {
     if (e.code === 'own_shop') return new ForbiddenException(payload);
     return new BadRequestException(payload);
   }
-  return e instanceof HttpException
-    ? e
-    : new HttpException(
-        { message: 'Não foi possível tratar a avaliação. Tente de novo.' },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+  return unexpected(e, 'Não foi possível tratar a avaliação. Tente de novo.');
 }

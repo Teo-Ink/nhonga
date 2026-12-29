@@ -1,11 +1,5 @@
-import {
-  Controller,
-  Get,
-  Headers,
-  HttpException,
-  HttpStatus,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { unexpected } from '../../common/problem-details.filter.js';
+import { Controller, Get, Headers, UnauthorizedException } from '@nestjs/common';
 import { AuthError, AuthService } from './auth.service.js';
 import { RequireSession } from '../../common/access.guard.js';
 
@@ -36,12 +30,7 @@ export class ReferralsController {
       if (e instanceof AuthError && e.code === 'unauthenticated') {
         throw new UnauthorizedException({ message: e.userMessage });
       }
-      throw e instanceof HttpException
-        ? e
-        : new HttpException(
-            { message: 'Não foi possível tratar o convite. Tente de novo.' },
-            HttpStatus.INTERNAL_SERVER_ERROR,
-          );
+      throw unexpected(e, 'Não foi possível tratar o convite. Tente de novo.');
     }
   }
 }
