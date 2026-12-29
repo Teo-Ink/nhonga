@@ -162,7 +162,7 @@ export class MozeSmsSender implements SmsSender {
     }
     const text = plainSms(message);
     let r = await this.post(phone, text, this.sender);
-    // The name "Nhonga" needs approval. Until then MozeSMS refuses it before
+    // The name (TCCS) needs approval. Until then MozeSMS refuses it before
     // charging: the code goes out under a name the account already has
     // (SMS_SENDER_FALLBACK). With no name at all MozeSMS answers 403.
     if (r === 'sender_refused') {

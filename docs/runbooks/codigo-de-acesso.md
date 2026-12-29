@@ -25,9 +25,11 @@ preciso para o lançamento.
 - O crédito é pré-pago: **sem saldo ninguém entra com o número**. Abaixo de
   200 MT toca o alarme `sms-low-balance`.
 - Só chega a números moçambicanos. Os outros entram com Google ou Facebook.
-- Enquanto o remetente «Nhonga» não for aprovado, o SMS sai com o nome
-  «ESHOP», já aprovado na conta (`SMS_SENDER_FALLBACK`). Sem nome, a MozeSMS
-  responde 403 (28 Dez 2026).
+- **Remetente: «TCCS»**, o nome da empresa para todas as plataformas (decisão do
+  dono, 29 Dez 2026). O texto começa sempre por «Nhonga:», para a pessoa saber
+  de onde vem o código. Se a MozeSMS recusar «TCCS» por falta de aprovação, o SMS
+  sai como «ESHOP» (`SMS_SENDER_FALLBACK`), para a entrada nunca parar. Nos
+  registos, `sms_sender_refused` diz que isso aconteceu.
 - Para poupar, o texto vai sem acentos e os alertas de pesquisa só usam SMS se a
   notificação da app não chegar.
 
@@ -114,7 +116,7 @@ Se o modelo tiver outro nome ou idioma, defina as variáveis de ambiente
 ## 2. SMS
 
 1. Abra conta num agregador com rotas para a Vodacom, a Movitel e a Tmcel.
-2. Peça o registo do remetente alfanumérico **Nhonga**. As operadoras pedem a
+2. Peça o registo do remetente alfanumérico **TCCS**. As operadoras pedem a
    licença da empresa e demoram cerca de duas semanas.
 3. Guarde as credenciais no Secrets Manager e escolha o adaptador:
 

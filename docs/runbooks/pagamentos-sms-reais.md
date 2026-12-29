@@ -77,7 +77,7 @@ reais. Passos em `docs/runbooks/codigo-de-acesso.md`, secção 1.
 ### 2.2 SMS
 
 1. Conta num agregador com rotas para a Vodacom, a Movitel e a Tmcel, e o
-   remetente **Nhonga** registado (cerca de duas semanas).
+   remetente **TCCS** registado (cerca de duas semanas).
 2. Guardar as credenciais:
 
 ```
@@ -95,7 +95,7 @@ não é usado (pode ficar o valor provisório).
 
 1. Em `/entrar`, pedir o código para um número de cada operadora.
 2. Confirmar que chega por WhatsApp; depois "Receber por SMS" e confirmar que
-   chega com o remetente Nhonga.
+   chega com o remetente TCCS.
 3. Entrar com cada código. Um código usado não serve segunda vez.
 
 **Atenção ao custo.** A lista de números autorizados do staging
