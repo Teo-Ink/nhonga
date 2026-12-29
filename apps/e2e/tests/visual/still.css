@@ -17,3 +17,9 @@
 * {
   caret-color: transparent !important;
 }
+/* A long page draws its lower parts only when reached (PERF-05). A picture of
+   the whole page never scrolls there, so they are drawn at once here: without
+   this the pictures show blanks, and a change in those parts goes unseen. */
+* {
+  content-visibility: visible !important;
+}

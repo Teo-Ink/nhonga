@@ -19,6 +19,7 @@
       }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
       "channel": "preview",
       "android": {
@@ -29,6 +30,7 @@
       }
     },
     "play-staging": {
+      "environment": "preview",
       "channel": "preview",
       "autoIncrement": true,
       "android": {
@@ -39,6 +41,7 @@
       }
     },
     "production": {
+      "environment": "production",
       "channel": "production",
       "autoIncrement": true,
       "env": {
@@ -49,6 +52,7 @@
       }
     },
     "store": {
+      "environment": "preview",
       "channel": "store",
       "autoIncrement": true,
       "env": {
