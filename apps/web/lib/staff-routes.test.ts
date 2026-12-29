@@ -27,6 +27,10 @@ describe('staffRoute (SEC-02)', () => {
       staffRoute('POST', ['campaigns', '3f0c9a54-6d1e-4f2b-9a77-0f6f3a1c2b11', 'end'], none),
     ).toBe('/ads/admin/3f0c9a54-6d1e-4f2b-9a77-0f6f3a1c2b11/end');
     expect(staffRoute('GET', ['promotions'], none)).toBe('/promotions/admin/active');
+    expect(staffRoute('GET', ['reviews'], none)).toBe('/vendors/admin/reviews');
+    expect(staffRoute('POST', ['reviews', 'abc-1', 'remove'], none)).toBe(
+      '/vendors/admin/reviews/abc-1/remove',
+    );
     expect(staffRoute('GET', ['verification'], none)).toBe('/profile/admin/verification');
     expect(staffRoute('GET', ['alerts'], none)).toBe('/catalog/admin/alerts');
     expect(staffRoute('POST', ['alerts', 'iphone-15', 'suspend'], none)).toBe(

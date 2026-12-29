@@ -20,10 +20,11 @@ import {
   type CreateReviewInput,
   type ReviewDto,
   type ReviewListDto,
+  type StaffReviewDto,
 } from './reviews.service.js';
 import { ReviewCreate } from '@nhonga/shared';
 import { ZodBody } from '../../common/zod-body.js';
-import { RequireSession } from '../../common/access.guard.js';
+import { AdminOnly, RequireSession } from '../../common/access.guard.js';
 
 interface CreateBody {
   rating?: unknown;
@@ -38,6 +39,25 @@ export class ReviewsController {
     private readonly reviews: ReviewsService,
     private readonly auth: AuthService,
   ) {}
+
+  /** Team: the latest reviews, to find one that has to go (SEC-23). */
+  @AdminOnly('support')
+  @Get('admin/reviews')
+  async recent(): Promise<{ items: StaffReviewDto[] }> {
+    return { items: await this.reviews.recent() };
+  }
+
+  /** Team: remove a false or abusive review. */
+  @AdminOnly('support')
+  @Post('admin/reviews/:reviewId/remove')
+  @HttpCode(200)
+  async remove(@Param('reviewId') reviewId: string): Promise<{ ok: true }> {
+    try {
+      return await this.reviews.remove(reviewId);
+    } catch (e) {
+      throw toHttp(e);
+    }
+  }
 
   @Get(':vendorId/reviews')
   list(@Param('vendorId') vendorId: string): Promise<ReviewListDto> {
@@ -78,7 +98,7 @@ function toHttp(e: unknown): HttpException {
   if (e instanceof ReviewError) {
     const payload = { error: 'Review', message: e.message, code: e.code };
     if (e.code === 'not_found') return new NotFoundException(payload);
-    if (e.code === 'own_shop') return new ForbiddenException(payload);
+    if (e.code === 'own_shop' || e.code === 'no_contact') return new ForbiddenException(payload);
     return new BadRequestException(payload);
   }
   return unexpected(e, 'Não foi possível tratar a avaliação. Tente de novo.');
