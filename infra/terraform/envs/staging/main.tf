@@ -371,9 +371,9 @@ module "api" {
     PAWAPAY_METHODS                  = "mpesa,emola"
     SMS_PROVIDER                     = var.sms_provider
     PHOTO_MODERATION                 = "rekognition"
-    SMS_SENDER_ID                    = "Nhonga"
+    SMS_SENDER_ID                    = "TCCS"
 
-    # The name MozeSMS approved for this account; used while "Nhonga" waits.
+    # Only a net: used if MozeSMS refuses TCCS, so that sign-in never stops.
     SMS_SENDER_FALLBACK = "ESHOP"
   }
   secret_arns = merge(

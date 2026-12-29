@@ -387,7 +387,7 @@ module "api" {
     SMS_MODE         = "live"
     SMS_PROVIDER     = var.sms_provider
     PHOTO_MODERATION = "rekognition"
-    SMS_SENDER_ID    = "Nhonga"
+    SMS_SENDER_ID    = "TCCS"
     PUBLIC_WEB_URL   = "https://${var.domain}"
     PUBLIC_API_URL   = "https://api.${var.domain}"
     CORS_ORIGINS     = "https://${var.domain}"
@@ -396,7 +396,7 @@ module "api" {
     MEDIA_BUCKET     = module.media.bucket
     MEDIA_CDN_URL    = "https://${module.media.cdn_domain}"
 
-    # The name MozeSMS approved for this account; used while "Nhonga" waits.
+    # Only a net: used if MozeSMS refuses TCCS, so that sign-in never stops.
     SMS_SENDER_FALLBACK = "ESHOP"
 
     # PawaPay live API (the code defaults to the sandbox) and signed
