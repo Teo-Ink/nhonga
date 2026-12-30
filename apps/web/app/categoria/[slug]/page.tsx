@@ -9,7 +9,7 @@ import {
   type CategoryAttribute,
 } from '../../../lib/api';
 import { getDictionary } from '../../../lib/i18n/index';
-import { breadcrumbLd, categorySeo, isCategorySlug, jsonLd } from '../../../lib/seo';
+import { breadcrumbLd, categorySeo, isCategorySlug, jsonLd, SHARE_IMAGE } from '../../../lib/seo';
 import { siteOrigin } from '../../../lib/site';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'website' },
+    openGraph: { title, description, url, type: 'website', images: SHARE_IMAGE },
     twitter: { card: 'summary', title, description },
   };
 }

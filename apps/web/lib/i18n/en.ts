@@ -86,6 +86,7 @@ const enBase: Dictionary = {
     link_start_selling: 'Start selling',
     link_dashboard: 'Seller dashboard',
     link_new_listing: 'Create listing',
+    link_about: 'About Nhonga',
     link_help: 'Help and support',
     link_safety: 'Safety',
     link_messages: 'Messages',

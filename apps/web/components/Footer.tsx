@@ -33,6 +33,7 @@ export function Footer({ t, locale = 'pt' }: { t: Dictionary; locale?: 'pt' | 'e
     {
       title: f.col_help,
       links: [
+        { label: f.link_about, href: '/sobre' },
         { label: f.link_help, href: '/ajuda' },
         { label: f.link_safety, href: '/seguranca' },
         { label: f.link_messages, href: '/mensagens' },
