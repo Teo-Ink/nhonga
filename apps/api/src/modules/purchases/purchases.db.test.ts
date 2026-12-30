@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { PurchaseDispute } from '@nhonga/shared';
 import { category, product, productVariant } from '../../db/schema/catalog.js';
 import { district } from '../../db/schema/identity.js';
-import { protectedPurchase } from '../../db/schema/purchases.js';
+import { protectedPurchase, purchaseLedger } from '../../db/schema/purchases.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
 import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
@@ -144,6 +144,14 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     expect(p).toMatchObject({ status: 'paid', side: 'buyer', totalCents: PRICE });
     expect(p.commissionCents).toBeNull(); // the seller's business, not the buyer's
     expect(await stock()).toBe(0);
+    // AUD-81: the whole amount is held, and the ledger alone says so.
+    const lines = () =>
+      db
+        .select({ kind: purchaseLedger.kind, cents: purchaseLedger.amountCents })
+        .from(purchaseLedger)
+        .where(eq(purchaseLedger.purchaseId, p.id));
+    const heldBefore = await shop.heldForVendor(vendorId);
+    expect(await lines()).toEqual([{ kind: 'held', cents: PRICE }]);
 
     const s = await shop.get(seller, p.id);
     expect(s.deliveryCode).toBeNull(); // only the buyer has it
@@ -160,6 +168,31 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
       commissionCents: 15_000,
       receiverPhone: null,
     });
+    // Paid out: the lines sum to zero and nothing of this sale is held any more.
+    expect((await lines()).sort((a, b) => a.kind.localeCompare(b.kind))).toEqual([
+      { kind: 'commission', cents: -15_000 },
+      { kind: 'held', cents: PRICE },
+      { kind: 'payout', cents: -135_000 },
+      { kind: 'refund', cents: 0 },
+    ]);
+    expect(await shop.heldForVendor(vendorId)).toBe(heldBefore - PRICE);
+    // The same money cannot leave twice, and the past cannot be rewritten.
+    await expect(
+      db.insert(purchaseLedger).values({
+        purchaseId: p.id,
+        vendorId,
+        kind: 'payout',
+        amountCents: -135_000,
+        simulated: true,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      db.update(purchaseLedger).set({ amountCents: -1 }).where(eq(purchaseLedger.purchaseId, p.id)),
+    ).rejects.toThrow();
+    await expect(
+      db.delete(purchaseLedger).where(eq(purchaseLedger.purchaseId, p.id)),
+    ).rejects.toThrow();
+    expect(await lines()).toHaveLength(4);
     expect(told.map((t) => `${t.to}: ${t.title}`)).toEqual([
       'seller: Venda paga: pode enviar',
       'buyer: A sua compra foi enviada',
@@ -456,6 +489,19 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
       checkDaysOther: 5,
       simulated: true,
     });
+  });
+
+  it('after every case above, each purchase and its ledger agree (AUD-81)', async () => {
+    expect(await shop.ledgerProblems()).toEqual([]);
+    // And a purchase whose money was never written down is found.
+    const p = await paid();
+    await db.execute(sql`alter table purchase_ledger disable trigger purchase_ledger_no_change`);
+    await db.delete(purchaseLedger).where(eq(purchaseLedger.purchaseId, p.id));
+    await db.execute(sql`alter table purchase_ledger enable trigger purchase_ledger_no_change`);
+    expect(await shop.ledgerProblems()).toEqual([
+      { reference: p.reference, expected: PRICE, ledger: 0 },
+    ]);
+    await db.delete(protectedPurchase).where(eq(protectedPurchase.id, p.id));
   });
 
   it('does not exist while it is off', async () => {

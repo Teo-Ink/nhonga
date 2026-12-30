@@ -165,6 +165,18 @@ export const SHARED_RULES: readonly SharedRule[] = [
     by: 'client',
   },
   {
+    // AUD-82: the web limits codes per address in its own memory, but the API
+    // has a public address too. Counted here, the limit holds for every way
+    // in and every task. Generous: mobile networks share addresses (CGNAT),
+    // and each number has its own, tighter limits (otp-limits.ts).
+    name: 'otp-request',
+    method: 'POST',
+    pattern: /^\/auth\/otp\/request\/?$/,
+    limit: 30,
+    windowSeconds: 3600,
+    by: 'ip',
+  },
+  {
     name: 'otp-verify',
     method: 'POST',
     pattern: /^\/auth\/otp\/verify\/?$/,

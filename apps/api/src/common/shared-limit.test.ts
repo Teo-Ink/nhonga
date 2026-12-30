@@ -132,3 +132,13 @@ describe('limitScale', () => {
     expect(matchRule('PATCH', '/catalog/products/abc')?.limit).toBe(60);
   });
 });
+
+describe('sign-in codes (AUD-82)', () => {
+  it('are limited per address at the API too, however the request arrives', () => {
+    const rule = matchRule('POST', '/auth/otp/request');
+    expect(rule).toMatchObject({ name: 'otp-request', by: 'ip', limit: 30, windowSeconds: 3600 });
+    expect(
+      clientKey({ headers: { authorization: 'Bearer abc' }, ip: '41.220.1.2' }, rule!.by),
+    ).toBe('ip:41.220.1.2');
+  });
+});
