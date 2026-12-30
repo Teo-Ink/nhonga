@@ -5,7 +5,13 @@ import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
 import { freshPhone, signIn } from '../../test/session.js';
 import { AuthService } from '../auth/auth.service.js';
-import { type StaffActor, StaffService, auditDetail } from './staff.service.js';
+import {
+  type StaffActor,
+  StaffService,
+  auditDetail,
+  secondFactorRequired,
+} from './staff.service.js';
+import { codeFor, stepAt } from './totp.js';
 
 describe('auditDetail', () => {
   it('keeps what was asked and drops anything that looks like a secret', () => {
@@ -144,5 +150,80 @@ describe.skipIf(!hasTestDb)('StaffService (Postgres)', () => {
     const older = await staff.listAudit(200, rows[1]!.at);
     expect(older.some((r) => r.requestId === mark)).toBe(false);
     await db.delete(staffAuditLog).where(eq(staffAuditLog.requestId, mark));
+  });
+
+  // SEC-29
+  it('second factor: nothing is asked until it is confirmed, then every new session shows the code', async () => {
+    const rui = await person();
+    await staff.grant(token, rui.phone, 'support');
+    const session = 'hash-of-session-1';
+    expect(await staff.secondFactor(rui.userId, session)).toBe('off');
+    expect(await staff.secondFactorGate(rui.userId, session)).toBe('pass');
+    expect(await staff.secondFactorGate(rui.userId, session)).toBe('pass');
+
+    const { secret, uri } = await staff.startSecondFactor(rui.userId, '+258840000001');
+    expect(uri).toContain(`secret=${secret}`);
+    expect(await staff.secondFactor(rui.userId, session)).toBe('pending');
+    expect(await staff.secondFactorGate(rui.userId, session)).toBe('pass');
+    // Starting again before confirming gives a new secret.
+    const again = await staff.startSecondFactor(rui.userId, '+258840000001');
+    expect(again.secret).not.toBe(secret);
+
+    const t0 = new Date('2027-01-10T10:00:00Z');
+    const code = (at: Date): string => codeFor(again.secret, stepAt(at.getTime()));
+    await expect(staff.checkSecondFactor(rui.userId, session, '000000', t0)).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'second_factor_wrong' },
+    });
+    expect(await staff.checkSecondFactor(rui.userId, session, code(t0), t0)).toBe('ok');
+    expect(await staff.secondFactor(rui.userId, session)).toBe('ok');
+    expect((await staff.list()).find((m) => m.userId === rui.userId)?.secondFactor).toBe(true);
+    // Confirmed: it cannot be started over, and another session is not trusted.
+    await expect(staff.startSecondFactor(rui.userId, 'x')).rejects.toMatchObject({ status: 409 });
+    expect(await staff.secondFactorGate(rui.userId, 'hash-of-session-2')).toBe(
+      'second_factor_required',
+    );
+    expect(await staff.secondFactorGate(rui.userId, null)).toBe('second_factor_required');
+    // The same code does not work twice.
+    await expect(
+      staff.checkSecondFactor(rui.userId, 'hash-of-session-2', code(t0), t0),
+    ).rejects.toMatchObject({ status: 403 });
+    const t1 = new Date(t0.getTime() + 60_000);
+    expect(await staff.checkSecondFactor(rui.userId, 'hash-of-session-2', code(t1), t1)).toBe('ok');
+  });
+
+  it('second factor: five wrong codes lock it; an admin can take it off, but not their own', async () => {
+    const eva = await person();
+    await staff.grant(token, eva.phone, 'finance');
+    const { secret } = await staff.startSecondFactor(eva.userId, 'eva');
+    const t0 = new Date('2027-01-11T10:00:00Z');
+    await staff.checkSecondFactor(eva.userId, 's', codeFor(secret, stepAt(t0.getTime())), t0);
+    const later = new Date(t0.getTime() + 120_000);
+    for (let i = 0; i < 5; i++) {
+      await expect(
+        staff.checkSecondFactor(eva.userId, 's2', '000000', later),
+      ).rejects.toMatchObject({ status: 403 });
+    }
+    // Locked: even the right code waits.
+    await expect(
+      staff.checkSecondFactor(eva.userId, 's2', codeFor(secret, stepAt(later.getTime())), later),
+    ).rejects.toMatchObject({ status: 429, response: { code: 'second_factor_locked' } });
+    const after = new Date(later.getTime() + 16 * 60_000);
+    expect(
+      await staff.checkSecondFactor(
+        eva.userId,
+        's2',
+        codeFor(secret, stepAt(after.getTime())),
+        after,
+      ),
+    ).toBe('ok');
+
+    await expect(
+      staff.resetSecondFactor({ kind: 'staff', userId: eva.userId, role: 'admin' }, eva.userId),
+    ).rejects.toMatchObject({ status: 422 });
+    await staff.resetSecondFactor(token, eva.userId);
+    expect(await staff.secondFactor(eva.userId, 's2')).toBe('off');
+    expect(secondFactorRequired({ STAFF_2FA: 'required' })).toBe(true);
+    expect(secondFactorRequired({})).toBe(false);
   });
 });

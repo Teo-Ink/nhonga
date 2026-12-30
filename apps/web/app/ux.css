@@ -2313,3 +2313,23 @@ body:has(.onb) main.container {
     margin: 0;
   }
 }
+
+/* SEC-29: setting up the staff second factor. */
+.staff__qr {
+  display: block;
+  width: min(220px, 70vw);
+  height: auto;
+  margin-block: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.staff__code {
+  max-width: 12ch;
+  font-size: 1.25rem;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+.staff__secret {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}

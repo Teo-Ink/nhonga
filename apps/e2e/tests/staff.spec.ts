@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { E2E_ADMIN_TOKEN } from '../playwright.config';
@@ -330,4 +331,77 @@ test('an admin suspends a shop and puts it back', async ({ page, request, browse
   await page.getByLabel('Endereço da loja').fill(slug);
   await page.getByRole('button', { name: 'Repor loja' }).click();
   await expect(page.getByText(`A loja ${slug} foi reposta`)).toBeVisible();
+});
+
+// SEC-29. The six digits an authenticator app would show (RFC 6238).
+function totp(secret: string, at = Date.now()): string {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const ch of secret) bits += A.indexOf(ch).toString(2).padStart(5, '0');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const mac = createHmac('sha1', key).update(counter).digest();
+  const o = mac[mac.length - 1]! & 15;
+  return String((mac.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+test('a staff member turns on the second factor, and a new session must show the code', async ({
+  page,
+  request,
+  browser,
+}) => {
+  // A colleague of their own, so the shared admin of the other tests is untouched.
+  await signIn(page, ADMIN_PHONE);
+  await request.post(`${API}/staff`, {
+    headers: { 'x-admin-token': E2E_ADMIN_TOKEN },
+    data: { phone: ADMIN_PHONE, role: 'admin' },
+  });
+  const colleague = freshPhone();
+  const first = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'pt-MZ' });
+  const theirs = await first.newPage();
+  await signIn(theirs, colleague);
+  const granted = await page.request.post('/api/staff/members', {
+    data: { phone: colleague, role: 'support' },
+  });
+  expect(granted.ok(), await granted.text()).toBe(true);
+
+  // Not set up yet: the console works and offers it.
+  await theirs.goto('/equipa');
+  await expect(theirs.getByRole('tablist', { name: 'Áreas da consola' })).toBeVisible();
+  await theirs.getByRole('button', { name: 'Ligar verificação em dois passos' }).click();
+  await expect(theirs.getByRole('img', { name: /Código QR/ })).toBeVisible();
+  const secret = (await theirs.locator('.staff__secret').innerText()).replace(/\s/g, '');
+  expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+  await theirs.getByLabel('Código da aplicação').fill('000000');
+  await theirs.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(theirs.getByRole('alert').filter({ hasText: 'Código errado.' })).toBeVisible();
+  await theirs.getByLabel('Código da aplicação').fill(totp(secret));
+  await theirs.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(theirs.getByText('Verificação em dois passos: ligada.')).toBeVisible();
+  await first.close();
+
+  // A new sign-in on the same number: the phone code alone no longer opens it.
+  const second = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'pt-MZ' });
+  const again = await second.newPage();
+  await signIn(again, colleague);
+  const closed = await again.request.get('/api/staff/complaints');
+  expect(closed.status()).toBe(403);
+  await again.goto('/equipa');
+  await expect(again.getByRole('heading', { name: 'Verificação em dois passos' })).toBeVisible();
+  await expect(again.getByRole('tablist')).toHaveCount(0);
+  // A code is good once, so this one comes from the next 30 seconds.
+  await again.getByLabel('Código').fill(totp(secret, Date.now() + 30_000));
+  await again.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(again.getByRole('tablist', { name: 'Áreas da consola' })).toBeVisible();
+  expect((await again.request.get('/api/staff/complaints')).status()).toBe(200);
+  await second.close();
+
+  // The admin sees who has it, and can take it off after a lost phone.
+  await page.goto('/equipa');
+  await page.getByRole('tab', { name: 'Equipa' }).click();
+  const row = page.locator('.staff__item', { hasText: `+258${colleague}` });
+  await expect(row.getByText('Dois passos: ligada')).toBeVisible();
+  await row.getByRole('button', { name: /Repor dois passos/ }).click();
+  await expect(row.getByText('Dois passos: por ligar')).toBeVisible();
 });

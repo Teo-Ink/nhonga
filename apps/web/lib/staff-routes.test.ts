@@ -9,6 +9,14 @@ describe('staffRoute (SEC-02)', () => {
     expect(staffRoute('GET', ['members'], none)).toBe('/staff');
     expect(staffRoute('POST', ['members'], none)).toBe('/staff');
     expect(staffRoute('DELETE', ['members', 'abc-123'], none)).toBe('/staff/abc-123');
+    // SEC-29: one's own authenticator app, and an admin taking a colleague's off.
+    expect(staffRoute('POST', ['second-factor', 'start'], none)).toBe('/staff/second-factor/start');
+    expect(staffRoute('POST', ['second-factor', 'check'], none)).toBe('/staff/second-factor/check');
+    expect(staffRoute('POST', ['second-factor', 'reset'], none)).toBeNull();
+    expect(staffRoute('GET', ['second-factor', 'start'], none)).toBeNull();
+    expect(staffRoute('DELETE', ['members', 'abc-123', 'second-factor'], none)).toBe(
+      '/staff/abc-123/second-factor',
+    );
     expect(staffRoute('GET', ['complaints'], new URLSearchParams('status=open&x=1'))).toBe(
       '/complaints/admin?status=open',
     );

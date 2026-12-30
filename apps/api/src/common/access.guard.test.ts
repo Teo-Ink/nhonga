@@ -83,9 +83,14 @@ const auth = {
   },
 } as unknown as AuthService;
 
-function makeGuard(hasAdmin = true): { guard: AccessGuard; audited: AuditEntry[] } {
+type Gate = 'pass' | 'second_factor_required' | 'second_factor_setup';
+function makeGuard(
+  hasAdmin = true,
+  gate: Gate = 'pass',
+): { guard: AccessGuard; audited: AuditEntry[] } {
   const audited: AuditEntry[] = [];
   const staff = {
+    secondFactorGate: async () => gate,
     roleOf: async (userId: string) => ROLES[userId] ?? null,
     hasActiveAdmin: async () => hasAdmin,
     audit: async (e: AuditEntry) => void audited.push(e),
@@ -118,6 +123,22 @@ describe('AccessGuard (API-01, API-02)', () => {
 describe('AccessGuard: ops routes belong to staff (SEC-02)', () => {
   const r = new Routes();
   const as = (session: string): Record<string, string> => ({ authorization: `Bearer ${session}` });
+
+  it('staff who have not shown their second factor are told so, and act as nobody (SEC-29)', async () => {
+    for (const gate of ['second_factor_required', 'second_factor_setup'] as const) {
+      const { guard, audited } = makeGuard(true, gate);
+      await expect(guard.canActivate(ctx(r.ops, as('boss')))).rejects.toMatchObject({
+        status: 403,
+        response: { code: gate },
+      });
+      // Where an owner may also call, they are an ordinary signed-in person.
+      await expect(guard.canActivate(ctx(r.either, as('helper')))).resolves.toBe(true);
+      expect(audited).toHaveLength(0);
+    }
+    // Someone who is not staff still sees nothing there at all.
+    const { guard } = makeGuard(true, 'second_factor_required');
+    await expect(guard.canActivate(ctx(r.ops, as('good')))).rejects.toMatchObject({ status: 404 });
+  });
 
   it('an ops route looks absent (404) to anyone who is not staff', async () => {
     const { guard, audited } = makeGuard();
@@ -242,7 +263,10 @@ describe('every controller route declares its access rule', () => {
         const key = `${name}:${method ?? '?'}`;
         if (OPTIONAL.has(key)) continue;
         const marked = (d: string): boolean => above.includes(d) || body.includes(d);
-        const ops = route.includes('admin') || (name === 'staff' && method !== 'me');
+        // A staff member's own role and second factor: asked before the ops
+        // routes open, so they need a session and check the role themselves.
+        const own = ['me', 'startSecondFactor', 'checkSecondFactor'].includes(method ?? '');
+        const ops = route.includes('admin') || (name === 'staff' && !own);
         if (ops) {
           if (!marked('@AdminOnly(')) missing.push(key);
         } else if (body.includes("'authorization'") || body.includes('staffActor(')) {

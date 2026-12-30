@@ -1,17 +1,40 @@
 import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
+  ForbiddenException,
+  HttpException,
   Inject,
   Injectable,
   Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, count, desc, eq, isNull, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, lt } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
 import { appUser } from '../../db/schema/identity.js';
-import { staffAuditLog, staffMember } from '../../db/schema/staff.js';
+import {
+  staffAuditLog,
+  staffMember,
+  staffSecondFactor,
+  staffSessionCheck,
+} from '../../db/schema/staff.js';
+import { matchStep, newSecret, otpauthUri } from './totp.js';
+
+/** SEC-29. `off`: none set up. `pending`: started, not confirmed. `needed`:
+ *  this session has not shown the code. `ok`: it has. */
+export type SecondFactorState = 'off' | 'pending' | 'needed' | 'ok';
+/** A session that showed the code is trusted this long. */
+export const SECOND_FACTOR_HOURS = 12;
+const WRONG_CODES = 5;
+const LOCK_MINUTES = 15;
+
+/** `STAFF_2FA=required`: staff without an authenticator app cannot use ops routes. */
+export function secondFactorRequired(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env['STAFF_2FA'] === 'required';
+}
 
 export const STAFF_ROLES = ['admin', 'support', 'finance'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
@@ -29,6 +52,7 @@ export interface StaffView {
   role: StaffRole;
   createdAt: string;
   disabledAt: string | null;
+  secondFactor?: boolean;
 }
 
 export interface AuditEntry {
@@ -109,6 +133,148 @@ export class StaffService {
     return (row?.role as StaffRole | undefined) ?? null;
   }
 
+  // ── Second factor (SEC-29) ──────────────────────────────────────
+
+  async secondFactor(userId: string, tokenHash: string | null): Promise<SecondFactorState> {
+    const [f] = await this.db
+      .select({ confirmedAt: staffSecondFactor.confirmedAt })
+      .from(staffSecondFactor)
+      .where(eq(staffSecondFactor.userId, userId))
+      .limit(1);
+    if (!f) return 'off';
+    if (f.confirmedAt === null) return 'pending';
+    if (!tokenHash) return 'needed';
+    const [ok] = await this.db
+      .select({ h: staffSessionCheck.tokenHash })
+      .from(staffSessionCheck)
+      .where(
+        and(
+          eq(staffSessionCheck.tokenHash, tokenHash),
+          eq(staffSessionCheck.userId, userId),
+          gt(staffSessionCheck.verifiedUntil, new Date()),
+        ),
+      )
+      .limit(1);
+    return ok ? 'ok' : 'needed';
+  }
+
+  /** Whether this session may use ops routes, and if not, why. */
+  async secondFactorGate(
+    userId: string,
+    tokenHash: string | null,
+  ): Promise<'pass' | 'second_factor_required' | 'second_factor_setup'> {
+    const state = await this.secondFactor(userId, tokenHash);
+    if (state === 'ok') return 'pass';
+    if (state === 'needed') return 'second_factor_required';
+    return secondFactorRequired() ? 'second_factor_setup' : 'pass';
+  }
+
+  /**
+   * Starts (or restarts) the set-up: a new secret, shown once. Nothing is
+   * enforced until a code from the app confirms it.
+   */
+  async startSecondFactor(
+    userId: string,
+    account: string,
+  ): Promise<{ secret: string; uri: string }> {
+    const secret = newSecret();
+    const [row] = await this.db
+      .insert(staffSecondFactor)
+      .values({ userId, secret })
+      .onConflictDoUpdate({
+        target: staffSecondFactor.userId,
+        set: { secret, createdAt: new Date(), failed: 0, lockedUntil: null, lastStep: 0 },
+        setWhere: isNull(staffSecondFactor.confirmedAt),
+      })
+      .returning({ userId: staffSecondFactor.userId });
+    if (!row)
+      throw new ConflictException({ message: 'A verificação em dois passos já está ligada.' });
+    return { secret, uri: otpauthUri(secret, account) };
+  }
+
+  /**
+   * A code from the app: confirms the set-up the first time, and from then on
+   * opens this session for the ops routes. Five wrong codes lock it for 15 minutes.
+   */
+  async checkSecondFactor(
+    userId: string,
+    tokenHash: string,
+    code: string,
+    now = new Date(),
+  ): Promise<SecondFactorState> {
+    const [f] = await this.db
+      .select()
+      .from(staffSecondFactor)
+      .where(eq(staffSecondFactor.userId, userId))
+      .limit(1);
+    if (!f)
+      throw new ConflictException({ message: 'Ligue primeiro a verificação em dois passos.' });
+    if (f.lockedUntil && f.lockedUntil > now) {
+      throw new HttpException(
+        {
+          code: 'second_factor_locked',
+          message: 'Demasiados códigos errados. Tente daqui a 15 minutos.',
+        },
+        429,
+      );
+    }
+    const step = matchStep(f.secret, code, now.getTime());
+    // A code is good once: the step must be newer than the last one accepted.
+    const [used] =
+      step === null
+        ? []
+        : await this.db
+            .update(staffSecondFactor)
+            .set({
+              lastStep: step,
+              failed: 0,
+              lockedUntil: null,
+              confirmedAt: f.confirmedAt ?? now,
+            })
+            .where(and(eq(staffSecondFactor.userId, userId), lt(staffSecondFactor.lastStep, step)))
+            .returning({ userId: staffSecondFactor.userId });
+    if (used && f.confirmedAt === null) this.log.warn(`second_factor_enabled user=${userId}`);
+    if (!used) {
+      const failed = f.failed + 1;
+      await this.db
+        .update(staffSecondFactor)
+        .set(
+          failed >= WRONG_CODES
+            ? { failed: 0, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60_000) }
+            : { failed },
+        )
+        .where(eq(staffSecondFactor.userId, userId));
+      if (failed >= WRONG_CODES) this.log.warn(`second_factor_locked user=${userId}`);
+      throw new ForbiddenException({ code: 'second_factor_wrong', message: 'Código errado.' });
+    }
+    const verifiedUntil = new Date(now.getTime() + SECOND_FACTOR_HOURS * 3_600_000);
+    await this.db
+      .insert(staffSessionCheck)
+      .values({ tokenHash, userId, verifiedUntil })
+      .onConflictDoUpdate({ target: staffSessionCheck.tokenHash, set: { userId, verifiedUntil } });
+    // Old rows go as new ones come.
+    await this.db.delete(staffSessionCheck).where(lt(staffSessionCheck.verifiedUntil, now));
+    return 'ok';
+  }
+
+  /**
+   * An admin takes someone's authenticator off (lost phone). Not one's own:
+   * that would let a stolen session remove the very check that stops it.
+   */
+  async resetSecondFactor(actor: StaffActor, userId: string): Promise<void> {
+    if (actor.kind === 'staff' && actor.userId === userId) {
+      throw new UnprocessableEntityException({
+        message: 'Não pode repor a sua própria verificação. Peça a outro administrador.',
+      });
+    }
+    const gone = await this.db
+      .delete(staffSecondFactor)
+      .where(eq(staffSecondFactor.userId, userId))
+      .returning({ userId: staffSecondFactor.userId });
+    if (gone.length === 0) throw new NotFoundException({ message: 'Não encontrado.' });
+    await this.db.delete(staffSessionCheck).where(eq(staffSessionCheck.userId, userId));
+  }
+
   /**
    * Whether at least one admin exists. The shared token is only a way in
    * while this is false: creating the first admin retires it.
@@ -130,9 +296,11 @@ export class StaffService {
         role: staffMember.role,
         createdAt: staffMember.createdAt,
         disabledAt: staffMember.disabledAt,
+        secondFactorAt: staffSecondFactor.confirmedAt,
       })
       .from(staffMember)
       .innerJoin(appUser, eq(appUser.id, staffMember.userId))
+      .leftJoin(staffSecondFactor, eq(staffSecondFactor.userId, staffMember.userId))
       .orderBy(staffMember.createdAt);
     return rows.map((r) => ({
       userId: r.userId,
@@ -141,6 +309,7 @@ export class StaffService {
       role: r.role as StaffRole,
       createdAt: r.createdAt.toISOString(),
       disabledAt: r.disabledAt?.toISOString() ?? null,
+      secondFactor: r.secondFactorAt !== null,
     }));
   }
 
