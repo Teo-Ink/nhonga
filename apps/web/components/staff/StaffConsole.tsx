@@ -1,5 +1,6 @@
 'use client';
 import { Disputes } from './Disputes';
+import { SecondFactorPrompt, SecondFactorSetup } from './SecondFactor';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 // Staff console (SEC-02): complaints, payments, advertising campaigns, paid
@@ -83,6 +84,7 @@ interface Member {
   role: Role;
   createdAt: string;
   disabledAt: string | null;
+  secondFactor?: boolean;
 }
 interface AuditRow {
   id: string;
@@ -185,21 +187,38 @@ async function call<T>(
   }
 }
 
+type SecondFactor = 'off' | 'pending' | 'needed' | 'ok';
+
 export function StaffConsole() {
   const [gate, setGate] = useState<Gate>('loading');
   const [tab, setTab] = useState<Tab>('moderation');
+  // SEC-29: the authenticator app, for this session.
+  const [second, setSecond] = useState<{ state: SecondFactor; required: boolean }>({
+    state: 'ok',
+    required: false,
+  });
 
-  useEffect(() => {
-    void (async () => {
-      const me = await call<{ role: Role }>('me');
-      if (me.ok) {
-        setGate(me.data.role);
-        setTab(TABS.find((t) => t.roles.includes(me.data.role))!.id);
-      } else if (me.status === 401) setGate('signin');
-      else if (me.status === 404) setGate('absent');
-      else setGate('failed');
-    })();
+  const load = useCallback(async () => {
+    const me = await call<{
+      role: Role;
+      secondFactor?: SecondFactor;
+      secondFactorRequired?: boolean;
+    }>('me');
+    if (me.ok) {
+      setSecond({
+        state: me.data.secondFactor ?? 'ok',
+        required: me.data.secondFactorRequired ?? false,
+      });
+      setGate(me.data.role);
+      setTab((now) => {
+        const mine = TABS.filter((t) => t.roles.includes(me.data.role));
+        return mine.some((t) => t.id === now) ? now : mine[0]!.id;
+      });
+    } else if (me.status === 401) setGate('signin');
+    else if (me.status === 404) setGate('absent');
+    else setGate('failed');
   }, []);
+  useEffect(() => void load(), [load]);
 
   if (gate === 'loading') {
     return (
@@ -244,12 +263,30 @@ export function StaffConsole() {
 
   const role = gate;
   const tabs = TABS.filter((t) => t.roles.includes(role));
+  const mustSetUp = second.required && (second.state === 'off' || second.state === 'pending');
+  if (second.state === 'needed' || mustSetUp) {
+    // Nothing of the console is shown, or asked of the API, before the code.
+    return (
+      <section className="profile staff">
+        <h1 className="section__title">Equipa</h1>
+        {second.state === 'needed' ? (
+          <SecondFactorPrompt onDone={() => void load()} />
+        ) : (
+          <SecondFactorSetup forced onDone={() => void load()} />
+        )}
+      </section>
+    );
+  }
   return (
     <section className="profile staff">
       <h1 className="section__title">Equipa</h1>
       <p className="profile__hint">
         Sessão de equipa: {ROLE_LABEL[role]}. O que fizer aqui fica registado com o seu nome.
+        {second.state === 'ok' ? ' Verificação em dois passos: ligada.' : ''}
       </p>
+      {second.state !== 'ok' ? (
+        <SecondFactorSetup forced={false} onDone={() => void load()} />
+      ) : null}
       <div className="staff__tabs" role="tablist" aria-label="Áreas da consola">
         {tabs.map((t) => (
           <button
@@ -1786,6 +1823,19 @@ function Members() {
     } else setNote({ ok: false, text: res.message });
   }
 
+  async function resetSecond(m: Member) {
+    setBusy(true);
+    const res = await call(`members/${m.userId}/second-factor`, { method: 'DELETE' });
+    setBusy(false);
+    if (res.ok) {
+      setNote({
+        ok: true,
+        text: `Verificação em dois passos reposta para ${m.name ?? m.phone ?? 'esta pessoa'}. Terá de a ligar de novo.`,
+      });
+      await load();
+    } else setNote({ ok: false, text: res.message });
+  }
+
   async function remove(m: Member) {
     setBusy(true);
     const res = await call(`members/${m.userId}`, { method: 'DELETE' });
@@ -1843,6 +1893,9 @@ function Members() {
             <strong>{m.name ?? 'Sem nome'}</strong>
             <span>{m.phone ?? ''}</span>
             <span>{m.disabledAt ? 'Sem acesso' : ROLE_LABEL[m.role]}</span>
+            {m.disabledAt ? null : (
+              <span>{m.secondFactor ? 'Dois passos: ligada' : 'Dois passos: por ligar'}</span>
+            )}
           </header>
           {m.disabledAt ? (
             <p className="profile__hint">Acesso retirado em {when(m.disabledAt)}.</p>
@@ -1856,6 +1909,16 @@ function Members() {
               >
                 Retirar acesso
               </button>
+              {m.secondFactor ? (
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  disabled={busy}
+                  onClick={() => void resetSecond(m)}
+                >
+                  Repor dois passos (telemóvel perdido)
+                </button>
+              ) : null}
             </div>
           )}
         </div>

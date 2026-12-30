@@ -38,6 +38,10 @@ export function staffRoute(
   }
   if (method === 'POST') {
     if (n === 1 && a === 'members') return '/staff';
+    // SEC-29: the caller's own authenticator app.
+    if (n === 2 && a === 'second-factor' && (b === 'start' || b === 'check')) {
+      return `/staff/second-factor/${b}`;
+    }
     if (n === 1 && a === 'campaigns') return '/ads/admin';
     if (n === 2 && a === 'diagnostics' && b === 'error-test') return '/health/admin/error-test';
     if (n === 3 && a === 'complaints' && c === 'resolve') return `/complaints/admin/${b}/resolve`;
@@ -64,5 +68,8 @@ export function staffRoute(
     }
   }
   if (method === 'DELETE' && n === 2 && a === 'members') return `/staff/${b}`;
+  if (method === 'DELETE' && n === 3 && a === 'members' && c === 'second-factor') {
+    return `/staff/${b}/second-factor`;
+  }
   return null;
 }

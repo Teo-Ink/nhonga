@@ -252,6 +252,8 @@ export const StaffMemberOut = z.object({
   role: staffRole,
   createdAt: iso,
   disabledAt: iso.nullable(),
+  /** Whether they have an authenticator app confirmed (SEC-29). */
+  secondFactor: z.boolean().optional(),
 });
 export const StaffListOut = z.object({ items: z.array(StaffMemberOut) });
 export const VerificationRequestOut = z.object({
@@ -296,7 +298,17 @@ export const FounderStatusOut = z.object({
 });
 export const VerificationListOut = z.object({ items: z.array(VerificationRequestOut) });
 export const ShopStatusOut = z.object({ slug: z.string(), status: z.string() });
-export const StaffMeOut = z.object({ role: staffRole });
+const secondFactor = z.enum(['off', 'pending', 'needed', 'ok']);
+export const StaffMeOut = z.object({
+  role: staffRole,
+  /** SEC-29: the authenticator app, for this session. */
+  secondFactor,
+  /** Whether staff without one are kept out of the ops routes. */
+  secondFactorRequired: z.boolean(),
+});
+/** Shown once, while setting up. */
+export const StaffSecondFactorStartOut = z.object({ secret: z.string(), uri: z.string() });
+export const StaffSecondFactorOut = z.object({ secondFactor });
 export const StaffAuditOut = z.object({
   items: z.array(
     z.object({
@@ -348,6 +360,8 @@ export const API_RESPONSES = {
   StaffMemberOut,
   StaffListOut,
   StaffMeOut,
+  StaffSecondFactorStartOut,
+  StaffSecondFactorOut,
   StaffAuditOut,
   IdOut,
   ListingCreatedOut,

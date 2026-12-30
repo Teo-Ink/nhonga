@@ -110,3 +110,28 @@ Se o único administrador perder o número e não houver outro:
   terminar.
 - Verificar todos os alertas de uma vez (`POST /saved-searches/run` sem
   `id`): a tarefa agendada faz isto; à mão, só pela API.
+
+## Verificação em dois passos (SEC-29)
+
+Quem é da equipa entra com o código por SMS, como toda a gente. Para a consola,
+pode (e deve) juntar um segundo passo: um código de uma aplicação de
+autenticação (Google Authenticator, Microsoft Authenticator, Authy).
+
+- **Ligar:** em `/equipa`, no cartão «Proteja a sua conta de equipa». Lê-se o
+  código QR com a aplicação e confirma-se com um código de 6 algarismos.
+- **Depois de ligada:** cada sessão nova pede o código antes de mostrar a
+  consola. Vale 12 horas nessa sessão. Sem o código, as rotas de operação
+  respondem 403 e a pessoa é tratada como um utilizador comum.
+- **Códigos errados:** ao quinto, fica bloqueada 15 minutos.
+- **Telemóvel perdido:** outro administrador abre o separador «Equipa» e usa
+  «Repor dois passos». Ninguém repõe a sua própria.
+- **Só há um administrador e perdeu o telemóvel:** apaga-se a linha dele na
+  tabela `staff_second_factor`, na base de dados, com as mesmas cautelas de
+  qualquer mudança manual em produção (ver `migracoes.md`). Por isso convém
+  haver dois administradores com dois passos ligados.
+- **Tornar obrigatória para toda a equipa:** variável `STAFF_2FA=required` na
+  API. Quem ainda não ligou é levado a ligar antes de ver a consola. Só ligar
+  esta variável depois de todos os administradores terem a sua a funcionar.
+
+A chave de cada pessoa fica na tabela `staff_second_factor` e nenhuma rota a
+devolve depois da configuração. A base de dados está cifrada em repouso.

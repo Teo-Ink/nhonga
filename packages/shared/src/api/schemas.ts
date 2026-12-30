@@ -241,6 +241,13 @@ export const StaffGrant = z.object({
   phone: required(20),
   role: z.enum(['admin', 'support', 'finance']),
 });
+/** The six digits from the authenticator app (SEC-29). */
+export const StaffSecondFactorCode = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{3}\s?\d{3}$/, 'o código tem 6 algarismos'),
+});
 /** Staff decision on a seller's verification request (GROW-02). A decline
  *  carries the reason the seller will read. */
 export const VerificationDecision = z
@@ -451,6 +458,7 @@ export const API_BODIES = {
   CheckoutRefund,
   CheckoutRefundConfirm,
   StaffGrant,
+  StaffSecondFactorCode,
   WalletBoost,
   WalletPro,
   WalletTopup,

@@ -7,7 +7,17 @@
  */
 
 import { sql } from 'drizzle-orm';
-import { check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { appUser } from './identity.js';
 
 const now = sql`now()`;
@@ -51,4 +61,30 @@ export const staffAuditLog = pgTable(
     index('staff_audit_log_actor_idx').on(table.actorUserId, table.at.desc()),
     check('staff_audit_log_actor_kind_check', sql`${table.actorKind} in ('staff','token')`),
   ],
+);
+
+/** SEC-29: a staff member's authenticator app. No route returns `secret`. */
+export const staffSecondFactor = pgTable('staff_second_factor', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => staffMember.userId, { onDelete: 'cascade' }),
+  secret: text('secret').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(now),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  lastStep: bigint('last_step', { mode: 'number' }).notNull().default(0),
+  failed: integer('failed').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
+});
+
+/** Sessions that showed the code, and until when. */
+export const staffSessionCheck = pgTable(
+  'staff_session_check',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => staffMember.userId, { onDelete: 'cascade' }),
+    verifiedUntil: timestamp('verified_until', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('staff_session_check_user_idx').on(table.userId)],
 );

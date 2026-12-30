@@ -1,6 +1,7 @@
 import {
   type CanActivate,
   type ExecutionContext,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -9,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
+import { hashSessionToken } from '../modules/auth/auth-crypto.js';
 import { AuthService } from '../modules/auth/auth.service.js';
 import { type StaffActor, type StaffRole, StaffService } from '../modules/staff/staff.service.js';
 import { ADMIN_HEADER, isAdminToken } from './admin.js';
@@ -81,7 +83,7 @@ export class AccessGuard implements CanActivate {
 
     const staffOnly = this.reflector.get<StaffRole[] | undefined>(STAFF_ONLY, handler);
     if (staffOnly) {
-      const actor = await this.actor(req, staffOnly);
+      const actor = await this.actor(req, staffOnly, true);
       if (!actor) throw new NotFoundException({ message: 'Não encontrado.' });
       this.record(context, actor);
       return true;
@@ -111,7 +113,13 @@ export class AccessGuard implements CanActivate {
   }
 
   /** The staff member or bootstrap token allowed on a route with these roles. */
-  private async actor(req: Request, roles: readonly StaffRole[]): Promise<StaffActor | null> {
+  private async actor(
+    req: Request,
+    roles: readonly StaffRole[],
+    /** On a staff-only route a missing second factor is said out loud (403), so
+     *  the console can ask for the code; elsewhere the caller is just a person. */
+    strict = false,
+  ): Promise<StaffActor | null> {
     const token = bearer(req.headers.authorization);
     if (token) {
       let userId: string | null = null;
@@ -122,7 +130,19 @@ export class AccessGuard implements CanActivate {
       }
       const role = userId ? await this.staff.roleOf(userId) : null;
       if (userId && role && (role === 'admin' || roles.includes(role))) {
-        return { kind: 'staff', userId, role };
+        // SEC-29: with an authenticator app set up, the session must have shown its code.
+        const gate = await this.staff.secondFactorGate(userId, hashSessionToken(token));
+        if (gate === 'pass') return { kind: 'staff', userId, role };
+        if (strict) {
+          throw new ForbiddenException({
+            code: gate,
+            message:
+              gate === 'second_factor_required'
+                ? 'Escreva o código da sua aplicação de autenticação.'
+                : 'Ligue a verificação em dois passos para usar o painel.',
+          });
+        }
+        return null;
       }
     }
     const shared = req.headers[ADMIN_HEADER];
