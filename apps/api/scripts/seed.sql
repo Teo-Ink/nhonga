@@ -179,7 +179,7 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000006', 'a0000000-0000-4000-8000-000000000006', 'https://live.staticflickr.com/6083/6149598235_7ff5ee3354_b.jpg', 600, 600, 'Café de Gorongosa', 0),
   ('e0000000-0000-4000-8000-000000000011', 'a0000000-0000-4000-8000-000000000011', 'https://live.staticflickr.com/2432/3602288203_f9b43b1e55_b.jpg', 600, 600, 'Castanha de caju', 0),
   ('e0000000-0000-4000-8000-000000000012', 'a0000000-0000-4000-8000-000000000012', 'https://live.staticflickr.com/8019/7698343400_966335843b_b.jpg', 600, 600, 'Molho de piri-piri', 0),
-  ('e0000000-0000-4000-8000-000000000013', 'a0000000-0000-4000-8000-000000000013', 'https://live.staticflickr.com/130/411317929_1a62e5343d_b.jpg', 600, 600, 'Mel natural', 0),
+  ('e0000000-0000-4000-8000-000000000013', 'a0000000-0000-4000-8000-000000000013', 'https://live.staticflickr.com/65535/51330638681_1e5642f21a_b.jpg', 600, 600, 'Mel natural', 0),
   ('e0000000-0000-4000-8000-000000000014', 'a0000000-0000-4000-8000-000000000014', 'https://live.staticflickr.com/2756/4404443713_af1af58731_b.jpg', 600, 600, 'Óleo de coco', 0),
   ('e0000000-0000-4000-8000-000000000015', 'a0000000-0000-4000-8000-000000000015', 'https://live.staticflickr.com/8018/7468313382_01dca95e64_m.jpg', 600, 600, 'Sabonete artesanal', 0),
   ('e0000000-0000-4000-8000-000000000016', 'a0000000-0000-4000-8000-000000000016', 'https://live.staticflickr.com/2564/3760127384_9eee5a4e89_b.jpg', 600, 600, 'Manteiga de karité', 0);
@@ -362,7 +362,7 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000212', 'a0000000-0000-4000-8000-000000000212', 'https://live.staticflickr.com/4101/4759829140_9f8c9c354c_b.jpg', 1024, 768, 'Fotógrafo', 0),
   ('e0000000-0000-4000-8000-000000000213', 'a0000000-0000-4000-8000-000000000213', 'https://live.staticflickr.com/6167/6142412961_403f0636cb_b.jpg', 1024, 768, 'Tendas e cadeiras', 0),
   ('e0000000-0000-4000-8000-000000000214', 'a0000000-0000-4000-8000-000000000214', 'https://live.staticflickr.com/2076/2487740918_0a39e271e2_b.jpg', 1024, 768, 'Estádio de futebol', 0),
-  ('e0000000-0000-4000-8000-000000000215', 'a0000000-0000-4000-8000-000000000215', 'https://live.staticflickr.com/3558/3584418290_202ab5f954_b.jpg', 1024, 768, 'Decoração de casamento', 0);
+  ('e0000000-0000-4000-8000-000000000215', 'a0000000-0000-4000-8000-000000000215', 'https://live.staticflickr.com/4709/40456273501_9dbba3d64a_b.jpg', 1024, 768, 'Decoração de casamento', 0);
 
 
 -- ── More retail listings (moda, eletrónica, telemóveis, casa, alimentação, beleza) ──
@@ -416,7 +416,7 @@ INSERT INTO product_variant (id, product_id, sku, options, price_cents, compare_
 
 INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort_order) VALUES
   ('e0000000-0000-4000-8000-000000000216', 'a0000000-0000-4000-8000-000000000216', 'https://live.staticflickr.com/7413/27254488060_a4c93c8e25_b.jpg', 1024, 768, 'Ténis desportivo', 0),
-  ('e0000000-0000-4000-8000-000000000217', 'a0000000-0000-4000-8000-000000000217', 'https://live.staticflickr.com/1/536241_9a2aa38767_b.jpg', 1024, 768, 'Bolsa de senhora', 0),
+  ('e0000000-0000-4000-8000-000000000217', 'a0000000-0000-4000-8000-000000000217', 'https://live.staticflickr.com/65535/53097411519_42d7b84168_b.jpg', 1024, 768, 'Bolsa de senhora', 0),
   ('e0000000-0000-4000-8000-000000000218', 'a0000000-0000-4000-8000-000000000218', 'https://live.staticflickr.com/8454/7993768362_324ae52f7e_b.jpg', 1024, 768, 'Óculos de sol', 0),
   ('e0000000-0000-4000-8000-000000000219', 'a0000000-0000-4000-8000-000000000219', 'https://live.staticflickr.com/65535/32716079687_4671d3ba40_b.jpg', 1024, 768, 'Televisor LED', 0),
   ('e0000000-0000-4000-8000-000000000220', 'a0000000-0000-4000-8000-000000000220', 'https://live.staticflickr.com/8809/17783465600_08cd924dff_b.jpg', 1024, 768, 'Laptop', 0),
@@ -424,7 +424,7 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000223', 'a0000000-0000-4000-8000-000000000223', 'https://live.staticflickr.com/7502/27160977795_7c5ef43e28_b.jpg', 1024, 768, 'Tecno Spark', 0),
   ('e0000000-0000-4000-8000-000000000224', 'a0000000-0000-4000-8000-000000000224', 'https://live.staticflickr.com/3790/13467474815_be54810773_b.jpg', 1024, 768, 'Smartwatch', 0),
   ('e0000000-0000-4000-8000-000000000225', 'a0000000-0000-4000-8000-000000000225', 'https://live.staticflickr.com/160/410044341_835bbf7017_b.jpg', 1024, 768, 'Fogão a gás', 0),
-  ('e0000000-0000-4000-8000-000000000226', 'a0000000-0000-4000-8000-000000000226', 'https://live.staticflickr.com/3789/10312224554_1ceeca6906_b.jpg', 1024, 768, 'Frigorífico', 0),
+  ('e0000000-0000-4000-8000-000000000226', 'a0000000-0000-4000-8000-000000000226', 'https://live.staticflickr.com/7106/6862198794_b860d26b32_b.jpg', 1024, 768, 'Frigorífico', 0),
   ('e0000000-0000-4000-8000-000000000227', 'a0000000-0000-4000-8000-000000000227', 'https://live.staticflickr.com/4401/36633084871_9ec6e549b1_b.jpg', 1024, 768, 'Conjunto de sofás', 0),
   ('e0000000-0000-4000-8000-000000000228', 'a0000000-0000-4000-8000-000000000228', 'https://live.staticflickr.com/4562/24971315878_b50ef5b255_b.jpg', 1024, 768, 'Saco de arroz', 0),
   ('e0000000-0000-4000-8000-000000000229', 'a0000000-0000-4000-8000-000000000229', 'https://live.staticflickr.com/2266/1753109292_2bfb7b950b_b.jpg', 1024, 768, 'Feijão manteiga', 0),
