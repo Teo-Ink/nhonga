@@ -8,6 +8,7 @@ import {
   offerProblem,
   pickTop,
   shouldNotify,
+  offerSmsText,
 } from './deals-rules.js';
 
 const districts = [
@@ -82,5 +83,18 @@ describe('price offers (AI-08)', () => {
   it('writes meticais as people do', () => {
     expect(mtLabel(300_000)).toBe('3 000 MT');
     expect(mtLabel(20_000)).toBe('200 MT');
+  });
+});
+
+describe('the SMS for a new proposal', () => {
+  it('fits one plain message, with the price, the listing and where to answer', () => {
+    const sms = offerSmsText(100_000, 'Ténis desportivo «Edição» número 42');
+    expect(sms).toBe(
+      'Nhonga: proposta de 1 000 MT por "Tenis desportivo Edicao numero 42". Responda: https://nhonga.co.mz/vender/propostas',
+    );
+    const long = offerSmsText(1_250_000_00, 'Vivenda T4 com piscina e jardim '.repeat(8));
+    expect(long.length).toBeLessThanOrEqual(160);
+    expect(long).toMatch(/\.\.\."\. Responda: https:\/\/nhonga\.co\.mz\/vender\/propostas$/);
+    expect(/^[\x20-\x7e]+$/.test(long)).toBe(true);
   });
 });

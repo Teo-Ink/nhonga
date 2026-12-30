@@ -9,9 +9,10 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm';
 import { DB } from '../../db/database.module.js';
 import type { Db } from '../../db/types.js';
 import { aiAppearance, priceOffer, type OfferStatus } from '../../db/schema/deals.js';
@@ -23,6 +24,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { AssistantError, AssistantService } from '../assistant/assistant.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import type { Lang, ProductFilters, ProductListItem, SortKey } from '../catalog/catalog.types.js';
+import { DeliveryService } from '../notifications/delivery.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { AI_VISIBILITY, FREE_AI_APPEARANCES } from '../subscriptions/plans.js';
 import {
@@ -33,11 +35,14 @@ import {
   monthKey,
   mtLabel,
   offerProblem,
+  offerSmsText,
   pickTop,
   shouldNotify,
 } from './deals-rules.js';
 
 const SORTS: readonly SortKey[] = ['price_asc', 'price_desc', 'newest'];
+/** One SMS about proposals per shop in this time (SMS is paid). */
+const OFFER_SMS_EVERY_MS = 30 * 60 * 1000;
 /** Ranked listings read before the top is picked. */
 const CANDIDATES = 40;
 
@@ -101,7 +106,49 @@ export class DealsService {
     private readonly assistant: AssistantService,
     private readonly catalog: CatalogService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly delivery: DeliveryService | null = null,
   ) {}
+
+  /** The SMS in flight, if any. Making an offer never waits for it. */
+  lastOfferSms: Promise<void> = Promise.resolve();
+
+  /**
+   * A seller who is not looking at the site or the app does not see a proposal,
+   * and the buyer waits for nothing. So a new proposal also goes by SMS to the
+   * shop's people. SMS is paid: at most one per shop every 30 minutes, which
+   * says "you have proposals", whatever their number; never the buyer's name.
+   */
+  private async offerSms(offer: {
+    id: string;
+    vendorId: string;
+    offerCents: number;
+    title: string;
+  }): Promise<void> {
+    if (!this.delivery) return;
+    const since = new Date(Date.now() - OFFER_SMS_EVERY_MS);
+    const [recent] = await this.db
+      .select({ n: count() })
+      .from(priceOffer)
+      .where(
+        and(
+          eq(priceOffer.vendorId, offer.vendorId),
+          ne(priceOffer.id, offer.id),
+          gt(priceOffer.createdAt, since),
+        ),
+      );
+    if ((recent?.n ?? 0) > 0) return;
+    const people = await this.db
+      .select({ phone: appUser.phoneE164 })
+      .from(vendorUser)
+      .innerJoin(appUser, eq(appUser.id, vendorUser.userId))
+      .where(eq(vendorUser.vendorId, offer.vendorId));
+    const text = offerSmsText(offer.offerCents, offer.title);
+    for (const phone of new Set(people.map((p) => p.phone).filter((p): p is string => !!p))) {
+      const res = await this.delivery.sendSms(phone, text);
+      // Never the number in full.
+      this.log.log(`offer_sms sent=${res.sent} channel=${res.channel} to=…${phone.slice(-3)}`);
+    }
+  }
 
   private async userId(token: string | null): Promise<string | null> {
     if (!token) return null;
@@ -437,6 +484,14 @@ export class DealsService {
           title: `Nova proposta: ${mtLabel(it.offerCents)}`,
           body: `Um cliente propõe ${mtLabel(it.offerCents)} por «${l.title}» (preço ${mtLabel(l.priceCents)}). Aceite, recuse ou responda com o seu preço.`,
           href: '/vender/propostas',
+        });
+        this.lastOfferSms = this.offerSms({
+          id: row.id,
+          vendorId: l.vendorId,
+          offerCents: it.offerCents,
+          title: l.title,
+        }).catch((e: unknown) => {
+          this.log.warn(`offer_sms failed: ${e instanceof Error ? e.message : String(e)}`);
         });
         out.push({ productId: it.productId, ok: true, offer: DealsService.view(row) });
       } catch (e) {

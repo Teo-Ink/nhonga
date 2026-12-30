@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { category, product, productVariant } from '../../db/schema/catalog.js';
 import { appUser } from '../../db/schema/identity.js';
 import { vendor, vendorUser } from '../../db/schema/vendors.js';
-import { aiAppearance } from '../../db/schema/deals.js';
+import { aiAppearance, priceOffer } from '../../db/schema/deals.js';
 import type { Db } from '../../db/types.js';
 import { hasTestDb, migrateTestDb, openTestDb } from '../../test/pg.js';
 import { AssistantError } from '../assistant/assistant.service.js';
@@ -20,6 +20,9 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
   let deals: DealsService;
   const tag = randomUUID().slice(0, 8);
   const notes: Array<{ to: string; title: string }> = [];
+  const smsSent: Array<{ to: string; text: string }> = [];
+  const sellerPhone = `+25884${Math.floor(1_000_000 + Math.random() * 8_999_999)}`;
+  const buyer2 = randomUUID();
   let aiFails: Error | null = null;
   const users = new Map<string, string>(); // token → user id
   const ids = {
@@ -56,7 +59,8 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
         shop(ids.pro, { proUntil: new Date(Date.now() + 86_400_000), proPlan: 'pro_basico' }),
       ]);
     await db.insert(appUser).values([
-      { id: ids.seller, phoneE164: null, displayName: 'Rosa Seller' },
+      { id: ids.seller, phoneE164: sellerPhone, displayName: 'Rosa Seller' },
+      { id: buyer2, phoneE164: null, displayName: 'Beto' },
       { id: ids.buyer, phoneE164: null, displayName: 'Ana Maria' },
     ]);
     await db
@@ -64,6 +68,7 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
       .values({ id: randomUUID(), vendorId: ids.free, userId: ids.seller, role: 'owner' });
     users.set('t-seller', ids.seller);
     users.set('t-buyer', ids.buyer);
+    users.set('t-buyer2', buyer2);
     for (const [pid, vid] of [
       [ids.p1, ids.free],
       [ids.p2, ids.pro],
@@ -128,6 +133,12 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
       assistant as never,
       catalog as never,
       notifications as never,
+      {
+        sendSms: async (to: string, text: string) => {
+          smsSent.push({ to, text });
+          return { sent: true, channel: 'mock' };
+        },
+      } as never,
     );
   });
   afterAll(async () => {
@@ -203,6 +214,18 @@ describe.skipIf(!hasTestDb)('Modo IA top and price offers (Postgres)', () => {
       { productId: ids.p2, offerCents: 300_000 },
     ]);
     expect(sent.map((s) => s.ok)).toEqual([true, false]);
+    // The shop is told by SMS, once: a second proposal soon after sends no other.
+    await deals.lastOfferSms;
+    expect(smsSent).toEqual([
+      { to: sellerPhone, text: expect.stringMatching(/^Nhonga: proposta de 2 500 MT por "/) },
+    ]);
+    const other = await deals.createOffers('t-buyer2', [
+      { productId: ids.p1, offerCents: 260_000 },
+    ]);
+    expect(other[0]!.ok).toBe(true);
+    await deals.lastOfferSms;
+    expect(smsSent).toHaveLength(1);
+    await db.delete(priceOffer).where(eq(priceOffer.buyerUserId, buyer2));
     expect(sent[1]!.message).toMatch(/mais baixa/);
     const twice = await deals.createOffers('t-buyer', [{ productId: ids.p1, offerCents: 240_000 }]);
     expect(twice[0]).toMatchObject({ ok: false, message: expect.stringMatching(/à espera/) });
