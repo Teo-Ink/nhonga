@@ -12,6 +12,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { appUser } from './identity.js';
@@ -117,4 +118,39 @@ export const purchasePhoto = pgTable(
       .default(sql`now()`),
   },
   (t) => [index('purchase_photo_purchase_idx').on(t.purchaseId, t.createdAt)],
+);
+
+export type LedgerKind = 'held' | 'refund' | 'payout' | 'commission';
+
+/**
+ * AUD-81: the money of every protected purchase, one line per movement, only
+ * ever added to (a trigger refuses changes and removals). `held` comes in when
+ * the buyer pays; `refund`, `payout` and `commission` go out when the purchase
+ * ends, as negative amounts. A purchase that is still open sums to what is
+ * held; one that ended sums to zero. One line of each kind per purchase: the
+ * same money cannot be released or refunded twice.
+ * Migration: drizzle/0053_purchase_ledger.sql.
+ */
+export const purchaseLedger = pgTable(
+  'purchase_ledger',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    purchaseId: uuid('purchase_id')
+      .notNull()
+      .references(() => protectedPurchase.id),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendor.id),
+    kind: text('kind').$type<LedgerKind>().notNull(),
+    /** Positive in, negative out. */
+    amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+    simulated: boolean('simulated').notNull(),
+    createdAt: at('created_at')
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('purchase_ledger_once_key').on(t.purchaseId, t.kind),
+    index('purchase_ledger_vendor_idx').on(t.vendorId),
+  ],
 );

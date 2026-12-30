@@ -16,7 +16,9 @@ import { priceOffer } from '../../db/schema/deals.js';
 import { appUser, district } from '../../db/schema/identity.js';
 import {
   type PhotoStep,
+  type LedgerKind,
   protectedPurchase,
+  purchaseLedger,
   purchasePhoto,
   type PurchaseStatus,
   type SoldListing,
@@ -424,6 +426,7 @@ export class PurchasesService {
         shipBy: new Date(now.getTime() + rules.shipDays * DAY),
       });
       if (r?.productId) await this.takeStock(tx, r.productId);
+      if (r) await this.book(tx, r, [['held', totalOf(r)]]);
       return r;
     });
     if (!paid) throw stale();
@@ -827,6 +830,14 @@ export class PurchasesService {
       });
       // Never sent: it can be sold again. Afterwards the seller decides.
       if (moved && all && moved.shippedAt === null) await this.returnStock(tx, moved.productId);
+      // In the same step as the state: the money cannot leave twice (AUD-81).
+      if (moved) {
+        await this.book(tx, moved, [
+          ['refund', -s.refundCents],
+          ['payout', -s.payoutCents],
+          ['commission', -s.keptCents],
+        ]);
+      }
       return moved;
     });
     if (!r) return null;
@@ -843,6 +854,69 @@ export class PurchasesService {
       await this.tellSeller(r, 'Venda anulada', `${what}: o dinheiro foi devolvido ao comprador.`);
     }
     return r;
+  }
+
+  // ── The ledger (AUD-81) ───────────────────────────────────────
+
+  /** Lines for one purchase. A second line of a kind is refused by the database. */
+  private async book(tx: Tx, r: Row, lines: ReadonlyArray<[LedgerKind, number]>): Promise<void> {
+    await tx.insert(purchaseLedger).values(
+      lines.map(([kind, amountCents]) => ({
+        purchaseId: r.id,
+        vendorId: r.vendorId,
+        kind,
+        // Not -0: the same number whichever way it was reached.
+        amountCents: amountCents === 0 ? 0 : amountCents,
+        simulated: r.simulated,
+      })),
+    );
+  }
+
+  /** What is held for a shop's open sales, counted from the ledger alone. */
+  async heldForVendor(vendorId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ cents: sql<string>`coalesce(sum(${purchaseLedger.amountCents}), 0)` })
+      .from(purchaseLedger)
+      .where(eq(purchaseLedger.vendorId, vendorId));
+    return Number(row?.cents ?? 0);
+  }
+
+  /**
+   * Purchases whose lines do not say what their state says: paid and open must
+   * sum to the total, ended to zero, never paid to nothing. Each one is logged
+   * for the payment-review alarm; none should ever exist.
+   */
+  async ledgerProblems(
+    limit = 50,
+  ): Promise<Array<{ reference: string; expected: number; ledger: number }>> {
+    const rows = (await this.db.execute(sql`
+      select p.reference,
+             case when p.paid_at is null or p.status in ('completed', 'refunded') then 0
+                  else p.price_cents + p.shipping_cents end as expected,
+             coalesce(l.total, 0) as ledger
+      from protected_purchase p
+      left join (
+        select purchase_id, sum(amount_cents) as total from purchase_ledger group by purchase_id
+      ) l on l.purchase_id = p.id
+      where coalesce(l.total, 0) <>
+            case when p.paid_at is null or p.status in ('completed', 'refunded') then 0
+                 else p.price_cents + p.shipping_cents end
+      limit ${limit}`)) as unknown as Array<{
+      reference: string;
+      expected: string;
+      ledger: string;
+    }>;
+    const out = rows.map((r) => ({
+      reference: r.reference,
+      expected: Number(r.expected),
+      ledger: Number(r.ledger),
+    }));
+    for (const p of out) {
+      this.log.error(
+        `ALERT payment_review ledger_mismatch ref=${p.reference} expected=${p.expected} ledger=${p.ledger}`,
+      );
+    }
+    return out;
   }
 
   /** The timers: run by the payments job every few minutes. */
@@ -898,6 +972,7 @@ export class PurchasesService {
       if (await this.toTeam(r, 'shipped', 'Enviada há muito tempo, sem código de entrega.', now))
         done += 1;
     }
+    await this.ledgerProblems();
     return done;
   }
 

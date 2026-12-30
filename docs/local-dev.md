@@ -1,75 +1,42 @@
-# Local development & test environment
+# Local development
 
-The catalogue slice runs end to end on a laptop with no Docker and no cloud:
-**Postgres → API → Next.js storefront**. This is the pre-flight before deploying
-to AWS or Railway — the same code, a different host.
+The steps to run Nhonga on a laptop are in the [README](../README.md#run-it-on-your-machine).
+This page keeps the details that do not fit there.
 
-## Prerequisites
+## Settings the API reads
 
-- Node 24 + pnpm (via corepack)
-- PostgreSQL 17 running locally on `:5432`
+| Variable                                   | For local work | What it does                                          |
+| ------------------------------------------ | -------------- | ----------------------------------------------------- |
+| `DATABASE_URL`                             | required       | The PostgreSQL database                               |
+| `SEED_DEMO`                                | `1`            | Loads the demo catalogue into an empty database       |
+| `NODE_ENV`                                 | `staging`      | JSON logs; never `production` on a laptop             |
+| `SMS_MODE`                                 | `mock`         | Sign-in codes go to the log, not to a phone           |
+| `PAYMENTS_MODE`, `CHECKOUT_MODE`           | `mock`         | No payment provider is called                         |
+| `WHATSAPP_MODE`                            | `mock`         | WhatsApp notices are accepted without calling Meta    |
+| `PROTECTED_PURCHASE`                       | `simulated`    | Compra Protegida with pretend money; unset, it is off |
+| `ANTHROPIC_API_KEY`                        | optional       | Modo IA, the assistant, voice and photo search        |
+| `SHARED_LIMIT_SCALE`                       | optional       | Multiplies the abuse limits; the browser tests use it |
+| `OTP_RESEND_COOLDOWN_SECONDS` and the like | optional       | See `apps/api/src/modules/auth/otp-limits.ts`         |
 
-## One-time database setup
+The full list, with the production values, is in `infra/terraform/envs/`.
 
-```bash
-# Create the role and database the app expects
-psql -U postgres -c "CREATE ROLE nhonga LOGIN PASSWORD 'nhonga' CREATEDB;"
-psql -U postgres -c "CREATE DATABASE nhonga OWNER nhonga;"
-
-export DATABASE_URL="postgresql://nhonga:nhonga@127.0.0.1:5432/nhonga"
-
-pnpm --filter @nhonga/shared build
-pnpm --filter @nhonga/api build
-pnpm --filter @nhonga/api db:migrate   # 28 tables, 81 CHECK constraints
-pnpm --filter @nhonga/api db:seed      # 6 products, 11 variants, 7 images
-```
-
-## Run the stack
-
-Two terminals (the web reads the API server-side):
+## Browser tests
 
 ```bash
-# Terminal 1 — API on :3000
-export DATABASE_URL="postgresql://nhonga:nhonga@127.0.0.1:5432/nhonga"
-# Checkout encrypts the payer phone before storing it, so a 32-byte key is
-# required (base64 or hex). Generate a dev one:
-#   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-export FIELD_ENCRYPTION_KEY="<32-byte base64 or hex>"
-# Optional: shorten the mock wallet approval delay to watch settlement quickly.
-export MOCK_PAYMENT_MIN_DELAY_MS=2500 MOCK_PAYMENT_MAX_DELAY_MS=5000
-# Optional: enable the AI customer-service assistant (Claude). Without a key the
-# assistant answers with a "not configured" notice. Never commit this key.
-export ANTHROPIC_API_KEY="<your Anthropic API key>"
-export ANTHROPIC_MODEL="claude-sonnet-5-5"   # optional; this is the default
-# Cost/abuse guards (optional): per-client chat requests per minute, and a
-# monthly token budget (0 = no cap). Usage + a rough cost estimate are logged.
-export ASSISTANT_RATE_PER_MIN=15
-export ASSISTANT_MONTHLY_TOKEN_CAP=0
-PAYMENTS_MODE=mock MOCK_CALLBACK_SECRET=dev-only-not-a-real-secret \
-  pnpm --filter @nhonga/api start   # or: node apps/api/dist/main.js
-
-# Terminal 2 — storefront on :3001
-API_URL="http://127.0.0.1:3000" pnpm --filter @nhonga/web dev
+cd apps/e2e
+pnpm exec playwright install chromium firefox
+E2E_DATABASE_URL="postgres://<user>:<password>@localhost/nhonga_e2e" pnpm exec playwright test
 ```
 
-Open <http://localhost:3001>.
+They start the API and the website themselves, against an empty database that
+they seed. The visual snapshots are drawn in CI only, so that fonts match.
 
-## What works, and what does not
+## The app
 
-**Works, against real Postgres data:**
+```bash
+cd apps/mobile
+npm install
+EXPO_PUBLIC_API_URL=http://<your-laptop-ip>:3000 npx expo start
+```
 
-- `GET /health/live`, `GET /health/ready` (pings the DB)
-- `GET /catalog/products` and `GET /catalog/products/:idOrSlug`
-- The storefront: product grid and product detail, Portuguese-first, mobile-first,
-  MZN prices, discounts, ratings, verified vendors, and variant availability
-  (a sold-out option is shown struck through, never hidden).
-
-**Deliberately not wired** — these need services that are not built (auth, KMS
-field cipher, shipping quotes, the job queue), so they are absent rather than
-faked:
-
-- cart, checkout, orders
-- the "Adicionar ao carrinho" button (disabled, labelled _em breve_)
-
-**Payments** run in `mock` mode. `GET /payments/:id` and the webhook receiver
-work; no real M-Pesa/e-Mola until the merchant agreements land (OQ-7/OQ-8).
+Store builds and over-the-air updates: `docs/runbooks/` (search for "app").
