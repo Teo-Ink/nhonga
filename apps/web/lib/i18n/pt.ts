@@ -86,6 +86,7 @@ const ptBase = {
     link_start_selling: 'Começar a vender',
     link_dashboard: 'Painel do vendedor',
     link_new_listing: 'Criar anúncio',
+    link_about: 'Sobre o Nhonga',
     link_help: 'Ajuda e suporte',
     link_safety: 'Segurança',
     link_messages: 'Mensagens',

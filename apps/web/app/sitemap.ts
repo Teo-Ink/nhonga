@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/compra-e-vendas',
     '/vender/planos',
     '/anunciar',
+    '/sobre',
     '/ajuda',
     '/seguranca',
     '/termos',

@@ -158,3 +158,37 @@ export function itemCondition(attributes: Record<string, string>): string | unde
   if (/^recondicionad/.test(v)) return 'https://schema.org/RefurbishedCondition';
   return undefined;
 }
+
+/**
+ * The share picture for pages without one of their own. A page that sets
+ * `openGraph` replaces the layout's whole block, picture included (SITE-05).
+ */
+export const SHARE_IMAGE = [{ url: '/icons/icon-512.png', width: 512, height: 512, alt: 'Nhonga' }];
+
+/** A shop page: the trail and who the shop is. No rating or address is claimed. */
+export function shopLd(origin: string, shop: { slug: string; name: string }): string {
+  const path = `/loja/${encodeURIComponent(shop.slug)}`;
+  return jsonLd({
+    '@context': 'https://schema.org',
+    '@graph': [
+      breadcrumbLd(origin, [
+        { name: 'Nhonga', path: '/' },
+        { name: shop.name, path },
+      ]),
+      { '@type': 'Organization', name: shop.name, url: `${origin}${path}` },
+    ],
+  });
+}
+
+/** RFC 9116. `Expires` is required; a year at most is the advice. */
+export function securityTxt(origin: string, email: string, now: Date): string {
+  const expires = new Date(now.getTime() + 180 * 86_400_000);
+  expires.setUTCHours(0, 0, 0, 0);
+  return [
+    `Contact: mailto:${email}`,
+    `Expires: ${expires.toISOString()}`,
+    'Preferred-Languages: pt, en',
+    `Canonical: ${origin}/.well-known/security.txt`,
+    '',
+  ].join('\n');
+}
