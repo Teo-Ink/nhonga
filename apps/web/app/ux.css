@@ -1086,6 +1086,24 @@ body:has(.onb) main.container {
 .searchbox--header .locpick__trigger {
   max-width: 170px;
 }
+/* SITE-02: tablets and small laptops. The bar is too narrow for the tools and
+   the place name beside the text field, and the field shrank to nothing. The
+   words come first: voice and photo search stay on the home search. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .searchbox--header .searchbox__tool {
+    display: none;
+  }
+  .searchbox--header .locpick__label.is-placeholder,
+  .searchbox--header .locpick__caret {
+    display: none;
+  }
+  .searchbox--header .locpick__trigger {
+    max-width: 112px;
+  }
+  .wlhdr__search .wlsearch input {
+    min-width: 96px;
+  }
+}
 @media (max-width: 899px) {
   .wlhdr__search {
     display: flex;

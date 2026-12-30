@@ -3900,9 +3900,9 @@ a.seller:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  /* Always on the white search pill → fixed mid-green, readable in both themes,
-     in every state (including the default "Todo o país"). */
-  color: var(--brand-solid);
+  /* Always on the white search pill → one fixed green in both themes. The
+     darker step: the mid-green read 2.9:1 on the pill, this one 5.4:1 (SITE-04). */
+  color: var(--primary-700);
   font-weight: var(--weight-medium);
 }
 .locpick__clear {

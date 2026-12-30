@@ -38,3 +38,20 @@ Nothing here should ship publicly as-is without completing attribution.
   (https://www.pexels.com/video/aerial-view-of-busy-african-market-street-30339600/), 1280x720.
   Pexels License: free to use, no attribution required. Downloaded and self-hosted (reflects the
   reality of local African/Mozambican street markets).
+
+## Replaced on 30 Dec 2026 (SITE-01)
+
+Four photos that did not show the listed product were replaced by public-domain
+or CC0 photos found through Openverse (no attribution required; recorded anyway):
+
+| Listing                      | Creator                  | Licence            | Source                                                  |
+| ---------------------------- | ------------------------ | ------------------ | ------------------------------------------------------- |
+| Mel natural de Manica        | Alabama Extension        | CC0                | https://www.flickr.com/photos/184594136@N08/51330638681 |
+| Frigorífico combinado        | USDAgov                  | Public domain mark | https://www.flickr.com/photos/41284017@N08/6862198794   |
+| DJ e decoração de casamentos | partyhelpgroup           | Public domain mark | https://www.flickr.com/photos/159127927@N08/40456273501 |
+| Bolsa de senhora em couro    | personalgraphic.official | CC0                | https://www.flickr.com/photos/198895458@N04/53097411519 |
+
+Still wrong and waiting for a replacement: amendoim, power bank, smartphone
+Android, camisola da selecção, capulana tradicional, óculos de sol, ténis
+desportivo, capa de telemóvel, Toyota Hilux. The attribution of the remaining
+CC BY / BY-SA photos is still owed before the demo catalogue is shown as final.
