@@ -152,11 +152,21 @@ test('a relative receives it, the seller is paid, and a dispute goes to the team
   await expect(card.getByAltText('Fotografia do anúncio').first()).toBeVisible();
   // BUY-02: it goes back first, and the seller pays the carrier.
   await card.getByRole('button', { name: 'Pedir a devolução do produto' }).click();
-  await expect(card).toContainText('O vendedor ainda não confirmou');
+  await expect(card).toContainText('O comprador ainda não registou o envio');
+  await expect(card).toContainText('Prazo deste passo');
   await buyer.reload();
   await expect(buyer.getByRole('status')).toContainText('O vendedor paga esse envio');
+  await expect(buyer.getByRole('status')).toContainText('Prazo:');
+  // AUD-78: the buyer shows the product left their hands, with a photo.
+  await expect(buyer.getByRole('button', { name: 'Registar o envio' })).toBeDisabled();
+  await buyer.getByLabel('Portador e contacto (opcional)').fill('Portador Nagi');
+  await buyer.getByLabel(/Fotografia do envio/).setInputFiles(PNG);
+  await buyer.getByRole('button', { name: 'Registar o envio' }).click();
+  await expect(buyer.getByRole('status')).toContainText('Registou o envio');
+  await expect(buyer.getByText('Devolução enviada por:')).toBeVisible();
   await seller.reload();
   await expect(seller.getByRole('status')).toContainText('pague o portador');
+  await expect(seller.getByRole('status')).toContainText('entregou o produto ao portador');
   await seller.getByRole('button', { name: 'Já tenho o produto de volta' }).click();
   await expect(seller.getByRole('status')).toContainText('já tem o produto de volta');
   await admin.reload();

@@ -73,6 +73,16 @@ Se o vendedor não for buscar o produto, ou não confirmar, a equipa pode devolv
 dinheiro na mesma. O Nhonga não adianta nem cobra o portador: se o comprador o
 tiver pago, isso resolve-se entre os dois.
 
+### Prazo e prova da devolução (AUD-78)
+
+- Pedida a devolução, o comprador tem `PROTECTED_RETURN_DAYS` dias (7) para
+  entregar o produto ao portador e **registar o envio com uma fotografia**.
+- Registado o envio, o vendedor tem os mesmos dias para confirmar que o tem.
+- Passado um prazo, a equipa recebe o alerta `ALERT payment_review return_overdue`
+  (uma vez por passo), com `step=buyer_did_not_send` ou
+  `step=seller_did_not_confirm`. O cartão da disputa mostra o prazo e a prova.
+- Nada se decide sozinho: o dinheiro só se mexe pela mão de uma pessoa.
+
 ### O tamanho não serve (BUY-04)
 
 Decisão do dono, 28 de Dezembro de 2026: roupa e calçado que não servem **podem ser
@@ -94,7 +104,18 @@ devolvidos**, no mesmo prazo, sem uso e com as etiquetas.
 | `PROTECTED_CHECK_DAYS`       | `3`                                  | Dias para verificar                    |
 | `PROTECTED_CHECK_DAYS_OTHER` | `5`                                  | O mesmo, entre províncias              |
 | `PROTECTED_STUCK_DAYS`       | `14`                                 | Dias até a equipa intervir             |
+| `PROTECTED_RETURN_DAYS`      | `7`                                  | Dias de cada passo de uma devolução    |
 | `PROTECTED_CATEGORIES`       | `telemoveis,beleza,moda,electronica` | Categorias aceites                     |
+
+Desligar `PROTECTED_PURCHASE` trava **compras novas**. As que já foram pagas
+continuam até ao fim: envio, entrega, prazos, disputas e decisão (AUD-80).
+
+### Ligar em muitos anúncios (BUY-05)
+
+A Compra Protegida liga-se anúncio a anúncio. Uma loja com muitos anúncios usa
+«Ligar em todos», no painel `/vender`, ou a caixa de escolha ao importar uma
+folha. Só entram os anúncios que cumprem as regras; os outros aparecem numa
+lista com o motivo (sem local, categoria fora, preço acima do limite, sem stock).
 
 ## O que o site promete
 
