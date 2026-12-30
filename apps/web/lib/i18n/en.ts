@@ -1810,6 +1810,18 @@ const enBase: Dictionary = {
       'The team asked for the return. Arrange and pay the carrier to collect the product, and confirm once you have it. If you do not, the team may return the money anyway.',
     return_back: 'The seller has the product back. Our team will close the dispute.',
     return_done: 'I have the product back',
+    return_until: 'Deadline: {date}.',
+    return_send_title: 'Have you sent the product back?',
+    return_send_hint:
+      'Add a photo of the hand-over to the carrier (the product and the slip or the carrier). It is your proof that you sent it.',
+    return_send_note: 'Carrier and contact (optional)',
+    return_send_photos: 'Photo of the sending',
+    return_send: 'Record the sending',
+    return_sent_buyer:
+      'You recorded the sending. The seller confirms once they have the product and our team closes the dispute.',
+    return_sent_seller:
+      'The buyer recorded handing the product to the carrier. Confirm once you have it back.',
+    return_carrier: 'Return sent by:',
     answer_send: 'Send answer',
     photo: 'Photo',
     photo_remove: 'Remove',
@@ -1822,6 +1834,7 @@ const enBase: Dictionary = {
     photos_sent: 'When sent',
     photos_received: 'On delivery',
     photos_dispute: 'From the buyer',
+    photos_return: 'Return sending',
     photos_answer: 'From the seller',
     link_dead: 'This link is no longer active. Ask whoever sent it to you.',
     sent_by: 'Sent by {name}',

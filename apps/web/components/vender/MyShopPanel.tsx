@@ -7,6 +7,7 @@ import { IconBox, IconCheck, IconChat, IconEye, IconSearch, IconStar } from '../
 import { contactRate, ratingText, statNumber } from '../../lib/seller-stats';
 import { useSession } from '../auth/SessionProvider';
 import { WalletBar } from './WalletBar';
+import { ProtectAll } from './ProtectAll';
 import { formatPrice } from '../../lib/format';
 import { useActionKey } from '../../lib/action-key';
 
@@ -265,6 +266,7 @@ export function MyShopPanel() {
       </div>
 
       {isSeller ? <FounderOffer compact /> : null}
+      {isSeller ? <ProtectAll /> : null}
 
       <nav className="accttabs" aria-label={dash.sections}>
         <span className="accttab is-on" aria-current="page">

@@ -86,6 +86,11 @@ export const protectedPurchase = pgTable(
     /** BUY-02: the team asked for the product back; the seller has it again. */
     returnRequestedAt: at('return_requested_at'),
     returnedAt: at('returned_at'),
+    /** AUD-78: by when the next step of the return is due, and the buyer's proof. */
+    returnDueAt: at('return_due_at'),
+    returnSentAt: at('return_sent_at'),
+    returnNote: text('return_note'),
+    returnAlertedAt: at('return_alerted_at'),
     decisionNote: text('decision_note'),
     decidedBy: uuid('decided_by'),
     closedAt: at('closed_at'),
@@ -100,7 +105,7 @@ export const protectedPurchase = pgTable(
   ],
 );
 
-export type PhotoStep = 'sent' | 'received' | 'dispute' | 'answer';
+export type PhotoStep = 'sent' | 'received' | 'dispute' | 'answer' | 'return';
 
 /** Proof photos: private, unlike media_asset (listing photos). */
 export const purchasePhoto = pgTable(

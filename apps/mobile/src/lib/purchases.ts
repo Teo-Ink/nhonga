@@ -11,7 +11,7 @@ export type PurchaseStatus =
   | 'completed'
   | 'refunded'
   | 'cancelled';
-export type PhotoStep = 'sent' | 'received' | 'dispute' | 'answer';
+export type PhotoStep = 'sent' | 'received' | 'dispute' | 'answer' | 'return';
 
 export interface ListingOffer {
   available: boolean;
@@ -57,6 +57,9 @@ export interface Purchase {
   sellerAnswer: string | null;
   returnRequestedAt: string | null;
   returnedAt: string | null;
+  returnDueAt?: string | null;
+  returnSentAt?: string | null;
+  returnNote?: string | null;
   decisionNote: string | null;
 }
 
@@ -122,6 +125,10 @@ export function nextText(p: Purchase): string {
       if (p.returnRequestedAt) {
         if (p.returnedAt)
           return t('O vendedor já tem o produto de volta. A nossa equipa vai fechar a disputa.');
+        if (p.returnSentAt && !buyer)
+          return t(
+            'O comprador registou que entregou o produto ao portador. Confirme quando o tiver de volta.',
+          );
         // Nobody is at fault when a size does not fit: the buyer sends it (BUY-04).
         if (p.disputeReason === 'size') {
           return buyer
@@ -162,6 +169,8 @@ export function photoLabel(step: PhotoStep): string {
       return t('Do comprador');
     case 'answer':
       return t('Do vendedor');
+    case 'return':
+      return t('Envio da devolução');
   }
 }
 

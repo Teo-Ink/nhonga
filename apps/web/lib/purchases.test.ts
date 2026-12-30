@@ -27,4 +27,12 @@ describe('Compra Protegida BFF routes', () => {
     expect(shippingTo(o, 'TET')).toBe(0);
     expect(shippingTo(o, 'MPM')).toBeNull();
   });
+
+  it('lets a shop turn it on for all its listings in one request (BUY-05)', () => {
+    const q = new URLSearchParams();
+    expect(purchaseRoute('POST', ['switch-all'], q)).toEqual({
+      path: '/purchases/switch-all',
+      open: false,
+    });
+  });
 });

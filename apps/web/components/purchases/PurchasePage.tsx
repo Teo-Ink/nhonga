@@ -83,6 +83,8 @@ export function PurchasePage({ id }: { id: string }) {
             ? t.next_buyer[p.status]
             : t.next_seller[p.status];
 
+  const returning = p.status === 'disputed' && !!p.returnRequestedAt && !p.returnedAt;
+
   return (
     <article className="purchase">
       <p className="protect__test">{t.simulated}</p>
@@ -93,6 +95,12 @@ export function PurchasePage({ id }: { id: string }) {
         </p>
         <p className="purchase__status" role="status">
           <strong>{t.status[p.status]}</strong> {next}
+          {returning && p.returnSentAt
+            ? ` ${buyer ? t.return_sent_buyer : t.return_sent_seller}`
+            : ''}
+          {returning && p.returnDueAt
+            ? ` ${fill(t.return_until, { date: when(p.returnDueAt) })}`
+            : ''}
         </p>
       </header>
 
@@ -150,6 +158,11 @@ export function PurchasePage({ id }: { id: string }) {
             <strong>{t.answer_said}</strong> {p.sellerAnswer}
           </p>
         ) : null}
+        {p.returnNote ? (
+          <p>
+            <strong>{t.return_carrier}</strong> {p.returnNote}
+          </p>
+        ) : null}
         {p.decisionNote ? (
           <p>
             <strong>{t.decision}</strong> {p.decisionNote}
@@ -170,6 +183,8 @@ function BuyerSteps({ p, busy, act }: Steps) {
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
+  const [returnNote, setReturnNote] = useState('');
+  const [returnPhotos, setReturnPhotos] = useState<string[]>([]);
 
   if (p.status === 'awaiting_payment') {
     return (
@@ -203,6 +218,38 @@ function BuyerSteps({ p, busy, act }: Steps) {
           <p>{t.link_hint}</p>
           <ShareLink token={p.receiveToken} title={p.product.title} />
         </section>
+      ) : null}
+      {p.status === 'disputed' && p.returnRequestedAt && !p.returnedAt && !p.returnSentAt ? (
+        <form
+          className="offerbox__form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void act('return-sent', { note: returnNote, photos: returnPhotos });
+          }}
+        >
+          <h2 className="card__title">{t.return_send_title}</h2>
+          <p>{t.return_send_hint}</p>
+          <label>
+            <span>{t.return_send_note}</span>
+            <input
+              maxLength={300}
+              value={returnNote}
+              onChange={(e) => setReturnNote(e.target.value)}
+            />
+          </label>
+          <ProofPhotos
+            label={t.return_send_photos}
+            photos={returnPhotos}
+            onChange={setReturnPhotos}
+          />
+          <button
+            type="submit"
+            className="btn btn--cta"
+            disabled={busy || returnPhotos.length === 0}
+          >
+            {t.return_send}
+          </button>
+        </form>
       ) : null}
       {p.status === 'paid' ? (
         <button

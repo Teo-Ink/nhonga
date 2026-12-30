@@ -30,6 +30,9 @@ interface Dispute {
   disputeText: string | null;
   sellerAnswer: string | null;
   returnRequestedAt: string | null;
+  returnDueAt?: string | null;
+  returnSentAt?: string | null;
+  returnNote?: string | null;
   returnedAt: string | null;
   photos: PhotoRef[];
 }
@@ -50,6 +53,7 @@ const STEP = {
   received: 'Na entrega',
   dispute: 'Do comprador',
   answer: 'Do vendedor',
+  return: 'Envio da devolução',
 };
 const mt = (cents: number): string => `${(cents / 100).toLocaleString('pt-MZ')} MT`;
 const when = (iso: string | null): string =>
@@ -221,7 +225,10 @@ function One({ d, onDone }: { d: Dispute; onDone: (text: string) => void }) {
           <strong>Devolução:</strong> pedida em {when(d.returnRequestedAt)}.{' '}
           {d.returnedAt
             ? `O vendedor tem o produto desde ${when(d.returnedAt)}.`
-            : 'O vendedor ainda não confirmou que o tem.'}
+            : d.returnSentAt
+              ? `O comprador registou o envio em ${when(d.returnSentAt)}${d.returnNote ? ` (${d.returnNote})` : ''}; o vendedor ainda não confirmou.`
+              : 'O comprador ainda não registou o envio.'}
+          {!d.returnedAt && d.returnDueAt ? ` Prazo deste passo: ${when(d.returnDueAt)}.` : ''}
         </p>
       ) : GOES_BACK.has(d.disputeReason ?? '') ? (
         <div>

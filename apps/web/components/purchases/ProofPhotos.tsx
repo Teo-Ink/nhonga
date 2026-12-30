@@ -87,6 +87,7 @@ export function PhotoStrip({ photos, base }: { photos: PhotoRef[]; base: string 
     received: t.photos_received,
     dispute: t.photos_dispute,
     answer: t.photos_answer,
+    return: t.photos_return,
   };
   return (
     <ul className="proof__list">

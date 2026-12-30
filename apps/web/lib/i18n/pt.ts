@@ -1836,6 +1836,18 @@ const ptBase = {
       'A equipa pediu a devolução. Combine e pague o portador para ir buscar o produto, e confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.',
     return_back: 'O vendedor já tem o produto de volta. A nossa equipa vai fechar a disputa.',
     return_done: 'Já tenho o produto de volta',
+    return_until: 'Prazo: {date}.',
+    return_send_title: 'Enviou o produto de volta?',
+    return_send_hint:
+      'Junte uma fotografia da entrega ao portador (o produto e o talão ou o portador). É a sua prova de que o enviou.',
+    return_send_note: 'Portador e contacto (opcional)',
+    return_send_photos: 'Fotografia do envio',
+    return_send: 'Registar o envio',
+    return_sent_buyer:
+      'Registou o envio. O vendedor confirma quando tiver o produto e a equipa fecha a disputa.',
+    return_sent_seller:
+      'O comprador registou que entregou o produto ao portador. Confirme quando o tiver de volta.',
+    return_carrier: 'Devolução enviada por:',
     answer_send: 'Enviar resposta',
     photo: 'Fotografia',
     photo_remove: 'Tirar',
@@ -1848,6 +1860,7 @@ const ptBase = {
     photos_sent: 'No envio',
     photos_received: 'Na entrega',
     photos_dispute: 'Do comprador',
+    photos_return: 'Envio da devolução',
     photos_answer: 'Do vendedor',
     link_dead: 'Este link já não está activo. Fale com quem lho enviou.',
     sent_by: 'Enviado por {name}',

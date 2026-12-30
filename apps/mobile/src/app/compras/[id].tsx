@@ -190,6 +190,8 @@ function BuyerSteps({ p, busy, act }: Steps) {
   const [reason, setReason] = useState<Reason>('different');
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
+  const [backNote, setBackNote] = useState('');
+  const [backPhotos, setBackPhotos] = useState<string[]>([]);
   const checking = p.status === 'shipped' || p.status === 'delivered';
 
   function confirm() {
@@ -212,6 +214,45 @@ function BuyerSteps({ p, busy, act }: Steps) {
           onPress={() => void act('pay-simulated')}
         />
         <Button quiet label={t('Cancelar')} disabled={busy} onPress={() => void act('cancel')} />
+      </View>
+    );
+  }
+  // AUD-78: the buyer shows the product was handed to the carrier.
+  if (p.status === 'disputed' && p.returnRequestedAt && !p.returnedAt) {
+    if (p.returnSentAt) {
+      return (
+        <View style={styles.card}>
+          <Text style={styles.text}>
+            {t(
+              'Registou o envio. O vendedor confirma quando tiver o produto e a equipa fecha a disputa.',
+            )}
+          </Text>
+        </View>
+      );
+    }
+    return (
+      <View style={styles.card}>
+        <Text style={styles.text}>
+          {t(
+            'Enviou o produto de volta? Junte uma fotografia da entrega ao portador. É a sua prova de que o enviou.',
+          )}
+        </Text>
+        <Field
+          label={t('Portador e contacto (opcional)')}
+          value={backNote}
+          onChangeText={setBackNote}
+          maxLength={300}
+        />
+        <ProofPhotos
+          label={t('Fotografia do envio')}
+          photos={backPhotos}
+          onChange={setBackPhotos}
+        />
+        <Button
+          label={busy ? t('A enviar…') : t('Registar o envio')}
+          disabled={busy || backPhotos.length === 0}
+          onPress={() => void act('return-sent', { note: backNote, photos: backPhotos })}
+        />
       </View>
     );
   }

@@ -110,6 +110,10 @@ export interface PurchaseView {
   /** The team asked for the product back, and the seller has it again. */
   readonly returnRequestedAt: string | null;
   readonly returnedAt: string | null;
+  /** AUD-78: the deadline of the step in course, and the buyer's proof of sending. */
+  readonly returnDueAt: string | null;
+  readonly returnSentAt: string | null;
+  readonly returnNote: string | null;
   readonly decisionNote: string | null;
   readonly simulated: boolean;
   readonly createdAt: string;
@@ -317,6 +321,76 @@ export class PurchasesService {
       .set({ protectedPurchase: true, shipSameCents: same, shipOtherCents: other })
       .where(eq(product.id, l.id));
     return { enabled: true };
+  }
+
+  /**
+   * BUY-05: a shop with many listings turns it on once. Every active listing of
+   * the shop that can have it gets it, with the same carrier fees; the others
+   * come back with the reason, in the seller's words. Listings that already
+   * have it keep their own fees.
+   */
+  async setEnabledAll(
+    token: string | null,
+    input: { shipSameCents: number; shipOtherCents?: number | null },
+  ): Promise<{ enabled: number; already: number; skipped: Array<{ title: string; why: string }> }> {
+    const rules = this.requireOn();
+    const userId = await this.auth.requireUserId(token);
+    const shops = await this.db
+      .select({ id: vendorUser.vendorId })
+      .from(vendorUser)
+      .where(eq(vendorUser.userId, userId));
+    if (shops.length === 0) throw new ForbiddenException('Ainda não tem uma loja.');
+    const rows = await this.db
+      .select({
+        id: product.id,
+        title: product.titlePt,
+        enabled: product.protectedPurchase,
+        priceCents: product.displayPriceCents,
+        inStock: product.inStock,
+        category: category.slug,
+        vendorStatus: vendor.status,
+        province: district.provinceCode,
+      })
+      .from(product)
+      .innerJoin(category, eq(category.id, product.categoryId))
+      .innerJoin(vendor, eq(vendor.id, product.vendorId))
+      .leftJoin(
+        district,
+        eq(district.id, sql`coalesce(${product.districtId}, ${vendor.districtId})`),
+      )
+      .where(
+        and(
+          inArray(
+            product.vendorId,
+            shops.map((s) => s.id),
+          ),
+          eq(product.status, 'active'),
+        ),
+      )
+      .limit(500);
+    const skipped: Array<{ title: string; why: string }> = [];
+    const turnOn: string[] = [];
+    let already = 0;
+    for (const l of rows) {
+      if (l.enabled) {
+        already += 1;
+        continue;
+      }
+      const why = whyNot(l, rules);
+      if (why) skipped.push({ title: l.title, why });
+      else turnOn.push(l.id);
+    }
+    if (turnOn.length > 0) {
+      await this.db
+        .update(product)
+        .set({
+          protectedPurchase: true,
+          shipSameCents: input.shipSameCents,
+          shipOtherCents: input.shipOtherCents ?? null,
+        })
+        .where(inArray(product.id, turnOn));
+    }
+    return { enabled: turnOn.length, already, skipped };
   }
 
   // ── Buying ──────────────────────────────────────────────────────
@@ -564,7 +638,6 @@ export class PurchasesService {
   // ── Whoever receives it (no account) ────────────────────────────
 
   private async byToken(token: string): Promise<Row> {
-    this.requireOn();
     const row = /^[A-Za-z0-9_-]{24}$/.test(token)
       ? (
           await this.db
@@ -776,6 +849,35 @@ export class PurchasesService {
     return this.view(r, 'seller');
   }
 
+  /**
+   * AUD-78: the buyer shows the product left their hands. From here the seller
+   * has the same number of days to say it arrived.
+   */
+  async returnSent(
+    token: string | null,
+    id: string,
+    input: { note?: string | undefined; photos: string[] },
+  ): Promise<PurchaseView> {
+    const { row } = await this.mine(token, id, 'buyer');
+    if (row.returnRequestedAt === null || row.returnedAt !== null) throw stale();
+    if (row.returnSentAt !== null) throw new ConflictException('Já registou o envio.');
+    const now = new Date();
+    const r = await this.moveWithPhotos(row, ['disputed'], 'return', input.photos, {
+      returnSentAt: now,
+      returnNote: input.note?.trim() || null,
+      returnDueAt: new Date(now.getTime() + this.rules.returnDays * DAY),
+      returnAlertedAt: null,
+    });
+    if (!r) throw stale();
+    this.log.log(`purchase_return_sent ref=${r.reference}`);
+    await this.tellSeller(
+      r,
+      'A devolução está a caminho',
+      `O comprador entregou «${r.productTitle}» ao portador. Confirme quando o tiver de volta.`,
+    );
+    return this.view(r, 'buyer');
+  }
+
   /** BUY-02: the seller has the product back; the team can now decide. */
   async returned(token: string | null, id: string): Promise<PurchaseView> {
     const { row } = await this.mine(token, id, 'seller');
@@ -921,7 +1023,7 @@ export class PurchasesService {
 
   /** The timers: run by the payments job every few minutes. */
   async sweep(now = new Date()): Promise<number> {
-    if (this.rules.mode === 'off') return 0;
+    // Runs even when it is off (AUD-80): purchases already made keep their timers.
     let done = 0;
     // The photos are proof for a dispute; long after the end they prove nothing.
     await this.db.execute(sql`
@@ -972,8 +1074,33 @@ export class PurchasesService {
       if (await this.toTeam(r, 'shipped', 'Enviada há muito tempo, sem código de entrega.', now))
         done += 1;
     }
+    await this.lateReturns(now);
     await this.ledgerProblems();
     return done;
+  }
+
+  /**
+   * AUD-78: a return past its deadline is put in front of the team, once per
+   * step. Nothing is decided here: money only moves by a person's hand.
+   */
+  private async lateReturns(now: Date): Promise<void> {
+    const late = await this.db
+      .update(protectedPurchase)
+      .set({ returnAlertedAt: now })
+      .where(
+        and(
+          eq(protectedPurchase.status, 'disputed'),
+          isNotNull(protectedPurchase.returnRequestedAt),
+          isNull(protectedPurchase.returnedAt),
+          isNull(protectedPurchase.returnAlertedAt),
+          sql`${protectedPurchase.returnDueAt} < ${now.toISOString()}`,
+        ),
+      )
+      .returning();
+    for (const r of late) {
+      const who = r.returnSentAt === null ? 'buyer_did_not_send' : 'seller_did_not_confirm';
+      this.log.warn(`ALERT payment_review return_overdue ref=${r.reference} step=${who}`);
+    }
   }
 
   private async toTeam(r: Row, from: PurchaseStatus, text: string, now: Date): Promise<Row | null> {
@@ -1035,7 +1162,11 @@ export class PurchasesService {
     const now = new Date();
     const [r] = await this.db
       .update(protectedPurchase)
-      .set({ returnRequestedAt: now })
+      .set({
+        returnRequestedAt: now,
+        returnDueAt: new Date(now.getTime() + this.rules.returnDays * DAY),
+        returnAlertedAt: null,
+      })
       .where(
         and(
           eq(protectedPurchase.reference, reference),
@@ -1105,7 +1236,6 @@ export class PurchasesService {
 
   async list(token: string | null): Promise<{ enabled: boolean; items: PurchaseView[] }> {
     const userId = await this.auth.requireUserId(token);
-    if (this.rules.mode === 'off') return { enabled: false, items: [] };
     const shops = await this.db
       .select({ id: vendorUser.vendorId })
       .from(vendorUser)
@@ -1139,7 +1269,11 @@ export class PurchasesService {
       ...bought.map((r) => this.view(r, 'buyer')),
       ...sold.map((r) => this.view(r, 'seller')),
     ]);
-    return { enabled: true, items: items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) };
+    // Off, but with purchases already made: they still show, to be finished (AUD-80).
+    return {
+      enabled: this.rules.mode !== 'off' || items.length > 0,
+      items: items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    };
   }
 
   async get(token: string | null, id: string): Promise<PurchaseView> {
@@ -1153,7 +1287,8 @@ export class PurchasesService {
     id: string,
     want?: Side,
   ): Promise<{ row: Row; side: Side }> {
-    this.requireOn();
+    // No requireOn here (AUD-80): switching the Compra Protegida off stops new
+    // purchases, never the ones already paid for.
     const userId = await this.auth.requireUserId(token);
     const row = UUID.test(id)
       ? (await this.db.select().from(protectedPurchase).where(eq(protectedPurchase.id, id)))[0]
@@ -1251,6 +1386,9 @@ function base(r: Row, photos: PhotoRef[]) {
     sellerAnswer: r.sellerAnswer,
     returnRequestedAt: iso(r.returnRequestedAt),
     returnedAt: iso(r.returnedAt),
+    returnDueAt: iso(r.returnDueAt),
+    returnSentAt: iso(r.returnSentAt),
+    returnNote: r.returnNote,
     decisionNote: r.decisionNote,
     simulated: r.simulated,
     createdAt: r.createdAt.toISOString(),
