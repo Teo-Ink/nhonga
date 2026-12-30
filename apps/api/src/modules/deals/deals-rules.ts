@@ -148,3 +148,23 @@ export function mtLabel(cents: number): string {
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} MT`;
 }
+
+/**
+ * The SMS a shop gets for a new proposal. Plain letters only: one accent makes
+ * the whole SMS cost more than double, and it must fit one message (160).
+ */
+export function offerSmsText(offerCents: number, title: string): string {
+  const plain = (v: string) =>
+    v
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\x20-\x7e]/g, '')
+      .replace(/["\\^{}[\]~|]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const head = `Nhonga: proposta de ${plain(mtLabel(offerCents))} por "`;
+  const tail = '". Responda: https://nhonga.co.mz/vender/propostas';
+  const room = 160 - head.length - tail.length;
+  const name = plain(title);
+  return head + (name.length > room ? `${name.slice(0, room - 3).trimEnd()}...` : name) + tail;
+}
