@@ -4684,7 +4684,7 @@ a.seller:focus-visible {
     min-height: 56px;
     color: var(--text-muted);
     text-decoration: none;
-    font-size: 0.64rem;
+    font-size: 0.75rem; /* 12 px: 10 px was hard to read on small phones (UX-04) */
     font-weight: var(--weight-medium);
   }
   .btab.is-active {
