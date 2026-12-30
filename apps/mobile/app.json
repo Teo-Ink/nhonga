@@ -14,7 +14,12 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "O Nhonga usa a câmara para fotografar produtos para os seus anúncios.",
         "NSPhotoLibraryUsageDescription": "O Nhonga usa as suas fotos para pesquisar produtos por imagem e para os anúncios."
-      }
+      },
+      "associatedDomains": [
+        "applinks:nhonga.co.mz",
+        "applinks:www.nhonga.co.mz",
+        "applinks:staging.nhonga.co.mz"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -32,6 +37,45 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO",
         "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "nhonga.co.mz",
+              "pathPrefix": "/produto/"
+            },
+            {
+              "scheme": "https",
+              "host": "nhonga.co.mz",
+              "pathPrefix": "/loja/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.nhonga.co.mz",
+              "pathPrefix": "/produto/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.nhonga.co.mz",
+              "pathPrefix": "/loja/"
+            },
+            {
+              "scheme": "https",
+              "host": "staging.nhonga.co.mz",
+              "pathPrefix": "/produto/"
+            },
+            {
+              "scheme": "https",
+              "host": "staging.nhonga.co.mz",
+              "pathPrefix": "/loja/"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
       ]
     },
     "web": {
