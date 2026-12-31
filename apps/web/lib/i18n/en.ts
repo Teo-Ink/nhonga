@@ -255,6 +255,20 @@ const enBase: Dictionary = {
     info_protection: 'Meet safely',
     info_protection_desc: 'Agree on a public, busy place to meet.',
     // Trust tips adapted to the listing type (vertical).
+    tips_protected: [
+      {
+        t: 'Payment held by Nhonga',
+        d: 'When you buy with protection, the seller is only paid after the product arrives and you confirm it is fine.',
+      },
+      {
+        t: 'Shipping with proof',
+        d: 'The seller ships by carrier and adds photos. The shipping fee is shown before you pay.',
+      },
+      {
+        t: 'Money back',
+        d: 'If it does not arrive or differs from the listing, open a dispute and our team decides.',
+      },
+    ],
     tips: {
       default: [
         { t: 'Delivery arranged', d: 'Delivery is arranged directly with the seller.' },
@@ -882,6 +896,8 @@ const enBase: Dictionary = {
     no_contact: 'This seller left no contact.',
     safety:
       'Safety tip: meet in a public place and check the item before paying. Never send money in advance or share codes or PINs.',
+    safety_protected:
+      'This listing has "Buy with protection", further down. If you deal outside Nhonga, the purchase is not protected: meet in a public place and check the item before paying.',
     // Safety line adapted to the listing type.
     safety_tips: {
       default:

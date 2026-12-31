@@ -41,6 +41,9 @@ async function listing(browser: Browser, admin: Page, title: string) {
   const shop = shopName.toLowerCase().replace(/ /g, '-');
 
   await seller.goto(`/produto/${slug}`);
+  // Before the seller turns it on, the listing is a private deal like any other.
+  await expect(seller.getByText('Encontro seguro')).toBeVisible();
+  await expect(seller.getByText('Pagamento guardado pelo Nhonga')).toHaveCount(0);
   await expect(seller.getByText('Só para lojas verificadas.')).toBeVisible();
   const ok = await admin.request.post(`/api/staff/verification/${shop}`, {
     data: { approve: true },
@@ -72,6 +75,10 @@ test('a relative receives it, the seller is paid, and a dispute goes to the team
   // The buyer is somewhere else, and an aunt receives it.
   const buyer = await person(browser, freshPhone());
   await buyer.goto(`/produto/${slug}`);
+  // BUY-06: the advice for a private deal gives way to what paying through Nhonga gives.
+  await expect(buyer.getByText('Pagamento guardado pelo Nhonga')).toBeVisible();
+  await expect(buyer.getByText('Encontro seguro')).toHaveCount(0);
+  await expect(buyer.getByText(/por fora do Nhonga, a compra não fica protegida/)).toBeVisible();
   await expect(buyer.getByText('não é obrigatório, mas é mais seguro')).toBeVisible();
   await buyer.getByRole('button', { name: 'Comprar com proteção' }).click();
   const away = buyer

@@ -152,6 +152,19 @@ export async function getProduct(slug: string): Promise<ProductDetail> {
   return get<ProductDetail>(`/catalog/products/${encodeURIComponent(slug)}`);
 }
 
+/**
+ * Whether a visitor can pay for this listing through Nhonga (Compra Protegida).
+ * Decides which advice the page gives: paying through us and meeting a
+ * stranger with cash are different risks. False when unsure.
+ */
+export async function getProtectedOn(slug: string): Promise<boolean> {
+  return get<{ offer: { available: boolean } | null }>(
+    `/purchases/offer?product=${encodeURIComponent(slug)}`,
+  )
+    .then((r) => r.offer?.available === true)
+    .catch(() => false);
+}
+
 /** This price beside similar phones (TRUST-02); null when there are too few. */
 export interface PriceCheck {
   verdict: 'very_low' | 'good' | 'normal' | 'high';

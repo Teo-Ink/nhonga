@@ -255,6 +255,21 @@ const ptBase = {
     info_protection: 'Encontro seguro',
     info_protection_desc: 'Combine um local público e movimentado para o encontro.',
     // Dicas de confiança adaptadas ao tipo de anúncio (vertical).
+    // Só nos anúncios com «Comprar com proteção» (BUY-06).
+    tips_protected: [
+      {
+        t: 'Pagamento guardado pelo Nhonga',
+        d: 'Ao comprar com proteção, o vendedor só recebe depois de o produto chegar e de confirmar que está bem.',
+      },
+      {
+        t: 'Envio com prova',
+        d: 'O vendedor envia pelo portador e junta fotografias. A taxa de envio aparece antes de pagar.',
+      },
+      {
+        t: 'Dinheiro de volta',
+        d: 'Se não chegar ou vier diferente do anúncio, abre uma disputa e a nossa equipa decide.',
+      },
+    ],
     tips: {
       default: [
         { t: 'Entrega combinada', d: 'A entrega é combinada diretamente com o vendedor.' },
@@ -902,6 +917,8 @@ const ptBase = {
     no_contact: 'Este vendedor não deixou contacto.',
     safety:
       'Dica de segurança: encontre-se num local público e verifique o produto antes de pagar. Nunca envie dinheiro adiantado nem partilhe códigos ou PIN.',
+    safety_protected:
+      'Este anúncio tem «Comprar com proteção», mais abaixo. Se combinar por fora do Nhonga, a compra não fica protegida: encontre-se num local público e verifique o produto antes de pagar.',
     // Linha de segurança adaptada ao tipo de anúncio.
     safety_tips: {
       default:
