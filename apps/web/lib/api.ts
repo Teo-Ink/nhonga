@@ -159,6 +159,18 @@ export interface PriceCheck {
   lowCents: number;
   highCents: number;
 }
+/**
+ * Whether a buyer can pay for this listing through the Compra Protegida.
+ * Asked without a session, so it is the same answer for every visitor.
+ */
+export async function getProtectedBuyOn(slug: string): Promise<boolean> {
+  return get<{ offer: { available: boolean } | null }>(
+    `/purchases/offer?product=${encodeURIComponent(slug)}`,
+  )
+    .then((r) => r.offer?.available === true)
+    .catch(() => false);
+}
+
 export async function getPriceCheck(slug: string): Promise<PriceCheck | null> {
   return get<{ check: PriceCheck | null }>(
     `/catalog/products/${encodeURIComponent(slug)}/price-check`,

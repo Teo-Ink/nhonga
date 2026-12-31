@@ -253,6 +253,8 @@ const ptBase = {
     info_returns_desc: 'Confirme o estado do produto antes de entregar o dinheiro.',
     info_protection: 'Encontro seguro',
     info_protection_desc: 'Combine um local público e movimentado para o encontro.',
+    // Above the tips when the listing also offers the Compra Protegida.
+    tips_direct: 'Se combinar directamente com o vendedor',
     // Dicas de confiança adaptadas ao tipo de anúncio (vertical).
     tips: {
       default: [
@@ -901,6 +903,8 @@ const ptBase = {
     no_contact: 'Este vendedor não deixou contacto.',
     safety:
       'Dica de segurança: encontre-se num local público e verifique o produto antes de pagar. Nunca envie dinheiro adiantado nem partilhe códigos ou PIN.',
+    // Before the safety line when the listing also offers the Compra Protegida.
+    safety_direct: 'Se não pagar pelo Nhonga:',
     // Linha de segurança adaptada ao tipo de anúncio.
     safety_tips: {
       default:
