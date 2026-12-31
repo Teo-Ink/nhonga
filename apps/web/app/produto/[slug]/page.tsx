@@ -16,6 +16,7 @@ import {
 import {
   getCategoryAttributes,
   getPriceCheck,
+  getProtectedBuyOn,
   getProduct,
   searchProducts,
   type ProductDetail,
@@ -172,6 +173,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     : [];
   const locale = t.listing.locale;
   const priceCheck = catSlug === 'telemoveis' ? await getPriceCheck(slug) : null;
+  // The meet-and-check tips are about deals made directly with the seller. Where
+  // the buyer can also pay through Nhonga, they are labelled as such.
+  const protectedOn = await getProtectedBuyOn(slug);
   const facts = keyFacts(product.attributes, catSlug, locale, 4);
   const posted = postedLabel(product.postedAt, t.listing);
   const priceText = priceLabel(
@@ -313,7 +317,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             waMessage={waMessage}
             vendorSlug={product.vendor.slug}
             vendorName={product.vendor.displayName}
-            safetyNote={t.contact.safety_tips[vertical]}
+            safetyNote={
+              protectedOn
+                ? `${t.contact.safety_direct} ${t.contact.safety_tips[vertical].replace(/^[^:]+:\s*/, '')}`
+                : t.contact.safety_tips[vertical]
+            }
           />
 
           <OfferBox slug={product.slug} productId={product.id} priceCents={product.priceCents} />
@@ -376,6 +384,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </section>
           ) : null}
 
+          {protectedOn ? <h2 className="pdpx__h2">{t.pdp.tips_direct}</h2> : null}
           <ul className="assurances">
             {tips.map((tip, i) => {
               const Icon = icons[i] ?? IconShield;

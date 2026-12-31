@@ -253,6 +253,8 @@ const enBase: Dictionary = {
     info_returns_desc: 'Confirm the item’s condition before handing over any money.',
     info_protection: 'Meet safely',
     info_protection_desc: 'Agree on a public, busy place to meet.',
+    // Above the tips when the listing also offers the Compra Protegida.
+    tips_direct: 'If you deal directly with the seller',
     // Trust tips adapted to the listing type (vertical).
     tips: {
       default: [
@@ -881,6 +883,8 @@ const enBase: Dictionary = {
     no_contact: 'This seller left no contact.',
     safety:
       'Safety tip: meet in a public place and check the item before paying. Never send money in advance or share codes or PINs.',
+    // Before the safety line when the listing also offers the Compra Protegida.
+    safety_direct: 'If you do not pay through Nhonga:',
     // Safety line adapted to the listing type.
     safety_tips: {
       default:
