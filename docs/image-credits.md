@@ -50,8 +50,12 @@ or CC0 photos found through Openverse (no attribution required; recorded anyway)
 | Frigorífico combinado        | USDAgov                  | Public domain mark | https://www.flickr.com/photos/41284017@N08/6862198794   |
 | DJ e decoração de casamentos | partyhelpgroup           | Public domain mark | https://www.flickr.com/photos/159127927@N08/40456273501 |
 | Bolsa de senhora em couro    | personalgraphic.official | CC0                | https://www.flickr.com/photos/198895458@N04/53097411519 |
+| Capa de telemóvel resistente | ospp0                    | CC0                | https://www.flickr.com/photos/196301716@N03/52749995363 |
+| Toyota Hilux 2015 4x4        | crash71100               | CC0                | https://www.flickr.com/photos/152930510@N02/25935604587 |
+| Ténis desportivo             | D Coetzee                | CC0                | https://www.flickr.com/photos/29507259@N02/7813212954   |
+| Óculos de sol                | Photo Cindy              | CC0                | https://www.flickr.com/photos/13631562@N00/7444974574   |
 
 Still wrong and waiting for a replacement: amendoim, power bank, smartphone
-Android, camisola da selecção, capulana tradicional, óculos de sol, ténis
-desportivo, capa de telemóvel, Toyota Hilux. The attribution of the remaining
+Android, camisola da selecção, capulana tradicional (no public-domain photo
+found that shows the product without identifiable people). The attribution of the remaining
 CC BY / BY-SA photos is still owed before the demo catalogue is shown as final.
