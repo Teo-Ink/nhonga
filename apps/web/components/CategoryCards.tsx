@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { directImage } from '../lib/image-direct';
 import type { ProductListItem } from '../lib/api';
 import type { Dictionary } from '../lib/i18n/index';
 import { formatPrice } from '../lib/format';
@@ -41,6 +42,7 @@ export function CategoryCards({ t, cards }: { t: Dictionary; cards: CategoryCard
                           alt={p.image.alt ?? p.title}
                           fill
                           sizes="(max-width: 640px) 45vw, 150px"
+                          unoptimized={directImage(p.image.url)}
                           style={{ objectFit: 'cover' }}
                         />
                       ) : null}

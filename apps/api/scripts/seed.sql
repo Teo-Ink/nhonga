@@ -168,7 +168,7 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'https://live.staticflickr.com/671/21135682726_f8f6da6372_b.jpg', 600, 600, 'Smartphone', 0),
   ('e0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'https://live.staticflickr.com/3868/14676487111_86e3d70288_b.jpg', 600, 600, 'Carregador solar', 0),
   ('e0000000-0000-4000-8000-000000000009', 'a0000000-0000-4000-8000-000000000009', 'https://live.staticflickr.com/4010/4526603240_3e8ef506d5_b.jpg', 600, 600, 'Coluna Bluetooth', 0),
-  ('e0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a', 'https://live.staticflickr.com/7554/15266648003_847cc1565a.jpg', 600, 600, 'Power bank', 0),
+  ('e0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Powerbank_Xiaomi%2C_2.jpg/1280px-Powerbank_Xiaomi%2C_2.jpg', 600, 600, 'Power bank', 0),
   ('e0000000-0000-4000-8000-00000000000b', 'a0000000-0000-4000-8000-00000000000b', 'https://live.staticflickr.com/65535/52783153788_f3b4a2c228_b.jpg', 600, 600, 'Telemóvel básico', 0),
   ('e0000000-0000-4000-8000-00000000000c', 'a0000000-0000-4000-8000-00000000000c', 'https://live.staticflickr.com/65535/52749995363_13226a29b3_b.jpg', 600, 600, 'Capa de telemóvel', 0),
   ('e0000000-0000-4000-8000-00000000000d', 'a0000000-0000-4000-8000-00000000000d', 'https://live.staticflickr.com/3897/14568522934_4012aae180_b.jpg', 600, 600, 'Carregador rápido', 0),
@@ -428,7 +428,7 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000227', 'a0000000-0000-4000-8000-000000000227', 'https://live.staticflickr.com/4401/36633084871_9ec6e549b1_b.jpg', 1024, 768, 'Conjunto de sofás', 0),
   ('e0000000-0000-4000-8000-000000000228', 'a0000000-0000-4000-8000-000000000228', 'https://live.staticflickr.com/4562/24971315878_b50ef5b255_b.jpg', 1024, 768, 'Saco de arroz', 0),
   ('e0000000-0000-4000-8000-000000000229', 'a0000000-0000-4000-8000-000000000229', 'https://live.staticflickr.com/2266/1753109292_2bfb7b950b_b.jpg', 1024, 768, 'Feijão manteiga', 0),
-  ('e0000000-0000-4000-8000-000000000230', 'a0000000-0000-4000-8000-000000000230', 'https://live.staticflickr.com/172/391190975_d71078078c_b.jpg', 1024, 768, 'Amendoim torrado', 0),
+  ('e0000000-0000-4000-8000-000000000230', 'a0000000-0000-4000-8000-000000000230', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Ground_nuts_raw.jpg/1280px-Ground_nuts_raw.jpg', 1024, 768, 'Amendoim torrado', 0),
   ('e0000000-0000-4000-8000-000000000231', 'a0000000-0000-4000-8000-000000000231', 'https://live.staticflickr.com/3537/3301171124_850fd70a5a_b.jpg', 1024, 768, 'Perfume', 0),
   ('e0000000-0000-4000-8000-000000000232', 'a0000000-0000-4000-8000-000000000232', 'https://live.staticflickr.com/4178/33638438273_17ae92d3b8_b.jpg', 1024, 768, 'Kit de maquilhagem', 0),
   ('e0000000-0000-4000-8000-000000000233', 'a0000000-0000-4000-8000-000000000233', 'https://live.staticflickr.com/7451/16255328209_14fc13361d_b.jpg', 1024, 768, 'Creme hidratante', 0);

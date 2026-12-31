@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { directImage } from '../lib/image-direct';
 import { IconCheck, IconMapPin } from './icons';
 import { FavoriteButton } from './FavoriteButton';
 import { postedLabel } from './ProductCard';
@@ -42,6 +43,7 @@ export function ListingRow({ p, t }: { p: ProductListItem; t: Dictionary }) {
                   alt={alt}
                   fill
                   sizes="(max-width: 768px) 40vw, 220px"
+                  unoptimized={directImage(src)}
                   style={{ objectFit: 'cover' }}
                 />
               );
