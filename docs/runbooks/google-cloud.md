@@ -84,7 +84,7 @@ Nenhum valor vai para o chat, para o repositório ou para variáveis do GitHub.
 - **Publicar em produção:** pipeline «Google Cloud», ambiente `production`,
   `apply`. Espera pela aprovação do dono.
 - **Ver o que mudaria:** a mesma pipeline com `plan`.
-- **Abrir a produção:** `paused = false` em `envs/production.tfvars`.
+- **Abrir a produção:** `paused = false` em `envs/production.vars.hcl`.
 - **Firewall em bloqueio:** `armor_enforce = true`, depois de uma semana a ver
   o que as regras apanhariam (Cloud Armor, registos do balanceador).
 
