@@ -3724,6 +3724,43 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /purchases/{id}/return-sent:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_returnSent
+      summary: POST /purchases/{id}/return-sent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseReturnSent"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /purchases/{id}/returned:
     post:
       tags:
@@ -4083,6 +4120,35 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/PurchaseSwitch"
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /purchases/switch-all:
+    post:
+      tags:
+        - purchases
+      operationId: Purchases_setEnabledAll
+      summary: POST /purchases/switch-all
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseSwitchAll"
       responses:
         "200":
           description: Sucesso
@@ -5888,6 +5954,21 @@ components:
       required:
         - product
         - enabled
+    PurchaseSwitchAll:
+      type: object
+      properties:
+        shipSameCents:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        shipOtherCents:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 1000000
+            - type: "null"
+      required:
+        - shipSameCents
     PurchaseCreate:
       type: object
       properties:
@@ -6017,6 +6098,22 @@ components:
             pattern: ^data:image\/(jpeg|png|webp);base64,
       required:
         - text
+    PurchaseReturnSent:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 300
+        photos:
+          minItems: 1
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            maxLength: 12000000
+            pattern: ^data:image\/(jpeg|png|webp);base64,
+      required:
+        - photos
     PurchaseDecision:
       type: object
       properties:

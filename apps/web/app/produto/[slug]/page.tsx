@@ -16,6 +16,7 @@ import {
 import {
   getCategoryAttributes,
   getPriceCheck,
+  getProtectedOn,
   getProduct,
   searchProducts,
   type ProductDetail,
@@ -188,7 +189,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const vertical = (TIP_VERTICALS as readonly string[]).includes(catSlug ?? '')
     ? (catSlug as (typeof TIP_VERTICALS)[number])
     : 'default';
-  const tips = t.pdp.tips[vertical];
+  // BUY-06: "meet in public, check before you pay" is advice for a private
+  // deal. Where the buyer can pay through Nhonga, the page says what that gives.
+  const protectedOn = await getProtectedOn(product.slug);
+  const tips = protectedOn ? t.pdp.tips_protected : t.pdp.tips[vertical];
   const tipIcons: Record<string, (typeof IconShield)[]> = {
     default: [IconTruck, IconCheck, IconShield],
     viaturas: [IconTruck, IconCheck, IconShield],
@@ -196,7 +200,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     servicos: [IconCheck, IconWallet, IconStar],
     eventos: [IconCheck, IconShield, IconMapPin],
   };
-  const icons = tipIcons[vertical] ?? tipIcons.default!;
+  const icons = protectedOn
+    ? [IconShield, IconTruck, IconWallet]
+    : (tipIcons[vertical] ?? tipIcons.default!);
 
   // Category-aware call-to-action: services "request a quote".
   const ctaLabel = catSlug === 'servicos' ? t.contact.cta_quote : undefined;
@@ -313,7 +319,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             waMessage={waMessage}
             vendorSlug={product.vendor.slug}
             vendorName={product.vendor.displayName}
-            safetyNote={t.contact.safety_tips[vertical]}
+            safetyNote={protectedOn ? t.contact.safety_protected : t.contact.safety_tips[vertical]}
           />
 
           <OfferBox slug={product.slug} productId={product.id} priceCents={product.priceCents} />

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Logger } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import { PurchaseDispute } from '@nhonga/shared';
 import { category, product, productVariant } from '../../db/schema/catalog.js';
@@ -331,6 +332,57 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     expect(await shop.get(buyer, p.id)).toMatchObject({ status: 'refunded', refundCents: PRICE });
   });
 
+  it('a return has a deadline and the buyer proves the sending (AUD-78)', async () => {
+    await db.update(productVariant).set({ stockQuantity: 1 });
+    const p = await paid();
+    await shop.ship(seller, p.id, { photos: [PHOTO] });
+    await shop.dispute(buyer, p.id, {
+      reason: 'broken',
+      text: 'Chegou com o ecrã partido, não liga.',
+      photos: [PHOTO],
+    });
+    await expect(shop.returnSent(buyer, p.id, { photos: [PHOTO] })).rejects.toThrow(
+      /mudou de estado/,
+    );
+    await shop.requestReturn(p.reference);
+    const asked = await shop.get(buyer, p.id);
+    expect(asked.returnDueAt).toEqual(expect.any(String));
+    expect(asked.returnSentAt).toBeNull();
+    // Only the buyer sends it, with a photo, and once.
+    await expect(shop.returnSent(seller, p.id, { photos: [PHOTO] })).rejects.toThrow();
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const overdue = (): string[] =>
+      warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('return_overdue'));
+    try {
+      // Late to send: the team is told once, and no money moves.
+      await shop.sweep(later(8 * DAY));
+      await shop.sweep(later(9 * DAY));
+      expect(overdue()).toEqual([
+        `ALERT payment_review return_overdue ref=${p.reference} step=buyer_did_not_send`,
+      ]);
+      expect((await shop.get(buyer, p.id)).status).toBe('disputed');
+
+      told.length = 0;
+      const sent = await shop.returnSent(buyer, p.id, { note: 'Portador Nagi', photos: [PHOTO] });
+      expect(sent).toMatchObject({ returnSentAt: expect.any(String), returnNote: 'Portador Nagi' });
+      expect(sent.photos.some((x) => x.step === 'return')).toBe(true);
+      expect(JSON.stringify(told)).toContain('A devolução está a caminho');
+      await expect(shop.returnSent(buyer, p.id, { photos: [PHOTO] })).rejects.toThrow(
+        /Já registou/,
+      );
+      // The seller now has the same days to confirm.
+      await shop.sweep(later(3 * DAY));
+      expect(overdue()).toHaveLength(1);
+      await shop.sweep(later(8 * DAY));
+      expect(overdue()[1]).toContain('step=seller_did_not_confirm');
+    } finally {
+      warn.mockRestore();
+    }
+    await shop.returned(seller, p.id);
+    await shop.decide(p.reference, { refundCents: PRICE, note: 'Voltou ao vendedor.' }, null);
+    expect((await shop.get(buyer, p.id)).status).toBe('refunded');
+  });
+
   it('a size that does not fit goes back, in fashion only, and the buyer pays the carrier', async () => {
     const body = PurchaseDispute.parse({
       reason: 'size',
@@ -491,6 +543,36 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     });
   });
 
+  it('a shop turns it on for all its listings at once, and hears why some cannot (BUY-05)', async () => {
+    await shop.setEnabled(seller, { product: slug, enabled: false });
+    const noPrice = randomUUID();
+    await db.insert(product).values({
+      id: noPrice,
+      vendorId,
+      categoryId: catId,
+      slug: `cp-free-${noPrice.slice(0, 8)}`,
+      titlePt: 'Sem preço',
+      status: 'active',
+      publishedAt: new Date(),
+    });
+    await expect(shop.setEnabledAll(stranger, { shipSameCents: 5_000 })).rejects.toThrow(/loja/);
+    const r = await shop.setEnabledAll(seller, { shipSameCents: 5_000 });
+    expect(r.enabled).toBe(1);
+    expect(r.skipped).toContainEqual({
+      title: 'Sem preço',
+      why: expect.stringMatching(/preço|esgotado/),
+    });
+    expect(await shop.offer(buyer, slug)).toMatchObject({
+      available: true,
+      shipSameCents: 5_000,
+      shipOtherCents: null,
+    });
+    // Again: nothing new to turn on, and the fees already set are kept.
+    expect((await shop.setEnabledAll(seller, { shipSameCents: 9_000 })).enabled).toBe(0);
+    expect((await shop.offer(buyer, slug))?.shipSameCents).toBe(5_000);
+    await db.delete(product).where(eq(product.id, noPrice));
+  });
+
   it('after every case above, each purchase and its ledger agree (AUD-81)', async () => {
     expect(await shop.ledgerProblems()).toEqual([]);
     // And a purchase whose money was never written down is found.
@@ -504,14 +586,37 @@ describe.skipIf(!hasTestDb)('Compra Protegida (Postgres)', () => {
     await db.delete(protectedPurchase).where(eq(protectedPurchase.id, p.id));
   });
 
+  it('switched off with a purchase under way: that purchase is finished as agreed (AUD-80)', async () => {
+    const p = await paid();
+    process.env['PROTECTED_PURCHASE'] = '';
+    try {
+      const mine = await shop.list(buyer);
+      expect(mine.enabled).toBe(true);
+      expect(mine.items.map((i) => i.id)).toContain(p.id);
+      await shop.ship(seller, p.id, { photos: [PHOTO] });
+      expect((await shop.deliver(seller, p.id, p.deliveryCode!)).status).toBe('delivered');
+      // The timer still pays the seller when the buyer says nothing.
+      await db
+        .update(protectedPurchase)
+        .set({ releaseAt: later(-1000) })
+        .where(eq(protectedPurchase.id, p.id));
+      expect(await shop.sweep()).toBeGreaterThanOrEqual(1);
+      expect((await shop.get(buyer, p.id)).status).toBe('completed');
+      // And nothing new can be paid for while it is off.
+      await expect(shop.paySimulated(buyer, p.id)).rejects.toThrow(/Não encontrado/);
+    } finally {
+      process.env['PROTECTED_PURCHASE'] = 'simulated';
+    }
+  });
+
   it('does not exist while it is off', async () => {
     process.env['PROTECTED_PURCHASE'] = '';
     try {
       expect(shop.info()).toBeNull();
       expect(await shop.offer(buyer, slug)).toBeNull();
-      expect(await shop.list(buyer)).toEqual({ enabled: false, items: [] });
-      expect(await shop.sweep()).toBe(0);
       await expect(buy()).rejects.toThrow(/Não encontrado/);
+      const nobody = (await signIn(auth)).sessionToken;
+      expect(await shop.list(nobody)).toEqual({ enabled: false, items: [] });
     } finally {
       process.env['PROTECTED_PURCHASE'] = 'simulated';
     }

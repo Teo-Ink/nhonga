@@ -86,6 +86,7 @@ const ptBase = {
     link_start_selling: 'Começar a vender',
     link_dashboard: 'Painel do vendedor',
     link_new_listing: 'Criar anúncio',
+    link_about: 'Sobre o Nhonga',
     link_help: 'Ajuda e suporte',
     link_safety: 'Segurança',
     link_messages: 'Mensagens',
@@ -254,6 +255,21 @@ const ptBase = {
     info_protection: 'Encontro seguro',
     info_protection_desc: 'Combine um local público e movimentado para o encontro.',
     // Dicas de confiança adaptadas ao tipo de anúncio (vertical).
+    // Só nos anúncios com «Comprar com proteção» (BUY-06).
+    tips_protected: [
+      {
+        t: 'Pagamento guardado pelo Nhonga',
+        d: 'Ao comprar com proteção, o vendedor só recebe depois de o produto chegar e de confirmar que está bem.',
+      },
+      {
+        t: 'Envio com prova',
+        d: 'O vendedor envia pelo portador e junta fotografias. A taxa de envio aparece antes de pagar.',
+      },
+      {
+        t: 'Dinheiro de volta',
+        d: 'Se não chegar ou vier diferente do anúncio, abre uma disputa e a nossa equipa decide.',
+      },
+    ],
     tips: {
       default: [
         { t: 'Entrega combinada', d: 'A entrega é combinada diretamente com o vendedor.' },
@@ -901,6 +917,8 @@ const ptBase = {
     no_contact: 'Este vendedor não deixou contacto.',
     safety:
       'Dica de segurança: encontre-se num local público e verifique o produto antes de pagar. Nunca envie dinheiro adiantado nem partilhe códigos ou PIN.',
+    safety_protected:
+      'Este anúncio tem «Comprar com proteção», mais abaixo. Se combinar por fora do Nhonga, a compra não fica protegida: encontre-se num local público e verifique o produto antes de pagar.',
     // Linha de segurança adaptada ao tipo de anúncio.
     safety_tips: {
       default:
@@ -1836,6 +1854,18 @@ const ptBase = {
       'A equipa pediu a devolução. Combine e pague o portador para ir buscar o produto, e confirme quando o tiver. Se não o fizer, a equipa pode devolver o dinheiro na mesma.',
     return_back: 'O vendedor já tem o produto de volta. A nossa equipa vai fechar a disputa.',
     return_done: 'Já tenho o produto de volta',
+    return_until: 'Prazo: {date}.',
+    return_send_title: 'Enviou o produto de volta?',
+    return_send_hint:
+      'Junte uma fotografia da entrega ao portador (o produto e o talão ou o portador). É a sua prova de que o enviou.',
+    return_send_note: 'Portador e contacto (opcional)',
+    return_send_photos: 'Fotografia do envio',
+    return_send: 'Registar o envio',
+    return_sent_buyer:
+      'Registou o envio. O vendedor confirma quando tiver o produto e a equipa fecha a disputa.',
+    return_sent_seller:
+      'O comprador registou que entregou o produto ao portador. Confirme quando o tiver de volta.',
+    return_carrier: 'Devolução enviada por:',
     answer_send: 'Enviar resposta',
     photo: 'Fotografia',
     photo_remove: 'Tirar',
@@ -1848,6 +1878,7 @@ const ptBase = {
     photos_sent: 'No envio',
     photos_received: 'Na entrega',
     photos_dispute: 'Do comprador',
+    photos_return: 'Envio da devolução',
     photos_answer: 'Do vendedor',
     link_dead: 'Este link já não está activo. Fale com quem lho enviou.',
     sent_by: 'Enviado por {name}',

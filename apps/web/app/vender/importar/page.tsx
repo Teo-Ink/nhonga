@@ -41,8 +41,21 @@ export default function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<Result[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // BUY-05: turn the Compra Protegida on for what was just published.
+  const [canProtect, setCanProtect] = useState(false);
+  const [protect, setProtect] = useState(false);
+  const [feeSame, setFeeSame] = useState('0');
+  const [feeOther, setFeeOther] = useState('');
+  const [protectNote, setProtectNote] = useState<{
+    enabled: number;
+    skipped: { title: string; why: string }[];
+  } | null>(null);
 
   useEffect(() => {
+    void fetch('/api/purchases/info')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { info?: unknown } | null) => setCanProtect(Boolean(d?.info)))
+      .catch(() => setCanProtect(false));
     void fetch('/api/provinces')
       .then((r) => r.json())
       .then((d: { code: string; name: string }[]) => setProvinces(Array.isArray(d) ? d : []))
@@ -98,6 +111,29 @@ export default function ImportPage() {
         setError(data?.detail ?? data?.message ?? 'Não foi possível publicar. Tente de novo.');
         return;
       }
+      if (protect && data.results.some((r) => r.ok)) {
+        const mt = (v: string) => Math.round(Number(v.replace(',', '.')) * 100);
+        const same = mt(feeSame);
+        const other = feeOther.trim() === '' ? null : mt(feeOther);
+        if (
+          Number.isFinite(same) &&
+          same >= 0 &&
+          (other === null || (Number.isFinite(other) && other >= 0))
+        ) {
+          const sw = await fetch('/api/purchases/switch-all', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ shipSameCents: same, shipOtherCents: other }),
+          });
+          const out = (await sw.json().catch(() => null)) as {
+            enabled?: number;
+            skipped?: { title: string; why: string }[];
+          } | null;
+          if (sw.ok && typeof out?.enabled === 'number') {
+            setProtectNote({ enabled: out.enabled, skipped: out.skipped ?? [] });
+          }
+        }
+      }
       setResults(data.results);
     } catch {
       setError('Sem ligação. Verifique a rede e tente de novo.');
@@ -130,6 +166,25 @@ export default function ImportPage() {
           Acrescente fotos a cada anúncio no painel (Editar): anúncios com fotos recebem mais
           contactos.
         </p>
+        {protectNote ? (
+          <div className="card importer__failed">
+            <h2 className="card__title">Compra Protegida</h2>
+            <p>
+              {protectNote.enabled === 1
+                ? 'Ligada em 1 anúncio.'
+                : `Ligada em ${protectNote.enabled} anúncios.`}
+            </p>
+            {protectNote.skipped.length > 0 ? (
+              <ul>
+                {protectNote.skipped.map((k, i) => (
+                  <li key={i}>
+                    {k.title}: {k.why}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
         {failed.length > 0 ? (
           <div className="card importer__failed">
             <h2 className="card__title">Não publicados</h2>
@@ -285,6 +340,50 @@ export default function ImportPage() {
               </tbody>
             </table>
           </div>
+          {canProtect ? (
+            <fieldset className="card importer__protect">
+              <label className="protect__check">
+                <input
+                  type="checkbox"
+                  checked={protect}
+                  onChange={(e) => setProtect(e.target.checked)}
+                />
+                <span>
+                  Ligar a Compra Protegida nos anúncios que a podem ter (o comprador paga pelo
+                  Nhonga e recebe depois da entrega)
+                </span>
+              </label>
+              {protect ? (
+                <div className="profile__two">
+                  <label className="field">
+                    <span className="field__label">Envio na sua província (MT)</span>
+                    <input
+                      className="field__input"
+                      inputMode="decimal"
+                      value={feeSame}
+                      onChange={(e) => setFeeSame(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field__label">Envio para outras províncias (MT)</span>
+                    <input
+                      className="field__input"
+                      inputMode="decimal"
+                      placeholder="Vazio: não envio"
+                      value={feeOther}
+                      onChange={(e) => setFeeOther(e.target.value)}
+                    />
+                  </label>
+                </div>
+              ) : null}
+              {protect && province === '' ? (
+                <p className="profile__hint">
+                  Um anúncio sem local não pode ter Compra Protegida. Se a sua loja não tem local
+                  definido, escolha acima a província e o distrito.
+                </p>
+              ) : null}
+            </fieldset>
+          ) : null}
           <div className="profile__actions">
             <button
               type="button"

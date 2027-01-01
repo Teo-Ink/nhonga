@@ -86,6 +86,7 @@ const enBase: Dictionary = {
     link_start_selling: 'Start selling',
     link_dashboard: 'Seller dashboard',
     link_new_listing: 'Create listing',
+    link_about: 'About Nhonga',
     link_help: 'Help and support',
     link_safety: 'Safety',
     link_messages: 'Messages',
@@ -254,6 +255,20 @@ const enBase: Dictionary = {
     info_protection: 'Meet safely',
     info_protection_desc: 'Agree on a public, busy place to meet.',
     // Trust tips adapted to the listing type (vertical).
+    tips_protected: [
+      {
+        t: 'Payment held by Nhonga',
+        d: 'When you buy with protection, the seller is only paid after the product arrives and you confirm it is fine.',
+      },
+      {
+        t: 'Shipping with proof',
+        d: 'The seller ships by carrier and adds photos. The shipping fee is shown before you pay.',
+      },
+      {
+        t: 'Money back',
+        d: 'If it does not arrive or differs from the listing, open a dispute and our team decides.',
+      },
+    ],
     tips: {
       default: [
         { t: 'Delivery arranged', d: 'Delivery is arranged directly with the seller.' },
@@ -881,6 +896,8 @@ const enBase: Dictionary = {
     no_contact: 'This seller left no contact.',
     safety:
       'Safety tip: meet in a public place and check the item before paying. Never send money in advance or share codes or PINs.',
+    safety_protected:
+      'This listing has "Buy with protection", further down. If you deal outside Nhonga, the purchase is not protected: meet in a public place and check the item before paying.',
     // Safety line adapted to the listing type.
     safety_tips: {
       default:
@@ -1810,6 +1827,18 @@ const enBase: Dictionary = {
       'The team asked for the return. Arrange and pay the carrier to collect the product, and confirm once you have it. If you do not, the team may return the money anyway.',
     return_back: 'The seller has the product back. Our team will close the dispute.',
     return_done: 'I have the product back',
+    return_until: 'Deadline: {date}.',
+    return_send_title: 'Have you sent the product back?',
+    return_send_hint:
+      'Add a photo of the hand-over to the carrier (the product and the slip or the carrier). It is your proof that you sent it.',
+    return_send_note: 'Carrier and contact (optional)',
+    return_send_photos: 'Photo of the sending',
+    return_send: 'Record the sending',
+    return_sent_buyer:
+      'You recorded the sending. The seller confirms once they have the product and our team closes the dispute.',
+    return_sent_seller:
+      'The buyer recorded handing the product to the carrier. Confirm once you have it back.',
+    return_carrier: 'Return sent by:',
     answer_send: 'Send answer',
     photo: 'Photo',
     photo_remove: 'Remove',
@@ -1822,6 +1851,7 @@ const enBase: Dictionary = {
     photos_sent: 'When sent',
     photos_received: 'On delivery',
     photos_dispute: 'From the buyer',
+    photos_return: 'Return sending',
     photos_answer: 'From the seller',
     link_dead: 'This link is no longer active. Ask whoever sent it to you.',
     sent_by: 'Sent by {name}',

@@ -2313,3 +2313,14 @@ body:has(.onb) main.container {
     margin: 0;
   }
 }
+
+/* BUY-05: the Compra Protegida for all of a shop's listings. */
+.protectall,
+.importer__protect {
+  margin-block: var(--space-4);
+  border: 1px solid var(--border);
+}
+.protectall ul,
+.importer__failed ul {
+  padding-inline-start: var(--space-5);
+}

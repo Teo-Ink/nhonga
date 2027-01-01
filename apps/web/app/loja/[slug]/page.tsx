@@ -12,6 +12,8 @@ import {
   type VendorReviewList,
 } from '../../../lib/api';
 import { getDictionary } from '../../../lib/i18n/index';
+import { SHARE_IMAGE, shopLd } from '../../../lib/seo';
+import { siteOrigin } from '../../../lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +36,7 @@ export async function generateMetadata({
     alternates: { canonical: url },
     // An empty shop has nothing for a searcher yet.
     ...(shop.activeCount === 0 ? { robots: { index: false } } : {}),
-    openGraph: { title, description, url, type: 'profile' },
+    openGraph: { title, description, url, type: 'profile', images: SHARE_IMAGE },
     twitter: { card: 'summary', title, description },
   };
 }
@@ -70,6 +72,10 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: shopLd(await siteOrigin(), { slug, name }) }}
+      />
       <div className="store__banner" aria-hidden="true" />
       <header className="store">
         <span className="store__avatar" aria-hidden="true">

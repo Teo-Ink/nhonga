@@ -13,6 +13,7 @@ const PAGES = [
   '/loja/mama-rosa',
   '/reclamacoes',
   '/termos',
+  '/sobre',
   '/privacidade',
 ];
 

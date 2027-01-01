@@ -8,7 +8,7 @@ export type PurchaseStatus =
   | 'completed'
   | 'refunded'
   | 'cancelled';
-export type PhotoStep = 'sent' | 'received' | 'dispute' | 'answer';
+export type PhotoStep = 'sent' | 'received' | 'dispute' | 'answer' | 'return';
 export interface PhotoRef {
   id: string;
   step: PhotoStep;
@@ -60,6 +60,9 @@ export interface Purchase {
   sellerAnswer: string | null;
   returnRequestedAt: string | null;
   returnedAt: string | null;
+  returnDueAt: string | null;
+  returnSentAt: string | null;
+  returnNote: string | null;
   decisionNote: string | null;
   createdAt: string;
 }
@@ -87,6 +90,7 @@ const STEPS = [
   'cancel',
   'dispute',
   'answer',
+  'return-sent',
   'returned',
 ];
 
@@ -119,7 +123,7 @@ export function purchaseRoute(
     return null;
   }
   if (n === 0) return to('');
-  if (n === 1 && a === 'switch') return to('/switch');
+  if (n === 1 && (a === 'switch' || a === 'switch-all')) return to(`/${a}`);
   if (n === 2 && a !== 'admin' && STEPS.includes(b!)) return to(`/${a}/${b}`);
   return null;
 }

@@ -13,6 +13,8 @@ export interface PurchaseRules {
   readonly checkDaysOther: number;
   /** Sent, and no code after this long: the team looks into it. */
   readonly stuckDays: number;
+  /** AUD-78: days the buyer has to send a return, then the seller to confirm it. */
+  readonly returnDays: number;
   readonly categories: readonly string[];
 }
 
@@ -37,6 +39,7 @@ export function purchaseRules(
     checkDays: num(env['PROTECTED_CHECK_DAYS'], 3),
     checkDaysOther: num(env['PROTECTED_CHECK_DAYS_OTHER'], 5),
     stuckDays: num(env['PROTECTED_STUCK_DAYS'], 14),
+    returnDays: num(env['PROTECTED_RETURN_DAYS'], 7),
     categories: (env['PROTECTED_CATEGORIES'] ?? 'telemoveis,beleza,moda,electronica')
       .split(',')
       .map((s) => s.trim())

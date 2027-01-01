@@ -13,6 +13,7 @@ import {
 import type { Request, Response } from 'express';
 import {
   PurchaseAnswer,
+  PurchaseReturnSent,
   PurchaseCode,
   PurchaseCreate,
   PurchaseDecision,
@@ -20,6 +21,7 @@ import {
   PurchaseReceive,
   PurchaseShip,
   PurchaseSwitch,
+  PurchaseSwitchAll,
 } from '@nhonga/shared';
 import { AdminOnly, RequireSession, staffActor } from '../../common/access.guard.js';
 import { ZodBody } from '../../common/zod-body.js';
@@ -75,6 +77,16 @@ export class PurchasesController {
     @Headers('authorization') authz?: string,
   ): Promise<{ enabled: boolean }> {
     return this.purchases.setEnabled(bearer(authz), body);
+  }
+
+  @RequireSession()
+  @Post('switch-all')
+  @HttpCode(200)
+  setEnabledAll(
+    @Body(new ZodBody(PurchaseSwitchAll)) body: Parameters<PurchasesService['setEnabledAll']>[1],
+    @Headers('authorization') authz?: string,
+  ): ReturnType<PurchasesService['setEnabledAll']> {
+    return this.purchases.setEnabledAll(bearer(authz), body);
   }
 
   @RequireSession()
@@ -215,6 +227,17 @@ export class PurchasesController {
   @HttpCode(200)
   cancel(@Param('id') id: string, @Headers('authorization') authz?: string): Promise<PurchaseView> {
     return this.purchases.cancel(bearer(authz), id);
+  }
+
+  @RequireSession()
+  @Post(':id/return-sent')
+  @HttpCode(200)
+  returnSent(
+    @Param('id') id: string,
+    @Body(new ZodBody(PurchaseReturnSent)) body: { note?: string | undefined; photos: string[] },
+    @Headers('authorization') authz?: string,
+  ): Promise<PurchaseView> {
+    return this.purchases.returnSent(bearer(authz), id, body);
   }
 
   @RequireSession()

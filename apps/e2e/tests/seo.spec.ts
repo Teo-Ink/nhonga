@@ -50,3 +50,39 @@ test('categories have their own words, address and trail; searches stay out', as
   expect(ld['@graph'].map((x) => x['@type'])).toEqual(['BreadcrumbList', 'Product']);
   expect(ld['@graph'][1]?.offers?.url).toMatch(/^https?:\/\//);
 });
+
+// SITE-04, SITE-05, SEC-28.
+test('who runs the site, where to report a weakness, and share pictures on every kind of page', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/sobre');
+  await expect(page.getByRole('heading', { level: 1, name: 'Sobre o Nhonga' })).toBeVisible();
+  await expect(page.getByText('TC Consultoria e Soluções, SU, Lda.').first()).toBeVisible();
+  await expect(
+    page.getByRole('contentinfo').getByRole('link', { name: 'Sobre o Nhonga' }),
+  ).toHaveAttribute('href', '/sobre');
+
+  const txt = await request.get('/.well-known/security.txt');
+  expect(txt.status()).toBe(200);
+  expect(txt.headers()['content-type']).toContain('text/plain');
+  const body = await txt.text();
+  expect(body).toMatch(/^Contact: mailto:\S+@\S+$/m);
+  const expires = new Date(/^Expires: (.+)$/m.exec(body)![1]!);
+  expect(expires.getTime()).toBeGreaterThan(Date.now());
+
+  await page.goto('/categoria/telemoveis');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /icon-512/);
+
+  await page.goto('/pesquisa');
+  await page.locator('article a[href^="/produto/"]').first().click();
+  await page.locator('a[href^="/loja/"]').first().click();
+  await page.waitForURL(/\/loja\//);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /icon-512/);
+  const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+  const graph = (JSON.parse(ld!) as { '@graph': Array<{ '@type': string; url?: string }> })[
+    '@graph'
+  ];
+  expect(graph.map((g) => g['@type'])).toEqual(['BreadcrumbList', 'Organization']);
+  expect(graph[1]!.url).toBe(page.url().replace(/\?.*$/, ''));
+});

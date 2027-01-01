@@ -377,6 +377,11 @@ export const PurchaseSwitch = z.object({
   shipSameCents: shipFee.optional(),
   shipOtherCents: shipFee.optional(),
 });
+/** Turn it on for every listing of the shop that can have it (BUY-05). */
+export const PurchaseSwitchAll = z.object({
+  shipSameCents: z.number().int().min(0).max(1_000_000),
+  shipOtherCents: shipFee.optional(),
+});
 export const PurchaseCreate = z.object({
   product: required(200),
   province: required(16),
@@ -415,6 +420,11 @@ export const PurchaseDispute = z.object({
 export const PurchaseAnswer = z.object({
   text: z.string().trim().min(10, 'conte a sua versão').max(2000),
   photos: proofs.optional(),
+});
+/** AUD-78: the buyer shows the product was handed to the carrier. */
+export const PurchaseReturnSent = z.object({
+  note: z.string().trim().max(300).optional(),
+  photos: proofs.min(1, 'junte uma foto da entrega ao portador'),
 });
 export const PurchaseDecision = z.object({
   /** Back to the buyer; the rest goes to the seller, less the commission. */
@@ -478,12 +488,14 @@ export const API_BODIES = {
   OfferRespond,
   WalletAiVisibility,
   PurchaseSwitch,
+  PurchaseSwitchAll,
   PurchaseCreate,
   PurchaseShip,
   PurchaseReceive,
   PurchaseCode,
   PurchaseDispute,
   PurchaseAnswer,
+  PurchaseReturnSent,
   PurchaseDecision,
 } as const;
 export type ApiBodyName = keyof typeof API_BODIES;

@@ -41,6 +41,9 @@ async function listing(browser: Browser, admin: Page, title: string) {
   const shop = shopName.toLowerCase().replace(/ /g, '-');
 
   await seller.goto(`/produto/${slug}`);
+  // Before the seller turns it on, the listing is a private deal like any other.
+  await expect(seller.getByText('Encontro seguro')).toBeVisible();
+  await expect(seller.getByText('Pagamento guardado pelo Nhonga')).toHaveCount(0);
   await expect(seller.getByText('Só para lojas verificadas.')).toBeVisible();
   const ok = await admin.request.post(`/api/staff/verification/${shop}`, {
     data: { approve: true },
@@ -72,6 +75,10 @@ test('a relative receives it, the seller is paid, and a dispute goes to the team
   // The buyer is somewhere else, and an aunt receives it.
   const buyer = await person(browser, freshPhone());
   await buyer.goto(`/produto/${slug}`);
+  // BUY-06: the advice for a private deal gives way to what paying through Nhonga gives.
+  await expect(buyer.getByText('Pagamento guardado pelo Nhonga')).toBeVisible();
+  await expect(buyer.getByText('Encontro seguro')).toHaveCount(0);
+  await expect(buyer.getByText(/por fora do Nhonga, a compra não fica protegida/)).toBeVisible();
   await expect(buyer.getByText('não é obrigatório, mas é mais seguro')).toBeVisible();
   await buyer.getByRole('button', { name: 'Comprar com proteção' }).click();
   const away = buyer
@@ -152,11 +159,21 @@ test('a relative receives it, the seller is paid, and a dispute goes to the team
   await expect(card.getByAltText('Fotografia do anúncio').first()).toBeVisible();
   // BUY-02: it goes back first, and the seller pays the carrier.
   await card.getByRole('button', { name: 'Pedir a devolução do produto' }).click();
-  await expect(card).toContainText('O vendedor ainda não confirmou');
+  await expect(card).toContainText('O comprador ainda não registou o envio');
+  await expect(card).toContainText('Prazo deste passo');
   await buyer.reload();
   await expect(buyer.getByRole('status')).toContainText('O vendedor paga esse envio');
+  await expect(buyer.getByRole('status')).toContainText('Prazo:');
+  // AUD-78: the buyer shows the product left their hands, with a photo.
+  await expect(buyer.getByRole('button', { name: 'Registar o envio' })).toBeDisabled();
+  await buyer.getByLabel('Portador e contacto (opcional)').fill('Portador Nagi');
+  await buyer.getByLabel(/Fotografia do envio/).setInputFiles(PNG);
+  await buyer.getByRole('button', { name: 'Registar o envio' }).click();
+  await expect(buyer.getByRole('status')).toContainText('Registou o envio');
+  await expect(buyer.getByText('Devolução enviada por:')).toBeVisible();
   await seller.reload();
   await expect(seller.getByRole('status')).toContainText('pague o portador');
+  await expect(seller.getByRole('status')).toContainText('entregou o produto ao portador');
   await seller.getByRole('button', { name: 'Já tenho o produto de volta' }).click();
   await expect(seller.getByRole('status')).toContainText('já tem o produto de volta');
   await admin.reload();

@@ -694,6 +694,16 @@ export const EN: Readonly<Record<string, string>> = {
   'O vendedor já tem o produto de volta. A nossa equipa vai fechar a disputa.':
     'The seller has the product back. Our team will close the dispute.',
   'Já tenho o produto de volta': 'I have the product back',
+  'Envio da devolução': 'Return sending',
+  'Registou o envio. O vendedor confirma quando tiver o produto e a equipa fecha a disputa.':
+    'You recorded the sending. The seller confirms once they have the product and our team closes the dispute.',
+  'Enviou o produto de volta? Junte uma fotografia da entrega ao portador. É a sua prova de que o enviou.':
+    'Have you sent the product back? Add a photo of the hand-over to the carrier. It is your proof that you sent it.',
+  'Portador e contacto (opcional)': 'Carrier and contact (optional)',
+  'Fotografia do envio': 'Photo of the sending',
+  'Registar o envio': 'Record the sending',
+  'O comprador registou que entregou o produto ao portador. Confirme quando o tiver de volta.':
+    'The buyer recorded handing the product to the carrier. Confirm once you have it back.',
   'O dinheiro está parado até a nossa equipa decidir.':
     'The money is on hold until our team decides.',
   'Conte a sua versão em 48 horas. O dinheiro está parado até a equipa decidir.':
