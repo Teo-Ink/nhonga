@@ -7,6 +7,8 @@ api_host    = "api-staging.nhonga.co.mz"
 
 demo               = true
 protected_purchase = "simulated"
+# Pretend SMS and payments until the owner has put the PaySuite and MozeSMS
+# secrets in this project; then both become true, as on AWS.
 sms_live           = false
 payments_live      = false
 site_indexable     = false

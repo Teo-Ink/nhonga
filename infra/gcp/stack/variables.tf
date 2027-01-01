@@ -10,9 +10,9 @@ variable "region" {
 }
 
 variable "scheduler_region" {
-  description = "Where Cloud Scheduler keeps the timers. Same region as the rest unless Google does not offer it there."
+  description = "Where Cloud Scheduler keeps the timers. It is not offered in Johannesburg, so the timers live in Belgium; what they start still runs in Johannesburg."
   type        = string
-  default     = "africa-south1"
+  default     = "europe-west1"
 }
 
 variable "environment" {
