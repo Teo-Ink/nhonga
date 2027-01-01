@@ -161,11 +161,11 @@ INSERT INTO product_variant (id, product_id, sku, options, price_cents, compare_
 
 -- Images (branded /ph placeholders: gradient tile + monogram, per category)
 INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort_order) VALUES
-  ('e0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'https://live.staticflickr.com/2680/4277873044_9680cb5df3_b.jpg', 600, 600, 'Capulana tradicional', 0),
+  ('e0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'https://upload.wikimedia.org/wikipedia/commons/1/1e/African_print_material_shop.jpg', 600, 600, 'Capulana tradicional', 0),
   ('e0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000005', 'https://live.staticflickr.com/3004/3037107861_bac7121f7c_m.jpg', 600, 600, 'Camisola da selecção', 0),
   ('e0000000-0000-4000-8000-000000000007', 'a0000000-0000-4000-8000-000000000007', 'https://live.staticflickr.com/158/389493829_8c239833f0.jpg', 600, 600, 'Sandálias de couro', 0),
   ('e0000000-0000-4000-8000-000000000008', 'a0000000-0000-4000-8000-000000000008', 'https://live.staticflickr.com/5553/14676634562_532dcd5f17_b.jpg', 600, 600, 'Vestido em capulana', 0),
-  ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'https://live.staticflickr.com/671/21135682726_f8f6da6372_b.jpg', 600, 600, 'Smartphone', 0),
+  ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/20251110_180850_Samsung_Galaxy_A13_Front.jpg/1280px-20251110_180850_Samsung_Galaxy_A13_Front.jpg', 600, 600, 'Smartphone', 0),
   ('e0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'https://live.staticflickr.com/3868/14676487111_86e3d70288_b.jpg', 600, 600, 'Carregador solar', 0),
   ('e0000000-0000-4000-8000-000000000009', 'a0000000-0000-4000-8000-000000000009', 'https://live.staticflickr.com/4010/4526603240_3e8ef506d5_b.jpg', 600, 600, 'Coluna Bluetooth', 0),
   ('e0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Powerbank_Xiaomi%2C_2.jpg/1280px-Powerbank_Xiaomi%2C_2.jpg', 600, 600, 'Power bank', 0),
