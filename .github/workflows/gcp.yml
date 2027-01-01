@@ -1,0 +1,252 @@
+name: Google Cloud
+
+# The Google Cloud pipeline (GCP-01), beside the AWS one until the move is done.
+#
+#   pull request touching infra/gcp   -> format, validate and scan. No cloud access.
+#   CI green on main                  -> build, push and apply to staging.
+#   manual run                        -> plan or apply, staging or production.
+#
+# It does nothing on Google Cloud until the GitHub environment has its
+# GCP_* variables (docs/runbooks/google-cloud.md). Production waits for the
+# environment's reviewer, as on AWS. No key is stored: GitHub proves who it is
+# to Google (Workload Identity Federation).
+on:
+  pull_request:
+    paths:
+      - "infra/gcp/**"
+      - ".github/workflows/gcp.yml"
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment
+        required: true
+        type: choice
+        options: [staging, production]
+      action:
+        description: plan shows what would change; apply changes it
+        required: true
+        type: choice
+        options: [plan, apply]
+
+concurrency:
+  group: gcp-${{ github.event.inputs.environment || 'staging' }}-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  REGION: africa-south1
+  STACK: infra/gcp/stack
+
+jobs:
+  validate:
+    name: Terraform fmt, validate and scan (Google Cloud)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.9.8"
+      - name: Format
+        run: terraform fmt -check -recursive -diff infra/gcp
+      - name: Validate the stack
+        working-directory: infra/gcp/stack
+        run: |
+          terraform init -backend=false
+          terraform validate
+      - name: Validate the bootstrap
+        working-directory: infra/gcp/bootstrap
+        run: |
+          terraform init -backend=false
+          terraform validate
+      - name: Scan for risky settings
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.69.1 \
+            config --exit-code 1 --severity HIGH,CRITICAL /src/infra/gcp
+
+  deploy:
+    name: ${{ github.event.inputs.action || 'apply' }} (${{ github.event.inputs.environment || 'staging' }})
+    # Same rule as the AWS deploy (SEC-24): a green CI run of a push to this
+    # repository's main, or a manual run. Never a pull request, never a fork.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ github.event.inputs.environment || 'staging' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ENVIRONMENT: ${{ github.event.inputs.environment || 'staging' }}
+      ACTION: ${{ github.event.inputs.action || 'apply' }}
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_billing_account: ${{ vars.GCP_BILLING_ACCOUNT }}
+      TF_VAR_alarm_email: ${{ secrets.ALARM_EMAIL }}
+    steps:
+      - name: Is Google Cloud set up for this environment?
+        id: ready
+        run: |
+          if [ -z "$PROJECT_ID" ] || [ -z "$STATE_BUCKET" ]; then
+            echo "GCP_PROJECT_ID / GCP_STATE_BUCKET are not set for $ENVIRONMENT: nothing to do."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          # On workflow_run the default ref is the branch tip; deploy the
+          # commit CI actually tested.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Sign in to Google Cloud (no stored key)
+        if: steps.ready.outputs.ready == 'true'
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER }}
+          token_format: access_token
+
+      - uses: hashicorp/setup-terraform@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Terraform init
+        if: steps.ready.outputs.ready == 'true'
+        working-directory: ${{ env.STACK }}
+        run: |
+          terraform init \
+            -backend-config="bucket=$STATE_BUCKET" \
+            -backend-config="prefix=nhonga/$ENVIRONMENT"
+
+      - name: Image names
+        if: steps.ready.outputs.ready == 'true'
+        id: meta
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          TAG="${SHA::12}"
+          REPO="$REGION-docker.pkg.dev/$PROJECT_ID/nhonga-$ENVIRONMENT"
+          {
+            echo "tag=$TAG"
+            echo "api=$REPO/api:$TAG"
+            echo "web=$REPO/web:$TAG"
+          } >> "$GITHUB_OUTPUT"
+
+      # The image repository has to exist before anything can be pushed to it.
+      - name: Make sure the image repository exists
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'apply'
+        working-directory: ${{ env.STACK }}
+        run: |
+          terraform apply -auto-approve \
+            -var-file="../envs/$ENVIRONMENT.tfvars" \
+            -target=google_project_service.this \
+            -target=google_artifact_registry_repository.images
+
+      - name: Build, scan and push the images
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'apply'
+        env:
+          API_IMAGE: ${{ steps.meta.outputs.api }}
+          WEB_IMAGE: ${{ steps.meta.outputs.web }}
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+          ADS_EMAIL: ${{ vars.NEXT_PUBLIC_ADS_EMAIL }}
+        run: |
+          set -euo pipefail
+          echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://$REGION-docker.pkg.dev"
+
+          scan() {
+            # DSO-003: HIGH or CRITICAL with a fix available stops the deploy.
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.1 \
+              image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$1"
+          }
+
+          # Tags are immutable: a second run of the same commit reuses the image.
+          if docker manifest inspect "$API_IMAGE" >/dev/null 2>&1; then
+            echo "$API_IMAGE already exists"
+          else
+            docker build -f apps/api/Dockerfile -t "$API_IMAGE" .
+            scan "$API_IMAGE"
+            docker push "$API_IMAGE"
+          fi
+
+          if docker manifest inspect "$WEB_IMAGE" >/dev/null 2>&1; then
+            echo "$WEB_IMAGE already exists"
+          else
+            # NEXT_PUBLIC_* values are baked into the browser bundle, so the
+            # site image belongs to one environment (its repository is per
+            # environment too). Only staging carries the demo banner.
+            DEMO=""
+            if [ "$ENVIRONMENT" = "staging" ]; then DEMO="1"; fi
+            docker build -f apps/web/Dockerfile \
+              --build-arg NEXT_PUBLIC_DEMO_MODE="$DEMO" \
+              --build-arg NEXT_PUBLIC_SUPPORT_EMAIL="$SUPPORT_EMAIL" \
+              --build-arg NEXT_PUBLIC_ADS_EMAIL="$ADS_EMAIL" \
+              -t "$WEB_IMAGE" .
+            scan "$WEB_IMAGE"
+            docker push "$WEB_IMAGE"
+          fi
+
+      - name: Terraform plan
+        if: steps.ready.outputs.ready == 'true'
+        working-directory: ${{ env.STACK }}
+        env:
+          NEW_API: ${{ steps.meta.outputs.api }}
+          NEW_WEB: ${{ steps.meta.outputs.web }}
+          TF_VAR_image_tag: ${{ steps.meta.outputs.tag }}
+        run: |
+          if [ "$ACTION" = "apply" ]; then
+            export TF_VAR_api_image="$NEW_API" TF_VAR_web_image="$NEW_WEB"
+          else
+            # A plan compares against what runs now, not against a new build.
+            TF_VAR_api_image="$(terraform output -raw api_image 2>/dev/null || true)"
+            TF_VAR_web_image="$(terraform output -raw web_image 2>/dev/null || true)"
+            export TF_VAR_api_image TF_VAR_web_image
+          fi
+          terraform plan -var-file="../envs/$ENVIRONMENT.tfvars" -out=tfplan
+          terraform show -no-color tfplan | tail -n 60 >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Terraform apply
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'apply'
+        working-directory: ${{ env.STACK }}
+        run: terraform apply -auto-approve tfplan
+
+      # DEV-06: a deploy is only done when the new version answers.
+      - name: Does it answer?
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'apply' && vars.GCP_SMOKE_TEST == 'true'
+        working-directory: ${{ env.STACK }}
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          WEB="$(terraform output -raw web_url)"
+          API="$(terraform output -raw api_url)"
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "$API/health/live" >/dev/null && \
+               curl -fsS --max-time 10 "$WEB/api/health" >/dev/null; then
+              echo "Site and API answer."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The site or the API did not answer within five minutes."
+          exit 1

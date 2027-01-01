@@ -1,3 +1,4 @@
+import { trustedHops } from './common/trusted-hops.js';
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -50,9 +51,11 @@ async function bootstrap(): Promise<void> {
   const nodeEnv = config.get('nodeEnv', { infer: true });
   const corsOrigins = config.get('corsOrigins', { infer: true });
 
-  // Behind the ALB, req.ip must be the client (from X-Forwarded-For), not the
-  // load balancer; one trusted hop.
-  if (nodeEnv !== 'development') app.set('trust proxy', 1);
+  // req.ip must be the client (from X-Forwarded-For), not a load balancer.
+  // One trusted hop behind the AWS ALB. Google's load balancer in front of
+  // Cloud Run adds two entries, so there TRUST_PROXY_HOPS=2: trusting fewer
+  // would rate-limit the balancer, trusting more would let a client forge its IP.
+  if (nodeEnv !== 'development') app.set('trust proxy', trustedHops(process.env));
   // One request budget per client across all tasks when Redis is there (ARC-01).
   const redis = app.get<RedisClient | null>(REDIS);
   let lastLimitWarn = 0;
