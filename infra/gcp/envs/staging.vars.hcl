@@ -7,11 +7,14 @@ api_host    = "api-staging.nhonga.co.mz"
 
 demo               = true
 protected_purchase = "simulated"
-# Pretend SMS and payments until the owner has put the PaySuite and MozeSMS
-# secrets in this project; then both become true, as on AWS.
-sms_live           = false
-payments_live      = false
 site_indexable     = false
+
+# Real codes by SMS (MozeSMS) and REAL money (PaySuite), as the demonstration
+# had on AWS. The keys were copied to Secret Manager on 1 January 2027.
+sms_live         = true
+sms_provider     = "mozesms"
+payments_live    = true
+checkout_primary = "paysuite"
 
 db_tier              = "db-g1-small"
 db_high_availability = false
