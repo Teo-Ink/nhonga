@@ -1,7 +1,7 @@
 # Nhonga on Google Cloud (GCP-01). One stack, applied once per environment:
 #
 #   terraform init -backend-config="bucket=<state bucket>" -backend-config="prefix=nhonga/<env>"
-#   terraform apply -var-file=../envs/<env>.tfvars -var project_id=<project>
+#   terraform apply -var-file=../envs/<env>.vars.hcl -var project_id=<project>
 #
 # The AWS stack in infra/terraform stays as it is until the move is finished.
 terraform {
