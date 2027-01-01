@@ -168,9 +168,9 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'https://live.staticflickr.com/671/21135682726_f8f6da6372_b.jpg', 600, 600, 'Smartphone', 0),
   ('e0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'https://live.staticflickr.com/3868/14676487111_86e3d70288_b.jpg', 600, 600, 'Carregador solar', 0),
   ('e0000000-0000-4000-8000-000000000009', 'a0000000-0000-4000-8000-000000000009', 'https://live.staticflickr.com/4010/4526603240_3e8ef506d5_b.jpg', 600, 600, 'Coluna Bluetooth', 0),
-  ('e0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a', 'https://live.staticflickr.com/7554/15266648003_847cc1565a.jpg', 600, 600, 'Power bank', 0),
+  ('e0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000a', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Powerbank_Xiaomi%2C_2.jpg/1280px-Powerbank_Xiaomi%2C_2.jpg', 600, 600, 'Power bank', 0),
   ('e0000000-0000-4000-8000-00000000000b', 'a0000000-0000-4000-8000-00000000000b', 'https://live.staticflickr.com/65535/52783153788_f3b4a2c228_b.jpg', 600, 600, 'Telemóvel básico', 0),
-  ('e0000000-0000-4000-8000-00000000000c', 'a0000000-0000-4000-8000-00000000000c', 'https://live.staticflickr.com/8031/7937955100_20426c348c_b.jpg', 600, 600, 'Capa de telemóvel', 0),
+  ('e0000000-0000-4000-8000-00000000000c', 'a0000000-0000-4000-8000-00000000000c', 'https://live.staticflickr.com/65535/52749995363_13226a29b3_b.jpg', 600, 600, 'Capa de telemóvel', 0),
   ('e0000000-0000-4000-8000-00000000000d', 'a0000000-0000-4000-8000-00000000000d', 'https://live.staticflickr.com/3897/14568522934_4012aae180_b.jpg', 600, 600, 'Carregador rápido', 0),
   ('e0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000004', 'https://live.staticflickr.com/51/143090034_275b9def6e_b.jpg', 600, 600, 'Panela de barro', 0),
   ('e0000000-0000-4000-8000-00000000000e', 'a0000000-0000-4000-8000-00000000000e', 'https://live.staticflickr.com/4106/5023481258_8baff1be2b_b.jpg', 600, 600, 'Jogo de panelas', 0),
@@ -352,7 +352,7 @@ INSERT INTO product_variant (id, product_id, sku, options, price_cents, compare_
 
 INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort_order) VALUES
   ('e0000000-0000-4000-8000-000000000201', 'a0000000-0000-4000-8000-000000000201', 'https://live.staticflickr.com/1136/1485326119_9f04c8be06_b.jpg', 1024, 768, 'Nissan Almera', 0),
-  ('e0000000-0000-4000-8000-000000000202', 'a0000000-0000-4000-8000-000000000202', 'https://live.staticflickr.com/4131/4972591434_24ed4eae0c_b.jpg', 1024, 768, 'Toyota Hilux 4x4', 0),
+  ('e0000000-0000-4000-8000-000000000202', 'a0000000-0000-4000-8000-000000000202', 'https://live.staticflickr.com/65535/25935604587_c35f955ff8_b.jpg', 1024, 768, 'Toyota Hilux 4x4', 0),
   ('e0000000-0000-4000-8000-000000000203', 'a0000000-0000-4000-8000-000000000203', 'https://live.staticflickr.com/2931/14688503106_3061e9ac0a_b.jpg', 1024, 768, 'Motorizada 125cc', 0),
   ('e0000000-0000-4000-8000-000000000204', 'a0000000-0000-4000-8000-000000000204', 'https://live.staticflickr.com/5582/15291722925_b8fb636a5c_b.jpg', 1024, 768, 'Apartamento T2', 0),
   ('e0000000-0000-4000-8000-000000000205', 'a0000000-0000-4000-8000-000000000205', 'https://live.staticflickr.com/3131/3128754928_17f1181e02_b.jpg', 1024, 768, 'Vivenda T4', 0),
@@ -415,9 +415,9 @@ INSERT INTO product_variant (id, product_id, sku, options, price_cents, compare_
   ('b0000000-0000-4000-8000-000000000333', 'a0000000-0000-4000-8000-000000000233', 'BEL-233', '{}', 65000, NULL, 18, true);
 
 INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort_order) VALUES
-  ('e0000000-0000-4000-8000-000000000216', 'a0000000-0000-4000-8000-000000000216', 'https://live.staticflickr.com/7413/27254488060_a4c93c8e25_b.jpg', 1024, 768, 'Ténis desportivo', 0),
+  ('e0000000-0000-4000-8000-000000000216', 'a0000000-0000-4000-8000-000000000216', 'https://live.staticflickr.com/8298/7813212954_1cf99a57f9_b.jpg', 1024, 768, 'Ténis desportivo', 0),
   ('e0000000-0000-4000-8000-000000000217', 'a0000000-0000-4000-8000-000000000217', 'https://live.staticflickr.com/65535/53097411519_42d7b84168_b.jpg', 1024, 768, 'Bolsa de senhora', 0),
-  ('e0000000-0000-4000-8000-000000000218', 'a0000000-0000-4000-8000-000000000218', 'https://live.staticflickr.com/8454/7993768362_324ae52f7e_b.jpg', 1024, 768, 'Óculos de sol', 0),
+  ('e0000000-0000-4000-8000-000000000218', 'a0000000-0000-4000-8000-000000000218', 'https://live.staticflickr.com/8163/7444974574_a312f481a2_b.jpg', 1024, 768, 'Óculos de sol', 0),
   ('e0000000-0000-4000-8000-000000000219', 'a0000000-0000-4000-8000-000000000219', 'https://live.staticflickr.com/65535/32716079687_4671d3ba40_b.jpg', 1024, 768, 'Televisor LED', 0),
   ('e0000000-0000-4000-8000-000000000220', 'a0000000-0000-4000-8000-000000000220', 'https://live.staticflickr.com/8809/17783465600_08cd924dff_b.jpg', 1024, 768, 'Laptop', 0),
   ('e0000000-0000-4000-8000-000000000221', 'a0000000-0000-4000-8000-000000000221', 'https://live.staticflickr.com/3220/2338990355_651cd9f8e4_b.jpg', 1024, 768, 'Auscultadores Bluetooth', 0),
@@ -428,7 +428,7 @@ INSERT INTO product_image (id, product_id, s3_key, width, height, alt_text, sort
   ('e0000000-0000-4000-8000-000000000227', 'a0000000-0000-4000-8000-000000000227', 'https://live.staticflickr.com/4401/36633084871_9ec6e549b1_b.jpg', 1024, 768, 'Conjunto de sofás', 0),
   ('e0000000-0000-4000-8000-000000000228', 'a0000000-0000-4000-8000-000000000228', 'https://live.staticflickr.com/4562/24971315878_b50ef5b255_b.jpg', 1024, 768, 'Saco de arroz', 0),
   ('e0000000-0000-4000-8000-000000000229', 'a0000000-0000-4000-8000-000000000229', 'https://live.staticflickr.com/2266/1753109292_2bfb7b950b_b.jpg', 1024, 768, 'Feijão manteiga', 0),
-  ('e0000000-0000-4000-8000-000000000230', 'a0000000-0000-4000-8000-000000000230', 'https://live.staticflickr.com/172/391190975_d71078078c_b.jpg', 1024, 768, 'Amendoim torrado', 0),
+  ('e0000000-0000-4000-8000-000000000230', 'a0000000-0000-4000-8000-000000000230', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Ground_nuts_raw.jpg/1280px-Ground_nuts_raw.jpg', 1024, 768, 'Amendoim torrado', 0),
   ('e0000000-0000-4000-8000-000000000231', 'a0000000-0000-4000-8000-000000000231', 'https://live.staticflickr.com/3537/3301171124_850fd70a5a_b.jpg', 1024, 768, 'Perfume', 0),
   ('e0000000-0000-4000-8000-000000000232', 'a0000000-0000-4000-8000-000000000232', 'https://live.staticflickr.com/4178/33638438273_17ae92d3b8_b.jpg', 1024, 768, 'Kit de maquilhagem', 0),
   ('e0000000-0000-4000-8000-000000000233', 'a0000000-0000-4000-8000-000000000233', 'https://live.staticflickr.com/7451/16255328209_14fc13361d_b.jpg', 1024, 768, 'Creme hidratante', 0);

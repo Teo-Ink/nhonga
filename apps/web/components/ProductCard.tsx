@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { directImage } from '../lib/image-direct';
 import { IconCheck, IconMapPin } from './icons';
 import { FavoriteButton } from './FavoriteButton';
 import type { ProductListItem } from '../lib/api';
@@ -56,6 +57,7 @@ export function ProductCard({ p, t }: { p: ProductListItem; t: Dictionary }) {
                   alt={alt}
                   fill
                   sizes="(max-width: 559px) 50vw, (max-width: 899px) 33vw, (max-width: 1199px) 25vw, 200px"
+                  unoptimized={directImage(src)}
                   style={{ objectFit: 'cover' }}
                 />
               );

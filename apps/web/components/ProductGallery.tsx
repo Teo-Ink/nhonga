@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Image from 'next/image';
+import { directImage } from '../lib/image-direct';
 
 interface Img {
   url: string;
@@ -14,7 +15,8 @@ export function ProductGallery({ images, title }: { images: Img[]; title: string
   const main = images[active] ?? images[0];
   // Placeholders and seller banners (SVG/PNG from /api/banners) skip the
   // optimiser: SVG is not allowed through it, and banners are already sized.
-  const unopt = (src: string) => src.startsWith('/ph') || src.startsWith('/api/banners/');
+  const unopt = (src: string) =>
+    src.startsWith('/ph') || src.startsWith('/api/banners/') || directImage(src);
 
   return (
     <div className="pgal">

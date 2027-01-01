@@ -1,0 +1,17 @@
+-- SITE-01, second batch: four more demo photos that showed something else than
+-- the listing. Only the demo catalogue has these addresses: where it was never
+-- loaded (production) nothing matches and nothing changes.
+UPDATE "product_image" SET "s3_key" = 'https://live.staticflickr.com/65535/52749995363_13226a29b3_b.jpg' WHERE "s3_key" = 'https://live.staticflickr.com/8031/7937955100_20426c348c_b.jpg';
+UPDATE "product_image" SET "s3_key" = 'https://live.staticflickr.com/65535/25935604587_c35f955ff8_b.jpg' WHERE "s3_key" = 'https://live.staticflickr.com/4131/4972591434_24ed4eae0c_b.jpg';
+UPDATE "product_image" SET "s3_key" = 'https://live.staticflickr.com/8298/7813212954_1cf99a57f9_b.jpg' WHERE "s3_key" = 'https://live.staticflickr.com/7413/27254488060_a4c93c8e25_b.jpg';
+UPDATE "product_image" SET "s3_key" = 'https://live.staticflickr.com/8163/7444974574_a312f481a2_b.jpg' WHERE "s3_key" = 'https://live.staticflickr.com/8454/7993768362_324ae52f7e_b.jpg';
+UPDATE "product_image" SET "s3_key" = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Powerbank_Xiaomi%2C_2.jpg/1280px-Powerbank_Xiaomi%2C_2.jpg' WHERE "s3_key" = 'https://live.staticflickr.com/7554/15266648003_847cc1565a.jpg';
+UPDATE "product_image" SET "s3_key" = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Ground_nuts_raw.jpg/1280px-Ground_nuts_raw.jpg' WHERE "s3_key" = 'https://live.staticflickr.com/172/391190975_d71078078c_b.jpg';
+-- The owner's ten «[TESTE]» listings on the demo site had only the grey
+-- placeholder. Six get a photo here; no listing of that title, no change.
+UPDATE "product_image" SET "s3_key" = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/USB-C_cable_2017_A.jpg/1280px-USB-C_cable_2017_A.jpg', "width" = 1280, "height" = 960 WHERE "s3_key" LIKE '/ph?%' AND "product_id" IN (SELECT "id" FROM "product" WHERE "title_pt" = '[TESTE] Cabo USB-C');
+UPDATE "product_image" SET "s3_key" = 'https://upload.wikimedia.org/wikipedia/commons/a/a2/White_flip_flops_with_Brazilian_flag.jpg', "width" = 800, "height" = 600 WHERE "s3_key" LIKE '/ph?%' AND "product_id" IN (SELECT "id" FROM "product" WHERE "title_pt" = '[TESTE] Chinelos nº 40');
+UPDATE "product_image" SET "s3_key" = 'https://upload.wikimedia.org/wikipedia/commons/9/9c/Young_North_Indian_man_with_beard_in_white_t-shirt.jpg', "width" = 900, "height" = 1600 WHERE "s3_key" LIKE '/ph?%' AND "product_id" IN (SELECT "id" FROM "product" WHERE "title_pt" = '[TESTE] T-shirt tamanho M');
+UPDATE "product_image" SET "s3_key" = 'https://upload.wikimedia.org/wikipedia/commons/c/c9/Electric_hair_clipper_%281%29.jpg', "width" = 1000, "height" = 1333 WHERE "s3_key" LIKE '/ph?%' AND "product_id" IN (SELECT "id" FROM "product" WHERE "title_pt" = '[TESTE] Corte de cabelo');
+UPDATE "product_image" SET "s3_key" = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Yamaha_YBR125_food_delivery_motorcycle_in_Costa_Rica.jpg/1280px-Yamaha_YBR125_food_delivery_motorcycle_in_Costa_Rica.jpg', "width" = 1280, "height" = 960 WHERE "s3_key" LIKE '/ph?%' AND "product_id" IN (SELECT "id" FROM "product" WHERE "title_pt" = '[TESTE] Entrega por portador na cidade');
+UPDATE "product_image" SET "s3_key" = 'https://live.staticflickr.com/65535/52749995363_13226a29b3_b.jpg', "width" = 1024, "height" = 576 WHERE "s3_key" LIKE '/ph?%' AND "product_id" IN (SELECT "id" FROM "product" WHERE "title_pt" = '[TESTE] Capa de telemóvel');

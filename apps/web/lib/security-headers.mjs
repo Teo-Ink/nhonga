@@ -72,7 +72,8 @@ export function imageHostsFromEnv(env) {
   const flag = env.NEXT_PUBLIC_DEMO_MODE;
   const demo =
     flag === '1' || flag === 'true' || (flag === undefined && env.NODE_ENV !== 'production');
-  if (demo) hosts.push('live.staticflickr.com'); // seed sample photos
+  // Seed sample photos (public-domain pictures on Flickr and Wikimedia Commons).
+  if (demo) hosts.push('live.staticflickr.com', 'upload.wikimedia.org', 'thumb.wikimedia.org');
   return hosts;
 }
 
