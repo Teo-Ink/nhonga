@@ -154,7 +154,7 @@ const ptBase = {
     deals: 'Promoções',
     featured: 'Em destaque',
     demo_notice:
-      'Ambiente de teste · catálogo de demonstração. Checkout, contas e pagamentos ainda não estão ligados.',
+      'Ambiente de teste · os anúncios são exemplos, mas as contas e os pagamentos funcionam a sério.',
     empty: 'Ainda não há produtos publicados.',
     load_error: 'Não foi possível carregar os produtos.',
     nf_title: 'Página não encontrada',
@@ -379,7 +379,7 @@ const ptBase = {
     alert_phone_ph: 'Ex.: 84 123 4567',
     alert_cta: 'Activar alertas',
     alert_sending: 'A activar…',
-    alert_demo: 'Demonstração: a mensagem é simulada — nada é enviado.',
+    alert_demo: 'Demonstração: o anúncio é de exemplo, mas a mensagem pode ser enviada.',
     alert_done: 'Alertas activados!',
     alert_sms_preview: 'Exemplo da mensagem:',
     alert_none: 'Alertas activados. Avisamos quando surgirem novos anúncios.',
@@ -802,7 +802,8 @@ const ptBase = {
   plans: {
     title: 'Planos e destaques',
     subtitle: 'Anunciar é sempre grátis. Pague só quando quiser vender mais depressa.',
-    demo_note: 'Demonstração: o saldo desta conta é de teste. Nada é cobrado em dinheiro real.',
+    demo_note:
+      'Demonstração: os anúncios são exemplos, mas os pagamentos podem ser reais. Confirme o valor antes de pagar.',
     per_ad: 'por anúncio',
     per_month: 'por mês',
     popular: 'Mais popular',
@@ -1095,7 +1096,8 @@ const ptBase = {
   promote: {
     title: 'Promover um anúncio',
     subtitle: 'Dê mais visibilidade ao seu anúncio e receba mais contactos.',
-    demo_note: 'Demonstração: o pagamento é simulado — nada é cobrado.',
+    demo_note:
+      'Demonstração: os anúncios são exemplos, mas os pagamentos podem ser reais. Confirme o valor antes de pagar.',
     back: 'Voltar aos planos',
     f_listing: 'Anúncio',
     pick_listing: 'Escolha o anúncio',
@@ -1115,7 +1117,8 @@ const ptBase = {
   verify: {
     title: 'Tornar a loja Pro',
     subtitle: 'Ganhe o selo de Loja Verificada e mais confiança dos compradores.',
-    demo_note: 'Demonstração: o pagamento é simulado — nada é cobrado.',
+    demo_note:
+      'Demonstração: os anúncios são exemplos, mas os pagamentos podem ser reais. Confirme o valor antes de pagar.',
     back: 'Voltar aos planos',
     f_shop: 'Loja',
     pick_shop: 'Escolha a loja',
@@ -1170,7 +1173,8 @@ const ptBase = {
     submit_signin: 'Entrar',
     submit_register: 'Criar conta',
     terms: 'Ao continuar, aceita os Termos e a Política de Privacidade.',
-    demo_note: 'Demonstração: os anúncios são exemplos e os pagamentos são a fingir.',
+    demo_note:
+      'Demonstração: os anúncios são exemplos, mas os SMS e os pagamentos podem ser reais.',
     transfer_consent:
       'Aceito que os meus dados sejam tratados fora de Moçambique (África do Sul, Estados Unidos da América e Alemanha), como explica a Política de privacidade.',
     transfer_more: 'Saber mais',
