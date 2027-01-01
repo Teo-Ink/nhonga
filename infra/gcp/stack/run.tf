@@ -67,6 +67,12 @@ resource "google_cloud_run_v2_service" "api" {
   deletion_protection = false
   labels              = local.labels
 
+  # Both services are public products, so Cloud Run does not ask callers for a
+  # Google identity. The organisation refuses the older way (allUsers). What
+  # keeps strangers off the container is the ingress rule above: only the load
+  # balancer, with the firewall, and our own network.
+  invoker_iam_disabled = true
+
   template {
     service_account                  = google_service_account.api.email
     timeout                          = "60s"
@@ -170,6 +176,12 @@ resource "google_cloud_run_v2_service" "web" {
   deletion_protection = false
   labels              = local.labels
 
+  # Both services are public products, so Cloud Run does not ask callers for a
+  # Google identity. The organisation refuses the older way (allUsers). What
+  # keeps strangers off the container is the ingress rule above: only the load
+  # balancer, with the firewall, and our own network.
+  invoker_iam_disabled = true
+
   template {
     service_account                  = google_service_account.web.email
     timeout                          = "60s"
@@ -233,21 +245,6 @@ resource "google_cloud_run_v2_service" "web" {
     google_artifact_registry_repository_iam_member.pull,
     google_compute_router_nat.this,
   ]
-}
-
-# Cloud Run asks for an identity by default. Both services are public
-# products; what keeps strangers off the containers is the ingress rule
-# above (load balancer and our own network only), with the firewall in front.
-resource "google_cloud_run_v2_service_iam_member" "public" {
-  for_each = {
-    api = google_cloud_run_v2_service.api.name
-    web = google_cloud_run_v2_service.web.name
-  }
-
-  name     = each.value
-  location = var.region
-  role     = "roles/run.invoker"
-  member   = "allUsers"
 }
 
 # ── Scheduled jobs ───────────────────────────────────────────────────────────

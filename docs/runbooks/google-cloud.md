@@ -102,13 +102,13 @@ Nenhum valor vai para o chat, para o repositório ou para variáveis do GitHub.
 - Tarefas agendadas: as três correm e ficam verdes em Cloud Run > Jobs.
 - Reposição de uma cópia da base de dados (RPO e RTO medidos de novo).
 
-## Se a organização recusar `allUsers`
+## Acesso público e a política da organização
 
-Contas novas podem ter a política «domain restricted sharing», que impede
-`roles/run.invoker` para `allUsers`. O `apply` falha nesse recurso. O dono
-tira a restrição só neste projecto (IAM > Organization policies >
-`iam.allowedPolicyMemberDomains`). Os serviços continuam fechados por
-`ingress`: só o balanceador e a rede interna lhes chegam.
+A organização tem a política «domain restricted sharing», que recusa dar
+`roles/run.invoker` a `allUsers`. Essa política fica como está. Os dois serviços
+usam `invoker_iam_disabled = true`: o Cloud Run deixa de pedir identidade Google,
+que é a forma recomendada pela Google para serviços públicos. Continuam fechados
+por `ingress`: só o balanceador e a rede interna lhes chegam.
 
 ## Custos
 
