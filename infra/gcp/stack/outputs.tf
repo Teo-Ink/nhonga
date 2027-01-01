@@ -1,5 +1,5 @@
 output "lb_ip" {
-  description = "Point the A records of both names here (Cloudflare, grey cloud)."
+  description = "Point the A records of both names here (Route 53, zone nhonga.co.mz)."
   value       = google_compute_global_address.lb.address
 }
 

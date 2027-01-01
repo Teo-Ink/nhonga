@@ -1,6 +1,6 @@
 # ── Load balancer, certificate and firewall ──────────────────────────────────
-# One public address for both names. DNS stays at Cloudflare: each name gets
-# an A record to `lb_ip` (grey cloud, so Google can issue the certificate).
+# One public address for both names. DNS stays at Route 53: each name gets
+# an A record to `lb_ip` (Google issues the certificate once they point there).
 resource "google_compute_global_address" "lb" {
   name = "${local.name}-lb"
 

@@ -5,7 +5,7 @@
 // with a broken migration never starts serving.
 //
 //   DATABASE_URL=... node scripts/migrate.mjs
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -41,8 +41,9 @@ try {
 /**
  * Staging only: load the demo catalogue into a brand-new database, so a fresh
  * environment has something to browse. seed.sql TRUNCATEs the catalogue and
- * users, so it runs only when there are no categories and no users yet, and
- * never when NODE_ENV is production.
+ * users, so it runs only when nobody and nothing is there yet (no users, shops
+ * or listings), and never when NODE_ENV is production. Categories do not count:
+ * an earlier start may have put the reference data in place already (GCP-02).
  */
 async function seedDemoIfRequested(db) {
   if (process.env.SEED_DEMO !== '1') return;
@@ -50,10 +51,11 @@ async function seedDemoIfRequested(db) {
     console.log('migrate: SEED_DEMO ignored in production');
     return;
   }
-  const [{ categories, users }] = await db`
-    select (select count(*) from category)::int as categories,
-           (select count(*) from app_user)::int as users`;
-  if (categories > 0 || users > 0) {
+  const [{ users, vendors, products }] = await db`
+    select (select count(*) from app_user)::int as users,
+           (select count(*) from vendor)::int as vendors,
+           (select count(*) from product)::int as products`;
+  if (users > 0 || vendors > 0 || products > 0) {
     console.log('migrate: demo seed skipped (database already has data)');
     return;
   }
@@ -61,6 +63,13 @@ async function seedDemoIfRequested(db) {
     await db.unsafe(await readFile(join(here, file), 'utf8'));
     console.log(`migrate: demo seed applied (${file})`);
   }
+  // The corrected demo photos are migrations, which ran before the seed: put
+  // them on the listings that have just arrived.
+  const photos = (await readdir(dir)).filter((f) => /_demo_(phone_)?photos?(_\d+)?\.sql$/.test(f));
+  for (const file of photos.sort()) {
+    await db.unsafe(await readFile(join(dir, file), 'utf8'));
+  }
+  console.log(`migrate: demo photos corrected (${photos.length} files)`);
 }
 
 /**
