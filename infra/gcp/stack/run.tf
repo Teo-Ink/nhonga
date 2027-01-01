@@ -1,7 +1,10 @@
 # ── The API and the site on Cloud Run ────────────────────────────────────────
 locals {
   api_env = {
-    NODE_ENV       = "production"
+    # "staging" or "production", as on AWS. Only "production" makes the API
+    # refuse to start with pretend payments or pretend SMS (SEC-08).
+    NODE_ENV       = var.environment
+    CORS_ORIGINS   = local.web_url
     APP_VERSION    = var.image_tag
     LOG_LEVEL      = var.demo ? "debug" : "info"
     PUBLIC_WEB_URL = local.web_url
@@ -31,10 +34,13 @@ locals {
     SMS_SENDER_ID       = "TCCS"
     SMS_SENDER_FALLBACK = "ESHOP"
 
-    ASSISTANT_MONTHLY_TOKEN_CAP = "500000"
+    ASSISTANT_MONTHLY_TOKEN_CAP = var.demo ? "500000" : "2000000"
     OTP_MAX_GLOBAL_HOUR         = "40"
     RETAIN_OTP_DAYS             = "30"
     RETAIN_SESSION_DAYS         = "30"
+
+    # Listings untouched for 90 days leave search (P2-10); 0 keeps them.
+    LISTING_TTL_DAYS = var.demo ? "0" : "90"
   }
 
   web_env = {
@@ -101,7 +107,7 @@ resource "google_cloud_run_v2_service" "api" {
       }
 
       dynamic "env" {
-        for_each = local.api_env
+        for_each = { for k, v in local.api_env : k => v if v != "" }
         content {
           name  = env.key
           value = env.value
@@ -202,7 +208,7 @@ resource "google_cloud_run_v2_service" "web" {
       }
 
       dynamic "env" {
-        for_each = local.web_env
+        for_each = { for k, v in local.web_env : k => v if v != "" }
         content {
           name  = env.key
           value = env.value
@@ -290,7 +296,7 @@ resource "google_cloud_run_v2_job" "jobs" {
         }
 
         dynamic "env" {
-          for_each = local.api_env
+          for_each = { for k, v in local.api_env : k => v if v != "" }
           content {
             name  = env.key
             value = env.value
