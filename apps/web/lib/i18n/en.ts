@@ -154,7 +154,7 @@ const enBase: Dictionary = {
     deals: 'Deals',
     featured: 'Featured',
     demo_notice:
-      'Test environment · demo catalogue. Checkout, accounts and payments are not wired yet.',
+      'Test environment · the listings are examples, but accounts and payments are real.',
     empty: 'No products published yet.',
     load_error: 'Could not load products.',
     nf_title: 'Page not found',
@@ -367,7 +367,7 @@ const enBase: Dictionary = {
     alert_phone_ph: 'e.g. 84 123 4567',
     alert_cta: 'Turn on alerts',
     alert_sending: 'Turning on…',
-    alert_demo: 'Demo: the message is simulated — nothing is sent.',
+    alert_demo: 'Demo: the listing is an example, but the message may be sent.',
     alert_done: 'Alerts on!',
     alert_sms_preview: 'Example message:',
     alert_none: 'Alerts on. We will message you when new listings appear.',
@@ -781,7 +781,8 @@ const enBase: Dictionary = {
   plans: {
     title: 'Plans & boosts',
     subtitle: 'Listing is always free. Pay only when you want to sell faster.',
-    demo_note: 'Demo: this account uses test balance. No real money is charged.',
+    demo_note:
+      'Demo: the listings are examples, but payments may be real. Check the amount before you pay.',
     per_ad: 'per ad',
     per_month: 'per month',
     popular: 'Most popular',
@@ -1068,7 +1069,8 @@ const enBase: Dictionary = {
   promote: {
     title: 'Promote a listing',
     subtitle: 'Give your listing more visibility and get more contacts.',
-    demo_note: 'Demo: the payment is simulated — nothing is charged.',
+    demo_note:
+      'Demo: the listings are examples, but payments may be real. Check the amount before you pay.',
     back: 'Back to plans',
     f_listing: 'Listing',
     pick_listing: 'Choose the listing',
@@ -1088,7 +1090,8 @@ const enBase: Dictionary = {
   verify: {
     title: 'Make your shop Pro',
     subtitle: 'Earn the Verified Shop badge and more buyer trust.',
-    demo_note: 'Demo: the payment is simulated — nothing is charged.',
+    demo_note:
+      'Demo: the listings are examples, but payments may be real. Check the amount before you pay.',
     back: 'Back to plans',
     f_shop: 'Shop',
     pick_shop: 'Choose the shop',
@@ -1143,7 +1146,7 @@ const enBase: Dictionary = {
     submit_signin: 'Sign in',
     submit_register: 'Create account',
     terms: 'By continuing, you accept the Terms and Privacy Policy.',
-    demo_note: 'Demo: the listings are examples and payments are simulated.',
+    demo_note: 'Demo: the listings are examples, but texts and payments may be real.',
     transfer_consent:
       'I agree to my data being handled outside Mozambique (South Africa, the United States and Germany), as the Privacy policy explains.',
     transfer_more: 'Learn more',
