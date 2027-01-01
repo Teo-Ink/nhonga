@@ -244,23 +244,14 @@ module "alb" {
   api_host        = local.https_on ? local.api_host : ""
 }
 
-# Public names (OPS-07). The hosted zone is created once by hand
-# (docs/runbooks/https.md); the records are managed here.
-data "aws_route53_zone" "public" {
-  count = local.https_on ? 1 : 0
-  name  = var.domain
-}
+# Public names (OPS-07). Since 1 January 2027 both point to Google Cloud
+# (infra/gcp) and are no longer managed here. The records stay as they are in
+# Route 53: this only forgets them, so an apply cannot point them back to AWS.
+removed {
+  from = aws_route53_record.public
 
-resource "aws_route53_record" "public" {
-  for_each = local.https_on ? toset([local.web_host, local.api_host]) : toset([])
-  zone_id  = data.aws_route53_zone.public[0].zone_id
-  name     = each.value
-  type     = "A"
-
-  alias {
-    name                   = module.alb.dns_name
-    zone_id                = module.alb.zone_id
-    evaluate_target_health = true
+  lifecycle {
+    destroy = false
   }
 }
 
