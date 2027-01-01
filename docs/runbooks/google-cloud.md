@@ -56,8 +56,8 @@ Um projecto do Google Cloud por ambiente (`staging`, `production`).
    publica a versão actual. Demora cerca de 20 minutos (a base de dados é o
    mais lento).
 5. **Dono:** pôr os segredos (abaixo).
-6. **DNS (Cloudflare):** registos A de `web_host` e `api_host` para a saída
-   `lb_ip`, com a nuvem cinzenta (só DNS). O certificado é emitido pelo Google
+6. **DNS (Route 53, zona `nhonga.co.mz`):** registos A de `web_host` e `api_host` para a saída
+   `lb_ip`. O certificado é emitido pelo Google
    depois de o DNS apontar para lá; leva de 15 minutos a algumas horas.
 7. Pôr `GCP_SMOKE_TEST=true`.
 
