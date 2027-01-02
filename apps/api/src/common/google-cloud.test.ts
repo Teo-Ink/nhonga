@@ -10,6 +10,7 @@ import {
   photoModeratorFromEnv,
   RekognitionPhotoModerator,
   visionLabels,
+  visionUrl,
   VisionPhotoModerator,
 } from '../modules/moderation/photo-moderator.js';
 import { type Fetch, googleTokenSource } from './google-token.js';
@@ -202,5 +203,12 @@ describe('the client address behind a load balancer', () => {
     for (const bad of ['0', '-1', '9', 'true', '1.5', '']) {
       expect(trustedHops({ TRUST_PROXY_HOPS: bad })).toBe(1);
     }
+  });
+
+  it('keeps the photos in the European Union, as the privacy policy says', () => {
+    expect(visionUrl('nhonga-1')).toBe(
+      'https://eu-vision.googleapis.com/v1/projects/nhonga-1/locations/eu/images:annotate',
+    );
+    expect(visionUrl('')).toBe('https://eu-vision.googleapis.com/v1/images:annotate');
   });
 });

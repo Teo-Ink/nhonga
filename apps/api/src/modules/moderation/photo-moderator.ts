@@ -115,12 +115,20 @@ export function visionLabels(answer: VisionAnswer): PhotoLabel[] {
   return out;
 }
 
+/** Photos are checked inside the European Union, as the privacy policy says:
+ *  the plain address lets Google pick any region. */
+export function visionUrl(project: string): string {
+  const where = project ? `projects/${encodeURIComponent(project)}/locations/eu/` : '';
+  return `https://eu-vision.googleapis.com/v1/${where}images:annotate`;
+}
+
 export class VisionPhotoModerator implements PhotoModerator {
   private readonly log = new Logger('PhotoModeration');
 
   constructor(
     private readonly token: TokenSource = googleTokenSource(),
     private readonly fetcher: Fetch = fetch,
+    private readonly project: string = process.env['GOOGLE_CLOUD_PROJECT'] ?? '',
   ) {}
 
   async check(bytes: Buffer): Promise<PhotoCheck> {
@@ -129,7 +137,7 @@ export class VisionPhotoModerator implements PhotoModerator {
         .resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true })
         .jpeg({ quality: 80 })
         .toBuffer();
-      const res = await this.fetcher('https://vision.googleapis.com/v1/images:annotate', {
+      const res = await this.fetcher(visionUrl(this.project), {
         method: 'POST',
         headers: {
           authorization: `Bearer ${await this.token()}`,

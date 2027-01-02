@@ -34,7 +34,7 @@ export function ConsentCheck({
 
 /** The two consents, worded once for every screen that asks for them. */
 export const TRANSFER_CONSENT =
-  'Aceito que os meus dados sejam tratados fora de Moçambique (África do Sul, Estados Unidos da América e Alemanha), como explica a Política de privacidade.';
+  'Aceito que os meus dados sejam tratados fora de Moçambique (África do Sul, Estados Unidos da América, Alemanha e outros países da União Europeia), como explica a Política de privacidade.';
 export const TRANSFER_REQUIRED =
   'Para continuar, assinale que aceita o tratamento dos seus dados fora de Moçambique.';
 export const START_NOW =
