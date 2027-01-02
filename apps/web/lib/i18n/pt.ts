@@ -1176,7 +1176,7 @@ const ptBase = {
     demo_note:
       'Demonstração: os anúncios são exemplos, mas os SMS e os pagamentos podem ser reais.',
     transfer_consent:
-      'Aceito que os meus dados sejam tratados fora de Moçambique (África do Sul, Estados Unidos da América e Alemanha), como explica a Política de privacidade.',
+      'Aceito que os meus dados sejam tratados fora de Moçambique (África do Sul, Estados Unidos da América, Alemanha e outros países da União Europeia), como explica a Política de privacidade.',
     transfer_more: 'Saber mais',
     transfer_required:
       'Para continuar, assinale que aceita o tratamento dos seus dados fora de Moçambique.',

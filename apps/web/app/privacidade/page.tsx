@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 // confirm that list, fill in the [bracketed] items and set draft={false}.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de Privacidade" updated="15 de dezembro de 2026" draft>
+    <LegalPage title="Política de Privacidade" updated="2 de janeiro de 2027" draft>
       <p>
         Esta política explica que dados pessoais o Nhonga recolhe, para que os usa, com quem os
         partilha e que direitos tem. O responsável pelo tratamento é{' '}
@@ -110,8 +110,7 @@ export default function PrivacyPage() {
           texto da notificação, não o seu número;
         </li>
         <li>
-          <strong>Alojamento</strong>: Amazon Web Services, na região da Cidade do Cabo (África do
-          Sul);
+          <strong>Alojamento</strong>: Google Cloud, na região de Joanesburgo (África do Sul);
         </li>
         <li>
           <strong>Serviços de inteligência artificial</strong>, apenas quando usa a pesquisa por
@@ -128,11 +127,10 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Verificação de fotografias e de anúncios</strong>: as fotografias que publica são
-          verificadas pelo Amazon Rekognition (Amazon Web Services, na Irlanda), que recebe uma
-          cópia reduzida da imagem para detectar conteúdo proibido e não a guarda; o texto dos
-          anúncios, as denúncias e as reclamações podem ser lidos por inteligência artificial
-          (Anthropic, nos Estados Unidos da América) para ajudar a equipa a decidir. Quem decide é
-          sempre uma pessoa;
+          verificadas pelo Google Cloud Vision, na União Europeia, que recebe uma cópia reduzida da
+          imagem para detectar conteúdo proibido; o texto dos anúncios, as denúncias e as
+          reclamações podem ser lidos por inteligência artificial (Anthropic, nos Estados Unidos da
+          América) para ajudar a equipa a decidir. Quem decide é sempre uma pessoa;
         </li>
         <li>
           <strong>Registo de erros técnicos</strong>: Sentry (Functional Software, Inc.), com
@@ -151,10 +149,11 @@ export default function PrivacyPage() {
       <p>
         Alguns fornecedores, incluindo o alojamento, tratam dados fora de Moçambique (na África do
         Sul, o alojamento; nos Estados Unidos da América, os serviços de inteligência artificial, o
-        WhatsApp e as notificações da aplicação; na Alemanha, o registo de erros técnicos). Nesses
-        casos exigimos garantias de proteção equivalentes às desta política. Ao criar a conta
-        pedimos o seu consentimento expresso para que os seus dados sejam tratados nestes países.
-        Pode retirá-lo a qualquer momento eliminando a conta.
+        WhatsApp e as notificações da aplicação; na União Europeia, a verificação de fotografias e,
+        na Alemanha, o registo de erros técnicos). Nesses casos exigimos garantias de proteção
+        equivalentes às desta política. Ao criar a conta pedimos o seu consentimento expresso para
+        que os seus dados sejam tratados nestes países. Pode retirá-lo a qualquer momento eliminando
+        a conta.
       </p>
 
       <h2>6. Por quanto tempo</h2>

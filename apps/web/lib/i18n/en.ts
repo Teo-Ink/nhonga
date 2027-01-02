@@ -1148,7 +1148,7 @@ const enBase: Dictionary = {
     terms: 'By continuing, you accept the Terms and Privacy Policy.',
     demo_note: 'Demo: the listings are examples, but texts and payments may be real.',
     transfer_consent:
-      'I agree to my data being handled outside Mozambique (South Africa, the United States and Germany), as the Privacy policy explains.',
+      'I agree to my data being handled outside Mozambique (South Africa, the United States, Germany and other European Union countries), as the Privacy policy explains.',
     transfer_more: 'Learn more',
     transfer_required:
       'To continue, tick the box agreeing to your data being handled outside Mozambique.',

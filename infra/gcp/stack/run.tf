@@ -13,9 +13,10 @@ locals {
     # Google's load balancer adds two entries to X-Forwarded-For (GCP-01).
     TRUST_PROXY_HOPS = "2"
 
-    MEDIA_STORE      = "gcs"
-    MEDIA_BUCKET     = google_storage_bucket.media.name
-    PHOTO_MODERATION = "vision"
+    MEDIA_STORE          = "gcs"
+    MEDIA_BUCKET         = google_storage_bucket.media.name
+    PHOTO_MODERATION     = "vision"
+    GOOGLE_CLOUD_PROJECT = var.project_id
 
     JOBS_IN_API = "false"
     SEED_DEMO   = var.demo ? "1" : "0"
